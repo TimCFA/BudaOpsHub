@@ -112,7 +112,10 @@ function suSheetNameHtml(t, brk){
   const note = t.timeNote ? `<span class="su-row-note ${t.timeNote.warn ? 'is-warn' : ''} ${t.timeNote.out ? 'is-out' : ''}">${t.timeNote.out ? SU_ICON_OUT : ''}${escapeHtml(t.timeNote.text)}${t.timeNote.es ? esSpan(t.timeNote.es, true) : ''}</span>` : '';
   const flag = t.flagged ? `<span class="su-row-note is-warn">needs coverage${esHtml('needs coverage')}</span>` : '';
   const brkNote = brk ? `<span class="su-row-note is-break" title="Planned 30-minute break">${SU_ICON_CUP_SM}${suClock(brk)}</span>` : '';
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}</span>${note}${brkNote}${flag}`;
+  // Coach: the score beside the dot, and a star on today's development pick.
+  const score = suMode === 'coach' && t.cell ? `<span class="su-row-score is-${t.cell.tier.key}">${t.cell.avg.toFixed(2)}</span>` : '';
+  const star = suMode === 'coach' && t.develop ? `<span class="su-row-dev" title="Develop today">${SU_ICON_STAR}</span>` : '';
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${star}${score}</span>${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green
@@ -185,6 +188,7 @@ function suSheetViewHtml(section, date, dp, dpIndex, m){
 }
 
 // The planned break on a row: a small cup (a line icon, never emoji).
+const SU_ICON_STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const SU_ICON_CUP_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>';
 const SU_ICON_PENCIL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const SU_ICON_NOTE_MARK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/></svg>';

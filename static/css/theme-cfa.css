@@ -296,6 +296,17 @@ button,input,select,textarea{font-family:inherit;}
 #positionsView .su-sheet-head h2{font-family:var(--font-display);font-weight:600;}
 #positionsView .su-sheet{background:var(--cfa-white);}
 #positionsView .su-sheet-act.is-dark,#positionsView .su-btn-dark{background:var(--cfa-navy);}
+/* Coach on the daypart cards (Nov 30 2026): the game plan opens the card,
+   each row carries its score, today's pick wears a star. */
+#positionsView .su-dp-body .su-plan{margin:10px 12px 12px;border-radius:16px;}
+#positionsView .su-dp-body .su-bt{margin:12px;}
+.su-row-score{flex:none;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--off-fill);color:var(--off-ink);}
+.su-row-score.is-crushing{background:var(--good-fill);color:var(--good-ink);}
+.su-row-score.is-rise{background:var(--warn-fill);color:var(--warn-ink);}
+.su-row-score.is-notyet{background:var(--bad-fill);color:var(--bad-ink);}
+.su-row.is-coming .su-row-score{box-shadow:inset 0 0 0 1px var(--warn-line);}
+.su-plan-tag .es-line{font-size:9px;letter-spacing:0;text-transform:none;color:inherit;opacity:.85;}
+.su-row-dev{display:inline-flex;margin-left:4px;color:var(--warn-ink);vertical-align:-1px;}
 /* Coach: a Swap in or Trade asks once, on the person sheet (no browser pop-up). */
 #positionsView .su-btn-red{border:0;border-radius:12px;min-height:48px;background:var(--cfa-red);color:#fff;font-family:var(--font-ui);font-size:14px;font-weight:700;cursor:pointer;}
 #positionsView .su-swap-confirm{background:var(--inset);border-radius:14px;padding:14px;}

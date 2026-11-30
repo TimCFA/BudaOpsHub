@@ -1,9 +1,11 @@
 // ===== SET UPS BOARD (TIM-41 redesign) =====
-// One daypart at a time: daypart chips → Game Plan card → zones of station
-// tiles in set-up priority order → a dark toolbar (Develop / Plan B /
-// Evaluate) that opens its result in a bottom sheet. Tapping a filled tile
-// opens that person's sheet (their scores and Plan B); an empty one opens the
-// usual assign list.
+// The daypart cards with their spots as rows (setups-sheet.js draws the
+// rows). Coach (Nov 30 2026) is the same cards and rows, with each open
+// card's game plan on top (Develop, Evaluate and Plan B on its lines, each
+// opening its result in a bottom sheet), every row's PEA score, and the
+// daypart's breaks and PEAs to do under the rows. Tapping a filled spot in
+// Coach opens that person's sheet (their scores and Plan B); an empty one
+// opens the usual assign list.
 //
 // Priority: each slot's number is its place in the daypart's position list
 // (#1 = first). With N people on shift, slots #1–N should be filled; an empty
@@ -398,7 +400,12 @@ function suDaypartCardsHtml(section, date){
   const card = (dp, i) => {
     if(!open.has(dp.name)) return suDaypartCardHtml(section, date, dp, i, false, '', null, false);
     const m = suDaypartModel(section, date, dp, i);
-    return suDaypartCardHtml(section, date, dp, i, true, suSheetViewHtml(section, date, dp, i, m), m, false);
+    // Coach (Nov 30 2026): the same card and rows, with the daypart's game
+    // plan on top and each row's score; nothing moves between the views.
+    const body = suMode === 'coach'
+      ? suGamePlanHtml(section, date, dp, i, m) + suSheetViewHtml(section, date, dp, i, m) + suBreaksCardHtml(section, date, i) + suPeaTodoHtml(section, date, dp)
+      : suSheetViewHtml(section, date, dp, i, m);
+    return suDaypartCardHtml(section, date, dp, i, true, body, m, false);
   };
   const dayparts = suDaypartsFor(section);
   const nowIdx = date === today ? Math.max(0, dayparts.findIndex(dp => dp.name === suDefaultDaypart(section, date))) : 0;
@@ -483,16 +490,6 @@ function suDaypartCardHtml(section, date, dp, i, open, openHtml, m, pill){
     </section>`;
 }
 
-function suDaypartChipsHtml(section, date, current){
-  return `<div class="su-chips" role="tablist" aria-label="Daypart">${suDaypartsFor(section).map((dp, i)=>{
-    const active = dp.name === current;
-    return `<button type="button" role="tab" aria-selected="${active}" class="su-chip ${active ? 'active' : ''}" data-su-daypart="${escapeHtml(dp.name)}">
-      <span class="su-chip-name">${escapeHtml(suShortDaypart(dp.name))}</span>
-      <span class="su-chip-fill">${suDaypartFillText(section, date, dp, i)}</span>
-    </button>`;
-  }).join('')}</div>`;
-}
-
 function suGamePlanHtml(section, date, dp, dpIndex, m){
   const t = suDayType(section, date, dp);
   const nums = getNumbersForDaypart(date, dp) || {};
@@ -519,18 +516,18 @@ function suGamePlanHtml(section, date, dp, dpIndex, m){
   return `
     <section class="su-plan" aria-label="Game plan">
       <div class="su-plan-head">
-        <h2>${escapeHtml(suShortDaypart(dp.name))} game plan</h2>
-        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader — tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + ' — tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}</button>
+        <h2>Game plan${esHtml('Game plan')}</h2>
+        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader — tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + ' — tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}${esLine(t.type === 'game' ? 'Game Day' : 'Practice Day')}</button>
       </div>
       <div class="su-plan-facts">${facts.map(escapeHtml).join(' · ')}</div>
       ${suStrengthHtml(m)}
       <div class="su-plan-lines">
         ${section === 'foh' ? suLeadCaptainLineHtml(date, dp) : ''}
-        <div class="su-plan-line"><span class="su-plan-tag is-dev">Develop</span><span>${escapeHtml(devText)}${devStale ? ' <em>· out of date</em>' : ''}</span>${suPlanToolHtml('develop', 'Develop')}</div>
-        <div class="su-plan-line"><span class="su-plan-tag is-watch">Watch</span><span>${escapeHtml(watchText)}${evStale ? ' <em>· out of date</em>' : ''}</span>${suPlanToolHtml('evaluate', 'Evaluate')}</div>
-        <div class="su-plan-line"><span class="su-plan-tag is-dev">Plan B</span><span>Who to send if someone falls behind.</span>${suPlanToolHtml('planb', 'Plan B')}</div>
+        <div class="su-plan-line"><span class="su-plan-tag is-dev">Develop${esLine('Develop')}</span><span>${escapeHtml(devText)}${!dev ? esLine('Pick who to grow this shift.') : ''}${devStale ? ' <em>· out of date</em>' : ''}</span>${suPlanToolHtml('develop', 'Develop' + esLine('Develop'))}</div>
+        <div class="su-plan-line"><span class="su-plan-tag is-watch">Watch${esLine('Watch')}</span><span>${escapeHtml(watchText)}${!ev ? esLine('Check the set up for risks.') : ''}${evStale ? ' <em>· out of date</em>' : ''}</span>${suPlanToolHtml('evaluate', 'Evaluate' + esLine('Evaluate'))}</div>
+        <div class="su-plan-line"><span class="su-plan-tag is-dev">Plan B</span><span>Who to send if someone falls behind.${esLine('Who to send if someone falls behind.')}</span>${suPlanToolHtml('planb', 'Plan B')}</div>
         ${suChangesLineHtml(m)}
-        <div class="su-plan-line su-plan-open"><span class="su-plan-tag is-open">Open</span><span>${escapeHtml(openText)}</span>${needed.length && suFillAvailable() ? suPlanToolHtml('fill', 'Fill') : ''}</div>
+        <div class="su-plan-line su-plan-open"><span class="su-plan-tag is-open">Open${esLine('Open spots')}</span><span>${escapeHtml(openText)}</span></div>
       </div>
     </section>`;
 }
@@ -555,45 +552,7 @@ function suChangesLineHtml(m){
     ...t.arrivals.map(p => `${first(p.name)} arrives ${suClock(p.arrives)}`)
   ];
   const ready = suSplitsReady(m);
-  return `<div class="su-plan-line"><span class="su-plan-tag is-watch">Changes</span><span>${escapeHtml(bits.join(' · '))}</span>${ready.length ? `<button type="button" class="su-plan-link" data-su-apply-splits="1">Split ${ready.length}</button>` : ''}</div>`;
-}
-
-function suTileHtml(t){
-  // A handoff shows the first name; the time note under it names who's next.
-  const name = t.names.length ? (t.names.length > 1 && t.timeNote ? suDisplayName(t.names[0]) : t.names.map(suDisplayName).join(' → ')) : t.needed ? 'Needed' : 'Open';
-  const avatar = t.names.length ? suInitials(t.names[0]) : '+';
-  const label = `${t.slot}, priority ${t.rank}: ${t.names.length ? t.names.join(' then ') : (t.needed ? 'needed' : 'open')}${t.cell ? `, ${t.cell.tier.label} ${t.cell.avg.toFixed(2)}` : ''}${t.notes ? `, ${t.notes} note${t.notes === 1 ? '' : 's'}` : ''}`;
-  return `
-    <button type="button" class="su-tile ${t.needed ? 'is-needed' : ''} ${!t.names.length ? 'is-open' : ''} ${t.flagged ? 'is-flagged' : ''} ${t.coming ? 'is-coming' : ''} ${t.off ? 'is-off' : ''}" data-su-tile="${escapeHtml(t.slot)}" ${t.coming ? `data-su-arrives="${t.coming}"` : ''} aria-label="${escapeHtml(label + (t.coming ? `, not here yet, arrives ${suClock(t.coming)}` : ''))}">
-      <span class="su-tile-top"><span class="su-tile-slot">${escapeHtml(t.slot)}</span><span class="su-tile-rank">${t.notes ? `<span class="su-tile-noted" title="Has a note">${SU_ICON_NOTE}</span>` : ''}#${t.rank}</span></span>
-      <span class="su-tile-who">
-        <span class="su-avatar su-av-${t.tier}" aria-hidden="true">${escapeHtml(avatar)}</span>
-        <span class="su-tile-name">${escapeHtml(name)}${t.develop ? ' <span class="su-star" title="Development focus">★</span>' : ''}</span>
-      </span>
-      ${t.timeNote ? `<span class="su-tile-time ${t.timeNote.warn ? 'is-warn' : ''} ${t.timeNote.out ? 'is-out' : ''}">${t.timeNote.out ? SU_ICON_OUT : ''}${escapeHtml(t.timeNote.text)}${t.timeNote.es ? esSpan(t.timeNote.es, true) : ''}</span>` : ''}
-      ${t.flagged ? '<span class="su-tile-flag">Needs coverage</span>' : ''}
-      ${t.off ? `<span class="su-off-tag">Off today${esLine('Off today')}</span>` : ''}
-    </button>`;
-}
-
-function suZonesHtml(m){
-  return `<div class="su-zones">${m.zones.map(z=>{
-    const expanded = suExpandedZones.has(z.key);
-    const shown = z.tiles.filter(t => t.names.length || t.needed || expanded || !m.headcount);
-    const hidden = z.tiles.filter(t => !shown.includes(t));
-    const filled = z.tiles.filter(t => t.names.length).length;
-    const needed = z.tiles.filter(t => t.needed).length;
-    const count = z.key === 'extra' && !filled ? 'when staffing allows' : `${filled} placed${needed ? ` · ${needed} needed` : ''}`;
-    const leaders = z.tiles.filter(t => t.leaderRole).map(t => `<span class="su-zone-leader" title="${escapeHtml(t.leaderRole)}">${escapeHtml(suDisplayName(t.names[0]))} · ${t.leaderRole === 'Team Lead' ? 'TL' : 'Trainer'}</span>`).join('');
-    return `
-      <section class="su-zone su-z-${z.key}" aria-label="${escapeHtml(z.name)}">
-        <div class="su-zone-head"><h3>${escapeHtml(z.name)}</h3><span>${count}</span></div>
-        ${leaders ? `<div class="su-zone-leaders">${leaders}</div>` : ''}
-        ${shown.length ? `<div class="su-tiles">${shown.map(suTileHtml).join('')}</div>` : ''}
-        ${hidden.length ? `<button type="button" class="su-zone-more" data-su-zone-more="${z.key}">+ ${hidden.length} more if you have extra people (${hidden.slice(0, 4).map(t => '#' + t.rank).join(', ')}${hidden.length > 4 ? '…' : ''})</button>` : ''}
-        ${expanded && m.headcount ? `<button type="button" class="su-zone-more" data-su-zone-less="${z.key}">Hide open extras</button>` : ''}
-      </section>`;
-  }).join('')}</div>`;
+  return `<div class="su-plan-line"><span class="su-plan-tag is-watch">Changes${esLine('Changes')}</span><span>${escapeHtml(bits.join(' · '))}</span>${ready.length ? `<button type="button" class="su-plan-link" data-su-apply-splits="1">Split ${ready.length}</button>` : ''}</div>`;
 }
 
 // The coaching tools sit on their own lines of the game plan card (Nov 30
@@ -658,9 +617,9 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
         ? `Not placed · ${s.role} · Crushing It ${s.avg.toFixed(2)}`
         : `${s.role} · Crushing It ${s.avg.toFixed(2)} · ${first} takes ${s.theirSlot}${s.hold ? ` (${s.hold})` : ''}`;
       return `<div class="su-pb-row"><span class="su-pb-k">${stepIn ? 'Step in' : 'Trade'}</span><span class="su-pb-v"><b>${escapeHtml(s.name)}</b><span>${escapeHtml(detail)}</span></span>
-        <button type="button" class="${stepIn ? 'su-btn-dark' : 'su-btn-line'}" data-su-swap="${escapeHtml(s.name)}" data-su-swap-kind="${stepIn ? 'in' : 'trade'}" data-su-swap-slot="${escapeHtml(slot)}" data-su-swap-out="${escapeHtml(name)}">${stepIn ? 'Swap in' : 'Trade'}</button></div>`;
+        <button type="button" class="${stepIn ? 'su-btn-dark' : 'su-btn-line'}" data-su-swap="${escapeHtml(s.name)}" data-su-swap-kind="${stepIn ? 'in' : 'trade'}" data-su-swap-slot="${escapeHtml(slot)}" data-su-swap-out="${escapeHtml(name)}">${stepIn ? 'Swap in' : 'Trade'}${esLine(stepIn ? 'Swap in' : 'Trade')}</button></div>`;
     }).join('');
-    fallBehind = `<h3 class="su-sheet-sub">If ${escapeHtml(first)} falls behind</h3>
+    fallBehind = `<h3 class="su-sheet-sub">If ${escapeHtml(first)} falls behind${esHtml('If NAME falls behind', first)}</h3>
       ${suSheet && suSheet.confirm ? suSwapConfirmHtml(suSheet.confirm) : `<div class="su-pb">${coach}${swaps || `<div class="su-pb-row"><span class="su-pb-k">Swap</span><span class="su-pb-v"><span>No one else on shift is Crushing It on ${escapeHtml(posLabel)} — coach only</span></span></div>`}</div>`}`;
   } else if(!t.positions.length){
     fallBehind = '<div class="su-note">This spot isn’t a Levelset position, so there’s no coach or swap suggestion.</div>';
@@ -677,9 +636,9 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
     ${devNote}
     ${fallBehind}
     <div class="su-person-actions">
-      <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change person</button>
+      <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change person${esLine('Change person')}</button>
       <button type="button" class="su-btn-line" data-su-handoff="${escapeHtml(slot)}">${t.flagged ? 'Coverage / handoff' : 'Hand off / needs coverage'}</button>
-      <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">${t.notes ? `Notes (${t.notes})` : 'Add a note'}</button>
+      <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">${t.notes ? `Notes (${t.notes})` : `Add a note${esLine('Add a note')}`}</button>
     </div>`;
   return suSheetFrame(`${slot} · #${t.rank}`, body);
 }
@@ -706,29 +665,14 @@ function renderSetupsBoard(date){
   breakPlanReset();
   const {dp, dpIndex} = suCurrentDaypart(section, date);
   const m = suDaypartModel(section, date, dp, dpIndex);
-  // Default: the sheet view (setups-sheet.js). Coach: the full board.
-  if(suMode !== 'coach'){
-    return `
-    <div class="su-board is-sheet">
+  // Set up and Coach draw the same daypart cards and rows; Coach adds the
+  // game plan, scores, breaks and PEAs to do to each open card.
+  return `
+    <div class="su-board is-sheet ${suMode === 'coach' ? 'is-coach' : ''}">
       ${suChipsRowHtml(section, date)}
       ${SU_LAYOUT === 'pills'
         ? suDaypartPillsHtml(section, date, dp.name) + suDaypartCardHtml(section, date, dp, dpIndex, true, suTrayHtml(section, date, dp, m) + suSheetViewHtml(section, date, dp, dpIndex, m), m, true) + (typeof suTierKeyHtml === 'function' ? suTierKeyHtml() : '')
         : suDaypartCardsHtml(section, date)}
-      ${suSheetHtml(section, date, dp, dpIndex, m)}
-    </div>`;
-  }
-  return `
-    <div class="su-board">
-      ${suChipsRowHtml(section, date)}
-      ${suDaypartChipsHtml(section, date, dp.name)}
-      ${suGamePlanHtml(section, date, dp, dpIndex, m)}
-      ${suZonesHtml(m)}
-      ${suResetsStripHtml(section, date, dp)}
-      ${suBreaksCardHtml(section, date, dpIndex)}
-      ${suPeaTodoHtml(section, date, dp)}
-      <div class="su-legend" aria-hidden="true">
-        <span><i class="su-av-crushing"></i>Crushing It</span><span><i class="su-av-rise"></i>On the Rise</span><span><i class="su-av-notyet"></i>Not Yet</span><span><i class="su-av-unrated"></i>Not rated</span><span>#&#8202;= set-up priority</span>
-      </div>
       ${suSheetHtml(section, date, dp, dpIndex, m)}
     </div>`;
 }
@@ -765,8 +709,8 @@ function suSwapConfirmHtml(c){
   return `<div class="su-swap-confirm" role="group" aria-label="Confirm the change">
       <p>${text}</p>
       <div class="su-person-actions">
-        <button type="button" class="su-btn-line" data-su-swap-cancel="1">Cancel</button>
-        <button type="button" class="su-btn-red" data-su-swap-yes="1">${c.kind === 'in' ? 'Swap in' : 'Trade'}</button>
+        <button type="button" class="su-btn-line" data-su-swap-cancel="1">Cancel${esLine('Cancel')}</button>
+        <button type="button" class="su-btn-red" data-su-swap-yes="1">${c.kind === 'in' ? 'Swap in' : 'Trade'}${esLine(c.kind === 'in' ? 'Swap in' : 'Trade')}</button>
       </div>
     </div>`;
 }

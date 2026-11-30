@@ -30,7 +30,7 @@ class CoachViewTest(unittest.TestCase):
         for css in ('main.css', 'theme-cfa.css'):
             self.assertNotIn('.su-toolbar', read('static', 'css', css))
         plan = body_of(self.board, 'suGamePlanHtml')
-        for kind in ('develop', 'evaluate', 'planb', 'fill'):
+        for kind in ('develop', 'evaluate', 'planb'):
             self.assertIn(f"suPlanToolHtml('{kind}'", plan)
         self.assertNotIn('below', plan)   # "Tap Develop below" pointed at the bar
 
