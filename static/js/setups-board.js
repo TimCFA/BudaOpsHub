@@ -464,7 +464,8 @@ function suDaypartCardHtml(section, date, dp, i, open, openHtml, m, pill){
     const leadBtn = section !== 'foh' ? ''
       : suCanChooseLead() ? `<span class="su-dp-k">Lead</span><button type="button" class="su-dp-lead" data-su-lead-open="1" data-su-lead-dp="${escapeHtml(dp.name)}">${lead ? `<b>${escapeHtml(suDisplayName(lead))}</b>` : '<em>Choose</em>'}</button>`
       : `<span class="su-dp-k">Lead</span><span class="su-dp-lead is-static">${lead ? `<b>${escapeHtml(suDisplayName(lead))}</b>` : '<em>Not set</em>'}</span>`;
-    const needed = open && m ? m.tiles.filter(x => x.needed).length : 0;
+    // Spots to fill: needed ones, and ones held by someone who's off today (Fill refills those).
+    const needed = open && m ? m.tiles.filter(x => x.needed || (x.off && (!m.headcount || x.rank <= m.headcount))).length : 0;
     const fillBtn = needed && m.unplaced.length && suFillAvailable() ? `<button type="button" class="su-dp-fillbtn" data-su-tool="fill">Fill ${needed} open${esLine('Fill N open', needed)}</button>` : '';
     const sky = suDaypartSky(dp.name);
     // Today's daypart on the clock wears a NOW tag (red, like Zone Reset's).
