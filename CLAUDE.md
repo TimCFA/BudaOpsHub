@@ -139,8 +139,9 @@ is measured first.
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
 proposal he approved): "Edit Home" under the card (and on the Me page)
-opens a sheet of their sections, each with a switch and up / down arrows
-(no dragging on a phone) and Reset to default (`static/js/home-edit.js`;
+opens a sheet of their sections, each with a switch and a handle to drag
+it into place (Tim, Nov 30 2026: drag and drop, not arrows; the arrow keys
+move a row from its handle), and Reset to default (`static/js/home-edit.js`;
 the model is "Each person's own Home" in right-now.js, `RN_LAYOUTS` per
 role and `rnItemOf`, which puts each line in a section by where it taps
 through to). Fixed for everyone: the greeting, the quote, the banner, a new

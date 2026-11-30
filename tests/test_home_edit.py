@@ -172,6 +172,23 @@ class Words(unittest.TestCase):
         self.assertNotIn('saveState', he)
 
 
+class Drag(unittest.TestCase):
+    """Tim, Nov 30 2026: drag and drop instead of arrows."""
+    def test_rows_move_by_a_drag_handle_not_arrows(self):
+        he = read('static', 'js', 'home-edit.js')
+        css = read('static', 'css', 'theme-cfa.css')
+        self.assertIn('data-he-grip', he)
+        self.assertNotIn('data-he-up', he)
+        self.assertNotIn('he-arrow', css)
+        for ev in ('pointerdown', 'pointermove', 'pointerup', 'pointercancel'):
+            self.assertIn(f"'{ev}'", he)
+        self.assertIn('setPointerCapture', he)
+        # The handle takes the touch, so the sheet still scrolls everywhere else.
+        self.assertRegex(css, r'\.he-grip\{[^}]*touch-action:none')
+        # The arrow keys still move a row from its handle.
+        self.assertIn("'ArrowUp'", he)
+
+
 class Api(unittest.TestCase):
     def setUp(self):
         store.clear()

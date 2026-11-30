@@ -387,7 +387,7 @@ const ES = {
   'Not on the schedule': 'No estás en el horario',
   // Edit Home (home-edit.js; each person's own Home, Nov 25 2026).
   'Edit Home': 'Editar inicio',
-  'Pick what shows on your Home. Anything that needs you shows anyway.': 'Elige qué se ve en tu inicio y en qué orden. Lo que te necesite se ve de todos modos.',
+  'Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.': 'Elige qué se ve en tu inicio. Arrastra una fila por su agarradera para cambiar el orden. Lo que te necesite se ve de todos modos.',
   'Always first: the greeting, the quote and the banner': 'Siempre primero: el saludo, la frase y el aviso',
   'Below this line, folded away': 'Debajo de esta línea, plegado',
   'Reset to default': 'Volver a lo original',
