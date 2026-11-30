@@ -281,7 +281,7 @@ function suRowSheetHtml(section, date, dp, m, slot){
       <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">Note${esLine('Note')}</button>
       <button type="button" class="su-btn-line" data-su-unassign="${escapeHtml(slot)}">Clear${esLine('Clear')}</button>
     </div>
-    <button type="button" class="su-sheet-coachlink" data-su-mode="coach" data-su-coach-slot="${escapeHtml(slot)}">See scores and Plan B in Coach →</button>
+    <button type="button" class="su-sheet-coachlink" data-su-scores="${escapeHtml(slot)}">See scores and Plan B →</button>
     <p class="su-drag-tip">${SU_ICON_GRIP}<span>Hold a name and drag it to another spot to move, or onto someone to trade.${esLine('Drag tip')}</span></p>`;
   return suSheetFrame(`${slot} · #${t.rank}`, body);
 }
@@ -294,12 +294,12 @@ document.getElementById('daySelectedInfo').addEventListener('click', e=>{
 });
 
 document.getElementById('allDayparts').addEventListener('click', e=>{
-  const mode = e.target.closest('[data-su-mode]');
-  if(mode){
+  // Scores and Plan B for one spot open on the spot's sheet, in place: the
+  // page stays in Set up (it used to switch the device to Coach for good).
+  const scores = e.target.closest('[data-su-scores]');
+  if(scores){
     e.stopPropagation();
-    const slot = mode.dataset.suCoachSlot;
-    suSetMode(mode.dataset.suMode);
-    if(slot) suSheet = {kind: 'person', slot};
+    suSheet = {kind: 'person', slot: scores.dataset.suScores};
     renderAllDayparts();
     return;
   }
@@ -312,6 +312,7 @@ document.getElementById('allDayparts').addEventListener('click', e=>{
     const k = suEvalKey(currentPosSection, date, dp.name) + '||' + clear.dataset.suUnassign;
     delete posAssignments[k];
     delete posVacancyFlags[k];
+    touchLastUpdated(date);
     suSheet = null;
     renderAllDayparts();
     showToast('Spot cleared');

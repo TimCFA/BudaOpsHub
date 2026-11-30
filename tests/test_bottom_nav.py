@@ -51,12 +51,14 @@ class BottomNav(unittest.TestCase):
     def test_what_is_pinned_to_the_bottom_sits_above_the_bar(self):
         touch = touch_block(self.css)
         self.assertIn(':root{--bnav-h:0px;}', self.css)
-        for rule in ('.toast{bottom:calc(24px + var(--bnav-h));}', '.su-toolbar{bottom:calc(16px + var(--bnav-h));}',
+        for rule in ('.toast{bottom:calc(24px + var(--bnav-h));}',
                      '.update-banner{bottom:calc(16px + var(--bnav-h));}', '.app{padding-bottom:calc(60px + var(--bnav-h));}'):
             self.assertIn(rule, touch)
         # Pop-ups cover the bar (.overlay is 50); the Timers full screen hides it.
         self.assertIn('z-index:45;', touch)
         self.assertIn('body.tm-full .bnav{display:none;}', touch)
+        # Set Ups' Coach tools live on the game plan card: no second bar (Nov 30 2026).
+        self.assertNotIn('.su-toolbar', self.css)
 
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))

@@ -287,17 +287,20 @@ button,input,select,textarea{font-family:inherit;}
 /* Coach view: the game plan and the tool bar in Chick-fil-A navy */
 #positionsView .su-plan{background:var(--cfa-navy);}
 #positionsView .su-plan-head h2{font-family:var(--font-display);font-weight:600;font-size:22px;}
-#positionsView .su-plan-facts,#positionsView .su-plan-line em{color:rgba(244,247,250,0.78);}
+#positionsView .su-plan-facts,#positionsView .su-plan-line em,#positionsView .su-plan .su-strength em{color:rgba(244,247,250,0.78);}
 #positionsView .su-plan-tag.is-open{color:var(--cfa-navy);}
 #positionsView .su-chip{background:var(--cfa-white);border:1px solid var(--border);font-family:var(--font-ui);}
 #positionsView .su-chip.active{background:var(--cfa-navy);border-color:var(--cfa-navy);}
-#positionsView .su-tool{background:var(--cfa-navy);font-family:var(--font-ui);}
-#positionsView .su-tool:hover,#positionsView .su-tool.active{background:var(--info-ink);}
 #positionsView .su-zone{background:var(--cfa-white);border:1px solid var(--border);}
 #positionsView .su-zone-head h3,#positionsView .su-sheet-title h2{font-family:var(--font-display);font-weight:600;}
 #positionsView .su-sheet-head h2{font-family:var(--font-display);font-weight:600;}
 #positionsView .su-sheet{background:var(--cfa-white);}
 #positionsView .su-sheet-act.is-dark,#positionsView .su-btn-dark{background:var(--cfa-navy);}
+/* Coach: a Swap in or Trade asks once, on the person sheet (no browser pop-up). */
+#positionsView .su-btn-red{border:0;border-radius:12px;min-height:48px;background:var(--cfa-red);color:#fff;font-family:var(--font-ui);font-size:14px;font-weight:700;cursor:pointer;}
+#positionsView .su-swap-confirm{background:var(--inset);border-radius:14px;padding:14px;}
+#positionsView .su-swap-confirm p{margin:0;font-size:15px;line-height:1.4;}
+#positionsView .su-swap-confirm .su-person-actions{margin-top:12px;}
 #positionsView .su-eval-btn{border-color:var(--cfa-red);color:var(--cfa-dark-red);}
 #positionsView .su-eval-btn:hover:not(:disabled){background:var(--cfa-red);color:#fff;}
 #positionsView .su-daytype.su-game,#positionsView .su-daytype-btn.su-game{background:var(--cfa-red);}
@@ -3417,7 +3420,6 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
   .toast{bottom:calc(24px + var(--bnav-h));}
-  .su-toolbar{bottom:calc(16px + var(--bnav-h));}
   .update-banner{bottom:calc(16px + var(--bnav-h));}
   body.tm-full{--bnav-h:0px;}
   body.tm-full .bnav{display:none;}
