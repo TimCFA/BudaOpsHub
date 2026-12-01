@@ -630,7 +630,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/manage', '/hub',
+    '/experience/lx', '/manage', '/hub', '/pea',
 )
 
 @app.route('/')
@@ -2065,6 +2065,54 @@ def pea_levelset_sync():
     print(f"[LEVELSET SYNC] {len(reply['ratings'])} ratings, {len(notes)} notes; "
           f"note-like fields {seen.get('noteLike', {})}; rating fields {seen.get('keys', [])}")
     return jsonify(reply)
+
+# ===== PEA SCORES PAGE (pea_board.py; Tim, Dec 1 2026) =====
+# The live PEA scoreboard for Team Leads and up: read from Levelset each time
+# it's asked for, kept in memory a short while so a dozen phones opening it
+# at once make one Levelset call. Nothing is saved. Team Leads and directors
+# see every score, leaders' included (Tim, Dec 1 2026: "Everything Levelset
+# shows"); no one gets raters or notes.
+import pea_board
+PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
+PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
+_pea_board_cache = {'at': 0.0, 'ratings': None}
+_pea_board_lock = threading.Lock()
+
+def _pea_board_ratings(token, now=None):
+    """(ratings, fetched_at, error): Levelset's last 90 days, both sides."""
+    now = now or time.time()
+    with _pea_board_lock:
+        if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_FRESH:
+            return _pea_board_cache['ratings'], _pea_board_cache['at'], None
+        try:
+            ratings = []
+            for area in levelset_sync.AREAS:
+                found, _ = levelset_sync.normalize(levelset_sync.fetch_area(token, area))
+                ratings += [dict(r, area=area) for r in found]
+        except levelset_sync.LevelsetError as e:
+            print(f"[PEA BOARD] Levelset: {e}")
+            if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_STALE_OK:
+                return _pea_board_cache['ratings'], _pea_board_cache['at'], str(e)
+            return None, 0, str(e)
+        _pea_board_cache.update(at=now, ratings=ratings)
+        return ratings, now, None
+
+@app.route('/api/pea/board')
+def pea_board_get():
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    token = levelset_sync.configured_token()
+    if not token:
+        return jsonify({'error': 'not_configured', 'message': 'Levelset isn’t connected to the hub yet.'}), 503
+    ratings, at, error = _pea_board_ratings(token)
+    if ratings is None:
+        return jsonify({'error': 'levelset', 'message': 'Levelset didn’t answer. Try again in a minute.'}), 502
+    today = datetime.now(levelset_sync.STORE_TZ).date()
+    out = pea_board.board(ratings, full=True, today=today)   # Team Leads see every score too (Tim, Dec 1 2026)
+    out.update(fetchedAt=int(at * 1000), stale=bool(error), windowDays=levelset_sync.WINDOW_DAYS)
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 # ===== LEVELSET NOTES (directors only) =====
 # The notes raters write on a PEA in Levelset. Kept on the server, outside

@@ -349,6 +349,21 @@ in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
 on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
+## PEA Scores
+
+The live PEA scoreboard has its own page (`/pea`, Hub → People, a tab after
+Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
+information more"), for Team Leads and up (`pscShown`, server `_lead_or_up`).
+The server reads Levelset's share link when the page asks
+(`pea_board.py`, app.py `/api/pea/board`, kept in memory 90 seconds; never
+saved, never the saved `pea` section). Team Leads see every score, leaders'
+included (Tim's call); nobody sees a rater or a note. Front / Kitchen /
+Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
+the glossary. A Team Lead's and a director's Right Now card has one line
+(`pscHomeRow`) that opens it. `POSITION_GROUPS` must match
+`PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
+this page's is `psc`. Tests: `tests/test_pea_board.py`.
+
 ## View as
 
 Tim, and only Tim, can see the hub as each level sees it (`static/js/view-as.js`,

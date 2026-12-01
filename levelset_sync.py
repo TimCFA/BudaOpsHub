@@ -205,6 +205,26 @@ def fetch_labels(token, positions, get=requests.get):
     return labels
 
 
+def fetch_area(token, area, get=requests.get):
+    """Levelset's per-person list for one side (FOH or BOH), last 90 days."""
+    try:
+        res = get(LEVELSET_URL, params={'token': token, 'area': area, 'window': WINDOW, 'tab': 'overview'},
+                  timeout=TIMEOUT, headers={'Accept': 'application/json'})
+    except requests.RequestException as e:
+        raise LevelsetError(f'Couldn’t reach Levelset ({type(e).__name__}).')
+    if res.status_code in (401, 403, 404):
+        raise LevelsetError('Levelset refused the share code — make a new share link in Levelset and update it.')
+    if res.status_code != 200:
+        raise LevelsetError(f'Levelset answered {res.status_code} for {area}.')
+    try:
+        body = res.json()
+    except ValueError:
+        raise LevelsetError('Levelset sent something that isn’t ratings data — its page may have changed.')
+    if not isinstance(body, dict) or not body.get('success') or not isinstance(body.get('data'), list):
+        raise LevelsetError('Levelset’s ratings data looks different than expected — use the PDF upload for now.')
+    return body['data']
+
+
 def fetch_ratings(token, get=requests.get):
     """Both sides' ratings for the last 90 days, as the page expects them,
     plus the raters' notes under 'notes' (for the server only)."""
@@ -213,21 +233,7 @@ def fetch_ratings(token, get=requests.get):
     ratings, notes, per_area, warnings, raw_positions = [], [], {}, [], set()
     fields = {'keys': set(), 'noteLike': {}}
     for area in AREAS:
-        try:
-            res = get(LEVELSET_URL, params={'token': token, 'area': area, 'window': WINDOW, 'tab': 'overview'},
-                      timeout=TIMEOUT, headers={'Accept': 'application/json'})
-        except requests.RequestException as e:
-            raise LevelsetError(f'Couldn’t reach Levelset ({type(e).__name__}).')
-        if res.status_code in (401, 403, 404):
-            raise LevelsetError('Levelset refused the share code — make a new share link in Levelset and update it.')
-        if res.status_code != 200:
-            raise LevelsetError(f'Levelset answered {res.status_code} for {area}.')
-        try:
-            body = res.json()
-        except ValueError:
-            raise LevelsetError('Levelset sent something that isn’t ratings data — its page may have changed.')
-        if not isinstance(body, dict) or not body.get('success') or not isinstance(body.get('data'), list):
-            raise LevelsetError('Levelset’s ratings data looks different than expected — use the PDF upload for now.')
+        body = {'data': fetch_area(token, area, get=get)}
         found, expected = normalize(body['data'])
         raw_positions |= {str(r['position']).strip() for p in body['data'] if isinstance(p, dict)
                           for r in p.get('recent_ratings') or [] if isinstance(r, dict) and r.get('position')}
