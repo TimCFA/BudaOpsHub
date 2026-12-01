@@ -523,6 +523,10 @@ function rnLeadCard(v, day, store){
   // What's waiting on them on the Tasks tab.
   const tk = rnLeaderTicketRow(sides.length === 1 && sides[0] === 'boh');
   if(tk) rows.push(tk);
+  // The live PEA scoreboard (pea-board.js; Tim, Dec 1 2026: "i want my
+  // leaders accessing this information more"): one line, a tap to the board.
+  const pea = typeof pscHomeRow === 'function' ? pscHomeRow(sides.length === 1 && sides[0] === 'boh') : null;
+  if(pea) rows.push(pea);
   // The director's extras: the leaders on, and under "More about today" the
   // rest of the day, waste and Food Safety (a Team Lead's card has neither:
   // Tim, Nov 18 2026).
@@ -1310,6 +1314,7 @@ function rnGo(g){
   else if(what === 'myweek' && typeof tsShowWeek === 'function') tsShowWeek(rest);
   else if(what === 'foodsafety'){ launchShowTab('foodsafety'); window.scrollTo({top: 0}); }
   else if(what === 'prepboard'){ launchShowTab('prepboard'); window.scrollTo({top: 0}); }
+  else if(what === 'pea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof mpOpenMine === 'function') mpOpenMine();
   else if(what === 'credit' && typeof apOpenCredit === 'function') apOpenCredit();
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }

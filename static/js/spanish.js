@@ -818,6 +818,12 @@ const ES = {
   'goal G: U under': (g, u) => `meta ${g}: faltaron ${u}`,
   'N entries, kitchen': n => `${n} ${n === 1 ? 'registro' : 'registros'}, cocina`,
   'N walkthroughs': n => `${n} ${n === 1 ? 'recorrido' : 'recorridos'}`,
+  // ----- PEA Scores (static/js/pea-board.js; the kitchen's side) -----
+  'PEA Scores': 'Puntajes PEA',
+  'People': 'Personas',
+  'Positions': 'Puestos',
+  'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
+  'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,
 };
 
