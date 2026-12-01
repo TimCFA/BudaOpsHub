@@ -51,6 +51,7 @@ function acApplyStatus(d){
   if(typeof renderRightNow === 'function') renderRightNow();   // the card is the signed-in person's
   if(typeof scSyncVisibility === 'function') scSyncVisibility();   // Safe Count: not for Team Members or Trainers
   if(typeof peaLeadLoad === 'function') peaLeadLoad();   // a Team Lead's scores for Set Ups (pea-ratings.js)
+  if(typeof nhLoad === 'function') nhLoad();             // who's new, for Set Ups (new-hires.js)
   // Who has left, for every list that offers people (state-and-utils.js teamHasLeft).
   if((siIdentity.name || siIdentity.device) && typeof teamNamesLoad === 'function'){
     afterIdle(() => teamNamesLoad().then(() => { if(teamLeftList.length && typeof stateRerender === 'function') stateRerender(); }));
@@ -90,6 +91,7 @@ async function acSignedIn(result, stay){
   if(typeof siRender === 'function') siRender();
   if(typeof scSyncVisibility === 'function') scSyncVisibility();   // Safe Count: not for Team Members or Trainers
   if(typeof peaLeadLoad === 'function') peaLeadLoad();   // a Team Lead's scores for Set Ups (pea-ratings.js)
+  if(typeof nhLoad === 'function') nhLoad();             // who's new, for Set Ups (new-hires.js)
 }
 
 async function acSignOut(device){

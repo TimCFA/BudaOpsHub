@@ -115,6 +115,7 @@ function vaRedraw(){
   if(typeof siRender === 'function') siRender();
   if(typeof scSyncVisibility === 'function') scSyncVisibility();
   if(typeof peaLeadLoad === 'function') peaLeadLoad();
+  if(typeof nhLoad === 'function') nhLoad();
   if(typeof renderRightNow === 'function') renderRightNow();
   if(typeof stateRerender === 'function') stateRerender();
   vaDrawButton();

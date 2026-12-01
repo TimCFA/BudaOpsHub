@@ -115,7 +115,7 @@ function suSheetNameHtml(t, brk){
   // Coach: the score beside the dot, and a star on today's development pick.
   const score = suMode === 'coach' && t.cell ? `<span class="su-row-score is-${t.cell.tier.key}">${t.cell.avg.toFixed(2)}</span>` : '';
   const star = suMode === 'coach' && t.develop ? `<span class="su-row-dev" title="Develop today">${SU_ICON_STAR}</span>` : '';
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${star}${score}</span>${note}${brkNote}${flag}`;
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green

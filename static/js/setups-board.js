@@ -154,6 +154,7 @@ function suDaypartModel(section, date, dp, dpIndex){
       slot, rank: i + 1, names, positions, cell,
       tier: !first ? 'open' : !positions.length ? 'na' : cell ? cell.tier.key : 'unrated',
       develop: first ? devNames.has(first.toLowerCase()) : false,
+      newHire: first && typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, first) : null,   // new-hires.js
       flagged: !!posVacancyFlags[key + '||' + slot],
       off: typeof rosterIsOff === 'function' && names.some(n => rosterIsOff(date, section, n)),   // off today, still placed
       notes: posNotesFor(key + '||' + slot).length,

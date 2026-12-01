@@ -1,0 +1,117 @@
+"""New hires on Set Ups (Tim, Dec 1 2026: "a way to identify new hires more
+clearly on the set ups"). A new hire placed on a spot wears "New · Day 6"
+(or "New" with no hire date), by the same rule as Home's new hire card: the
+"In training" roster tag on that day, or an Our Team hire date in the first
+30 days. Hire dates are private: /api/setups/newhires hands Team Leads and
+up only names and day numbers.
+
+Names are made up.
+"""
+import json
+import os
+import subprocess
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import app as appmod  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+js = lambda name: open(os.path.join(ROOT, 'static', 'js', name), encoding='utf-8').read()
+
+RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const [file, casesJson] = process.argv.slice(1);
+const ctx = {today: '2026-12-01', fohRoster: {}, bohRoster: {}, console,
+  suDaysBetween: (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000),
+  escapeHtml: s => String(s), esText: (en, n) => en === 'New' ? 'Nuevo' : `Nuevo · Día ${n}`, esSpan: t => t ? ` <es>${t}</es>` : ''};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+const out = JSON.parse(casesJson).map(c => {
+  ctx.fohRoster = c.foh || {}; ctx.bohRoster = c.boh || {};
+  vm.runInContext(`nhRecent = ${JSON.stringify(c.recent || null)}`, ctx);
+  const nh = ctx.nhNewHireOn(c.side || 'foh', c.date || '2026-12-01', c.name);
+  return {nh, tag: ctx.nhTagHtml(nh)};
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def run(cases):
+    out = subprocess.run(['node', '-e', RUNNER, os.path.join(ROOT, 'static', 'js', 'new-hires.js'), json.dumps(cases)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+RECENT = {'asOf': '2026-12-01', 'people': [{'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 29}]}
+
+
+class Tag(unittest.TestCase):
+    def test_day_number_from_the_hire_date_moves_with_the_day_shown(self):
+        r = run([{'name': 'Ana Ruiz', 'recent': RECENT},
+                 {'name': 'ana ruiz ', 'recent': RECENT, 'date': '2026-12-03'},
+                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2026-12-03'},    # day 31: not new any more
+                 {'name': 'Ana Ruiz', 'recent': RECENT, 'date': '2026-11-20'}])   # before they were hired
+        self.assertEqual([x['nh'] for x in r], [{'day': 6}, {'day': 8}, None, None])
+        self.assertIn('New · Day 6', r[0]['tag'])
+        self.assertIn('Nuevo · Día 6', r[0]['tag'])
+
+    def test_the_roster_s_in_training_tag_counts_on_its_own_day_and_side(self):
+        foh = {'2026-12-01': [{'name': 'Cam Diaz', 'training': True}, {'name': 'Dee Fox'}]}
+        r = run([{'name': 'Cam Diaz', 'foh': foh},
+                 {'name': 'Dee Fox', 'foh': foh},
+                 {'name': 'Cam Diaz', 'foh': foh, 'date': '2026-12-02'},
+                 {'name': 'Cam Diaz', 'foh': foh, 'side': 'boh'},
+                 # Tagged in training past their 30 days: the tag wins, as on Home.
+                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2026-12-03', 'foh': {'2026-12-03': [{'name': 'Ben Cole', 'training': True}]}}])
+        self.assertEqual([x['nh'] for x in r], [{'day': None}, None, None, None, {'day': None}])
+        self.assertIn('>New<', r[0]['tag'].replace(' <es>', '<'))
+        self.assertEqual(r[1]['tag'], '')
+
+    def test_the_tag_is_on_the_row_the_tile_and_the_picker(self):
+        self.assertIn('nhTagHtml(t.newHire)', js('setups-sheet.js'))
+        board = js('setups-board.js')
+        self.assertIn('nhNewHireOn(section, date, first)', board)
+        self.assertIn('nhTagHtml(nhNewHireOn(', js('daypicker-and-positions.js'))
+
+
+class Endpoint(unittest.TestCase):
+    PROFILES = {
+        'ana ruiz': {'name': 'Ana Ruiz', 'hireDate': '2026-11-26', 'birthday': '2009-02-02', 'notes': 'private'},
+        'ben cole': {'name': 'Ben Cole', 'hireDate': '2026-11-01'},            # day 31
+        'cam diaz': {'name': 'Cam Diaz', 'hireDate': '2026-12-01'},            # day 1
+        'dee fox': {'name': 'Dee Fox', 'hireDate': '2026-12-05'},              # not started
+        'eli gray': {'name': 'Eli Gray'},
+        'bad': 'x',
+    }
+
+    def test_only_names_and_day_numbers_in_the_first_30_days(self):
+        self.assertEqual(appmod.new_hire_days(self.PROFILES, '2026-12-01'),
+                         [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])
+        for nothing in (None, {}, 'x'):
+            self.assertEqual(appmod.new_hire_days(nothing, '2026-12-01'), [])
+
+    def test_team_leads_and_up_only(self):
+        client = appmod.app.test_client()
+        self.assertEqual(client.get('/api/setups/newhires').status_code, 403)
+        with client.session_transaction() as s:
+            s['user'] = {'name': 'Tess Abel', 'role': 'member'}
+        self.assertEqual(client.get('/api/setups/newhires').status_code, 403)
+        with client.session_transaction() as s:
+            s['user'] = {'name': 'Lee Park', 'role': 'lead'}
+        ref = mock.Mock()
+        ref.get.return_value = self.PROFILES
+        with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'):
+            r = client.get('/api/setups/newhires')
+        self.assertEqual(r.status_code, 200)
+        body = r.get_json()
+        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])
+        text = json.dumps(body)
+        for private in ('2026-11-26', '2009-02-02', 'private', 'Ben Cole', 'Eli Gray'):
+            self.assertNotIn(private, text)
+
+
+if __name__ == '__main__':
+    unittest.main()
