@@ -281,7 +281,7 @@ function rnPersonCard(v, day){
     rnHead(first, 'On break', '', `back at ${back}`);
   } else if(myZones.some(z => !z.done) && day.now >= hand.at - 30){
     const z = myZones.find(x => !x.done);
-    first = {text: `Reset ${z.zone} for the ${hand.title} handoff (${z.checked} of ${z.total} done).`, go: `zone:${hand.name}`};
+    first = {text: `Reset ${z.zone} for the ${hand.title} handoff (${z.checked} of ${z.total} done).`, go: `myzone:${hand.name}|${z.zone}`};
     rnHead(first, 'Reset your zone', z.zone, `for the ${hand.title} handoff · ${z.checked} of ${z.total} done`, 'bad');
     first.bar = z.total ? z.checked / z.total : 0;
   } else if(nowSpot){
@@ -325,7 +325,11 @@ function rnPersonCard(v, day){
     const dpNow = suDaypartsFor(side)[rnDaypartIndex(side, day.now)];
     if(lead.length) rows.push(rnWith(rnRow('', `Leading the shift: ${lead.map(suDisplayName).join(', ')}`, esText('Leading the shift'), `setups:${side}|${today}|${dpNow.name}`), {who: lead[0]}));
   }
-  myZones.forEach(z => rows.push(rnRow(`${z.checked}/${z.total}`, `your zone: ${z.zone} · ${hand.title} at ${rnClock(hand.at)}`, '', `zone:${hand.name}`, z.done ? 'ok' : '')));
+  // Their own zone opens its list right here, over Home (Tim, Dec 1 2026:
+  // "reduce the number of taps to get to the list" without adding clutter).
+  // Nothing new on Home: the same banner and line they already had, and both
+  // go when the zone is reset.
+  myZones.forEach(z => rows.push(rnRow(`${z.checked}/${z.total}`, `your zone: ${z.zone} · ${hand.title} at ${rnClock(hand.at)}`, '', `myzone:${hand.name}|${z.zone}`, z.done ? 'ok' : '')));
   rnTicketRows(day).forEach(r => rows.push(r));
   return {side, first, rows, team: true, title: `Hi, ${first1}`, pea: rnMine.pea && rnMine.pea.positions && rnMine.pea.positions.length ? rnMine.pea : null};
 }
@@ -1285,6 +1289,12 @@ function rnGo(g){
     const [side, dpName, slot] = parts;
     rnOpenSetups(side, today, dpName);
     openPosModal([side, today, dpName, slot].join('||'), slot, dpName);
+  }
+  else if(what === 'myzone'){
+    // The person's own zone: its list on the sheet, over Home (zone-page.js).
+    // Before that file has loaded, its handoff on the Zone Resets page.
+    const cut = rest.lastIndexOf('|'), handoff = rest.slice(0, cut), zone = rest.slice(cut + 1);
+    if(!(typeof zrOpenFromHome === 'function' && zrOpenFromHome(handoff, zone, g))) rnGo(`zone:${handoff}`);
   }
   else if(what === 'zone'){
     currentZoneDaypart = rest;

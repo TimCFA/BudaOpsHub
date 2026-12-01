@@ -41,6 +41,7 @@ vm.runInContext(`
   function zrSetupExists(date, h){ return !!setUps[h]; }
   function zrUnownedZones(date, h){ return ALL_ZONE_NAMES.filter(z => !(owners[h + '|' + z] || []).length); }
   function zrHandZone(){} function zrUnhandZone(){}
+  var renderRightNow = () => {};
 `, ctx);
 // The page's helpers that stay in zone-reset.js, then the page.
 vm.runInContext(zr.slice(zr.indexOf('function getZoneItems'), zr.indexOf('function pruneZoneChecklistData')), ctx);
