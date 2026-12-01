@@ -36,7 +36,9 @@ const out = vm.runInContext(`(() => {
   peaNameAliases = {[peaRosterKey('Cy Park')]: 'Cyrus Park'}; peaNameMatchCache.clear();
   leaderRoster.push({name: 'Cyrus Park', roles: []});
   const linked = role('Cy Park');
-  return {before, after, linked};
+  peaMatchName('Dee Ray', ['Dee Ray', 'Zed Ames']);
+  const sameLength = peaMatchName('Dee Ray', ['Ann Lee', 'Bo Fox']);   // a different list of the same length
+  return {before, after, linked, sameLength};
 })()`, ctx);
 process.stdout.write(JSON.stringify(out));
 """
@@ -58,6 +60,11 @@ class LeaderListTest(unittest.TestCase):
 
     def test_name_link_used(self):
         self.assertEqual(self.d['linked'], 'Team Lead')
+
+    def test_a_list_of_the_same_length_is_not_the_same_list(self):
+        # The match cache keyed on the list's length: a Trainer on the PEA
+        # names read as a Team Lead when the leaders' list had as many names.
+        self.assertIsNone(self.d['sameLength'])
 
 
 if __name__ == '__main__':

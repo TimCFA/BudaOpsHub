@@ -126,7 +126,8 @@ const out = JSON.parse(casesJson).map(c => {
     suDaypartsFor: () => [{name: 'Lunch'}], suDisplayName: n => n.split(' ')[0],
     suSplitNames: v => String(v || '').split('/').map(x => x.trim()).filter(Boolean),
     availableForDaypart: (date, i) => (c.onShift || []).map(name => ({name})),
-    siMayChange: () => !!c.editor, setupHistoryDateCutoff: () => '2026-11-17'};
+    siMayChange: () => !!c.editor, setupHistoryDateCutoff: () => '2026-11-17',
+    suLeaderRole: (s, d, n) => (c.roles || {})[n] || null, peaStrengthByPerson: () => ({})};
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
   vm.runInContext(`trainPairs = ${JSON.stringify(c.pairs || {})}`, ctx);
@@ -186,13 +187,46 @@ class Pairing(unittest.TestCase):
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhTraineeLineHtml('Maria Lopez', {day: 5})"},
         ])
         self.assertEqual(r[0], '')    # a paired new hire's row leads with the trainer instead (nhTrainerRow)
-        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': 'FC Bagger'})
+        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': 'FC Bagger', 'role': 'Trainer'})
         self.assertIn(r[6], ('', 'null'))   # no trainer: the row is the new hire's as before
         self.assertIn('is-trainee', r[7]); self.assertIn('Maria', r[7])
         self.assertIn('training Maria', r[1])
         self.assertIn('Pair a trainer', r[2])
         self.assertEqual(r[3], '')    # someone who can't change the set up sees nothing
         self.assertEqual(r[4], '')
+
+    def test_team_leads_train_too(self):
+        roles = {'Devon Hart': 'Trainer', 'Avery Brooks': 'Team Lead'}
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'roles': roles, 'op': "nhPairSheetHtml('foh', '2026-12-01', 0, 'Maria Lopez')"},
+            {'foh': FOH, 'onShift': ON, 'roles': {}, 'op': "nhPairSheetHtml('foh', '2026-12-01', 0, 'Maria Lopez')"},
+        ])
+        chips = r[0].split('nh-pair-more')[0]   # the chips up front, before "Someone else on shift"
+        self.assertIn('data-nh-pair="Devon Hart"', chips)
+        self.assertIn('data-nh-pair="Avery Brooks"', chips)
+        self.assertLess(chips.index('Devon Hart'), chips.index('Avery Brooks'))   # Trainers first, then Team Leads
+        self.assertIn('<small>TL</small>', chips)
+        self.assertIn('No Trainer or Team Lead on this daypart', r[1])
+
+    def test_pair_from_the_trainers_side(self):
+        roles = {'Devon Hart': 'Trainer', 'Avery Brooks': 'Team Lead'}
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'roles': roles, 'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Avery Brooks')"},
+            {'foh': FOH, 'onShift': ON, 'roles': roles, 'pairs': {'foh||2026-12-01||maria lopez': 'Avery Brooks'},
+             'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Avery Brooks')"},
+            {'foh': FOH, 'onShift': ON, 'roles': roles, 'pairs': {'std||maria lopez': 'Devon Hart'},
+             'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Devon Hart')"},
+            {'foh': FOH, 'onShift': ON, 'roles': roles, 'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Maria Lopez')"},
+            {'foh': FOH, 'onShift': ON, 'roles': {}, 'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Avery Brooks')"},
+            {'foh': FOH, 'onShift': ['Devon Hart', 'Avery Brooks'], 'roles': roles, 'op': "nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Avery Brooks')"},
+        ])
+        self.assertIn('data-nh-pair="Avery Brooks" data-nh-trainee="Maria Lopez"', r[0])   # a tap pairs them
+        self.assertNotIn('nh-pair-keep', r[0])
+        self.assertIn('data-nh-pair="" data-nh-trainee="Maria Lopez"', r[1])   # a tap on a paired one takes it back
+        self.assertIn('is-on', r[1])
+        self.assertIn('data-nh-std="Avery Brooks" data-nh-trainee="Maria Lopez"', r[1])   # keep for 30 days
+        self.assertIn('trainer for the first 30 days', r[2])
+        self.assertEqual(r[3:], ['', '', ''])   # not on a new hire, not on a Team Member, not with no new hire on shift
 
     def test_day_picks_go_after_two_weeks_the_standing_one_stays(self):
         r = pair([{'foh': FOH, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-11-01||maria lopez': 'Avery Brooks',
@@ -204,4 +238,5 @@ class Pairing(unittest.TestCase):
         self.assertIn('trainPairs', appmod.LEAD_ONLY_KEYS)   # Team Leads and up, enforced by the server
         self.assertIn("'trainPairs'", js('storage.js'))
         self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
+        self.assertIn('nhTrainerSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
         self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
