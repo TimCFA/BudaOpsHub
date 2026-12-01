@@ -2146,6 +2146,46 @@ def setups_pea():
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
+NEW_HIRE_DAYS = 30
+
+def new_hire_days(profiles, today):
+    """[{name, day}] for everyone whose Our Team hire date puts them in their
+    first NEW_HIRE_DAYS days on `today` (day 1 is the hire date). Only the
+    name and the day number: never the date, the birthday or the notes."""
+    out = []
+    try:
+        t = datetime.strptime(today, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return out
+    for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
+        if not isinstance(prof, dict) or not prof.get('name'):
+            continue
+        try:
+            hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
+        except ValueError:
+            continue
+        day = (t - hired).days + 1
+        if 1 <= day <= NEW_HIRE_DAYS:
+            out.append({'name': str(prof['name']), 'day': day})
+    return sorted(out, key=lambda p: (p['day'], p['name']))
+
+@app.route('/api/setups/newhires')
+def setups_new_hires():
+    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
+    Hire dates are private, so Team Leads and up get only the names and day
+    numbers of those in their first 30 days."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    today = _turnover_today()
+    try:
+        profiles = db.reference(PROFILES_PATH).get()
+    except Exception as e:
+        print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today)})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 @app.route('/api/pea/notes', methods=['POST'])
 def pea_notes():
     """One person's Levelset notes, newest first. Director sessions only."""

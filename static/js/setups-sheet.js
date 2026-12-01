@@ -112,7 +112,7 @@ function suSheetNameHtml(t, brk){
   const note = t.timeNote ? `<span class="su-row-note ${t.timeNote.warn ? 'is-warn' : ''} ${t.timeNote.out ? 'is-out' : ''}">${t.timeNote.out ? SU_ICON_OUT : ''}${escapeHtml(t.timeNote.text)}${t.timeNote.es ? esSpan(t.timeNote.es, true) : ''}</span>` : '';
   const flag = t.flagged ? `<span class="su-row-note is-warn">needs coverage${esHtml('needs coverage')}</span>` : '';
   const brkNote = brk ? `<span class="su-row-note is-break" title="Planned 30-minute break">${SU_ICON_CUP_SM}${suClock(brk)}</span>` : '';
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}</span>${note}${brkNote}${flag}`;
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}</span>${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green

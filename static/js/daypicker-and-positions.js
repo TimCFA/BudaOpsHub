@@ -384,7 +384,7 @@ function renderPosOptionList(eligible, filterText){
       const subEs = [p.offShift ? esText('off shift now') : '', p.current ? esText('here now') : ''].filter(Boolean).join(' · ');
       const when = (p.when || []).map(w => `<span class="pos-option-when is-${w.kind}">${w.kind === 'out' ? SU_ICON_OUT : ''}${escapeHtml(w.text)}${esSpan(w.es)}</span>`).join('');
       return `<button type="button" class="pos-option ${p.current ? 'is-current' : ''} ${when ? 'has-when' : ''}" data-pos-pick="${escapeHtml(p.name)}">
-          <span class="pos-option-who">${dot}<span class="pos-option-name">${escapeHtml(p.name)}</span>${when ? `<span class="pos-option-whens">${when}</span>` : ''}</span>
+          <span class="pos-option-who">${dot}<span class="pos-option-name">${escapeHtml(p.name)}</span>${typeof nhNewHireOn === 'function' ? nhTagHtml(nhNewHireOn(currentPosSection, document.getElementById('daySelect').value, p.name)) : ''}${when ? `<span class="pos-option-whens">${when}</span>` : ''}</span>
           ${sub ? `<span class="pos-option-tag">${escapeHtml(sub)}${esSpan(subEs)}</span>` : ''}
         </button>`;
     }).join('');

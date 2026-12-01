@@ -66,6 +66,7 @@ const ES = {
   '+ Add Team Member': '+ Agregar miembro del equipo',
   'Team Leader': 'Líder de equipo',
   'In training': 'En entrenamiento',
+  'New · Day N': n => `Nuevo · Día ${n}`,
   'Start break': 'Iniciar descanso',
   'On break': 'En descanso',
   'On break, back at TIME': t => `En descanso, regresa a las ${t}`,

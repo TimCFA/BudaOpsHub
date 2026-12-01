@@ -152,6 +152,7 @@ function suDaypartModel(section, date, dp, dpIndex){
       slot, rank: i + 1, names, positions, cell,
       tier: !first ? 'open' : !positions.length ? 'na' : cell ? cell.tier.key : 'unrated',
       develop: first ? devNames.has(first.toLowerCase()) : false,
+      newHire: first && typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, first) : null,   // new-hires.js
       flagged: !!posVacancyFlags[key + '||' + slot],
       off: typeof rosterIsOff === 'function' && names.some(n => rosterIsOff(date, section, n)),   // off today, still placed
       notes: posNotesFor(key + '||' + slot).length,
@@ -567,7 +568,7 @@ function suTileHtml(t){
       <span class="su-tile-top"><span class="su-tile-slot">${escapeHtml(t.slot)}</span><span class="su-tile-rank">${t.notes ? `<span class="su-tile-noted" title="Has a note">${SU_ICON_NOTE}</span>` : ''}#${t.rank}</span></span>
       <span class="su-tile-who">
         <span class="su-avatar su-av-${t.tier}" aria-hidden="true">${escapeHtml(avatar)}</span>
-        <span class="su-tile-name">${escapeHtml(name)}${t.develop ? ' <span class="su-star" title="Development focus">★</span>' : ''}</span>
+        <span class="su-tile-name">${escapeHtml(name)}${t.newHire ? nhTagHtml(t.newHire) : ''}${t.develop ? ' <span class="su-star" title="Development focus">★</span>' : ''}</span>
       </span>
       ${t.timeNote ? `<span class="su-tile-time ${t.timeNote.warn ? 'is-warn' : ''} ${t.timeNote.out ? 'is-out' : ''}">${t.timeNote.out ? SU_ICON_OUT : ''}${escapeHtml(t.timeNote.text)}${t.timeNote.es ? esSpan(t.timeNote.es, true) : ''}</span>` : ''}
       ${t.flagged ? '<span class="su-tile-flag">Needs coverage</span>' : ''}
