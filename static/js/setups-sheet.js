@@ -119,7 +119,7 @@ function suSheetNameHtml(t, brk){
   // is the smaller line under it (new-hires.js; Tim, Dec 1 2026).
   if(t.trainer && t.newHire){
     const at = t.trainer.at ? `<span class="su-row-from">on ${escapeHtml(t.trainer.at)}${esSpan(esPlace(t.trainer.at))}</span>` : '';
-    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="Trainer">T</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire)}${note}${brkNote}${flag}`;
+    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="${escapeHtml(t.trainer.role)}">${t.trainer.role === 'Team Lead' ? 'TL' : 'T'}</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire)}${note}${brkNote}${flag}`;
   }
   return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
 }
@@ -284,7 +284,7 @@ function suRowSheetHtml(section, date, dp, m, slot){
     return `<div class="su-pb-row"><span class="su-pb-v"><b>${escapeHtml(n)}</b><span>${escapeHtml(en)}${esSpan(es)}</span></span></div>`;
   }).join('');
   const dpIndex = suDaypartsFor(section).findIndex(d => d.name === dp.name);
-  const pair = typeof nhPairSheetHtml === 'function' ? nhPairSheetHtml(section, date, dpIndex, t.names[0]) : '';
+  const pair = typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, dpIndex, t.names[0]) || nhTrainerSheetHtml(section, date, dpIndex, t.names[0])) : '';
   const body = `
     <div class="su-pb">${lines}</div>
     ${pair}

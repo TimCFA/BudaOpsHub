@@ -625,8 +625,23 @@ const peaNameMatchCache = new Map();
 // hire, say), so it stops showing as unmatched.
 const PEA_NOT_IN_LEVELSET = '__none__';
 
+// Each list of names gets an id by its contents, worked out once per array:
+// the cache used to key on the list's length alone, so two different lists
+// of the same length (the PEA names, the leaders) answered for each other and
+// a Trainer could read as a Team Lead.
+const peaListIdOf = new WeakMap(), peaListIds = new Map();
+function peaListId(list){
+  let id = peaListIdOf.get(list);
+  if(id === undefined){
+    const sig = list.join('\u0001');
+    id = peaListIds.get(sig);
+    if(id === undefined){ id = peaListIds.size; peaListIds.set(sig, id); }
+    peaListIdOf.set(list, id);
+  }
+  return id;
+}
 function peaMatchInfo(rosterName, peaNames){
-  const key = rosterName + '\u0000' + peaNames.length;
+  const key = rosterName + '\u0000' + peaListId(peaNames);
   if(peaNameMatchCache.has(key)) return peaNameMatchCache.get(key);
   let info;
   const linked = peaAliasesShown()[peaRosterKey(rosterName)];

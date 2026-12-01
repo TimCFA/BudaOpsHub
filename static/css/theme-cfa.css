@@ -205,7 +205,7 @@ button,input,select,textarea{font-family:inherit;}
 .nh-pair-chip.is-on small{background:rgba(255,255,255,0.18);color:var(--cfa-white);}
 .nh-pair-more{margin:0 0 8px;}
 .nh-pair-more summary{cursor:pointer;font:600 13px var(--font-ui);color:var(--text-secondary);padding:4px 0;}
-.nh-pair-none{margin:2px 0 8px;font-size:13px;color:var(--text-secondary);}
+.nh-pair-sub,.nh-pair-none{margin:2px 0 8px;font-size:13px;color:var(--text-secondary);}
 .nh-pair-keep{display:block;width:100%;min-height:44px;margin:4px 0 10px;border-radius:12px;border:1px solid var(--info-line);background:var(--info-fill);color:var(--info-ink);font:700 14px var(--font-ui);cursor:pointer;}
 .nh-pair-std{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:13px;color:var(--text-secondary);}
 .nh-pair-std.is-set{color:var(--info-ink);}
