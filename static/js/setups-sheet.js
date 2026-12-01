@@ -115,7 +115,7 @@ function suSheetNameHtml(t, brk){
   // Coach: the score beside the dot, and a star on today's development pick.
   const score = suMode === 'coach' && t.cell ? `<span class="su-row-score is-${t.cell.tier.key}">${t.cell.avg.toFixed(2)}</span>` : '';
   const star = suMode === 'coach' && t.develop ? `<span class="su-row-dev" title="Develop today">${SU_ICON_STAR}</span>` : '';
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${note}${brkNote}${flag}`;
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green
@@ -277,8 +277,11 @@ function suRowSheetHtml(section, date, dp, m, slot){
     const es = [when && `${esText('here')} ${when}`, role && esText(role)].filter(Boolean).join(' · ') || esText('on the roster');
     return `<div class="su-pb-row"><span class="su-pb-v"><b>${escapeHtml(n)}</b><span>${escapeHtml(en)}${esSpan(es)}</span></span></div>`;
   }).join('');
+  const dpIndex = suDaypartsFor(section).findIndex(d => d.name === dp.name);
+  const pair = typeof nhPairSheetHtml === 'function' ? nhPairSheetHtml(section, date, dpIndex, t.names[0]) : '';
   const body = `
     <div class="su-pb">${lines}</div>
+    ${pair}
     <div class="su-person-actions" style="grid-template-columns:1fr 1fr 1fr 1fr">
       <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change${esLine('Change')}</button>
       <button type="button" class="su-btn-line" data-su-handoff="${escapeHtml(slot)}">Hand off${esLine('Hand off')}</button>
@@ -298,6 +301,8 @@ document.getElementById('daySelectedInfo').addEventListener('click', e=>{
 });
 
 document.getElementById('allDayparts').addEventListener('click', e=>{
+  // A new hire's trainer, on the spot's sheet (new-hires.js).
+  if(typeof nhPairClick === 'function' && nhPairClick(e)) return;
   // Scores and Plan B for one spot open on the spot's sheet, in place: the
   // page stays in Set up (it used to switch the device to Coach for good).
   const scores = e.target.closest('[data-su-scores]');

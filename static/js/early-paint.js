@@ -45,6 +45,7 @@
       lastUpdated = data.lastUpdated || {};
       zoneOwners = obj(data.zoneOwners);
       posNotes = obj(data.posNotes);
+      if(typeof trainPairs !== 'undefined') trainPairs = obj(data.trainPairs);
       callIns = obj(data.callIns);
       setupDayTypes = (data.setupDayTypes && typeof data.setupDayTypes === 'object') ? data.setupDayTypes : {};
       storeEvents = Array.isArray(data.storeEvents) ? data.storeEvents : null;
