@@ -114,7 +114,7 @@ class TeamMember(unittest.TestCase):
         got = run({'op': card('member', 'Ana Ruiz', extra="""handoff = {name: 'Dinner to Late Night (7:00pm - 8:00pm)', owners: {Restrooms: ['Ana Ruiz Lopez']}, done: {Restrooms: {checked: 1, total: 8}}};""")},
                   {'op': card('member', 'Ana Ruiz', extra="""handoff = {name: 'Dinner to Late Night (7:00pm - 8:00pm)', owners: {Restrooms: ['Ana Ruiz Lopez']}, done: {Restrooms: {checked: 1, total: 8}}};"""),
                    'at': '2026-10-19T18:45:00-05:00'})
-        self.assertIn(['1/8', 'your zone: Restrooms · Dinner → Late Night at 7:00', 'zone:Dinner to Late Night (7:00pm - 8:00pm)', ''], got[0]['rows'])
+        self.assertIn(['1/8', 'your zone: Restrooms · Dinner → Late Night at 7:00', 'myzone:Dinner to Late Night (7:00pm - 8:00pm)|Restrooms', ''], got[0]['rows'])   # opens its list over Home
         self.assertEqual(got[0]['first'], 'You’re on Drinks 1 until 8:00.')
         # Within half an hour of the handoff the zone comes first.
         self.assertEqual(got[1]['first'], 'Reset Restrooms for the Dinner → Late Night handoff (1 of 8 done).')
