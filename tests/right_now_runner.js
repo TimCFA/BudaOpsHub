@@ -53,6 +53,9 @@ vm.runInContext(`
 vm.runInContext(js('events.js'), ctx);
 vm.runInContext(js('pass-engine.js'), ctx);   // the member card's tickets (PassEngine)
 vm.runInContext(js('right-now.js'), ctx);
+// How can I help? (add-value.js) reads the card's helpers.
+vm.runInContext(`function scHidden(){ return !launchManager && !(acUser && !['member', 'trainer'].includes(acUser.role)); }`, ctx);
+vm.runInContext(js('add-value.js'), ctx);
 // The Schedule tab (team-schedule.js) on the same stubs.
 vm.runInContext(`
   const dirKey = s => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase().replace(/\\s+/g, ' ');

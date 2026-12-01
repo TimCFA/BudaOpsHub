@@ -528,6 +528,10 @@ function rnLeadCard(v, day, store){
   // leaders accessing this information more"): one line, a tap to the board.
   const pea = typeof pscHomeRow === 'function' ? pscHomeRow(sides.length === 1 && sides[0] === 'boh') : null;
   if(pea) rows.push(pea);
+  // How can I help? (add-value.js; Tim, Dec 1 2026): one line to the page of
+  // what needs a leader now and the ways to add value by the time they have.
+  const av = typeof avHomeRow === 'function' ? avHomeRow(sides.length === 1 ? sides[0] : avSideNow(), day) : null;
+  if(av) rows.push(av);
   // The director's extras: the leaders on, and under "More about today" the
   // rest of the day, waste and Food Safety (a Team Lead's card has neither:
   // Tim, Nov 18 2026).
@@ -549,7 +553,8 @@ function rnLeadCard(v, day, store){
   }
   if(!first){
     const dp = gaps[0].dp;
-    first = rnHead({text: `${rnShort(dp.name)} is covered. Go catch someone doing it right.`, es: sides.length === 1 && sides[0] === 'boh' ? esText('Everything is covered for DP', esDaypart(dp.name)) : ''}, '', `${rnShort(dp.name)} is covered`, 'Go catch someone doing it right', 'ok');
+    // All covered: the banner opens How can I help? (add-value.js).
+    first = rnHead({go: typeof avShown === 'function' && avShown() ? 'addvalue' : '', text: `${rnShort(dp.name)} is covered. Go catch someone doing it right.`, es: sides.length === 1 && sides[0] === 'boh' ? esText('Everything is covered for DP', esDaypart(dp.name)) : ''}, '', `${rnShort(dp.name)} is covered`, 'Go catch someone doing it right', 'ok');
   }
   return {side: sides.length === 1 ? sides[0] : 'foh', first, rows, fold: !!store, title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
 }
@@ -1091,10 +1096,10 @@ function rnBadgeRow(card){
 // (rnItemOf); a line that fits none always shows.
 const RN_LAYOUTS = {
   team: ['spots', 'shift', 'leading', 'zone', 'tickets', 'pea', 'badge', 'cal'],
-  lead: ['openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'roster', 'badge', 'cal'],
+  lead: ['openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'addvalue', 'roster', 'badge', 'cal'],
   admin: ['roster', 'review', 'credit', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
-  director: ['week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'waste', 'foodsafety', 'roster', 'credit'],
+  director: ['week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'addvalue', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'waste', 'foodsafety', 'roster', 'credit'],
 };
 // What the sheet calls each one (the kitchen's Spanish is in the glossary).
 const RN_ITEM_LABELS = {
@@ -1102,7 +1107,7 @@ const RN_ITEM_LABELS = {
   tickets: 'Your tickets', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
   week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review', credit: 'Uniform credit',
-  peascores: 'PEA scores', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  peascores: 'PEA scores', addvalue: 'How can I help?', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
 };
 const RN_LEADER_LABELS = {zone: 'Zone resets', tickets: 'Tickets waiting on you'};
 const RN_DIRECTOR_LABELS = {openspots: 'Staffed now', breaks: 'Breaks left'};
@@ -1152,6 +1157,7 @@ function rnItemOf(r, card){
   if(/^myweek:/.test(g)) return 'shift';
   if(/^(my)?zone:/.test(g)) return 'zone';      // myzone: a team member's own, opened over Home
   if(g === 'pea') return 'peascores';           // the PEA scoreboard's line (pea-board.js)
+  if(g === 'addvalue') return 'addvalue';       // How can I help? (add-value.js)
   if(/^breaks:/.test(g)) return 'breaks';
   if(g === 'waste') return 'waste';
   if(g === 'foodsafety') return 'foodsafety';
@@ -1285,6 +1291,7 @@ const RN_ICONS = {
   pin: rnSvg('<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>', 20, 2),
   check: rnSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 2.6),
   badge: rnSvg('<circle cx="12" cy="9.5" r="5.5"/><path d="M8.6 13.8L7 21l5-2.6 5 2.6-1.6-7.2"/>', 20, 2),
+  hand: rnSvg('<path d="M12 21s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 8.2a4.3 4.3 0 0 1 7.5 2.6C19.5 16.4 12 21 12 21z"/>', 20, 2),
 };
 let rnEnter = true, rnSeen = null, rnShownSide = 'foh';   // rnShownSide: the Edit Home sheet's Spanish follows the card
 function rnArrive(){ rnEnter = true; }       // navigation.js: Home was opened
@@ -1440,6 +1447,7 @@ function rnGo(g){
   else if(what === 'foodsafety'){ launchShowTab('foodsafety'); window.scrollTo({top: 0}); }
   else if(what === 'prepboard'){ launchShowTab('prepboard'); window.scrollTo({top: 0}); }
   else if(what === 'pea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
+  else if(what === 'addvalue' || what === 'zonereset' || what === 'positions'){ launchShowTab(what); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof mpOpenMine === 'function') mpOpenMine();
   else if(what === 'credit' && typeof apOpenCredit === 'function') apOpenCredit();
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }

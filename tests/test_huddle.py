@@ -576,7 +576,7 @@ class Page(unittest.TestCase):
         self.assertIn('id="huddleRoot"', html)
         self.assertIn('<script src="/static/js/huddle.js" defer></script>', html)
         self.assertIn('/static/css/huddle.css', html)
-        self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard"', html)
+        self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard addvalue"', html)
         self.assertIn('aria-controls="huddleView" data-view="huddle"', html)          # the full site's OE menu
         self.assertIn("view === 'huddle' && typeof hdActivate === 'function'", read('static', 'js', 'navigation.js'))
         lm = read('static', 'js', 'launch-mode.js')

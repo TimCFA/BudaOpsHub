@@ -626,7 +626,7 @@ def _page_html():
 # 2026): the same page answers every one, and the page opens the view the
 # address names. tests/test_page_links.py keeps the two lists the same.
 PAGE_PATHS = (
-    '/setups', '/lists/zones', '/lists/huddle', '/lists/timers', '/lists/food-safety',
+    '/setups', '/lists/zones', '/lists/add-value', '/lists/huddle', '/lists/timers', '/lists/food-safety',
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',

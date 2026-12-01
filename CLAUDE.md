@@ -387,6 +387,21 @@ the glossary. A Team Lead's and a director's Right Now card has one line
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
 this page's is `psc`. Tests: `tests/test_pea_board.py`.
 
+## How can I help?
+
+Every Team Lead can always answer "How can I help? How can I add value?"
+(Tim, Dec 1 2026, his leader's ask). Lists → Add Value (`/lists/add-value`,
+`static/js/add-value.js`, `static/css/add-value.css`), Team Leads and up:
+first what the hub already knows needs a leader now on their side (`avNeeds`,
+read with Home's helpers: open spots, no spot, a zone nobody owns or a
+handoff behind, timers, breaks due, Food Safety, prep, waste over, tickets, a
+new hire on the floor), each a tap to where it's fixed; then a starter list
+of ways to add value by the time they have, 2 / 10 / 30 minutes, Front and
+Kitchen apart (`AV_IDEAS`, data). Home gets one line on a leader's card
+(`avHomeRow`, section `addvalue`), and the "all covered" banner opens the
+page. Saves nothing. The kitchen's side carries Spanish (glossary). Tests:
+`tests/test_add_value.py`.
+
 ## View as
 
 Tim, and only Tim, can see the hub as each level sees it (`static/js/view-as.js`,
