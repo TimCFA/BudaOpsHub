@@ -17,13 +17,15 @@
 // (app.py PRIVATE_SECTIONS), so signing in fetches it right away, and
 // locking reloads the page to clear it from the device.
 
-const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'pea', 'roles'];
+const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'addvalue', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'pea', 'roles'];
 // Off the simplified site (Tim, Oct 27 2026): a link to one opens Home.
 const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
 // The Leader Transition List had a pill here (it shared Zone Resets' view)
 // until Nov 23 2026: off the hub for now, it wasn't being used (Tim).
 const LAUNCH_LISTS = [
   {view: 'zonereset', label: 'Zone Resets', sub: 'Reinicios'},
+  // How can I help? (add-value.js; Tim, Dec 1 2026): Team Leads and up.
+  {view: 'addvalue', label: 'Add Value', sub: '¿Cómo ayudo?', leaders: true},
   // Huddle (huddle.js; Tim, Nov 18 2026): the pre- and post-huddle, Team Leads and up.
   {view: 'huddle', label: 'Huddle', sub: 'Reunión', leaders: true},
   // Timers (timers.js; Tim, Oct 28 2026): the counter tablet's task timers.

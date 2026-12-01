@@ -10,6 +10,7 @@ const PL_PATHS = {
   home: '/',
   positions: '/setups',
   zonereset: '/lists/zones',
+  addvalue: '/lists/add-value',
   huddle: '/lists/huddle',
   timers: '/lists/timers',
   foodsafety: '/lists/food-safety',

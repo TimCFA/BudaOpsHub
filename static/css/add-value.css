@@ -1,0 +1,54 @@
+/* ===== How can I help? (add-value.js; Tim, Dec 1 2026) =====
+   In Home's language: a banner for the first thing (red when something needs
+   a leader, green when all is covered, navy when the store is closed), Home's
+   lines for what needs a leader now (the rn- classes), then the ideas for the
+   time the leader has. Every colour is a token, so dark mode follows. */
+.av-page{max-width:860px;margin:0 auto;padding-bottom:24px;}
+.av-head{margin:4px 2px 12px;}
+.av-title{margin:0;font-family:var(--font-display);font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:var(--text-primary);}
+.av-title .es{display:block;font-family:var(--font-ui);font-size:13px;font-weight:500;color:var(--text-secondary);}
+.av-none{color:var(--text-secondary);}
+
+/* Front / Kitchen and 2 / 10 / 30 minutes: PEA Scores' segmented look. */
+.av-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--cfa-soft);}
+.av-sides{margin:0 0 14px;}
+.av-seg button{flex:1;min-height:42px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.av-seg button.is-on{background:var(--cfa-white);color:var(--text-primary);box-shadow:var(--card-shadow);}
+.av-seg .es{display:block;font-size:11px;font-weight:500;}
+.av-times b{font-family:var(--font-display);font-size:19px;}
+
+/* The banner */
+.av-banner{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;padding:15px 18px 16px;border-radius:20px;color:#FFFFFF;}
+.av-banner{position:relative;}
+.av-banner.is-go{padding-right:62px;cursor:pointer;}
+.av-banner-go{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16);color:#FFFFFF;}
+.av-banner.is-red{background:var(--cfa-red);box-shadow:0 8px 22px rgba(221,0,49,.22);}
+.av-banner.is-green{background:var(--good);box-shadow:0 8px 22px rgba(46,125,69,.22);}
+.av-banner.is-navy{background:var(--cfa-navy);box-shadow:0 8px 22px rgba(0,79,113,.22);}
+.av-banner small{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85);}
+.av-banner small .es{display:block;letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;}
+.av-banner b{font-family:var(--font-display);font-size:27px;font-weight:700;line-height:1.12;}
+.av-banner > span{font-size:15px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.94);}
+.av-banner .es{color:rgba(255,255,255,.86);}
+.av-banner .es-line{font-family:var(--font-display);font-style:italic;font-size:14px;}
+
+/* Cards */
+.av-card{margin:0 0 12px;padding:14px 16px 8px;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.av-h{margin:0 0 8px;font-family:var(--font-ui);font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow, var(--cfa-navy));}
+.av-h .es{display:block;letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;color:var(--text-tertiary);}
+.av-card .av-times{margin:0 0 6px;}
+
+/* The ideas */
+.av-ideas{list-style:none;margin:0;padding:0;}
+.av-idea{display:flex;align-items:flex-start;gap:12px;padding:12px 2px;border-top:1px solid var(--border);}
+.av-idea:first-child{border-top:0;}
+.av-ic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--inset, var(--cfa-soft));color:var(--cfa-navy);}
+.av-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-family:var(--font-ui);}
+.av-k{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary);}
+.av-t b{font-size:16.5px;font-weight:700;line-height:1.25;color:var(--text-primary);}
+.av-why{font-size:13.5px;font-weight:500;line-height:1.35;color:var(--text-secondary);}
+.av-t .es-line{display:block;font-family:var(--font-display);font-style:italic;font-size:12.5px;color:var(--text-tertiary);}
+.av-go{flex:none;align-self:center;display:inline-flex;color:var(--text-tertiary);}
+.av-idea.is-go{cursor:pointer;}
+.av-idea.is-go:hover .av-go{color:var(--cfa-red);}
+.av-idea.is-go:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;border-radius:12px;}

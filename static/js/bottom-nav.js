@@ -34,6 +34,7 @@
     tx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
     lx: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    addvalue: '<path d="M12 21s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 8.2a4.3 4.3 0 0 1 7.5 2.6C19.5 16.4 12 21 12 21z"/>',
     pea: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
@@ -52,6 +53,7 @@
     hub: {label: 'Hub', es: 'Todo'},
     zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff'},
     timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe'},
+    addvalue: {label: 'Add Value', es: '¿Cómo ayudo?', group: 'shift', find: 'how can i help add value ideas leader tasks what to do'},
     huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe'},
     foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe'},
     safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money'},
@@ -81,7 +83,7 @@
     {key: 'admin', label: 'Admin', es: 'Administración'}
   ];
   // The Lists pages: Lists in the bar stands for them all.
-  const LISTS = ['zonereset', 'huddle', 'timers', 'foodsafety', 'safecount'];
+  const LISTS = ['zonereset', 'addvalue', 'huddle', 'timers', 'foodsafety', 'safecount'];
   const BADGES = {tasks: 'tasksTabBadge', calendar: 'weekTabBadge'};
 
   const tabs = document.querySelector('.tabs');
@@ -109,6 +111,7 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': case 'pea': return lead();
+      case 'addvalue': return lead();   // How can I help? (add-value.js)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();
