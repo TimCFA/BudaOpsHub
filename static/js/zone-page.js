@@ -263,7 +263,41 @@ function renderZoneResetCard(){
 }
 function renderZoneResetView(){ renderZoneResetCard(); }
 
+// A team member's own zone opens from Home straight onto its list (Tim, Dec
+// 1 2026: one tap from Home instead of three, with nothing added to Home).
+// The sheet sits over Home; closing it, or the zone's last tick, goes back
+// to Home as it was, and the Zone Resets page keeps the step it was on.
+let zrFromHome = null;   // {daypart, go}: what the page showed, and the Home line to focus again
+function zrOpenFromHome(handoffName, zone, go){
+  if(!ALL_ZONE_NAMES.includes(zone)) return false;
+  const was = currentZoneDaypart;
+  currentZoneDaypart = handoffName;
+  currentChecklistZone = zone;
+  zrSheetReturn = null;
+  renderZoneResetCard();
+  const sheet = document.getElementById('zrZoneSheet');
+  if(!sheet || !sheet.classList.contains('active')){   // not one of today's handoffs
+    currentZoneDaypart = was; currentChecklistZone = ''; renderZoneResetCard();
+    return false;
+  }
+  zrFromHome = {daypart: was, go};
+  const x = document.querySelector('#zrZoneSheet [data-zr-sheet-close]');
+  if(x) x.focus();
+  return true;
+}
+function zrBackToHome(){
+  const from = zrFromHome;
+  zrFromHome = null;
+  currentZoneDaypart = from.daypart;
+  currentChecklistZone = '';
+  renderZoneResetCard();
+  if(typeof renderRightNow === 'function') renderRightNow();
+  const line = [...document.querySelectorAll('#rightNow [data-rn-go]')].find(el => el.dataset.rnGo === from.go);
+  if(line) line.focus();
+}
+
 function zrCloseSheet(){
+  if(zrFromHome){ zrBackToHome(); return; }
   currentChecklistZone = '';
   renderZoneResetCard();
   const back = zrSheetReturn && [...document.querySelectorAll('#zoneButtonRow [data-zone]')].find(t => t.dataset.zone === zrSheetReturn);
@@ -317,7 +351,8 @@ document.getElementById('zrZoneSheet').addEventListener('click', async e => {
     zrNoteZoneDone(daypart, zoneName);
   }
   recomputeChecklistHistory(today);
-  renderZoneResetCard();
+  if(zrFromHome && !currentChecklistZone) zrBackToHome();   // the last tick: back to Home, where the line now reads done
+  else renderZoneResetCard();
   await saveState();
 });
 document.addEventListener('keydown', e => {

@@ -16,6 +16,8 @@ function activateView(view){
   if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
+  // PEA Scores: Team Leads and up, like Huddle (pea-board.js).
+  if(view === 'pea' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // An open (a tap) or a redraw of the page already showing (saved data
@@ -49,6 +51,7 @@ function activateView(view){
   if(view === 'tasks' && typeof psActivate === 'function') psActivate();   // pass.js
   if(view === 'timers' && typeof tmActivate === 'function') tmActivate();   // timers.js
   if(view === 'huddle' && typeof hdActivate === 'function') hdActivate();   // huddle.js
+  if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
   if(view === 'headcount'){ renderHeadcountView(); hcLoad(true); if(typeof apLoad === 'function' && hcAllowed()) apLoad(); }   // team-extras.js: levels, PTO, uniform credit

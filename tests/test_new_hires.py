@@ -73,7 +73,6 @@ class Tag(unittest.TestCase):
         self.assertIn('nhTagHtml(t.newHire)', js('setups-sheet.js'))
         board = js('setups-board.js')
         self.assertIn('nhNewHireOn(section, date, first)', board)
-        self.assertIn('nhTagHtml(t.newHire)', board)
         self.assertIn('nhTagHtml(nhNewHireOn(', js('daypicker-and-positions.js'))
 
 

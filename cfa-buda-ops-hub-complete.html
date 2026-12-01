@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="/static/css/timers.css">
 <link rel="stylesheet" href="/static/css/huddle.css">
 <link rel="stylesheet" href="/static/css/week.css">
+<link rel="stylesheet" href="/static/css/pea-board.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -105,6 +106,8 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
       <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule">Schedule <span class="sub"><i>Horario</i></span></button>
+      <!-- PEA Scores (pea-board.js; Tim, Dec 1 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEA Scores <span class="sub"><i>PEA</i></span></button>
       <!-- Tasks: The Pass (pass_api.py, static/js/pass.js): tickets handed from a leader to one owner, said back, checked in, turned in and verified. The count is what's waiting on whoever is signed in. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>
       <!-- Forms (forms.js; Tim, Oct 21 2026): everyone fills them out; Submissions for directors, managers and the Admin Team. -->
@@ -498,6 +501,11 @@
     </div>
   </div>
 
+  <!-- PEA Scores: the live PEA scoreboard (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
+  <div class="view" id="peaView">
+    <div class="psc-page" id="peaRoot"></div>
+  </div>
+
   <!-- Huddle: the pre-huddle and post-huddle for each daypart and the store's focus (huddle_api.py, static/js/huddle.js), for Team Leads and up; filled when the view opens (navigation.js hdActivate). -->
   <div class="view" id="huddleView">
     <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
@@ -829,6 +837,7 @@
     </div>
 
     <div class="sb-panel" id="sbPanelTx">
+      <button type="button" class="gx-cem-link" data-launch-go="pea" style="margin:0 0 14px;">PEA Scores have their own page now, live from Levelset: open PEA Scores</button>
       <div style="margin-bottom:20px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--cfa-white);">
         <iframe 
           data-src="https://app.levelset.io/public/positional-excellence/TJXV5MLEXJZC" 
@@ -1322,6 +1331,7 @@
 <script src="/static/js/headcount.js" defer></script>
 <script src="/static/js/team-extras.js" defer></script>
 <script src="/static/js/me-page.js" defer></script>
+<script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>
 <script src="/static/js/leaders.js" defer></script>
 <script src="/static/js/roles.js" defer></script>
@@ -1336,6 +1346,7 @@
 <script src="/static/js/pass.js" defer></script>
 <script src="/static/js/timers.js" defer></script>
 <script src="/static/js/huddle.js" defer></script>
+<script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
 </body>

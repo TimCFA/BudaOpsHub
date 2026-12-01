@@ -1,0 +1,210 @@
+// ===== PEA SCORES (Tim, Dec 1 2026) =====
+// "I need a live pea scoreboard more easily accessible than hiding in the TX
+// scoreboard because i want my leaders accessing this information more."
+//
+// Its own page (/pea, Hub → People), for Team Leads and up. The server reads
+// Levelset when the page opens (pea_board.py, app.py /api/pea/board), so it
+// is as fresh as Levelset and never waits on a manager's sync; nothing is
+// kept on the phone but what's on screen. Team Leads and directors see every
+// score, leaders' included (Tim, Dec 1 2026: "Everything Levelset shows");
+// nobody sees who rated or a note.
+//
+// In Home's language: a navy banner for the one number (the share of scores
+// Crushing It), big-number tiles for the three tiers, then People (each
+// person with their positions as chips) or Positions (each with a bar of its
+// tiers, opening to its people). The kitchen's side carries Spanish from the
+// glossary's PEA Scores section; FOH stays English.
+
+const PSC_FRESH_MS = 90 * 1000;          // pea_board: PEA_BOARD_FRESH
+const PSC_SIDE_KEY = 'cfaBudaPeaSide';
+const PSC_TIERS = [
+  {key: 'crushing', label: 'Crushing It'},
+  {key: 'rise', label: 'On the Rise'},
+  {key: 'notyet', label: 'Not Yet'}
+];
+const PSC_SIDES = [
+  {key: 'foh', label: 'Front'},
+  {key: 'boh', label: 'Kitchen'},
+  {key: 'more', label: 'Leaders & 3H'}
+];
+
+let pscData = null;        // the board, as /api/pea/board sent it
+let pscAt = 0;             // when it came (ms)
+let pscLoading = false;
+let pscError = '';
+let pscMode = 'people';    // 'people' | 'positions'
+let pscQuery = '';
+let pscOpenPos = '';       // the position whose people are open
+let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
+
+// Team Leads and up, like Huddle and the Safe Count (navigation.js, bottom-nav.js can()).
+function pscShown(){ return !(typeof scHidden === 'function' && scHidden()); }
+
+function pscEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
+// A phrase, and its Spanish on the kitchen's side.
+function pscL(en, ...args){
+  return pscSide === 'boh' && typeof esHtml === 'function' ? esHtml(en, ...args) : '';
+}
+function pscInitials(name){
+  const w = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || '')[0] || '').toUpperCase() + (w.length > 1 ? (w[w.length - 1][0] || '').toUpperCase() : '');
+}
+function pscDate(iso){
+  const d = typeof parseLocalISODate === 'function' ? parseLocalISODate(iso) : new Date(iso + 'T12:00');
+  return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+}
+function pscClock(ms){ return new Date(ms).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); }
+
+async function pscLoad(force){
+  if(pscLoading) return;
+  if(!force && pscData && Date.now() - pscAt < PSC_FRESH_MS) return;
+  pscLoading = true;
+  pscRender();
+  try{
+    const res = await fetch(`${API_BASE}/api/pea/board`, {credentials: 'same-origin', cache: 'no-store'});
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+    pscData = data;
+    pscAt = Date.now();
+    pscError = '';
+  }catch(err){
+    pscError = err.message || 'The hub couldn’t reach Levelset.';
+  }finally{
+    pscLoading = false;
+    pscRender();
+    // Home's line waits on the board (pscHomeRow).
+    const home = document.getElementById('homeView');
+    if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
+  }
+}
+
+// Home: one line on a Team Lead's and a director's Right Now card (right-now.js
+// rnLeadCard): the share of scores Crushing It, front and kitchen together, and
+// the PEAs given this week. Nothing until the board is in; Home asks for it
+// once, after the page's own scripts (this file loads with the late ones).
+let pscHomeAsked = 0;
+const PSC_HOME_EVERY_MS = 10 * 60 * 1000;
+function pscHomeRow(boh){
+  if(!pscShown() || typeof rnRow !== 'function') return null;
+  if(!pscData || Date.now() - pscAt > PSC_HOME_EVERY_MS){
+    if(!pscLoading && Date.now() - pscHomeAsked > PSC_HOME_EVERY_MS){ pscHomeAsked = Date.now(); setTimeout(() => pscLoad(false), 0); }
+    if(!pscData) return null;
+  }
+  const s = pscData.sides, c = {crushing: 0, rise: 0, notyet: 0};
+  ['foh', 'boh'].forEach(k => PSC_TIERS.forEach(t => { c[t.key] += s[k].counts[t.key]; }));
+  const n = c.crushing + c.rise + c.notyet;
+  if(!n) return null;
+  const week = s.foh.week + s.boh.week, share = Math.round(c.crushing / n * 100);
+  const row = rnRow(`${share}%`, `PEA scores Crushing It · ${week} PEA${week === 1 ? '' : 's'} given this week`, boh && typeof esText === 'function' ? esText('of N scores, W PEAs this week', n, week) : '', 'pea', '');
+  row.bar = share / 100;
+  return row;
+}
+
+// The page opened (navigation.js).
+function pscActivate(){
+  pscRender();
+  if(pscShown()) pscLoad(false);
+}
+
+function pscChip(c, withName){
+  const label = withName ? c.name : c.position;
+  return `<span class="psc-chip is-${c.tier}" title="${pscEsc(`${PSC_TIERS.find(t => t.key === c.tier).label} · last rated ${pscDate(c.last)}`)}"><span>${pscEsc(label)}</span><b>${c.avg.toFixed(2)}</b></span>`;
+}
+
+function pscPeopleHtml(side){
+  const q = pscQuery.trim().toLowerCase();
+  const people = side.people.filter(p => !q || p.name.toLowerCase().includes(q));
+  if(!people.length) return `<p class="psc-none">${q ? `Nobody matches “${pscEsc(pscQuery.trim())}”.` : 'Nobody rated here in the last 90 days.'}</p>`;
+  return `<ul class="psc-people">${people.map(p => `<li class="psc-person">
+      <span class="psc-init" aria-hidden="true">${pscEsc(pscInitials(p.name))}</span>
+      <div class="psc-who"><div class="psc-name">${pscEsc(p.name)}</div><div class="psc-meta">Last rated ${pscEsc(pscDate(p.last))}</div>
+        <div class="psc-chips">${p.positions.map(c => pscChip(c)).join('')}</div></div>
+    </li>`).join('')}</ul>`;
+}
+
+function pscBar(counts){
+  const n = counts.crushing + counts.rise + counts.notyet || 1;
+  return `<span class="psc-bar" aria-hidden="true">${PSC_TIERS.map(t => counts[t.key] ? `<i class="is-${t.key}" style="width:${(counts[t.key] / n * 100).toFixed(1)}%"></i>` : '').join('')}</span>`;
+}
+
+function pscPositionsHtml(side){
+  if(!side.positions.length) return '<p class="psc-none">No positions rated here in the last 90 days.</p>';
+  return `<ul class="psc-positions">${side.positions.map(p => {
+    const open = pscOpenPos === p.position, total = p.people.length;
+    return `<li class="psc-pos${open ? ' is-open' : ''}">
+      <button type="button" class="psc-pos-row" data-psc-pos="${pscEsc(p.position)}" aria-expanded="${open}">
+        <span class="psc-pos-name">${pscEsc(p.position)}${typeof esPlace === 'function' && pscSide === 'boh' && esPlace(p.position) ? ` <span class="es" lang="es">${pscEsc(esPlace(p.position))}</span>` : ''}</span>
+        <span class="psc-pos-avg is-${p.tier}">${p.avg.toFixed(2)}</span>
+        ${pscBar(p.counts)}
+        <span class="psc-pos-sub">${p.counts.crushing} of ${total} Crushing It${pscL('N of M Crushing It', p.counts.crushing, total)}</span>
+      </button>
+      ${open ? `<div class="psc-chips psc-pos-people">${p.people.map(x => pscChip(x, true)).join('')}</div>` : ''}
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+function pscRender(){
+  const root = document.getElementById('peaRoot');
+  if(!root) return;
+  if(!pscShown()){
+    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores</h2></div><p class="psc-none">Team Leads and up: sign in with your clock-in PIN to see the PEA scores.</p>`;
+    return;
+  }
+  const d = pscData;
+  const sides = d ? PSC_SIDES.filter(s => s.key !== 'more' || d.sides.more.people.length) : PSC_SIDES.slice(0, 2);
+  if(!sides.some(s => s.key === pscSide)) pscSide = 'foh';
+  const side = d && d.sides[pscSide];
+  let body = '';
+  if(!d){
+    body = pscError
+      ? `<div class="psc-banner is-bad"><span class="psc-k">Levelset</span><b>Couldn’t load the scores</b><span>${pscEsc(pscError)}</span></div>`
+      : '<div class="psc-banner is-loading"><span class="psc-k">PEA Scores</span><b>Reading Levelset…</b></div>';
+  } else {
+    const c = side.counts, n = c.crushing + c.rise + c.notyet;
+    const share = n ? Math.round(c.crushing / n * 100) : 0;
+    body = `<div class="psc-banner">
+        <span class="psc-k">Crushing It${pscL('Crushing It')}</span>
+        <b>${n ? share + '%' : '—'}</b>
+        <span>${n ? `of ${n} scores · ${side.week} PEA${side.week === 1 ? '' : 's'} in the last 7 days` : 'No ratings in the last 90 days'}${n ? pscL('of N scores, W PEAs this week', n, side.week) : ''}</span>
+      </div>
+      <div class="psc-tiles">${PSC_TIERS.map(t => `<div class="psc-tile is-${t.key}"><b>${c[t.key]}</b><small>${t.label}${pscL(t.label)}</small></div>`).join('')}</div>
+      <div class="psc-tools">
+        <div class="psc-seg" role="tablist" aria-label="Show">
+          <button type="button" role="tab" data-psc-mode="people" aria-selected="${pscMode === 'people'}" class="${pscMode === 'people' ? 'is-on' : ''}">People${pscL('People')}</button>
+          <button type="button" role="tab" data-psc-mode="positions" aria-selected="${pscMode === 'positions'}" class="${pscMode === 'positions' ? 'is-on' : ''}">Positions${pscL('Positions')}</button>
+        </div>
+        ${pscMode === 'people' ? `<label class="psc-search"><input type="search" id="pscSearch" placeholder="Find a person" aria-label="Find a person" autocomplete="off" value="${pscEsc(pscQuery)}"></label>` : ''}
+      </div>
+      <section class="psc-card" id="pscList">${pscMode === 'people' ? pscPeopleHtml(side) : pscPositionsHtml(side)}</section>`;
+  }
+  const foot = d
+    ? `${d.stale ? 'Levelset didn’t answer just now: showing' : 'Live from Levelset,'} ${pscEsc(pscClock(d.fetchedAt))} · last ${d.windowDays || 90} days · latest 5 ratings per position`
+    : '';
+  root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
+      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>
+    <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
+    ${body}
+    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}`;
+}
+
+document.addEventListener('click', e => {
+  const root = document.getElementById('peaRoot');
+  if(!root || !root.contains(e.target)) return;
+  const side = e.target.closest('[data-psc-side]');
+  if(side){
+    pscSide = side.dataset.pscSide; pscOpenPos = '';
+    try{ localStorage.setItem(PSC_SIDE_KEY, pscSide); }catch(err){ /* this visit only */ }
+    return pscRender();
+  }
+  const mode = e.target.closest('[data-psc-mode]');
+  if(mode){ pscMode = mode.dataset.pscMode; return pscRender(); }
+  const pos = e.target.closest('[data-psc-pos]');
+  if(pos){ pscOpenPos = pscOpenPos === pos.dataset.pscPos ? '' : pos.dataset.pscPos; return pscRender(); }
+  if(e.target.closest('[data-psc-refresh]')) pscLoad(true);
+});
+document.addEventListener('input', e => {
+  if(e.target.id !== 'pscSearch') return;
+  pscQuery = e.target.value;
+  const list = document.getElementById('pscList');
+  if(list && pscData) list.innerHTML = pscPeopleHtml(pscData.sides[pscSide]);
+});

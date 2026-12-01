@@ -35,7 +35,9 @@ function planBForDaypart(section, date, dp, dpIndex){
     if(byName[k]) return;
     const peaName = peaNames.length ? peaMatchName(name, peaNames) : null;
     const person = peaName ? strength[peaName] : null;
-    byName[k] = {name, person, role: person ? person.role : '', slot: slotOf[k] || null};
+    // A Team Lead or Trainer the way the sheet tells them (the schedule's
+    // leader flag and the Leaders list too, not Levelset alone).
+    byName[k] = {name, person, role: suLeaderRole(section, date, name, strength) || (person ? person.role : ''), slot: slotOf[k] || null};
   };
   availableForDaypart(date, dpIndex, dayparts, section).forEach(p => addPerson(p.name));
   Object.keys(slotOf).forEach(k => addPerson(suSplitNames(posAssignments[key + '||' + slotOf[k]]).find(n => n.toLowerCase() === k)));

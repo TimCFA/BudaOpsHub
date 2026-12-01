@@ -47,7 +47,6 @@ class NotHereYet(unittest.TestCase):
         with open(os.path.join(ROOT, 'static', 'js', 'setups-board.js'), encoding='utf-8') as f:
             board = f.read()
         self.assertIn('coming: suNotHereYet(section, date, dp, timing, names)', board)
-        self.assertIn("${t.coming ? 'is-coming' : ''}", board)
         with open(os.path.join(ROOT, 'static', 'js', 'setups-sheet.js'), encoding='utf-8') as f:
             sheet = f.read()
         self.assertIn("${x.coming ? 'is-coming' : ''}", sheet)

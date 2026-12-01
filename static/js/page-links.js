@@ -23,6 +23,7 @@ const PL_PATHS = {
   forms: '/forms',
   headcount: '/team',
   roles: '/roles',
+  pea: '/pea',
   directors: '/directors',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',
