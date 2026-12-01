@@ -159,7 +159,7 @@ STATE_SECTIONS = {
     'pea': ['peaRatings', 'peaNameAliases'],
     'rosters': ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
-               'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards'],
+               'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
     'history': ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
     'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
     'ops': ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',

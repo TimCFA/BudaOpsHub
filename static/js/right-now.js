@@ -862,6 +862,12 @@ function rnNewHireCard(card, v, day){
     const others = suSplitNames(posAssignments[[spot.side, date, spot.dp.name, spot.slot].join('||')]).filter(n => !mine(n));
     if(others.length) rows.push(rnWith(rnRow('', `With you on ${spot.slot}: ${others.map(suDisplayName).join(', ')}`, esText('With you on your spot'), `setups:${spot.side}|${date}|${spot.dp.name}`), {who: others[0]}));
   }
+  // Their trainer for that stretch, from Set Ups (new-hires.js; Tim, Dec 1 2026), when not on the same spot.
+  const tr = spot && typeof nhTrainerFor === 'function' ? nhTrainerFor(spot.side, date, spot.dpIndex, v.name) : null;
+  if(tr && !suSplitNames(posAssignments[[spot.side, date, spot.dp.name, spot.slot].join('||')]).some(n => rnSame(n, tr.name))){
+    const at = Object.keys(posAssignments).find(k => k.startsWith([spot.side, date, spot.dp.name].join('||') + '||') && suSplitNames(posAssignments[k]).some(n => rnSame(n, tr.name)));
+    rows.push(rnWith(rnRow('', `Your trainer: ${suDisplayName(tr.name)}${at ? ` on ${at.split('||')[3]}` : ''}`, esText('Your trainer'), `setups:${spot.side}|${date}|${spot.dp.name}`), {who: tr.name}));
+  }
   // Who to find when they walk in: the Lead Captain when their shift starts.
   const starts = on.map(o => rnShiftStart(o.entry)).filter(m => m !== null);
   const startsAt = starts.length ? Math.min(...starts) : null;

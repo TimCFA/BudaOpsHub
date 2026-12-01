@@ -115,3 +115,93 @@ class Endpoint(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+PAIR_RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const [file, casesJson] = process.argv.slice(1);
+const out = JSON.parse(casesJson).map(c => {
+  const ctx = {today: '2026-12-01', fohRoster: c.foh, bohRoster: {}, posAssignments: c.pa || {}, console,
+    suDaysBetween: () => 0, escapeHtml: s => String(s), esText: () => '', esSpan: () => '', esLine: () => '',
+    suDaypartsFor: () => [{name: 'Lunch'}], suDisplayName: n => n.split(' ')[0],
+    suSplitNames: v => String(v || '').split('/').map(x => x.trim()).filter(Boolean),
+    availableForDaypart: (date, i) => (c.onShift || []).map(name => ({name})),
+    siMayChange: () => !!c.editor, setupHistoryDateCutoff: () => '2026-11-17'};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+  vm.runInContext(`trainPairs = ${JSON.stringify(c.pairs || {})}`, ctx);
+  return vm.runInContext(c.op, ctx);
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def pair(cases):
+    out = subprocess.run(['node', '-e', PAIR_RUNNER, os.path.join(ROOT, 'static', 'js', 'new-hires.js'), json.dumps(cases)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+FOH = {'2026-12-01': [{'name': 'Maria Lopez', 'training': True}, {'name': 'Devon Hart'}, {'name': 'Avery Brooks'}]}
+ON = ['Maria Lopez', 'Devon Hart', 'Avery Brooks']
+WHO = "JSON.stringify(nhTrainerFor('foh', '2026-12-01', 0, 'Maria Lopez'))"
+
+
+class Pairing(unittest.TestCase):
+    """Tim, Dec 1 2026: both a standing trainer for the first 30 days and the day's pick."""
+
+    def test_the_standing_trainer_when_on_shift_and_the_day_s_pick_wins(self):
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'op': WHO},
+            {'foh': FOH, 'onShift': ON, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': WHO},
+            {'foh': FOH, 'onShift': ['Maria Lopez'], 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': WHO},   # Devon's off
+            {'foh': FOH, 'onShift': ON, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-12-01||maria lopez': 'Avery Brooks'}, 'op': WHO},
+            {'foh': FOH, 'onShift': ON, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-12-01||maria lopez': ''}, 'op': WHO},
+        ])
+        self.assertEqual([json.loads(x) if x else None for x in r],
+                         [None, {'name': 'Devon Hart', 'standing': True}, None, {'name': 'Avery Brooks', 'standing': False}, None])
+
+    def test_picking_and_keeping(self):
+        r = pair([{'foh': FOH, 'onShift': ON, 'op': """
+            nhPair('foh', '2026-12-01', 'Maria Lopez', 'Avery Brooks'); const a = JSON.stringify(trainPairs);
+            nhSetStanding('Maria Lopez', 'Avery Brooks'); nhPair('foh', '2026-12-01', 'Maria Lopez', 'Avery Brooks'); const b = JSON.stringify(trainPairs);
+            nhSetStanding('Maria Lopez', ''); const c = JSON.stringify(trainPairs);
+            [a, b, c]"""}])[0]
+        self.assertEqual([json.loads(x) for x in r], [
+            {'foh||2026-12-01||maria lopez': 'Avery Brooks'},
+            {'std||maria lopez': 'Avery Brooks'},     # the day's pick is the standing one: no day key
+            {}])
+
+    def test_the_lines_on_the_spots(self):
+        pa = {'foh||2026-12-01||Lunch||iPOS 3': 'Maria Lopez', 'foh||2026-12-01||Lunch||FC Bagger': 'Devon Hart'}
+        pairs = {'std||maria lopez': 'Devon Hart'}
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Devon Hart'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'editor': True, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Avery Brooks'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "JSON.stringify(nhTrainerRow('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez']))"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'op': "JSON.stringify(nhTrainerRow('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez']))"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhTraineeLineHtml('Maria Lopez', {day: 5})"},
+        ])
+        self.assertEqual(r[0], '')    # a paired new hire's row leads with the trainer instead (nhTrainerRow)
+        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': 'FC Bagger'})
+        self.assertIn(r[6], ('', 'null'))   # no trainer: the row is the new hire's as before
+        self.assertIn('is-trainee', r[7]); self.assertIn('Maria', r[7])
+        self.assertIn('training Maria', r[1])
+        self.assertIn('Pair a trainer', r[2])
+        self.assertEqual(r[3], '')    # someone who can't change the set up sees nothing
+        self.assertEqual(r[4], '')
+
+    def test_day_picks_go_after_two_weeks_the_standing_one_stays(self):
+        r = pair([{'foh': FOH, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-11-01||maria lopez': 'Avery Brooks',
+                                         'foh||2026-11-20||maria lopez': 'Avery Brooks'}, 'op': "pruneTrainPairs(); JSON.stringify(trainPairs)"}])
+        self.assertEqual(json.loads(r[0]), {'std||maria lopez': 'Devon Hart', 'foh||2026-11-20||maria lopez': 'Avery Brooks'})
+
+    def test_saved_with_set_ups_on_both_sides(self):
+        self.assertIn('trainPairs', appmod.STATE_SECTIONS['setups'])
+        self.assertIn('trainPairs', appmod.LEAD_ONLY_KEYS)   # Team Leads and up, enforced by the server
+        self.assertIn("'trainPairs'", js('storage.js'))
+        self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
+        self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
