@@ -190,6 +190,9 @@ button,input,select,textarea{font-family:inherit;}
 .su-row-new .es{font-weight:600;opacity:0.8;}
 /* A new hire and their trainer (new-hires.js; Tim, Dec 1 2026). */
 .su-row-note.is-pair{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--info-ink);font-weight:600;}
+.su-row-note.is-trainee{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:13px;font-weight:600;color:var(--text-secondary);}
+.su-row-note.is-trainee .su-row-new{margin-left:2px;}
+.su-row-from{margin-left:6px;font-size:11.5px;font-weight:600;color:var(--text-tertiary);white-space:nowrap;}
 .su-row-note.is-pair.is-open{color:var(--text-tertiary);font-weight:500;}
 .su-sheet-sub svg{vertical-align:-1px;}
 .nh-pair{padding-top:14px;}

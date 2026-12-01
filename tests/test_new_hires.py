@@ -181,8 +181,14 @@ class Pairing(unittest.TestCase):
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'editor': True, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Avery Brooks'])"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "JSON.stringify(nhTrainerRow('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez']))"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'op': "JSON.stringify(nhTrainerRow('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez']))"},
+            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhTraineeLineHtml('Maria Lopez', {day: 5})"},
         ])
-        self.assertIn('with Devon · FC Bagger', r[0])
+        self.assertEqual(r[0], '')    # a paired new hire's row leads with the trainer instead (nhTrainerRow)
+        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': 'FC Bagger'})
+        self.assertIn(r[6], ('', 'null'))   # no trainer: the row is the new hire's as before
+        self.assertIn('is-trainee', r[7]); self.assertIn('Maria', r[7])
         self.assertIn('training Maria', r[1])
         self.assertIn('Pair a trainer', r[2])
         self.assertEqual(r[3], '')    # someone who can't change the set up sees nothing

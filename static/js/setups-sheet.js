@@ -115,6 +115,12 @@ function suSheetNameHtml(t, brk){
   // Coach: the score beside the dot, and a star on today's development pick.
   const score = suMode === 'coach' && t.cell ? `<span class="su-row-score is-${t.cell.tier.key}">${t.cell.avg.toFixed(2)}</span>` : '';
   const star = suMode === 'coach' && t.develop ? `<span class="su-row-dev" title="Develop today">${SU_ICON_STAR}</span>` : '';
+  // A new hire with their trainer: the trainer's name leads, the new hire's
+  // is the smaller line under it (new-hires.js; Tim, Dec 1 2026).
+  if(t.trainer && t.newHire){
+    const at = t.trainer.at ? `<span class="su-row-from">on ${escapeHtml(t.trainer.at)}${esSpan(esPlace(t.trainer.at))}</span>` : '';
+    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="Trainer">T</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire)}${note}${brkNote}${flag}`;
+  }
   return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
 }
 

@@ -128,11 +128,7 @@ function nhPairNoteHtml(section, date, dpIndex, key, names){
   };
   if(nhNewHireOn(section, date, first)){
     const tr = nhTrainerFor(section, date, dpIndex, first);
-    if(tr){
-      const at = where(tr.name), mine = where(first);
-      const place = at && at !== mine ? ` · ${at}` : '';
-      return `<span class="su-row-note is-pair">${NH_ICON_PAIR}with ${escapeHtml(short(tr.name))}${escapeHtml(place)}${esSpan(esText('with NAME', short(tr.name)) ? esText('with NAME', short(tr.name)) + place : '', true)}</span>`;
-    }
+    if(tr) return '';   // the row leads with the trainer (nhTrainerRow)
     return typeof siMayChange === 'function' && siMayChange('trainPairs')
       ? `<span class="su-row-note is-pair is-open">${NH_ICON_PAIR}Pair a trainer${esLine('Pair a trainer')}</span>` : '';
   }
@@ -140,6 +136,28 @@ function nhPairNoteHtml(section, date, dpIndex, key, names){
   if(!trainees.length) return '';
   const list = trainees.map(short).join(', ');
   return `<span class="su-row-note is-pair">${NH_ICON_PAIR}training ${escapeHtml(list)}${esLine('training NAME', list)}</span>`;
+}
+
+// A new hire's spot with a trainer reads trainer first (Tim, Dec 1 2026:
+// "the trainer's name is the one more pronounced and the trainees are the
+// smaller name below"): {name, at} where `at` is the trainer's own spot
+// when it isn't this one. The spot still belongs to the new hire.
+function nhTrainerRow(section, date, dpIndex, key, names){
+  const first = names[0];
+  if(!first || !nhNewHireOn(section, date, first)) return null;
+  const tr = nhTrainerFor(section, date, dpIndex, first);
+  if(!tr) return null;
+  const where = n => {
+    const slot = Object.keys(posAssignments).find(k => k.startsWith(key + '||') && suSplitNames(posAssignments[k]).some(x => nhSame(x, n)));
+    return slot ? slot.split('||')[3] : '';
+  };
+  const at = where(tr.name), mine = where(first);
+  return {name: tr.name, at: at && at !== mine ? at : ''};
+}
+// The trainee's line under their trainer's name.
+function nhTraineeLineHtml(trainee, nh){
+  const short = typeof suDisplayName === 'function' ? suDisplayName(trainee) : trainee;
+  return `<span class="su-row-note is-trainee">${NH_ICON_PAIR}<span>${escapeHtml(short)}</span>${nhTagHtml(nh)}</span>`;
 }
 
 // On the spot's sheet, for a new hire: tap a trainer, and keep them for the 30 days.
