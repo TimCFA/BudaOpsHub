@@ -408,6 +408,7 @@ const ES = {
   'Uniform credit': 'Crédito de uniforme',
   'Open later today': 'Abiertos más tarde hoy',
   'More about today': 'Más sobre hoy',
+  'PEA scores': 'Puntajes PEA',
   // Today on the calendar (right-now.js).
   'Today on the calendar': 'Hoy en el calendario',
   'Next on the calendar': 'Próximo en el calendario',

@@ -110,6 +110,15 @@ class Card(unittest.TestCase):
         kinds = [r[0] for r in got['rows']]
         self.assertLess(kinds.index('waste'), kinds.index('leaders'))
 
+    def test_lines_from_the_other_open_prs_have_a_section(self):
+        """Dec 1 2026: a team member's own zone opens over Home (myzone:), and
+        leaders get a PEA scores line (go 'pea'). Both stay switchable."""
+        got = run({'op': """c => { const card = {team: true};
+            return [rnItemOf({go: 'myzone:Dinner to Late Night (7:00pm - 8:00pm)|Restrooms', text: 'your zone: Restrooms'}, card),
+                    rnItemOf({go: 'pea', text: 'PEA scores Crushing It · 3 PEAs given this week'}, {team: false}),
+                    RN_LAYOUTS.lead.includes('peascores'), RN_LAYOUTS.director.indexOf('peascores') < RN_LAYOUTS.director.indexOf('more')]; }"""})[0]
+        self.assertEqual(got, ['zone', 'peascores', True, True])
+
     def test_pea_can_be_hidden(self):
         pea = "rnMine.pea = {positions: [{position: 'Drinks', avg: 2.9, tier: 'crushing', tierLabel: 'Crushing It', total: 5, last: 'Oct 1'}]};"
         got = run({'op': card_with('member', 'Ana Ruiz', {'order': [], 'hidden': []}, extra=pea)},
