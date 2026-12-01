@@ -49,7 +49,9 @@ function peaWeakest(peaName, position){
   if(peaTierFor(overall).key === 'crushing') return null;
   const avgs = [0, 1, 2, 3, 4].map(i => list.reduce((s, r) => s + (+r.criteria[i] || 0), 0) / list.length);
   const low = Math.min(...avgs), high = Math.max(...avgs);
-  if(high - low < PEA_COACH_GAP && low >= 2.5) return null;
+  // Evenly scored, high or low: no one category stands out, so naming the
+  // first of five equal ones would send a coach after the wrong thing.
+  if(high - low < PEA_COACH_GAP) return null;
   const index = avgs.indexOf(low);
   return {index, label: peaCategoryName(position, index), avg: low, n: list.length};
 }

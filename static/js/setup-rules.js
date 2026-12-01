@@ -201,7 +201,10 @@ function suPickLeadHome(dp, slots, headcount, isFree, leadersIn, weakness){
   const runner = inRange.find(s => /runner/i.test(s));
   if(runner) return {slot: runner, why: 'staffing reaches Runner'};
   const choices = (inRange.length ? inRange : cands).map(s => ({s, z: suZoneKeyOf('foh', s)}));
-  choices.sort((a, b) => leadersIn(a.z) - leadersIn(b.z) || weakness(b.z) - weakness(a.z) || rank(a.s) - rank(b.s));
+  // Past today's headcount, the nearest one: every spot between it and the
+  // headcount sits open, so the fewer the better (Nov 30 2026).
+  if(inRange.length) choices.sort((a, b) => leadersIn(a.z) - leadersIn(b.z) || weakness(b.z) - weakness(a.z) || rank(a.s) - rank(b.s));
+  else choices.sort((a, b) => rank(a.s) - rank(b.s));
   const c = choices[0];
   const why = leadersIn(c.z) === 0 ? `no other leader in ${suZoneName('foh', c.z)}` : `${suZoneName('foh', c.z)} needs the most support`;
   return {slot: c.s, why: inRange.length ? why : `${why} (past today’s headcount)`};
