@@ -133,6 +133,29 @@ def scores_for(pea, roster_name):
     return {'name': who, 'positions': out}
 
 
+def ratings_for(pea, roster_name):
+    """Every rating of one person: [(iso date-time, position, overall)],
+    oldest first. For the New Hires training plan (trainee_hours.py)."""
+    pea = pea if isinstance(pea, dict) else {}
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    names = ratings.get('names') if isinstance(ratings.get('names'), list) else []
+    positions = ratings.get('positions') if isinstance(ratings.get('positions'), list) else []
+    rows = ratings.get('rows') if isinstance(ratings.get('rows'), list) else []
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    who = match_name(roster_name, [n for n in names if isinstance(n, str)], aliases)
+    if not who:
+        return []
+    out = []
+    for r in rows:
+        try:
+            if names[r[1]] != who:
+                continue
+            out.append((str(r[0]), positions[r[4]], float(r[10])))
+        except (IndexError, TypeError, ValueError, KeyError):
+            continue
+    return sorted((x for x in out if x[1]), key=lambda x: x[0])
+
+
 # ----- What a Team Lead sees in Set Ups (Tim, Nov 22 2026) -----
 #
 # A Team Lead placing someone sees that person's score at the position. The

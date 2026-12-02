@@ -136,6 +136,84 @@ class Report(unittest.TestCase):
         self.assertNotIn('birthday', str(out))
 
 
+    def test_day_one_is_their_first_shift_when_it_came_before_the_hire_date(self):
+        # Tim, Dec 2 2026: hired in Our Team as Dec 2, but on the schedule
+        # Nov 30 and Dec 1; the page said 0 hours.
+        today = '2026-12-02'
+        prof = {'w': {'name': 'Wren Hale', 'hireDate': today}}
+        set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Wren Hale'}
+        shift = [{'name': 'Wren Hale', 'start': '10:30a', 'end': '1:00p', 'training': True}, {'start': '9:00a'}]
+        rosters = {'foh': {'2026-11-30': shift, '2026-12-01': shift, today: shift}}
+        out = TH.report(prof, set_ups, rosters, {}, {}, today)
+        wren = out['people'][0]
+        self.assertEqual(wren['day'], 3)
+        self.assertEqual(wren['beforeHire'], 2)
+        self.assertEqual(wren['shifts'], 1)                             # Nov 30 had no set up
+        self.assertEqual({p['position']: p['minutes'] for p in wren['positions']}, {'Host': 150})
+        # Earlier than two weeks before the hire date doesn't count.
+        far = {'foh': {'2026-11-10': shift, today: shift}}
+        self.assertEqual(TH.report(prof, {}, far, {}, {}, today)['people'][0]['day'], 1)
+
+
+class TrainingPlan(unittest.TestCase):
+    # Tim, Dec 2 2026: one position a week, the same order for everyone.
+    def test_the_plan_is_tims_six_positions_a_side_in_his_order(self):
+        self.assertEqual(TH.TRAINING_PLAN['foh'], ['OMD', 'Bagging', 'Drinks 1/3', 'iPOS', 'Host', 'Drinks 2'])
+        self.assertEqual(TH.TRAINING_PLAN['boh'], ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'])
+        self.assertEqual(TH.PLAN_WEEKS, 6)
+        for side, plan in TH.TRAINING_PLAN.items():
+            for pos in plan:   # every one is a position the hours count toward
+                self.assertTrue(any(s == side and p == pos for s, _, p in TH.SLOT_RULES), pos)
+
+    def test_done_now_behind_and_next(self):
+        T = TH.WEEK_TARGET_MIN
+        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': T}]},
+                {'day': 9, 'positions': [{'side': 'foh', 'position': 'Bagging', 'minutes': 60}]},
+                {'day': 16, 'positions': [{'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]}]
+        positions = [{'side': 'foh', 'position': 'OMD', 'minutes': T}, {'side': 'foh', 'position': 'Bagging', 'minutes': 60},
+                     {'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]
+        weeks = TH.week_plan('foh', 17, days, positions)
+        self.assertEqual([w['status'] for w in weeks], ['done', 'behind', 'now', 'next', 'next', 'next'])
+        self.assertEqual(weeks[1]['weekMinutes'], 60)
+        # Catching up later turns a behind week green.
+        positions[1]['minutes'] = T
+        self.assertEqual(TH.week_plan('foh', 17, days, positions)[1]['status'], 'done')
+
+    def test_the_pea_under_a_week_is_the_last_one_by_its_end(self):
+        # Tim, Dec 2 2026: "where they ended up ... at the end of their week".
+        start = TH.datetime(2026, 11, 2).date()
+        ratings = [('2026-11-04T10:00', 'OMD', 1.6), ('2026-11-08T10:00', 'OMD', 2.9),   # Week 1 ends Nov 8
+                   ('2026-11-12T10:00', 'OMD', 2.1), ('2026-11-10T10:00', 'Bagging', 2.0)]
+        days = [{'day': 3, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': 400}]}]
+        positions = [{'side': 'foh', 'position': 'OMD', 'minutes': 400}]
+        weeks = TH.week_plan('foh', 12, days, positions, start, ratings)
+        self.assertEqual(weeks[0]['pea'], {'score': 2.9, 'tier': 'crushing', 'label': 'Crushing It', 'day': 7})
+        self.assertEqual(weeks[1]['pea']['tier'], 'rise')                # Bagging, this week so far
+        self.assertIsNone(weeks[2]['pea'])                                # not started
+        self.assertEqual(TH.PEA_TIERS, appmod.pea_mine.TIERS)
+
+    def test_report_carries_the_plan_and_the_side(self):
+        today = '2026-12-02'
+        prof = {'b': {'name': 'Bo Lin', 'hireDate': '2026-11-20'}}
+        set_ups = {k(LUNCH, 'Primary', side='boh', day='2026-11-30'): 'Bo Lin'}
+        rosters = {'boh': {'2026-11-30': [{'name': 'Bo Lin', 'start': '10:30a', 'end': '2:00p'}]}}
+        ratings = {'Bo Lin': [('2026-11-25T12:00', 'Primary', 1.5)]}
+        out = TH.report(prof, set_ups, rosters, {}, {}, today, ratings_of=lambda n: ratings.get(n, []))
+        bo = out['people'][0]
+        self.assertEqual((bo['side'], bo['week'], bo['behind']), ('boh', 2, 1))
+        self.assertEqual(bo['plan'][0]['position'], 'Primary')
+        self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)
+        self.assertEqual(out['plan']['positions'], TH.TRAINING_PLAN)
+
+    def test_pea_mine_gives_one_persons_ratings_oldest_first(self):
+        pea = {'peaRatings': {'names': ['Ana Ruiz', 'Gus Hale'], 'positions': ['OMD', 'Host'],
+                              'rows': [['2026-11-09T10:00', 0, 1, 0, 1, 0, 0, 0, 0, 0, 2.5],
+                                       ['2026-11-03T10:00', 0, 1, 0, 0, 0, 0, 0, 0, 0, 2.0],
+                                       ['2026-11-04T10:00', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3.0]]}}
+        self.assertEqual(appmod.pea_mine.ratings_for(pea, 'Ana Ruiz'),
+                         [('2026-11-03T10:00', 'OMD', 2.0), ('2026-11-09T10:00', 'Host', 2.5)])
+
+
 class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['TESTING'] = True

@@ -61,3 +61,55 @@
 .th-none{margin:8px 0 0;font-size:14px;color:var(--text-tertiary);}
 .th-how{margin:16px 2px 0;font-size:13.5px;line-height:1.45;color:var(--text-secondary);}
 .th-how p{margin:6px 0;}
+
+/* ----- The six-week plan (Tim, Dec 2 2026) -----
+   One board a side: a row a new hire, a column a week with its position in
+   the header. One meaning a colour: green done, ink this week, red behind,
+   pale coming up. The PEA under a cell wears its tier's status token. */
+.th-board{margin:0 0 14px;padding:12px 12px 6px;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.th-board-k{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 8px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
+.th-board-k span:last-child{letter-spacing:.02em;text-transform:none;font-size:12.5px;font-weight:600;color:var(--text-secondary);}
+.th-board-k b{color:var(--bad-ink);}
+.th-board-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.th-grid{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:340px;}
+.th-grid thead th{font-size:12px;font-weight:800;color:var(--cfa-navy);text-align:center;padding:2px 0 4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.th-grid thead th small{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);}
+.th-grid thead .th-b-who{width:30%;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);vertical-align:bottom;}
+.th-grid tbody tr{cursor:pointer;}
+.th-grid tbody th{text-align:left;padding:4px 4px 4px 2px;font-weight:700;vertical-align:middle;}
+.th-b-name{display:block;font-size:14px;line-height:1.2;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.th-grid tbody th small{display:block;font-size:11.5px;font-weight:600;color:var(--text-tertiary);}
+.th-grid tbody tr.is-behind th small{color:var(--bad-ink);}
+.th-cell{height:44px;padding:2px;border-radius:9px;text-align:center;vertical-align:middle;font-size:11.5px;line-height:1.1;font-variant-numeric:tabular-nums;border:1.5px solid transparent;}
+.th-cell b{display:block;font-size:12.5px;font-weight:800;}
+.th-cell small{display:block;font-size:10px;opacity:.8;}
+.th-cell.is-done{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.th-cell.is-now{background:var(--cfa-white);border-color:var(--text-primary);color:var(--text-primary);}
+.th-cell.is-behind{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+.th-cell.is-next{background:var(--inset-faint);border-color:var(--inset-line);}
+.th-ok{display:inline-grid;place-items:center;}
+.th-pea{display:inline-block;margin-top:1px;padding:2px 6px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.2;border:1px solid transparent;}
+.th-pea.is-crushing{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.th-pea.is-rise{background:var(--warn-fill);border-color:var(--warn-line);color:var(--warn-ink);}
+.th-pea.is-notyet{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+.th-cell.is-done .th-pea{background:var(--cfa-white);}
+.th-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:-4px 4px 14px;font-size:12px;color:var(--text-secondary);}
+.th-legend .th-cell{display:inline-block;width:14px;height:14px;padding:0;border-radius:4px;margin-left:6px;}
+.th-legend .th-cell:first-child{margin-left:0;}
+
+.th-plan{list-style:none;margin:0;padding:0;}
+.th-plan li{display:grid;grid-template-columns:42px minmax(0,1fr) auto 80px;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--inset-line);font-size:14px;}
+.th-plan li:first-child{border-top:0;}
+.th-plan-wk{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);}
+.th-plan-pos{font-weight:700;color:var(--text-primary);}
+.th-plan-st{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;font-weight:700;color:var(--text-secondary);white-space:nowrap;}
+.th-plan-st small{font-size:11.5px;font-weight:500;color:var(--text-tertiary);}
+.th-plan li.is-done .th-plan-st{color:var(--good-ink);}
+.th-plan li.is-now .th-plan-st{color:var(--text-primary);}
+.th-plan li.is-behind .th-plan-st{color:var(--bad-ink);}
+.th-plan-pea{display:flex;flex-direction:column;align-items:flex-end;min-width:76px;}
+.th-plan-pea small{font-size:11px;color:var(--text-tertiary);}
+.th-person{scroll-margin-top:80px;}
+.th-person.is-picked{animation:th-pick 1.2s ease-out;}
+@keyframes th-pick{0%{box-shadow:0 0 0 3px var(--text-primary);}100%{box-shadow:var(--card-shadow);}}
+@media (prefers-reduced-motion: reduce){.th-person.is-picked{animation:none;}}

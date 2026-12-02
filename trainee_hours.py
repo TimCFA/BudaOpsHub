@@ -28,11 +28,30 @@ What the numbers are: scheduled time on the spot Set Ups shows at the end of
 the day, breaks included. Not clocked time; a swap nobody put on Set Ups
 isn't seen.
 """
+import math
 import re
 from datetime import date as _date, datetime, timedelta
 
 TRAINEE_DAYS = 60
 LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOldDateData)
+# A hire date in Our Team is often typed in the day someone is added, after
+# their first shifts (Tim, Dec 2 2026: two new hires worked Nov 30 and Dec 1
+# with Dec 2 as the hire date, and the page said 0). Day 1 is the earlier of
+# the hire date and their first shift on the schedule up to this many days
+# before it.
+EARLY_DAYS = 14
+# The six-week training plan (Tim, Dec 2 2026): one position a week, the same
+# order for every new hire, 3H Week alongside Week 1. Week N is days
+# 7N-6 to 7N from Day 1. A week is done once the new hire has WEEK_TARGET_MIN
+# on its position (any time, so catching up later turns it green); a week
+# that has ended short of that is behind. The target is a starting number
+# until Tim sets one per position.
+TRAINING_PLAN = {
+    'foh': ['OMD', 'Bagging', 'Drinks 1/3', 'iPOS', 'Host', 'Drinks 2'],
+    'boh': ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'],
+}
+PLAN_WEEKS = 6
+WEEK_TARGET_MIN = 6 * 60
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
 
@@ -308,7 +327,87 @@ def _pos_key(side, pos):
     return (0 if side == 'foh' else 1, ORDER.index(pos) if pos in ORDER else len(ORDER), pos.lower())
 
 
-def report(profiles, set_ups, rosters, history, kept, today):
+def first_shift(name, rosters, kept, hired):
+    """Their first day on the schedule (the rosters, or a kept day) inside
+    EARLY_DAYS before the hire date, else None."""
+    lo = (hired - timedelta(days=EARLY_DAYS)).isoformat()
+    hi = hired.isoformat()
+    seen = []
+    for side in ('foh', 'boh'):
+        for d, entries in ((rosters or {}).get(side) or {}).items():
+            if lo <= str(d) < hi and any(isinstance(e, dict) and _same(e.get('name'), name) for e in entries or []):
+                seen.append(str(d))
+    for d, rows in (kept or {}).items():
+        if lo <= str(d) < hi and any(isinstance(r, list) and r and _same(r[0], name) for r in rows or []):
+            seen.append(str(d))
+    return min(seen) if seen else None
+
+
+def side_of(positions, name, rosters):
+    """Front or Kitchen for the plan: where most of their hours are, else the
+    roster they're on, else Front."""
+    mins = {'foh': 0, 'boh': 0}
+    for x in positions:
+        if x['side'] in mins and x['position'] != NOT_PLACED:
+            mins[x['side']] += x['minutes']
+    if mins['foh'] or mins['boh']:
+        return 'boh' if mins['boh'] > mins['foh'] else 'foh'
+    for side in ('boh', 'foh'):
+        for entries in ((rosters or {}).get(side) or {}).values():
+            if any(isinstance(e, dict) and _same(e.get('name'), name) for e in entries or []):
+                return side
+    return 'foh'
+
+
+# Levelset's tiers (pea_mine.TIERS, pea-ratings.js peaTierFor).
+PEA_TIERS = (('crushing', 'Crushing It', 2.75), ('rise', 'On the Rise', 1.75), ('notyet', 'Not Yet', 0))
+
+
+def week_pea(ratings, pos, start, end_day):
+    """Where they stood on a position at the end of its week (Tim, Dec 2 2026:
+    "specifically where they ended up in terms of competence in that position
+    at the end of their week in training there"): the last PEA on it from
+    Day 1 through the week's last day, else None. A week still running takes
+    the latest so far."""
+    lo, hi = start.isoformat(), end_day.isoformat()
+    hits = [r for r in ratings or () if r[1] == pos and lo <= r[0][:10] <= hi]
+    if not hits:
+        return None
+    at, _, score = hits[-1]
+    rounded = math.floor(score * 100 + 0.5) / 100
+    key, label, _ = next(t for t in PEA_TIERS if rounded >= t[2])
+    day = (datetime.strptime(at[:10], '%Y-%m-%d').date() - start).days + 1
+    return {'score': round(score, 2), 'tier': key, 'label': label, 'day': day}
+
+
+def week_plan(side, day_no, days, positions, start=None, ratings=None):
+    """The six weeks for one new hire: [{week, position, status, minutes,
+    weekMinutes, pea}]. status: done, now, behind, next. minutes is all their
+    time on the position so far; weekMinutes the part inside that week; pea
+    where they stood on it at the end of the week (week_pea)."""
+    total = {x['position']: x['minutes'] for x in positions if x['side'] == side}
+    out = []
+    for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
+        first, last = 7 * i + 1, 7 * i + 7
+        wk = sum(x['minutes'] for d in days if first <= d['day'] <= last
+                 for x in d['positions'] if x['side'] == side and x['position'] == pos)
+        have = total.get(pos, 0)
+        if have >= WEEK_TARGET_MIN:
+            status = 'done'
+        elif day_no > last:
+            status = 'behind'
+        elif day_no >= first:
+            status = 'now'
+        else:
+            status = 'next'
+        pea = None
+        if start is not None and status != 'next':
+            pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
+        out.append({'week': i + 1, 'position': pos, 'status': status, 'minutes': have, 'weekMinutes': wk, 'pea': pea})
+    return out
+
+
+def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
     the hire date."""
@@ -326,10 +425,16 @@ def report(profiles, set_ups, rosters, history, kept, today):
             hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
         except ValueError:
             continue
+        name = str(prof['name']).strip()
+        early = first_shift(name, rosters, kept, hired)
+        before = 0
+        if early:
+            start = datetime.strptime(early, '%Y-%m-%d').date()
+            before = (hired - start).days
+            hired = start
         day_no = (t - hired).days + 1
         if not 1 <= day_no <= TRAINEE_DAYS:
             continue
-        name = str(prof['name']).strip()
         pos = {}     # (side, position) -> {minutes, est, days}
         days = []
         for i in range(day_no - 1):          # through yesterday
@@ -352,8 +457,16 @@ def report(profiles, set_ups, rosters, history, kept, today):
         positions = [{'side': side, 'position': p, 'minutes': c['minutes'], 'estMinutes': c['est'], 'days': len(c['days'])}
                      for (side, p), c in sorted(pos.items(), key=lambda kv: _pos_key(*kv[0]))]
         placed = [x for x in positions if x['position'] != NOT_PLACED]
+        side = side_of(placed, name, rosters)
+        ratings = ratings_of(name) if ratings_of else None
+        weeks = week_plan(side, day_no, days, placed, hired, ratings)
         people.append({
+            'side': side,
+            'week': min(PLAN_WEEKS + 1, (day_no - 1) // 7 + 1),   # 7 = past the plan
+            'plan': weeks,
+            'behind': sum(1 for w in weeks if w['status'] == 'behind'),
             'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
+            'beforeHire': before,      # days on the schedule before the hire date in Our Team
             'minutes': sum(x['minutes'] for x in placed),
             'estMinutes': sum(x['estMinutes'] for x in placed),
             'notPlaced': sum(x['minutes'] for x in positions if x['position'] == NOT_PLACED),
@@ -374,4 +487,5 @@ def report(profiles, set_ups, rosters, history, kept, today):
                 n = str((e or {}).get('name') or '').strip() if isinstance(e, dict) else ''
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
-    return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat()}
+    return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
+            'plan': {'weeks': PLAN_WEEKS, 'targetMinutes': WEEK_TARGET_MIN, 'positions': TRAINING_PLAN}}

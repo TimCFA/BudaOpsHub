@@ -2459,7 +2459,9 @@ def new_hire_hours():
         print(f'[TRAINEE HOURS] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
     set_ups, rosters, history = _trainee_hours_live()
-    out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today)
+    pea = (_read_sections() or {}).get('pea')
+    out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
+                               ratings_of=lambda name: pea_mine.ratings_for(pea, name))
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
