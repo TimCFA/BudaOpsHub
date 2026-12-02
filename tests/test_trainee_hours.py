@@ -217,6 +217,22 @@ class TrainingPlan(unittest.TestCase):
                          [('2026-11-03T10:00', 'OMD', 2.0), ('2026-11-09T10:00', 'Host', 2.5)])
 
 
+    def test_a_short_first_name_in_our_team_finds_the_schedules_full_one(self):
+        # Tim, Dec 2 2026: still 0 after the first-shift fix.
+        today = '2026-12-02'
+        prof = {'a': {'name': 'Alex Hernandez', 'hireDate': today}, 'z': {'name': 'Zed Quill', 'hireDate': today}}
+        set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Alexander Hernandez'}
+        shift = [{'name': 'Alexander Hernandez', 'start': '10:30a', 'end': '1:00p', 'training': True}]
+        rosters = {'foh': {'2026-12-01': shift, today: shift}}
+        out = TH.report(prof, set_ups, rosters, {}, {}, today)
+        zed, alex = out['people']                                      # by day
+        self.assertEqual((alex['name'], alex['day'], alex['minutes'], alex['unseen']), ('Alex Hernandez', 2, 150, False))
+        self.assertEqual((zed['name'], zed['unseen']), ('Zed Quill', True))
+        self.assertEqual(out['untracked'], [])
+        self.assertFalse(TH._same('Al Hernandez', 'Alexander Hernandez'))   # three letters at least
+        self.assertFalse(TH._same('Alex Ruiz', 'Alexander Hernandez'))
+
+
 class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['TESTING'] = True

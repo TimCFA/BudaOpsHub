@@ -510,7 +510,9 @@ position"): its own page (`/talent/newhires`) under Talent for those who see hir
 `/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is the hire date,
 or their first shift on the schedule if that came first, up to two weeks
 before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
-first shifts, and the page said 0). Nobody types anything:
+first shifts, and the page said 0). A name in Our Team finds its schedule
+name by the same words or a short first name ("Alex" for "Alexander");
+one found nowhere on the schedule says so on its card (`unseen`). Nobody types anything:
 where is the spot Set Ups shows at the end of the day, when is the shift on
 the roster; a spot gets the part of the shift inside its daypart (the first
 daypart from the shift's start, the last to its end), two spots in a daypart
