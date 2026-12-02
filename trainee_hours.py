@@ -41,17 +41,18 @@ LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOl
 # before it.
 EARLY_DAYS = 14
 # The six-week training plan (Tim, Dec 2 2026): one position a week, the same
-# order for every new hire, 3H Week alongside Week 1. Week N is days
-# 7N-6 to 7N from Day 1. A week is done once the new hire has WEEK_TARGET_MIN
-# on its position (any time, so catching up later turns it green); a week
-# that has ended short of that is behind. The target is a starting number
-# until Tim sets one per position.
+# order for every new hire, 3H Week alongside Week 1. Week N is days 7N-6 to
+# 7N from Day 1: a true calendar week, whatever they worked in it (Tim: "Once
+# they move through one week of training in that position they move on to
+# the next position ... we have to move them through the process"). What's
+# tracked is true shifts worked on the week's position, not an hour target. A
+# week that has ended is done if they worked that position at least once in
+# it, else missed; the running week counts its shifts so far.
 TRAINING_PLAN = {
     'foh': ['OMD', 'Bagging', 'Drinks 1/3', 'iPOS', 'Host', 'Drinks 2'],
     'boh': ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'],
 }
 PLAN_WEEKS = 6
-WEEK_TARGET_MIN = 6 * 60
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
 
@@ -381,21 +382,20 @@ def week_pea(ratings, pos, start, end_day):
 
 
 def week_plan(side, day_no, days, positions, start=None, ratings=None):
-    """The six weeks for one new hire: [{week, position, status, minutes,
-    weekMinutes, pea}]. status: done, now, behind, next. minutes is all their
-    time on the position so far; weekMinutes the part inside that week; pea
-    where they stood on it at the end of the week (week_pea)."""
-    total = {x['position']: x['minutes'] for x in positions if x['side'] == side}
+    """The six weeks for one new hire: [{week, position, status, shifts,
+    minutes, pea}]. status: done (the week ended, the position worked in it),
+    behind (the week ended without it), now, next. shifts and minutes are
+    that position inside that week; pea where they stood on it at the end of
+    the week (week_pea)."""
     out = []
     for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
         first, last = 7 * i + 1, 7 * i + 7
-        wk = sum(x['minutes'] for d in days if first <= d['day'] <= last
-                 for x in d['positions'] if x['side'] == side and x['position'] == pos)
-        have = total.get(pos, 0)
-        if have >= WEEK_TARGET_MIN:
-            status = 'done'
-        elif day_no > last:
-            status = 'behind'
+        on = [x['minutes'] for d in days if first <= d['day'] <= last
+              for x in d['positions'] if x['side'] == side and x['position'] == pos]
+        shifts = sum(1 for d in days if first <= d['day'] <= last
+                     and any(x['side'] == side and x['position'] == pos for x in d['positions']))
+        if day_no > last:
+            status = 'done' if shifts else 'behind'
         elif day_no >= first:
             status = 'now'
         else:
@@ -403,7 +403,8 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
         pea = None
         if start is not None and status != 'next':
             pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
-        out.append({'week': i + 1, 'position': pos, 'status': status, 'minutes': have, 'weekMinutes': wk, 'pea': pea})
+        out.append({'week': i + 1, 'position': pos, 'status': status, 'shifts': shifts,
+                    'minutes': sum(on), 'pea': pea})
     return out
 
 
@@ -488,4 +489,4 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
     return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
-            'plan': {'weeks': PLAN_WEEKS, 'targetMinutes': WEEK_TARGET_MIN, 'positions': TRAINING_PLAN}}
+            'plan': {'weeks': PLAN_WEEKS, 'positions': TRAINING_PLAN}}

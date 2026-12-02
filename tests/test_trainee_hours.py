@@ -165,19 +165,22 @@ class TrainingPlan(unittest.TestCase):
             for pos in plan:   # every one is a position the hours count toward
                 self.assertTrue(any(s == side and p == pos for s, _, p in TH.SLOT_RULES), pos)
 
-    def test_done_now_behind_and_next(self):
-        T = TH.WEEK_TARGET_MIN
-        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': T}]},
-                {'day': 9, 'positions': [{'side': 'foh', 'position': 'Bagging', 'minutes': 60}]},
+    def test_calendar_weeks_count_true_shifts_not_hours(self):
+        # Tim, Dec 2 2026: "we are tracking true shifts worked instead of an
+        # hour requirement. Once they move through one week of training in
+        # that position they move on to the next position."
+        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': 90}]},
+                {'day': 4, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': 240},
+                                         {'side': 'foh', 'position': 'Host', 'minutes': 60}]},
+                {'day': 9, 'positions': [{'side': 'foh', 'position': 'Host', 'minutes': 300}]},
                 {'day': 16, 'positions': [{'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]}]
-        positions = [{'side': 'foh', 'position': 'OMD', 'minutes': T}, {'side': 'foh', 'position': 'Bagging', 'minutes': 60},
-                     {'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]
-        weeks = TH.week_plan('foh', 17, days, positions)
+        weeks = TH.week_plan('foh', 17, days, [])
         self.assertEqual([w['status'] for w in weeks], ['done', 'behind', 'now', 'next', 'next', 'next'])
-        self.assertEqual(weeks[1]['weekMinutes'], 60)
-        # Catching up later turns a behind week green.
-        positions[1]['minutes'] = T
-        self.assertEqual(TH.week_plan('foh', 17, days, positions)[1]['status'], 'done')
+        self.assertEqual([w['shifts'] for w in weeks[:3]], [2, 0, 1])   # Week 2 was Bagging: none
+        self.assertEqual(weeks[0]['minutes'], 330)
+        self.assertFalse(hasattr(TH, 'WEEK_TARGET_MIN'))
+        # The week ends with the calendar: Day 8 starts Week 2 however little they worked.
+        self.assertEqual([w['status'] for w in TH.week_plan('foh', 8, days[:2], [])][:2], ['done', 'now'])
 
     def test_the_pea_under_a_week_is_the_last_one_by_its_end(self):
         # Tim, Dec 2 2026: "where they ended up ... at the end of their week".
