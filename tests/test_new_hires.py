@@ -109,8 +109,9 @@ class Endpoint(unittest.TestCase):
         body = r.get_json()
         self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])
         text = json.dumps(body)
-        for private in ('2026-11-26', '2009-02-02', 'private', 'Ben Cole', 'Eli Gray'):
+        for private in ('2026-11-26', '2009-02-02', 'private', 'Eli Gray'):
             self.assertNotIn(private, text)
+        self.assertNotIn('Ben Cole', json.dumps(body['people']))    # day 31: only on the first-60 list
 
 
 if __name__ == '__main__':
@@ -263,3 +264,99 @@ class Pairing(unittest.TestCase):
         self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
         self.assertIn('nhTrainerSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
         self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
+
+
+# ----- Home: the new hires on today (Tim, Dec 2 2026) -----
+HOME_RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const [file, casesJson] = process.argv.slice(1);
+const out = JSON.parse(casesJson).map(c => {
+  const ctx = {today: '2026-12-02', fohRoster: c.foh || {}, bohRoster: c.boh || {}, console,
+    suDaysBetween: (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000),
+    suDisplayName: n => n.split(' ')[0], teamHasLeft: n => n === 'Gone Away',
+    parseShiftTimeToMinutes: t => { const m = /^(\d+):(\d+)([ap])/.exec(t || ''); return m ? (m[1] % 12 + (m[3] === 'p' ? 12 : 0)) * 60 + +m[2] : null; },
+    rnRow: (n, text, es, go, tone) => ({n, text, es, go, tone}),
+    escapeHtml: s => String(s), esText: en => 'ES:' + en, esSpan: () => ''};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+  vm.runInContext(`nhRecent = ${JSON.stringify(c.recent || null)}`, ctx);
+  return ctx.nhHomeRow(c.sides || ['foh', 'boh'], !!c.bohOnly);
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def home(cases):
+    out = subprocess.run(['node', '-e', HOME_RUNNER, os.path.join(ROOT, 'static', 'js', 'new-hires.js'), json.dumps(cases)],
+                         capture_output=True, text=True, check=True)
+    rows = json.loads(out.stdout)
+    for r in rows:
+        if r:
+            self_text = r['text']
+            r['nbsp'] = '\u00a0' in self_text      # "Day 6" doesn't break across lines
+            r['text'] = self_text.replace('\u00a0', ' ')
+    return rows
+
+
+class HomeLine(unittest.TestCase):
+    """One line on a leader's Home: who on today's schedule is in their first
+    60 days (or tagged In training), in shift order."""
+    SIXTY = {'asOf': '2026-12-02', 'people': [{'name': 'Ana Ruiz', 'day': 6}],
+             'recent': [{'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 45}, {'name': 'Off Today', 'day': 10},
+                        {'name': 'Gone Away', 'day': 3}]}
+    FOH = {'2026-12-02': [{'name': 'Ben Cole', 'start': '2:00p', 'end': '9:00p'}, {'name': 'Ana Ruiz', 'start': '6:00a', 'end': '2:00p'},
+                          {'name': 'Old Hand', 'start': '6:00a', 'end': '2:00p'}, {'name': 'Gone Away', 'start': '6:00a', 'end': '2:00p'}]}
+    BOH = {'2026-12-02': [{'name': 'Cam Diaz', 'start': '10:00a', 'end': '4:00p', 'training': True}]}
+
+    def test_who_is_on_today_in_their_first_60_days(self):
+        r = home([{'foh': self.FOH, 'boh': self.BOH, 'recent': self.SIXTY}])[0]
+        self.assertEqual(r['n'], '3')
+        self.assertEqual(r['text'], 'new hires on today: Ana (Day 6), Cam, Ben (Day 45)')
+        self.assertTrue(r['nbsp'])
+        self.assertEqual(r['go'], 'newhires:foh')
+        self.assertEqual(r['tone'], '')
+        self.assertEqual(r['es'], '')
+
+    def test_only_the_sides_the_card_covers_and_nothing_when_nobody_new(self):
+        r = home([{'foh': self.FOH, 'boh': self.BOH, 'recent': self.SIXTY, 'sides': ['boh'], 'bohOnly': True},
+                  {'foh': {'2026-12-02': [{'name': 'Old Hand', 'start': '6:00a', 'end': '2:00p'}]}, 'recent': self.SIXTY},
+                  {'foh': self.FOH}])     # the list isn't in yet, nobody tagged
+        self.assertEqual(r[0]['text'], 'new hire on today: Cam')
+        self.assertEqual(r[0]['go'], 'newhires:boh')
+        self.assertEqual(r[0]['es'], 'ES:New hires on today')
+        self.assertIsNone(r[1])
+        self.assertIsNone(r[2])
+
+    def test_day_61_is_off_the_line_and_more_than_three_are_counted(self):
+        late = {'asOf': '2026-12-01', 'people': [], 'recent': [{'name': 'Ben Cole', 'day': 60}]}    # day 61 today
+        many = {'asOf': '2026-12-02', 'people': [], 'recent': [{'name': f'P{i} X', 'day': i + 1} for i in range(5)]}
+        foh = {'2026-12-02': [{'name': f'P{i} X', 'start': f'{6 + i}:00a', 'end': '2:00p'} for i in range(5)]}
+        r = home([{'foh': self.FOH, 'recent': late}, {'foh': foh, 'recent': many}])
+        self.assertIsNone(r[0])
+        self.assertEqual(r[1]['text'], 'new hires on today: P0 (Day 1), P1 (Day 2), P2 (Day 3) +2')
+
+    def test_the_server_sends_the_first_60_beside_the_first_30(self):
+        self.assertEqual(appmod.NEW_HIRE_HOME_DAYS, 60)
+        import trainee_hours
+        self.assertEqual(appmod.NEW_HIRE_HOME_DAYS, trainee_hours.TRAINEE_DAYS)
+        profiles = dict(Endpoint.PROFILES, **{'old': {'name': 'Old Hand', 'hireDate': '2026-10-02'}})   # day 61
+        client = appmod.app.test_client()
+        with client.session_transaction() as s:
+            s['user'] = {'name': 'Lee Park', 'role': 'lead'}
+        ref = mock.Mock()
+        ref.get.return_value = profiles
+        with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'):
+            body = client.get('/api/setups/newhires').get_json()
+        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])   # the tag stays 30
+        self.assertEqual(body['recent'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 31}])
+        self.assertEqual(body['recentDays'], 60)
+        self.assertNotIn('2026-11-26', json.dumps(body))
+
+    def test_the_line_is_on_the_leaders_card_with_its_own_switch(self):
+        rn = js('right-now.js')
+        self.assertIn("const nh = typeof nhHomeRow === 'function' ? nhHomeRow(sides, sides.length === 1 && sides[0] === 'boh') : null;", rn)
+        self.assertIn("if(/^newhires(:|$)/.test(g)) return 'newhires';", rn)
+        self.assertIn("newhires: 'New hires on today'", rn)
+        self.assertIn("'New hires on today': 'Nuevos hoy'", js('spanish.js'))
+        self.assertIn("if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires');", rn)

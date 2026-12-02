@@ -25,7 +25,8 @@ class Chips(unittest.TestCase):
     def test_the_hubs_four_groups_in_its_order(self):
         with open(os.path.join(ROOT, 'static', 'js', 'bottom-nav.js'), encoding='utf-8') as f:
             nav = f.read()
-        hub = re.findall(r"\{key: '[a-z]+', label: '([^']+)'", nav)
+        # The Hub's groups (label, then es); Talent has no section in Manage (Dec 2 2026).
+        hub = [g for g in re.findall(r"\{key: '[a-z]+', label: '([^']+)', es: ", nav) if g != 'Talent']
         mine = re.findall(r'<h3 class="hub-h">([^<]+)</h3>', MANAGE)
         self.assertEqual(mine, hub)
 

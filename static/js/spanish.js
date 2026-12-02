@@ -450,6 +450,7 @@ const ES = {
   'Open later today': 'Abiertos más tarde hoy',
   'More about today': 'Más sobre hoy',
   'PEA scores': 'Puntajes PEA',
+  'New hires on today': 'Nuevos hoy',
   // Today on the calendar (right-now.js).
   'Today on the calendar': 'Hoy en el calendario',
   'Next on the calendar': 'Próximo en el calendario',

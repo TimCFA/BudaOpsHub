@@ -119,6 +119,13 @@ class Card(unittest.TestCase):
                     RN_LAYOUTS.lead.includes('peascores'), RN_LAYOUTS.director.indexOf('peascores') < RN_LAYOUTS.director.indexOf('more')]; }"""})[0]
         self.assertEqual(got, ['zone', 'peascores', True, True])
 
+    def test_the_new_hires_on_today_line_has_a_section(self):
+        """Dec 2 2026: leaders' "new hires on today" line (go 'newhires:<side>')."""
+        got = run({'op': """c => [rnItemOf({go: 'newhires:foh', text: 'new hires on today: Ana (Day 6)'}, {team: false}),
+                    RN_LAYOUTS.lead.includes('newhires'), RN_LAYOUTS.director.indexOf('newhires') < RN_LAYOUTS.director.indexOf('more'),
+                    RN_LAYOUTS.team.includes('newhires'), rnItemLabel('newhires', 'lead')]"""})[0]
+        self.assertEqual(got, ['newhires', True, True, False, 'New hires on today'])
+
     def test_pea_can_be_hidden(self):
         pea = "rnMine.pea = {positions: [{position: 'Drinks', avg: 2.9, tier: 'crushing', tierLabel: 'Crushing It', total: 5, last: 'Oct 1'}]};"
         got = run({'op': card_with('member', 'Ana Ruiz', {'order': [], 'hidden': []}, extra=pea)},
