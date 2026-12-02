@@ -187,6 +187,13 @@ class Page(unittest.TestCase):
         pl = read('static', 'js', 'page-links.js')
         self.assertIn("talent: '/talent',", pl)
         self.assertIn("newhires: '/talent/newhires',", pl)
+        # "Everything listed" (Tim, Dec 2 2026): each opens where it lives, for whoever may open it.
+        for line in ("{key: 'training', label: 'Training guides'", "shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }}",
+                     "{key: 'trials', label: 'Trainers and Team Leads in trial'", "sbShowPanel('tx'); scrollTo('trainerTrialRoot');",
+                     "shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()}",
+                     "shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()}",
+                     "headcount: {label: 'Our Team', es: 'Equipo', group: 'talent'", "tx: {label: 'TX', es: 'Talento', group: 'talent'"):
+            self.assertIn(line, bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)
         self.assertIn('data-view="talent" data-views="newhires"', html)

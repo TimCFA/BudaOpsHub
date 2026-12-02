@@ -374,7 +374,7 @@ on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
 ## PEA Scores
 
-The live PEA scoreboard has its own page (`/pea`, Hub → People, a tab after
+The live PEA scoreboard has its own page (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
 information more"), for Team Leads and up (`pscShown`, server `_lead_or_up`).
 The server reads Levelset's share link when the page asks
@@ -474,7 +474,11 @@ Talent is its own category (Tim, Dec 2 2026: "an entire category dedicated
 to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
 in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
 `talent` that the person can open (`can()`), and shows only to someone who
-can open one. New Hires and PEA Scores are on it so far.
+can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
+guides (TX's), Trainers and Team Leads in trial (Scoreboard → TX), Attendance
+(Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
+them are in the `talent` group; the rest are `TALENT` rows that open the part
+of another page where it lives, shown by that page's own rule.
 
 ## New Hires
 
