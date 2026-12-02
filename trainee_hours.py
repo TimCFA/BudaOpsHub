@@ -307,7 +307,13 @@ def _same(a, b):
         return False
     if x == y:
         return True
-    if x[0] != y[0] or len(x) < 2 or len(y) < 2:
+    if len(x) < 2 or len(y) < 2:
+        return False
+    # The first name, or a short form of it ("Alex" for "Alexander", "Chris"
+    # for "Christopher": Our Team is often typed with the name someone goes by,
+    # HotSchedules carries the legal one; Tim, Dec 2 2026).
+    a, b = sorted((x[0], y[0]), key=len)
+    if not (a == b or (len(a) >= 3 and b.startswith(a))):
         return False
     short, long_ = (x, y) if len(x) <= len(y) else (y, x)
     return short[-1] in long_[1:]
@@ -471,6 +477,12 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
             'estMinutes': sum(x['estMinutes'] for x in placed),
             'notPlaced': sum(x['minutes'] for x in positions if x['position'] == NOT_PLACED),
             'shifts': len(days),
+            # Not on the schedule anywhere the hub can see: most often the name
+            # in Our Team isn't the one HotSchedules has.
+            'unseen': not days and not any(_same((e or {}).get('name'), name)
+                                           for side_ in ('foh', 'boh')
+                                           for entries in ((rosters or {}).get(side_) or {}).values()
+                                           for e in entries or [] if isinstance(e, dict)),
             'positions': placed,
             'days': list(reversed(days)),   # newest first
         })

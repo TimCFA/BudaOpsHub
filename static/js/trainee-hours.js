@@ -147,6 +147,7 @@ function thPlanHtml(p, target){
 function thPersonHtml(p){
   const pct = Math.min(100, Math.round(p.day / p.of * 100));
   const notes = [];
+  if(p.unseen) notes.push('Not found on the schedule under this name. Check that their name in Our Team matches HotSchedules');
   if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
