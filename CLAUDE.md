@@ -573,6 +573,10 @@ every phone unable to save for a day (PRs #148, #149).
   confirm: its first save, if any, is not refused; today's Set Ups
   (`posAssignments` for today) are intact on the server. Not done until
   that passes.
+- **If the live `build` is older than main** (Dec 2 2026: Render went back
+  to #351's build after #353 was live, and New Hires showed 0 hours again),
+  the code is fine and Render is serving a stale deploy: Render's Manual
+  Deploy → Deploy latest commit, or a new merge, puts main back live.
 - **Before renaming or removing a saved setting** (a key in `STATE_SECTIONS`),
   read what the live server actually stores (`POST /api/state/sync` with
   `{"versions": {}}` is read-only) and plan for the old value still being
