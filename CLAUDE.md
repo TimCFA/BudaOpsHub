@@ -521,7 +521,23 @@ rosters keep two weeks, so once a day, beside the lists upkeep, each finished
 day they still hold is written for good under `training/hours/<date>`
 (rewritten while held, so a late edit counts), never a saved-state section;
 older days come from the set-up history, the whole daypart, marked "est.".
-Scheduled time, breaks included, not clocked time. 60 days here; the
+Scheduled time, breaks included, not clocked time.
+
+The six-week training plan sits at the top of the page (Tim, Dec 2 2026:
+"a clear, easy to read schedule with what positions new hires are assigned
+to and have already completed", for 15-20 new hires at once):
+`TRAINING_PLAN` in trainee_hours.py, one position a week from Day 1, the
+same order for everyone (Front: OMD, Bagging, Drinks 1/3, iPOS, Host,
+Drinks 2; Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries; 3H
+Week alongside Week 1; Tim chose this order). A board a side: a row a new
+hire, a column a week. A position is done once they have `WEEK_TARGET_MIN`
+on it in any week (6 h, a starting number until Tim sets targets), a week
+that ended short is behind (red), the running week is ink, later weeks
+pale. Under each week is their last PEA on that position by the end of that
+week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
+saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
+Their side is where most of their hours are. Behind first; a row opens the
+person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
 

@@ -100,13 +100,57 @@ function thDaysHtml(p){
     </li>`).join('')}</ol></details>`;
 }
 
+const TH_SHORT = {'Drinks 1/3': 'D 1/3', 'Drinks 2': 'D 2', 'Bagging': 'Bag', 'Primary': 'Prim', 'Secondary': 'Sec', 'Machines': 'Mach', 'Breader': 'Brdr'};
+const TH_STATUS = {done: 'Done', now: 'This week', behind: 'Behind', next: 'Coming up'};
+const TH_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const thCellH = min => `${Math.round((min || 0) / 6) / 10} h`;
+const thShort = pos => TH_SHORT[pos] || pos;
+const thId = name => 'th-p-' + String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const thPea = pea => pea ? `<span class="th-pea is-${thEsc(pea.tier)}" title="${thEsc(pea.label)} on Day ${pea.day}">${pea.score.toFixed(2)}</span>` : '';
+function thCellLabel(w, target){
+  if(w.status === 'done') return w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`;
+  if(w.status === 'behind') return `<b>${thCellH(w.minutes)}</b>${w.pea ? thPea(w.pea) : ''}`;
+  if(w.status === 'now') return `<b>${thCellH(w.minutes)}</b><small>of ${thCellH(target)}</small>`;
+  return '';
+}
+
+function thBoardHtml(people, plan){
+  const target = plan.targetMinutes;
+  return ['foh', 'boh'].map(side => {
+    const mine = people.filter(p => p.side === side && p.plan && p.plan.length);
+    if(!mine.length) return '';
+    mine.sort((a, b) => (b.behind - a.behind) || (b.day - a.day) || a.name.localeCompare(b.name));
+    const head = (plan.positions[side] || []).map((pos, i) => `<th scope="col"><small>Wk ${i + 1}</small>${thEsc(thShort(pos))}</th>`).join('');
+    const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" class="${p.behind ? 'is-behind' : ''}">
+        <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > plan.weeks ? ' · plan done' : ''}</small></th>
+        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w, target)}</td>`).join('')}
+      </tr>`).join('');
+    const behind = mine.filter(p => p.behind).length;
+    return `<section class="th-board">
+      <div class="th-board-k"><span>${TH_SIDE_LABEL[side]}</span><span>${thPlural(mine.length, 'new hire')}${behind ? ` · <b>${behind} behind</b>` : ''}</span></div>
+      <div class="th-board-scroll"><table class="th-grid"><thead><tr><th scope="col" class="th-b-who">Six weeks</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    </section>`;
+  }).join('') + `<p class="th-legend"><span class="th-cell is-done"></span>Done · PEA at the end of its week <span class="th-cell is-now"></span>This week <span class="th-cell is-behind"></span>Behind <span class="th-cell is-next"></span>Coming up</p>`;
+}
+
+function thPlanHtml(p, target){
+  if(!p.plan || !p.plan.length) return '';
+  return `<div class="th-side"><div class="th-side-k">Training plan · Week ${Math.min(p.week, 6)} of 6</div>
+    <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}">
+      <span class="th-plan-wk">Wk ${w.week}</span>
+      <span class="th-plan-pos">${thEsc(w.position)}</span>
+      <span class="th-plan-st">${TH_STATUS[w.status]}${w.status === 'next' ? '' : `<small>${w.status === 'done' ? thHours(w.minutes) : `${thCellH(w.minutes)} of ${thCellH(target)}`}</small>`}</span>
+      <span class="th-plan-pea">${w.pea ? `${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small>` : (w.status === 'next' ? '' : '<small>No PEA</small>')}</span>
+    </li>`).join('')}</ol></div>`;
+}
+
 function thPersonHtml(p){
   const pct = Math.min(100, Math.round(p.day / p.of * 100));
   const notes = [];
   if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
-  return `<li class="th-person">
+  return `<li class="th-person" id="${thEsc(thId(p.name))}">
     <div class="th-top">
       <span class="th-init" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
       <div class="th-who">
@@ -115,6 +159,7 @@ function thPersonHtml(p){
       </div>
       <div class="th-total"><b>${thHours(p.minutes)}</b><small>${thPlural(p.shifts, 'shift')}</small></div>
     </div>
+    ${thPlanHtml(p, (thData && thData.plan || {}).targetMinutes || 360)}
     ${thPositionRows(p)}
     ${notes.length ? `<ul class="th-notes">${notes.map(n => `<li>${thEsc(n)}</li>`).join('')}</ul>` : ''}
     ${thDaysHtml(p)}
@@ -129,7 +174,7 @@ function thRender(){
     return;
   }
   const head = `<div class="th-head">
-      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Hours at each position in their first 60 days</p></div>
+      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their six-week plan, and hours at each position in their first 60 days</p></div>
       <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
     </div>`;
   if(!thData){
@@ -138,23 +183,34 @@ function thRender(){
   }
   const people = thData.people || [];
   const total = people.reduce((s, p) => s + p.minutes, 0);
+  const behindAll = people.filter(p => p.behind).length;
   const banner = `<div class="th-banner">
       <span class="th-k">In their first 60 days</span>
       <b>${people.length}</b>
-      <span>${people.length ? `${thHours(total)} at their positions so far, through ${thEsc(thDate(thData.through))}` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
+      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} behind on the six-week plan · ` : 'Everyone on track with the six-week plan · ') + `${thHours(total)} at their positions so far` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
     </div>`;
   const untracked = (thData.untracked || []).length
     ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
   root.innerHTML = head + banner + (thError ? `<p class="th-untracked">${thEsc(thError)}</p>` : '') + untracked
+    + (people.length && thData.plan ? thBoardHtml(people, thData.plan) : '')
     + (people.length ? `<ul class="th-people">${people.map(thPersonHtml).join('')}</ul>` : '')
     + `<details class="th-how"><summary>How the hours are counted</summary>
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
         <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before).</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
+        <p>The plan: one position a week from Day 1, the same order for everyone, 3H Week alongside Week 1. A position is done once they have ${thHours((thData.plan || {}).targetMinutes || 360)} on it, any week, so catching up turns it green. A week that ended short is behind. The PEA under a week is their last one on that position by the end of that week.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }
 
 document.addEventListener('click', e => {
   if(e.target.closest('[data-th-refresh]')) thLoad(true);
+  const row = e.target.closest('[data-th-open]');
+  if(row){
+    const card = document.getElementById(row.getAttribute('data-th-open'));
+    if(card){
+      card.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+      card.classList.remove('is-picked'); void card.offsetWidth; card.classList.add('is-picked');
+    }
+  }
 });
