@@ -159,7 +159,7 @@ STATE_SECTIONS = {
     'pea': ['peaRatings', 'peaNameAliases'],
     'rosters': ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
-               'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards'],
+               'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
     'history': ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
     'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
     'ops': ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',
@@ -630,7 +630,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/manage', '/hub',
+    '/experience/lx', '/manage', '/hub', '/pea',
 )
 
 @app.route('/')
@@ -2066,6 +2066,54 @@ def pea_levelset_sync():
           f"note-like fields {seen.get('noteLike', {})}; rating fields {seen.get('keys', [])}")
     return jsonify(reply)
 
+# ===== PEA SCORES PAGE (pea_board.py; Tim, Dec 1 2026) =====
+# The live PEA scoreboard for Team Leads and up: read from Levelset each time
+# it's asked for, kept in memory a short while so a dozen phones opening it
+# at once make one Levelset call. Nothing is saved. Team Leads and directors
+# see every score, leaders' included (Tim, Dec 1 2026: "Everything Levelset
+# shows"); no one gets raters or notes.
+import pea_board
+PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
+PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
+_pea_board_cache = {'at': 0.0, 'ratings': None}
+_pea_board_lock = threading.Lock()
+
+def _pea_board_ratings(token, now=None):
+    """(ratings, fetched_at, error): Levelset's last 90 days, both sides."""
+    now = now or time.time()
+    with _pea_board_lock:
+        if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_FRESH:
+            return _pea_board_cache['ratings'], _pea_board_cache['at'], None
+        try:
+            ratings = []
+            for area in levelset_sync.AREAS:
+                found, _ = levelset_sync.normalize(levelset_sync.fetch_area(token, area))
+                ratings += [dict(r, area=area) for r in found]
+        except levelset_sync.LevelsetError as e:
+            print(f"[PEA BOARD] Levelset: {e}")
+            if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_STALE_OK:
+                return _pea_board_cache['ratings'], _pea_board_cache['at'], str(e)
+            return None, 0, str(e)
+        _pea_board_cache.update(at=now, ratings=ratings)
+        return ratings, now, None
+
+@app.route('/api/pea/board')
+def pea_board_get():
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    token = levelset_sync.configured_token()
+    if not token:
+        return jsonify({'error': 'not_configured', 'message': 'Levelset isn’t connected to the hub yet.'}), 503
+    ratings, at, error = _pea_board_ratings(token)
+    if ratings is None:
+        return jsonify({'error': 'levelset', 'message': 'Levelset didn’t answer. Try again in a minute.'}), 502
+    today = datetime.now(levelset_sync.STORE_TZ).date()
+    out = pea_board.board(ratings, full=True, today=today)   # Team Leads see every score too (Tim, Dec 1 2026)
+    out.update(fetchedAt=int(at * 1000), stale=bool(error), windowDays=levelset_sync.WINDOW_DAYS)
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 # ===== LEVELSET NOTES (directors only) =====
 # The notes raters write on a PEA in Levelset. Kept on the server, outside
 # the app state (no state route reads this path), and handed out one person
@@ -2143,6 +2191,46 @@ def setups_pea():
     if not _lead_or_up():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     resp = jsonify(pea_mine.lead_view((_read_sections() or {}).get('pea')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+NEW_HIRE_DAYS = 30
+
+def new_hire_days(profiles, today):
+    """[{name, day}] for everyone whose Our Team hire date puts them in their
+    first NEW_HIRE_DAYS days on `today` (day 1 is the hire date). Only the
+    name and the day number: never the date, the birthday or the notes."""
+    out = []
+    try:
+        t = datetime.strptime(today, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return out
+    for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
+        if not isinstance(prof, dict) or not prof.get('name'):
+            continue
+        try:
+            hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
+        except ValueError:
+            continue
+        day = (t - hired).days + 1
+        if 1 <= day <= NEW_HIRE_DAYS:
+            out.append({'name': str(prof['name']), 'day': day})
+    return sorted(out, key=lambda p: (p['day'], p['name']))
+
+@app.route('/api/setups/newhires')
+def setups_new_hires():
+    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
+    Hire dates are private, so Team Leads and up get only the names and day
+    numbers of those in their first 30 days."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    today = _turnover_today()
+    try:
+        profiles = db.reference(PROFILES_PATH).get()
+    except Exception as e:
+        print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today)})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3493,6 +3581,57 @@ def team_badges():
         return _badges_reply({'error': 'Couldn’t load badges.'}, 503)
     recent.sort(key=lambda r: -r['at'])
     return _badges_reply({'recent': recent[:40], 'quarterLabel': badges.quarter_label(badges.quarter_of(_badges_today()))})
+
+# ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
+# What someone keeps on their Home and in what order (right-now.js rnPrefs,
+# home-edit.js): one record a person under homePrefs/<Pass id> in Firebase,
+# never a saved-state section, so it never touches /api/state/sync. Only the
+# signed-in person's own, by name; the shared PINs carry no name and keep
+# the default. The ids are the page's (RN_ITEMS); the server only checks
+# their shape, so a section added later needs nothing here.
+HOME_PREFS_PATH = 'homePrefs'
+HOME_PREF_ID = re.compile(r'^[a-z]{2,16}$')
+HOME_PREF_MAX = 40
+
+def _home_pref_ids(v):
+    if not isinstance(v, list):
+        return None
+    out = []
+    for x in v[:HOME_PREF_MAX]:
+        if isinstance(x, str) and HOME_PREF_ID.match(x) and x not in out:
+            out.append(x)
+    return out
+
+def _home_me():
+    p = _pass_me()
+    return p if p and p.get('id') != 'director' and p.get('name') else None
+
+@app.route('/api/me/home', methods=['GET', 'POST'])
+def my_home():
+    p = _home_me()
+    if not p:
+        return _badges_reply({'error': 'Sign in with your own PIN to change your Home.'}, 403)
+    ref = db.reference(f"{HOME_PREFS_PATH}/{p['id']}")
+    if request.method == 'GET':
+        try:
+            got = ref.get()
+        except Exception as e:
+            print(f'[HOME] not read: {type(e).__name__}')
+            return _badges_reply({'error': 'Couldn’t load your Home.'}, 503)
+        got = got if isinstance(got, dict) else {}
+        return _badges_reply({'order': _home_pref_ids(got.get('order')) or [], 'hidden': _home_pref_ids(got.get('hidden')) or [],
+                              'at': int(got.get('at') or 0)})
+    body = request.get_json(silent=True) or {}
+    order, hidden = _home_pref_ids(body.get('order')), _home_pref_ids(body.get('hidden'))
+    if order is None or hidden is None:
+        return _badges_reply({'error': 'That isn’t a Home layout.'}, 400)
+    rec = {'order': order, 'hidden': hidden, 'at': int(time.time() * 1000), 'name': p['name']}
+    try:
+        ref.set(rec)
+    except Exception as e:
+        print(f'[HOME] not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'at': rec['at']})
 
 # ===== START SERVER =====
 

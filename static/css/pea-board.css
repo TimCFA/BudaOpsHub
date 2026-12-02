@@ -1,0 +1,83 @@
+/* ===== PEA Scores (pea-board.js; Tim, Dec 1 2026) =====
+   In Home's language: a navy banner for the one number, big-number tiles for
+   the three tiers (the status tokens: good, warn, bad), then one white card of
+   rows. Every colour is a token, so dark mode follows without a second set. */
+.psc-page{max-width:860px;margin:0 auto;padding-bottom:24px;}
+.psc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 12px;}
+.psc-title{margin:0;font-family:var(--font-display);font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:var(--text-primary);}
+.psc-title .es{display:block;font-family:var(--font-ui);font-size:13px;font-weight:500;color:var(--text-secondary);}
+.psc-refresh{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 13.5px/1 var(--font-ui);cursor:pointer;}
+.psc-refresh .es{font-weight:500;color:var(--text-secondary);}
+.psc-refresh:disabled{opacity:.6;cursor:default;}
+
+/* Front / Kitchen / Leaders & 3H, and People / Positions: one segmented look. */
+.psc-sides,.psc-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--cfa-soft);}
+.psc-sides{margin:0 0 14px;}
+.psc-sides button,.psc-seg button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.psc-sides button.is-on,.psc-seg button.is-on{background:var(--cfa-white);color:var(--text-primary);box-shadow:var(--card-shadow);}
+.psc-sides .es,.psc-seg .es{display:block;font-size:11px;font-weight:500;}
+
+/* The banner: the share of scores Crushing It. */
+.psc-banner{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:18px;background:var(--cfa-navy);color:#FFFFFF;box-shadow:0 6px 18px rgba(0,79,113,.22);}
+.psc-banner.is-bad{background:var(--cfa-red);box-shadow:0 6px 18px rgba(221,0,49,.18);}
+.psc-banner.is-loading{opacity:.85;}
+.psc-k{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);}
+.psc-k .es{letter-spacing:0;text-transform:none;font-weight:500;}
+.psc-banner b{font-family:var(--font-display);font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;}
+.psc-banner.is-bad b,.psc-banner.is-loading b{font-size:23px;line-height:1.2;}
+.psc-banner > span:last-child{font-size:14px;line-height:1.35;color:rgba(255,255,255,.88);}
+.psc-banner > span:last-child .es{display:block;}
+.psc-banner .es{color:rgba(255,255,255,.8);}
+
+/* The three tiers as tiles. */
+.psc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px;}
+.psc-tile{display:flex;flex-direction:column;gap:2px;padding:11px 12px;border:1px solid var(--border);border-radius:14px;}
+.psc-tile b{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;}
+.psc-tile small{font-size:12.5px;font-weight:600;line-height:1.25;}
+.psc-tile small .es{display:block;font-weight:500;}
+.psc-tile.is-crushing{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.psc-tile.is-rise{background:var(--warn-fill);border-color:var(--warn-line);color:var(--warn-ink);}
+.psc-tile.is-notyet{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+
+.psc-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;}
+.psc-tools .psc-seg{flex:1 1 220px;}
+.psc-search{flex:1 1 220px;display:flex;}
+.psc-search input{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--inset-line);border-radius:14px;background:var(--cfa-white);color:var(--text-primary);font:500 16px var(--font-ui);}
+
+/* The card of rows. */
+.psc-card{background:var(--cfa-white);border-radius:18px;box-shadow:var(--card-shadow);overflow:hidden;}
+.psc-people,.psc-positions{list-style:none;margin:0;padding:0;}
+.psc-person{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--inset-line);}
+.psc-person:first-child,.psc-pos:first-child{border-top:0;}
+.psc-init{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:var(--inset-strong);color:var(--cfa-navy);font:800 13px/1 var(--font-ui);}
+.psc-who{min-width:0;flex:1;}
+.psc-name{font-size:16.5px;font-weight:700;line-height:1.25;color:var(--text-primary);}
+.psc-meta{font-size:12.5px;color:var(--text-tertiary);margin-top:1px;}
+.psc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.psc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid;border-radius:999px;font-size:13px;font-weight:600;line-height:1.2;}
+.psc-chip b{font-variant-numeric:tabular-nums;font-weight:800;}
+.psc-chip.is-crushing{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.psc-chip.is-rise{background:var(--warn-fill);border-color:var(--warn-line);color:var(--warn-ink);}
+.psc-chip.is-notyet{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+
+.psc-pos{border-top:1px solid var(--inset-line);}
+.psc-pos-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;width:100%;padding:12px 14px;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer;}
+.psc-pos.is-open .psc-pos-row{background:var(--inset-faint);}
+.psc-pos-name{font-size:16.5px;font-weight:700;color:var(--text-primary);}
+.psc-pos-name .es{font-size:12.5px;font-weight:500;color:var(--text-secondary);}
+.psc-pos-avg{font-family:var(--font-display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;}
+.psc-pos-avg.is-crushing{color:var(--good-ink);}
+.psc-pos-avg.is-rise{color:var(--warn-ink);}
+.psc-pos-avg.is-notyet{color:var(--bad-ink);}
+.psc-bar{grid-column:1 / -1;display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--inset-track);}
+.psc-bar i{display:block;height:100%;}
+.psc-bar i.is-crushing{background:var(--good);}
+.psc-bar i.is-rise{background:var(--warn);}
+.psc-bar i.is-notyet{background:var(--bad);}
+.psc-pos-sub{grid-column:1 / -1;font-size:12.5px;color:var(--text-secondary);}
+.psc-pos-sub .es{display:block;}
+.psc-pos-people{margin:0;padding:4px 14px 14px;background:var(--inset-faint);}
+
+.psc-none{margin:0;padding:18px 16px;font-size:14px;color:var(--text-secondary);}
+.psc-foot{margin:12px 4px 0;font-size:12.5px;line-height:1.45;color:var(--text-tertiary);}
+@media (min-width:860px){ .psc-people{display:grid;grid-template-columns:1fr 1fr;} .psc-person:nth-child(2){border-top:0;} }

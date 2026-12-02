@@ -23,6 +23,29 @@
 
 let setupFillResults = {};   // "section||date||daypart" -> {at, signature, result}
 
+// The daypart as Fill plans it (Nov 30 2026). Before it starts, or on any
+// other day, the schedule as it stands. Once today's daypart is under way,
+// from now: someone whose shift has already ended is gone, someone due later
+// is still an arrival, and a handoff whose leaver has already left is just
+// the arrival coming in. The window starts now, so "here the whole daypart"
+// means here for the rest of it.
+function suFillTiming(section, date, dpIndex){
+  const t = suDaypartTiming(section, date, dpIndex);
+  if(date !== today) return t;
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const {startMin, endMin} = t.window;
+  if(nowMin <= startMin + SU_EDGE_MIN || nowMin >= endMin) return t;
+  const lo = n => String(n).trim().toLowerCase();
+  const gone = new Set(t.people.filter(p => p.to <= nowMin).map(p => lo(p.name)));
+  const people = t.people.filter(p => !gone.has(lo(p.name))).map(p => ({...p,
+    from: Math.max(p.from, nowMin),
+    arrives: p.arrives !== null && p.arrives > nowMin + SU_EDGE_MIN ? p.arrives : null}));
+  const pairs = t.pairs.filter(pr => !gone.has(lo(pr.out)));
+  return {...t, people, pairs, gone: [...gone], live: true,
+    effective: people.length - pairs.length,
+    window: {...t.window, startMin: nowMin}};
+}
+
 const SU_FILL_WEIGHTS = {
   game:     {crushing: 3, rise: 2, unrated: 0.6, notyet: 0.1, na: 1},
   practice: {crushing: 2.5, rise: 2.3, unrated: 1.3, notyet: 1.1, na: 1}
@@ -36,17 +59,30 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const weights = SU_FILL_WEIGHTS[dayType.type];
   const strength = peaStrengthByPerson();
   const peaNames = Object.keys(strength);
-  const timing = suDaypartTiming(section, date, dpIndex);
+  const timing = suFillTiming(section, date, dpIndex);
   const headcount = timing.effective;
   const winLen = Math.max(1, timing.window.endMin - timing.window.startMin);
   const lo = n => String(n).trim().toLowerCase();
   const rankOf = s => slots.indexOf(s) + 1;
   const leadKey = key + '||' + SU_LEAD_CAPTAIN;
 
+  // A spot held only by people who aren't working it any more (off the
+  // roster since it was posted, a swap, or not on today's roster at all; on
+  // a live daypart, gone home) counts as open: a call-in's spot gets
+  // refilled. The replacement only applies if the spot still holds them.
+  const onRoster = new Set(suRosterFor(section, date).map(p => lo(p.name)));
+  const offToday = n => !onRoster.has(lo(n)) || (typeof rosterIsOff === 'function' && rosterIsOff(date, section, n)) || (timing.gone || []).includes(lo(n));
+  const heldByOff = {};
+  slots.forEach(s=>{
+    const names = suSplitNames(posAssignments[key + '||' + s]);
+    if(names.length && names.every(offToday)) heldByOff[s] = posAssignments[key + '||' + s];
+  });
+  const filled = s => !!posAssignments[key + '||' + s] && !heldByOff[s];
+
   // Everyone a leader already placed. In a handoff both names are taken.
   const placedNames = new Set();
-  slots.forEach(s => suSplitNames(posAssignments[key + '||' + s]).forEach(n => placedNames.add(lo(n))));
-  const currentLead = section === 'foh' ? (posAssignments[leadKey] || '') : '';
+  slots.forEach(s => { if(filled(s)) suSplitNames(posAssignments[key + '||' + s]).forEach(n => placedNames.add(lo(n))); });
+  const currentLead = section === 'foh' && posAssignments[leadKey] && !suSplitNames(posAssignments[leadKey]).every(offToday) ? posAssignments[leadKey] : '';
 
   const proposals = [];   // {slot, rank, name, why, split?, expect?}
   const notes = [];
@@ -85,12 +121,21 @@ function fillEmptySlots(section, date, dp, dpIndex){
   let pool = timing.people.filter(p => !placedNames.has(lo(p.name)) && !riding.has(lo(p.name)) && lo(p.name) !== lo(currentLead)).map(person);
   const isTL = who => who.role === 'Team Lead';
   const isTrainer = who => who.role === 'Trainer';
+  // Here for the whole daypart, as a leader: a leader handing their spot to
+  // a team member part-way through isn't, or the captain spot (or the
+  // zone's leader) passes to someone who isn't a leader.
+  const steadyLeader = who => who.miss <= 0.1 && (!who.partner || !!suLeaderRole(section, date, who.partner.in, strength));
 
-  const take = (who, slot, why)=>{
+  // `fixed`: a placement a leader rule made (Lead Captain, captain spots,
+  // the Lead Captain's working spot, the leader spread), which "no
+  // skipping" never moves.
+  const take = (who, slot, why, fixed)=>{
     pool = pool.filter(p => p !== who);
     const handoff = who.partner && slot !== SU_LEAD_CAPTAIN;
-    proposals.push({slot, rank: slot === SU_LEAD_CAPTAIN ? 0 : rankOf(slot), name: handoff ? `${who.name}/${who.partner.in}` : who.name,
-      why: why + (handoff ? ` · → ${who.partner.in} @ ${suClock(who.partner.at)}` : '')});
+    const off = heldByOff[slot];
+    proposals.push({slot, rank: slot === SU_LEAD_CAPTAIN ? 0 : rankOf(slot), name: handoff ? `${who.name}/${who.partner.in}` : who.name, who, fixed: !!fixed,
+      ...(off ? {expect: off} : {}),
+      why: why + (handoff ? ` · → ${who.partner.in} @ ${suClock(who.partner.at)}` : '') + (off ? ` · in for ${off.split('/').map(n => n.split(/\s+/)[0]).join('/')} (off today)` : '')});
   };
   const cellFor = (who, slot) => {
     const positions = peaPositionsForSlot(section, slot);
@@ -150,7 +195,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   };
 
   // Empty slots we'll try to fill: priority order, as many as there are spots.
-  const empty = slots.filter(s => !posAssignments[key + '||' + s]);
+  const empty = slots.filter(s => !filled(s));
   const inRange = empty.filter(s => headcount === 0 || rankOf(s) <= headcount);
   const extra = empty.filter(s => !inRange.includes(s));
   const open = [...inRange, ...extra];
@@ -160,7 +205,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   // Who is leading each zone: placed leaders plus leaders proposed so far.
   const leadersIn = z => slots.filter(s => suZoneKeyOf(section, s) === z).reduce((n, s)=>{
     const prop = proposals.find(p => p.slot === s && !p.split);
-    const names = prop ? [prop.name.split('/')[0]] : suSplitNames(posAssignments[key + '||' + s]).slice(0, 1);
+    const names = prop ? [prop.name.split('/')[0]] : filled(s) ? suSplitNames(posAssignments[key + '||' + s]).slice(0, 1) : [];
     return n + names.filter(nm => suLeaderRole(section, date, nm, strength)).length;
   }, 0);
 
@@ -176,7 +221,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
       const top = (whole.length ? whole : options)[0];
       if(top){
         leadWho = pool.find(p => p.name === top.name);
-        take(leadWho, SU_LEAD_CAPTAIN, top.ledToday.length ? `already leading ${top.ledToday.join(', ')} today` : top.since === null ? 'hasn’t been Lead Captain yet' : `last led ${top.since} day${top.since === 1 ? '' : 's'} ago`);
+        take(leadWho, SU_LEAD_CAPTAIN, top.ledToday.length ? `already leading ${top.ledToday.join(', ')} today` : top.since === null ? 'hasn’t been Lead Captain yet' : `last led ${top.since} day${top.since === 1 ? '' : 's'} ago`, true);
       } else if(timing.people.some(p => suLeaderRole(section, date, p.name, strength) === 'Team Lead')){
         notes.push('Every Team Lead on shift is already placed — set a Lead Captain from the Lead line.');
       }
@@ -187,15 +232,17 @@ function fillEmptySlots(section, date, dp, dpIndex){
   }
 
   // 2. Captain slots — Team Leads first, then Trainers. Never the Lead Captain.
-  open.filter(s => SU_CAPTAIN_RE.test(s)).sort((a, b) => zonePriority(a) - zonePriority(b) || rankOf(a) - rankOf(b)).forEach(slot=>{
+  // Only captain spots staffing reaches: one past today's headcount is
+  // filled at the end if people are left, so a leader isn't spent on a spot
+  // "no skipping" would then pull them out of.
+  inRange.filter(s => SU_CAPTAIN_RE.test(s)).sort((a, b) => zonePriority(a) - zonePriority(b) || rankOf(a) - rankOf(b)).forEach(slot=>{
     // Team Leads first, Trainers next — but someone here for the whole
     // daypart before anyone arriving late or leaving early, so the captain
     // spot never sits empty. A part-daypart Team Lead then leads a zone.
-    const whole = who => who.miss <= 0.1;
-    const tiers = [pool.filter(w => isTL(w) && whole(w)), pool.filter(w => isTrainer(w) && whole(w)), pool.filter(isTL), pool.filter(isTrainer)];
+    const tiers = [pool.filter(w => isTL(w) && steadyLeader(w)), pool.filter(w => isTrainer(w) && steadyLeader(w)), pool.filter(isTL), pool.filter(isTrainer)];
     const cands = tiers.find(t => t.length) || [];
     const pick = cands.length ? best(cands, slot, captainBonus) : null;
-    if(pick) take(pick.who, slot, `${pick.who.role} · ${fitText(pick.who, slot)}${extraNotes(pick.who, slot)}`);
+    if(pick) take(pick.who, slot, `${pick.who.role} · ${fitText(pick.who, slot)}${extraNotes(pick.who, slot)}${pick.who.partner && !steadyLeader(pick.who) ? ' · no leader free for the rest of the daypart' : ''}`, true);
     else if(!headcount || rankOf(slot) <= headcount) notes.push(`${slot} needs a Team Lead or Trainer — none free on shift.`);
   });
 
@@ -212,7 +259,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
     const home = suPickLeadHome(dp, slots, headcount, isOpen, leadersIn, weakness);
     if(home){
       pool = pool.filter(p => p !== leadWho);
-      proposals.push({slot: home.slot, rank: rankOf(home.slot), name: leadWho.name, why: `Lead Captain’s working spot · ${home.why}`});
+      proposals.push({slot: home.slot, rank: rankOf(home.slot), name: leadWho.name, who: leadWho, fixed: true, ...(heldByOff[home.slot] ? {expect: heldByOff[home.slot]} : {}), why: `Lead Captain’s working spot · ${home.why}`});
     } else {
       notes.push(`No Runner, Drinks 3 or FC Bagger spot free for ${leadWho.name} to work as Lead Captain.`);
     }
@@ -228,8 +275,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
         if(leadersIn(z) >= round) return;
         // Leaders here for the whole daypart (or handing off to someone);
         // one leaving early would leave the zone's spot empty.
-        const steady = w => w.miss <= 0.1;
-        const tls = pool.filter(w => isTL(w) && steady(w)), trainers = pool.filter(w => isTrainer(w) && steady(w));
+        const tls = pool.filter(w => isTL(w) && steadyLeader(w)), trainers = pool.filter(w => isTrainer(w) && steadyLeader(w));
         const cands = tls.length ? tls : trainers;
         if(!cands.length) return;
         const zoneSlots = inRange.filter(s => isOpen(s) && suZoneKeyOf(section, s) === z && !SU_CAPTAIN_RE.test(s));
@@ -239,7 +285,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
         const picks = zoneSlots.map(slot => ({slot, ...best(cands, slot)})).filter(x => !tooLongOutside(x.who, x.slot)).sort((a, b) => b.s - a.s || rankOf(a.slot) - rankOf(b.slot));
         const pick = picks[0];
         if(!pick) return;
-        take(pick.who, pick.slot, `leads ${suZoneName(section, z)} · ${pick.who.role} · ${fitText(pick.who, pick.slot)}${extraNotes(pick.who, pick.slot)}`);
+        take(pick.who, pick.slot, `leads ${suZoneName(section, z)} · ${pick.who.role} · ${fitText(pick.who, pick.slot)}${extraNotes(pick.who, pick.slot)}`, true);
         placed++;
       });
       if(!placed || !pool.some(p => p.role)) break;
@@ -275,22 +321,37 @@ function fillEmptySlots(section, date, dp, dpIndex){
   for(let guard = 0; guard < slots.length; guard++){
     const hole = open.filter(s => isOpen(s)).sort((a, b) => rankOf(a) - rankOf(b))[0];
     if(!hole) break;
-    const mover = proposals.filter(p => !p.split && p.slot !== SU_LEAD_CAPTAIN && p.rank > rankOf(hole)).sort((a, b) => b.rank - a.rank)[0];
+    // Only a plain placement moves up: never one a leader rule made, never a
+    // team member into a captain spot, never anyone past 3.5 hours outside.
+    const mover = proposals.filter(p => !p.split && !p.fixed && p.who && p.slot !== SU_LEAD_CAPTAIN && p.rank > rankOf(hole)
+      && (!SU_CAPTAIN_RE.test(hole) || p.who.role) && !tooLongOutside(p.who, hole)).sort((a, b) => b.rank - a.rank)[0];
     if(!mover) break;
+    if(heldByOff[mover.slot]){ delete mover.expect; mover.why = mover.why.replace(/ · in for [^·]*\(off today\)/, ''); }
+    if(heldByOff[hole]){ mover.expect = heldByOff[hole]; }
     mover.why = `${mover.why.split(' · ')[0]} · moved up from ${mover.slot} so #${rankOf(hole)} isn’t skipped`;
     mover.slot = hole;
     mover.rank = rankOf(hole);
   }
-  const holes = open.filter(s => isOpen(s) && slots.some(t => rankOf(t) > rankOf(s) && (posAssignments[key + '||' + t] || proposals.some(p => p.slot === t))));
+  // The Lead Captain's working spot is one of three (Runner, Drinks 3, FC
+  // Bagger), so it can sit past an open spot: say so, rather than "move
+  // someone up".
+  const leadHome = proposals.find(p => p.why.startsWith('Lead Captain’s working spot'));
+  const below = (s, t) => rankOf(t) > rankOf(s) && (filled(t) || proposals.some(p => p.slot === t));
+  const holes = open.filter(s => isOpen(s) && slots.some(t => below(s, t) && !(leadHome && t === leadHome.slot)));
+  const leadHoles = leadHome ? open.filter(s => isOpen(s) && !holes.includes(s) && below(s, leadHome.slot)) : [];
+  if(leadHoles.length) notes.push(`${leadHoles.map(s => `${s} (#${rankOf(s)})`).join(', ')} ${leadHoles.length === 1 ? 'is' : 'are'} open because the Lead Captain works ${leadHome.slot} (#${leadHome.rank}), the nearest of their spots.`);
   if(holes.length) notes.push(`${holes.map(s => `${s} (#${rankOf(s)})`).join(', ')} ${holes.length === 1 ? 'is' : 'are'} open while a spot lower on the list is filled — move someone up.`);
 
-  const stillNeeded = inRange.filter(s => isOpen(s));
+  const stillNeeded = inRange.filter(s => isOpen(s) && !leadHoles.includes(s));
   if(stillNeeded.length) notes.push(`Not enough people for ${stillNeeded.map(s => `${s} (#${rankOf(s)})`).join(', ')}.`);
+  const offLeft = Object.keys(heldByOff).filter(s => isOpen(s) && (!headcount || rankOf(s) <= headcount));
+  if(offLeft.length) notes.push(`${offLeft.map(s => `${s} (#${rankOf(s)})`).join(', ')} still ${offLeft.length === 1 ? 'shows someone' : 'show people'} who ${offLeft.length === 1 ? 'is' : 'are'} off today, and nobody is free to take ${offLeft.length === 1 ? 'it' : 'them'}.`);
+  if(timing.live) notes.push(`Planned from ${suClock(timing.window.startMin)}: ${timing.gone.length ? `${timing.gone.length} already gone home, ` : ''}anyone due later counts as arriving.`);
   if(!timing.people.length) notes.push('No roster for this daypart — import the weekly HotSchedules CSV first.');
   if(!peaNames.length) notes.push('No PEA ratings uploaded, so picks can’t use strengths yet.');
 
   proposals.sort((a, b) => a.rank - b.rank);
-  return {dayType, proposals, notes, leftOver: pool.map(p => p.name)};
+  return {dayType, proposals: proposals.map(({who, fixed, ...p}) => p), notes, leftOver: pool.map(p => p.name)};
 }
 
 function suFillSheetHtml(section, date, dp, dpIndex){
@@ -331,10 +392,14 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
     const k = key + '||' + p.slot;
     // A split only applies if the slot still holds who it held; anything
     // else filled meanwhile is left alone.
-    if(p.split ? posAssignments[k] !== p.expect : posAssignments[k]) return;
+    // A split, or a spot held by someone off today, only applies if the spot
+    // still holds who it held; anything else filled meanwhile is left alone.
+    if(p.expect !== undefined ? posAssignments[k] !== p.expect : posAssignments[k]) return;
     posAssignments[k] = p.name;
+    delete posVacancyFlags[k];
     applied++;
   });
+  if(applied) touchLastUpdated(date);
   delete setupFillResults[key];
   suSheet = null;
   renderAllDayparts();

@@ -148,6 +148,29 @@ undoing one. Home is drawn in the first seconds of a load
 (`tests/test_first_load.py`), so anything new waits for the late scripts or
 is measured first.
 
+## Edit Home
+
+Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
+proposal he approved): "Edit Home" under the card (and on the Me page)
+opens a sheet of their sections, each with a switch and a handle to drag
+it into place (Tim, Nov 30 2026: drag and drop, not arrows; the arrow keys
+move a row from its handle), and Reset to default (`static/js/home-edit.js`;
+the model is "Each person's own Home" in right-now.js, `RN_LAYOUTS` per
+role and `rnItemOf`, which puts each line in a section by where it taps
+through to). Fixed for everyone: the greeting, the quote, the banner, a new
+hire's card, the way to sign in. A hidden line that needs someone (tone
+`bad` / `flag`) shows anyway. A director's list has a "More about today"
+line: what sits below it folds. Nothing changes for someone who never
+opens it (an empty order is the card's own order); a section added later
+shows in its default place (`rnOrderOf`). Only someone signed in by name as
+themselves (`rnMayEdit`): not the shared PINs, a signed-out device or View
+as. Kept on the phone first (`hubHomePrefs`, marked unsent) and sent to
+`/api/me/home`, one record a person under `homePrefs/<Pass id>` in Firebase,
+never a saved-state section; the server's copy wins once nothing is unsent.
+A new line on the card needs a section in `rnItemOf` and on its role's list
+(the tests check). Kitchen side carries Spanish (glossary). Tests:
+`tests/test_home_edit.py`.
+
 ## Zone Resets
 
 The Zone Resets page under Lists (`static/js/zone-page.js`, "Zone Resets: the
@@ -361,6 +384,21 @@ The saved ratings (`peaRatings`) always save whole, never change by change
 in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
 on those keys too. Tests: `tests/test_pea_whole_save.py`.
+
+## PEA Scores
+
+The live PEA scoreboard has its own page (`/pea`, Hub → People, a tab after
+Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
+information more"), for Team Leads and up (`pscShown`, server `_lead_or_up`).
+The server reads Levelset's share link when the page asks
+(`pea_board.py`, app.py `/api/pea/board`, kept in memory 90 seconds; never
+saved, never the saved `pea` section). Team Leads see every score, leaders'
+included (Tim's call); nobody sees a rater or a note. Front / Kitchen /
+Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
+the glossary. A Team Lead's and a director's Right Now card has one line
+(`pscHomeRow`) that opens it. `POSITION_GROUPS` must match
+`PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
+this page's is `psc`. Tests: `tests/test_pea_board.py`.
 
 ## View as
 

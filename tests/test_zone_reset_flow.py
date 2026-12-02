@@ -132,6 +132,46 @@ class NothingOpensByItself(unittest.TestCase):
         self.assertIn("    currentZoneDaypart = rest;\n    currentChecklistZone = '';\n    launchShowTab('zonereset');", read('static', 'js', 'right-now.js'))
 
 
+class YourZoneFromHome(unittest.TestCase):
+    """Tim, Dec 1 2026: "allow team members to complete transition lists
+    assigned to them on the home page directly ... reduce the number of taps
+    ... it shouldn't add clutter to the home page." The banner and the "your
+    zone" line a team member already had on Home open their zone's list on
+    the sheet, over Home: one tap, nothing new on Home. Closing it, or the
+    zone's last tick, goes back to Home, and the Zone Resets page keeps the
+    step it was on."""
+
+    def test_one_tap_opens_the_list_over_home_and_the_last_tick_goes_back(self):
+        got = run({'op': f"""c => {{ {HELPERS} const h = {json.dumps(L_M)}; const sheet = document.getElementById('zrZoneSheet');
+                     acUser = {{name: 'Maya Torres', role: 'member'}}; owners[h + '|The Spot'] = ['Maya Torres Ruiz']; let homeDrawn = 0; renderRightNow = () => {{ homeDrawn++; }};
+                     currentZoneDaypart = {json.dumps(M_D)};   // the page was left on another handoff
+                     const opened = zrOpenFromHome(h, 'The Spot', 'myzone:' + h + '|The Spot');
+                     const open = [opened, sheet.classList.contains('active'), currentZoneDaypart, currentChecklistZone, (document.getElementById('zrSheetBody').innerHTML.match(/data-zone-item=/g) || []).length,
+                                   document.getElementById('zrSheetBody').innerHTML.includes('data-zr-hand')];
+                     const tap = i => sheet.listeners.click({{target: {{closest: s => s === '[data-zone-item]' ? {{dataset: {{zoneItem: String(i)}}}} : null}}, currentTarget: sheet}});
+                     tap(0); tap(1); const mid = [sheet.classList.contains('active'), homeDrawn];
+                     tap(2);
+                     return [open, mid, getZoneCompletion(today, h, 'The Spot').checked, sheet.classList.contains('active'), currentZoneDaypart, currentChecklistZone, homeDrawn, toasts, saved]; }}"""})[0]
+        self.assertEqual(got[0], [True, True, L_M, 'The Spot', 3, False])   # one tap: the list, no Hand off for the team
+        self.assertEqual(got[1], [True, 0])                                 # ticks stay on the sheet
+        self.assertEqual(got[2:4], [3, False])                              # the last tick closes it
+        self.assertEqual(got[4:7], [M_D, '', 1])                            # the page is where it was; Home drawn again
+        self.assertEqual(got[7], ['The Spot reset ✓ · 8 zones left'])
+        self.assertEqual(got[8], 3)
+
+    def test_closing_goes_back_to_home_and_a_handoff_not_today_falls_back(self):
+        got = run({'op': f"""c => {{ const h = {json.dumps(L_M)}; const sheet = document.getElementById('zrZoneSheet'); let homeDrawn = 0; renderRightNow = () => {{ homeDrawn++; }};
+                     zrOpenFromHome(h, 'The Spot', 'x'); zrCloseSheet();
+                     const closed = [sheet.classList.contains('active'), currentZoneDaypart, currentChecklistZone, homeDrawn];
+                     const bad = [zrOpenFromHome('Nope', 'The Spot', 'x'), zrOpenFromHome(h, 'Nope', 'x'), sheet.classList.contains('active'), currentZoneDaypart, currentChecklistZone];
+                     zrCloseSheet(); return [closed, bad, homeDrawn]; }}"""})[0]
+        self.assertEqual(got[0], [False, '', '', 1])
+        self.assertEqual(got[1], [False, False, False, '', ''])             # right-now.js then opens the handoff page instead
+        self.assertEqual(got[2], 1)                                         # a plain close afterwards isn't Home's
+        rn = read('static', 'js', 'right-now.js')
+        self.assertIn("if(!(typeof zrOpenFromHome === 'function' && zrOpenFromHome(handoff, zone, g))) rnGo(`zone:${handoff}`);", rn)
+        self.assertIn("go: `myzone:${hand.name}|${z.zone}`}", rn)
+
 class AHandoffAndAZone(unittest.TestCase):
     def test_zones_as_tiles_who_owns_each_and_a_zone_with_nobody_in_red(self):
         html = run({'op': f"""c => {{ {HELPERS} const h = {json.dumps(L_M)}; tick(h, ['Dining Room']); tick(h, ['Front Counter'], 2); setUps[h] = true;

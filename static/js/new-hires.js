@@ -1,0 +1,244 @@
+// ===== NEW HIRES ON SET UPS (Tim, Dec 1 2026) =====
+// "A way to identify new hires more clearly on the set ups." Someone placed
+// on a spot who is new wears a "New" tag on their row, with their day number
+// when the hub knows their hire date ("New · Day 6"). New is the same rule
+// as the new hire's card on Home (right-now.js rnNewHire): the "In training"
+// tag HotSchedules puts on that day's shift (weekly-roster-import.js), or a
+// hire date in Our Team inside the first 30 days.
+//
+// Hire dates are private (secure/teamProfiles). A Team Lead's or manager's
+// phone asks /api/setups/newhires for only the names and day numbers of
+// those in their first 30 days, kept in memory here and never saved, the way
+// pea-ratings.js keeps peaLead. Anyone else sees "New" from the roster tag.
+const NH_DAYS = 30;
+let nhRecent = null;   // {asOf, people: [{name, day}]} or null
+
+async function nhLoad(){
+  const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
+  const manager = typeof launchManager !== 'undefined' && launchManager;
+  const lead = manager || (!!id.name && id.role === 'lead');
+  if(!lead){ if(nhRecent){ nhRecent = null; nhChanged(); } return; }
+  try{
+    const r = await fetch('/api/setups/newhires', {credentials: 'same-origin', cache: 'no-store'});
+    if(!r.ok) return;
+    const d = await r.json();
+    nhRecent = {asOf: String(d.today || today), people: Array.isArray(d.people) ? d.people.filter(p => p && p.name && p.day > 0) : []};
+    nhChanged();
+  }catch(e){ /* no signal: the roster's tag still shows */ }
+}
+function nhChanged(){
+  if(typeof stateRerender === 'function') stateRerender();
+}
+
+const nhSame = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+// {day} (day may be null) when `name` is a new hire on `date`, else null.
+function nhNewHireOn(section, date, name){
+  if(!name) return null;
+  let day = null;
+  if(nhRecent){
+    const p = nhRecent.people.find(x => nhSame(x.name, name));
+    if(p){
+      const d = p.day + suDaysBetween(nhRecent.asOf, date);
+      if(d >= 1 && d <= NH_DAYS) day = d;
+    }
+  }
+  const roster = (section === 'boh' ? bohRoster : fohRoster)[date] || [];
+  const tagged = roster.some(p => p && p.training && nhSame(p.name, name));
+  return tagged || day ? {day} : null;
+}
+
+// The tag on a spot's row and in the picker: "New · Day 6", or "New".
+function nhTagHtml(nh){
+  if(!nh) return '';
+  const label = nh.day ? `New · Day ${nh.day}` : 'New';
+  const es = nh.day ? esText('New · Day N', nh.day) : esText('New');
+  return `<span class="su-row-new" title="${escapeHtml(nh.day ? `Day ${nh.day} of their first ${NH_DAYS}` : 'In training')}">${escapeHtml(label)}${esSpan(es, false)}</span>`;
+}
+
+// ===== A NEW HIRE AND THEIR TRAINER (Tim, Dec 1 2026: "a way to pair them
+// up clearly and easily with a trainer"; "both" a standing trainer and the
+// day's pick) =====
+// trainPairs, saved with Set Ups:
+//   "std||<trainee>"              -> the trainer for their first 30 days
+//   "<side>||<date>||<trainee>"   -> that day's trainer ('' = none that day)
+// The day's pick wins; otherwise the standing trainer, when they're on shift
+// in that daypart. Names are kept as typed; keys are lower case. Day picks
+// go after two weeks (pruneTrainPairs), like the rest of Set Ups' days.
+let trainPairs = {};
+const nhLo = n => String(n || '').trim().toLowerCase();
+const nhDayKey = (section, date, trainee) => [section, date, nhLo(trainee)].join('||');
+
+function pruneTrainPairs(){
+  const cutoff = typeof setupHistoryDateCutoff === 'function' ? setupHistoryDateCutoff(14) : '';
+  let pruned = false;
+  Object.keys(trainPairs).forEach(k=>{
+    const date = k.split('||')[1];
+    if(!k.startsWith('std||') && cutoff && date < cutoff){ delete trainPairs[k]; pruned = true; }
+  });
+  return pruned;
+}
+
+function nhOnShift(section, date, dpIndex){
+  if(dpIndex == null || dpIndex < 0) return [];
+  return availableForDaypart(date, dpIndex, suDaypartsFor(section), section).map(p => p.name);
+}
+
+// {name, standing} for the trainee's trainer in this daypart, or null.
+function nhTrainerFor(section, date, dpIndex, trainee){
+  const day = trainPairs[nhDayKey(section, date, trainee)];
+  if(typeof day === 'string') return day ? {name: day, standing: nhSame(day, trainPairs['std||' + nhLo(trainee)])} : null;
+  const std = trainPairs['std||' + nhLo(trainee)];
+  if(!std) return null;
+  const here = nhOnShift(section, date, dpIndex).find(n => nhSame(n, std));
+  return here ? {name: here, standing: true} : null;
+}
+function nhStandingTrainer(trainee){ return trainPairs['std||' + nhLo(trainee)] || ''; }
+
+// Who `trainer` is training in this daypart (on shift, and a new hire that day).
+function nhTraineesOf(section, date, dpIndex, trainer){
+  if(!Object.keys(trainPairs).length) return [];
+  return nhOnShift(section, date, dpIndex).filter(n => !nhSame(n, trainer) && nhNewHireOn(section, date, n)
+    && (nhTrainerFor(section, date, dpIndex, n) || {}).name && nhSame(nhTrainerFor(section, date, dpIndex, n).name, trainer));
+}
+
+// The day's pick: `name` ('' for none). Picking the standing trainer goes
+// back to following them.
+function nhPair(section, date, trainee, name){
+  const k = nhDayKey(section, date, trainee);
+  if(name && nhSame(name, nhStandingTrainer(trainee))) delete trainPairs[k];
+  else trainPairs[k] = name || '';
+}
+function nhSetStanding(trainee, name){
+  const k = 'std||' + nhLo(trainee);
+  if(name) trainPairs[k] = name; else delete trainPairs[k];
+}
+
+// The line under a name on its spot: "with Ben · iPOS 2" for a new hire,
+// "training Maria" for their trainer, "Pair a trainer" for a new hire
+// nobody is with yet (only to someone who can change the set up).
+const NH_ICON_PAIR = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15 14.2c2.6-.3 4.7 1.2 5.5 4.3"/></svg>';
+function nhPairNoteHtml(section, date, dpIndex, key, names){
+  const first = names[0];
+  if(!first) return '';
+  const short = n => typeof suDisplayName === 'function' ? suDisplayName(n) : n;
+  const where = n => {
+    const slot = Object.keys(posAssignments).find(k => k.startsWith(key + '||') && suSplitNames(posAssignments[k]).some(x => nhSame(x, n)));
+    return slot ? slot.split('||')[3] : '';
+  };
+  if(nhNewHireOn(section, date, first)){
+    const tr = nhTrainerFor(section, date, dpIndex, first);
+    if(tr) return '';   // the row leads with the trainer (nhTrainerRow)
+    return typeof siMayChange === 'function' && siMayChange('trainPairs')
+      ? `<span class="su-row-note is-pair is-open">${NH_ICON_PAIR}Pair a trainer${esLine('Pair a trainer')}</span>` : '';
+  }
+  const trainees = nhTraineesOf(section, date, dpIndex, first);
+  if(!trainees.length) return '';
+  const list = trainees.map(short).join(', ');
+  return `<span class="su-row-note is-pair">${NH_ICON_PAIR}training ${escapeHtml(list)}${esLine('training NAME', list)}</span>`;
+}
+
+// A new hire's spot with a trainer reads trainer first (Tim, Dec 1 2026:
+// "the trainer's name is the one more pronounced and the trainees are the
+// smaller name below"): {name, at} where `at` is the trainer's own spot
+// when it isn't this one. The spot still belongs to the new hire.
+function nhTrainerRow(section, date, dpIndex, key, names){
+  const first = names[0];
+  if(!first || !nhNewHireOn(section, date, first)) return null;
+  const tr = nhTrainerFor(section, date, dpIndex, first);
+  if(!tr) return null;
+  const where = n => {
+    const slot = Object.keys(posAssignments).find(k => k.startsWith(key + '||') && suSplitNames(posAssignments[k]).some(x => nhSame(x, n)));
+    return slot ? slot.split('||')[3] : '';
+  };
+  const at = where(tr.name), mine = where(first);
+  const strength = typeof peaStrengthByPerson === 'function' ? peaStrengthByPerson() : {};
+  const role = typeof suLeaderRole === 'function' ? suLeaderRole(section, date, tr.name, strength) : null;
+  return {name: tr.name, at: at && at !== mine ? at : '', role: role || 'Trainer'};
+}
+// The trainee's line under their trainer's name.
+function nhTraineeLineHtml(trainee, nh){
+  const short = typeof suDisplayName === 'function' ? suDisplayName(trainee) : trainee;
+  return `<span class="su-row-note is-trainee">${NH_ICON_PAIR}<span>${escapeHtml(short)}</span>${nhTagHtml(nh)}</span>`;
+}
+
+// On the spot's sheet, for a new hire: tap a trainer, and keep them for the 30 days.
+function nhPairSheetHtml(section, date, dpIndex, trainee){
+  if(!nhNewHireOn(section, date, trainee)) return '';
+  const strength = typeof peaStrengthByPerson === 'function' ? peaStrengthByPerson() : {};
+  const others = nhOnShift(section, date, dpIndex).filter(n => !nhSame(n, trainee));
+  const role = n => suLeaderRole(section, date, n, strength);
+  // Trainers first, then Team Leads (Tim, Dec 1 2026: "allow team leads to
+  // be assigned to train somebody as well, not just trainers").
+  const trainers = others.filter(n => role(n) === 'Trainer').concat(others.filter(n => role(n) === 'Team Lead'));
+  const rest = others.filter(n => !role(n)).sort((a, b) => a.localeCompare(b));
+  const tr = nhTrainerFor(section, date, dpIndex, trainee);
+  const std = nhStandingTrainer(trainee);
+  const first = String(trainee).split(/\s+/)[0];
+  const chip = n => `<button type="button" class="nh-pair-chip ${tr && nhSame(tr.name, n) ? 'is-on' : ''}" data-nh-pair="${escapeHtml(n)}" data-nh-trainee="${escapeHtml(trainee)}" aria-pressed="${!!(tr && nhSame(tr.name, n))}">${escapeHtml(n)}${nhSame(n, std) ? `<small>30 days${esSpan(esText('30 days'))}</small>` : role(n) === 'Team Lead' ? '<small>TL</small>' : ''}</button>`;
+  const stdLine = tr
+    ? (nhSame(tr.name, std)
+      ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(tr.name)} is ${escapeHtml(first)}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(trainee)}">Stop${esLine('Stop')}</button></p>`
+      : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(tr.name)}" data-nh-trainee="${escapeHtml(trainee)}">Keep ${escapeHtml(tr.name.split(/\s+/)[0])} as ${escapeHtml(first)}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`)
+    : std ? `<p class="nh-pair-std">${escapeHtml(std)} is ${escapeHtml(first)}’s trainer, but isn’t on this daypart.${esLine('Their trainer is not on this daypart')}</p>` : '';
+  return `<div class="nh-pair">
+    <h3 class="su-sheet-sub nh-pair-h">${NH_ICON_PAIR} ${escapeHtml(first)}’s trainer${esLine('Trainer')}</h3>
+    ${trainers.length ? `<div class="nh-pair-chips">${trainers.map(chip).join('')}</div>` : `<p class="nh-pair-none">No Trainer or Team Lead on this daypart. Pick someone else on shift.${esLine('No Trainer or Team Lead on this daypart')}</p>`}
+    ${rest.length ? `<details class="nh-pair-more" ${trainers.length ? '' : 'open'}><summary>Someone else on shift${esLine('Someone else on shift')}</summary><div class="nh-pair-chips">${rest.map(chip).join('')}</div></details>` : ''}
+    ${tr ? `<button type="button" class="nh-pair-link nh-pair-clear" data-nh-pair="" data-nh-trainee="${escapeHtml(trainee)}">No trainer today${esLine('No trainer today')}</button>` : ''}
+    ${stdLine}</div>`;
+}
+
+// The other way round (Tim, Dec 1 2026: "click on a trainer's name and
+// assign them a trainee"): on a Trainer's or Team Lead's spot, the new hires
+// on this daypart as chips; a tap pairs them for the day (a tap on one
+// they're already with takes it back), and each one they're with can be kept
+// for the 30 days. The same keys as the new hire's own sheet.
+function nhTrainerSheetHtml(section, date, dpIndex, person){
+  if(!person || nhNewHireOn(section, date, person)) return '';
+  const strength = typeof peaStrengthByPerson === 'function' ? peaStrengthByPerson() : {};
+  if(!suLeaderRole(section, date, person, strength)) return '';
+  const hires = nhOnShift(section, date, dpIndex).filter(n => !nhSame(n, person) && nhNewHireOn(section, date, n));
+  if(!hires.length) return '';
+  const first = String(person).split(/\s+/)[0];
+  const short = n => String(n).split(/\s+/)[0];
+  const withOf = n => nhTrainerFor(section, date, dpIndex, n);
+  const mine = n => { const t = withOf(n); return !!(t && nhSame(t.name, person)); };
+  const chip = n => {
+    const on = mine(n), t = withOf(n);
+    const sub = on ? (nhSame(nhStandingTrainer(n), person) ? `30 days${esSpan(esText('30 days'))}` : '')
+      : t ? `with ${escapeHtml(short(t.name))}${esSpan(esText('with NAME', short(t.name)))}` : '';
+    return `<button type="button" class="nh-pair-chip ${on ? 'is-on' : ''}" data-nh-pair="${on ? '' : escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}" aria-pressed="${on}">${escapeHtml(n)}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  };
+  const keeps = hires.filter(mine).map(n => nhSame(nhStandingTrainer(n), person)
+    ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(first)} is ${escapeHtml(short(n))}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(n)}">Stop${esLine('Stop')}</button></p>`
+    : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}">Keep ${escapeHtml(first)} as ${escapeHtml(short(n))}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`).join('');
+  return `<div class="nh-pair">
+    <h3 class="su-sheet-sub nh-pair-h">${NH_ICON_PAIR} ${escapeHtml(first)} is training${esLine('Training')}</h3>
+    <p class="nh-pair-sub">New hires on this daypart${esLine('New hires on this daypart')}</p>
+    <div class="nh-pair-chips">${hires.map(chip).join('')}</div>
+    ${keeps}</div>`;
+}
+
+// Taps on the sheet's chips (setups-sheet.js listens on the board).
+function nhPairClick(e){
+  const pick = e.target.closest('[data-nh-pair]'), keep = e.target.closest('[data-nh-std]');
+  const el = pick || keep;
+  if(!el) return false;
+  e.stopPropagation();
+  if(typeof siMayChange === 'function' && !siMayChange('trainPairs')){ siOpen(siWhy(['trainPairs'])); return true; }
+  const date = document.getElementById('daySelect').value;
+  const trainee = el.dataset.nhTrainee;
+  if(pick){
+    nhPair(currentPosSection, date, trainee, pick.dataset.nhPair);
+    showToast(pick.dataset.nhPair ? `${trainee.split(/\s+/)[0]} is with ${pick.dataset.nhPair.split(/\s+/)[0]}` : `${trainee.split(/\s+/)[0]}: no trainer today`);
+  } else {
+    nhSetStanding(trainee, keep.dataset.nhStd);
+    if(keep.dataset.nhStd) nhPair(currentPosSection, date, trainee, keep.dataset.nhStd);
+    showToast(keep.dataset.nhStd ? `${keep.dataset.nhStd.split(/\s+/)[0]} is ${trainee.split(/\s+/)[0]}’s trainer for 30 days` : 'Standing trainer removed');
+  }
+  touchLastUpdated(date);
+  renderAllDayparts();
+  saveState();
+  return true;
+}

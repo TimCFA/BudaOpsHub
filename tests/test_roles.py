@@ -23,7 +23,7 @@ class Roles(unittest.TestCase):
         self.assertIn('roleBoards', appmod.STATE_SECTIONS['setups'])
         self.assertIn('roleBoards', appmod.LEAD_ONLY_KEYS)
         storage = read('static', 'js', 'storage.js')
-        self.assertIn("'callIns', 'roleBoards'],", storage)
+        self.assertIn("'callIns', 'roleBoards'", storage)
         self.assertIn("roleBoards = (data.roleBoards && typeof data.roleBoards === 'object' && !Array.isArray(data.roleBoards)) ? data.roleBoards : {};", storage)
 
     def test_every_role_card_has_a_place(self):

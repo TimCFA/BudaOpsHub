@@ -122,21 +122,13 @@ function suCanChooseLead(){
   return typeof acUser !== 'undefined' && !!acUser && acUser.role === 'lead';
 }
 
+// Coach's game plan: the Lead Captain sits on the card's banner, so the
+// plan only speaks up when they also hold a zone captain's spot.
 function suLeadCaptainLineHtml(date, dp){
-  if(!suCanChooseLead()){
-    const name = posAssignments[suEvalKey('foh', date, dp.name) + '||' + SU_LEAD_CAPTAIN];
-    return `<div class="su-plan-line su-plan-lead"><span class="su-plan-tag is-lead">Lead</span><span>${name ? `<b>${escapeHtml(suDisplayName(name))}</b> is Lead Captain` : 'No Lead Captain yet'}</span></div>`;
-  }
-  const key = suEvalKey('foh', date, dp.name) + '||' + SU_LEAD_CAPTAIN;
-  const current = posAssignments[key];
-  if(current){
-    const working = suLeadWorkingSlot(date, dp);
-    const where = working
-      ? ` · working ${escapeHtml(working)}${SU_CAPTAIN_RE.test(working) ? ' <em>· also a zone captain — one hat only</em>' : ''}`
-      : ' · <em>no working spot yet</em>';
-    return `<div class="su-plan-line su-plan-lead"><span class="su-plan-tag is-lead">Lead</span><span><b>${escapeHtml(suDisplayName(current))}</b> is Lead Captain${where}</span><button type="button" class="su-plan-link" data-su-lead-open="1">Change</button></div>`;
-  }
-  return `<div class="su-plan-line su-plan-lead"><span class="su-plan-tag is-lead">Lead</span><span>No Lead Captain yet</span><button type="button" class="su-plan-link" data-su-lead-open="1">Choose</button></div>`;
+  const current = posAssignments[suEvalKey('foh', date, dp.name) + '||' + SU_LEAD_CAPTAIN];
+  const working = current ? suLeadWorkingSlot(date, dp) : null;
+  if(!working || !SU_CAPTAIN_RE.test(working)) return '';
+  return `<div class="su-plan-line su-plan-lead"><span class="su-plan-tag is-lead">Lead</span><span><b>${escapeHtml(suDisplayName(current))}</b> is Lead Captain and working ${escapeHtml(working)} <em>· also a zone captain, one hat only</em></span>${suCanChooseLead() ? '<button type="button" class="su-plan-link" data-su-lead-open="1">Change</button>' : ''}</div>`;
 }
 
 function suLeadCaptainSheetHtml(date, dp, dpIndex){

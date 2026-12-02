@@ -17,7 +17,7 @@ const STATE_SECTIONS = {
   pea: ['peaRatings', 'peaNameAliases'],
   rosters: ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
   setups: ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
-           'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards'],
+           'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
   history: ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
   waste: ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
   ops: ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',
@@ -161,7 +161,7 @@ function stateSnapshot(){
     eoiSubmissions, zoneChecklistState, zoneChecklistHistory, numbersData, lastUpdated,
     safeCounts, trainerTrainees, trainerProgress, teamLeadTrainees, teamLeadProgress, scoreboardItems, posVacancyFlags, wasteLogLastClosedOut, deletedProductIds, productFixesVersion, productCategoryOrder, wasteMonthlyHistory,
     prepBuffers, prepSoldEntries, prepWasteEntries, prepStockoutEvents, prepHistorySeeded, prepMade, cemEntries, foodSafetyWalkthroughs, setupHistory, peaRatings, peaNameAliases, numbersHistory, setupDayTypes, dataUploadLog, dataUploadSettings, productivityProfiles, reportData, launchMode, prepTimes, prepTimers,
-    salesHistory, forecastSettings, forecastLog, daypartWeeks, zoneOwners, posNotes, callIns, roleBoards, storeEvents, truckShifts,
+    salesHistory, forecastSettings, forecastLog, daypartWeeks, zoneOwners, posNotes, callIns, roleBoards, trainPairs, storeEvents, truckShifts,
     uniformOrders, uniformCatalog, directors, adminShifts, leaderNotes, leaderRoster, peaGoals, leaderFocus, teamNotes, safeOrderSettings,
     positionLists, pointsRecords, pointsUploads, pointsSettings, pointsTeam, pointsMemos, lxQuarters, safeOrders
   };
@@ -497,10 +497,11 @@ async function loadState(){
     const archivedSetups = archiveSetupHistory();
     const archivedNumbers = archiveNumbersHistory();
     const prunedDayTypes = pruneSetupDayTypes();
+    const prunedPairs = typeof pruneTrainPairs === 'function' && pruneTrainPairs();
     const prunedDates = pruneOldDateData();
     const prunedChecklists = pruneZoneChecklistData();
     const prunedFoodSafety = fsPruneOldWalkthroughs();
-    if(migrated || archivedSetups || archivedNumbers || prunedDayTypes || prunedDates || prunedChecklists || prunedFoodSafety){
+    if(migrated || archivedSetups || archivedNumbers || prunedDayTypes || prunedPairs || prunedDates || prunedChecklists || prunedFoodSafety){
       // The page's own upkeep: if this sign-in can't save it, it's put back without asking anyone to sign in.
       if(typeof siQuiet !== 'undefined') siQuiet = true;
       try{ await saveState(); }finally{ if(typeof siQuiet !== 'undefined') siQuiet = false; }
@@ -644,6 +645,8 @@ function applyStateData(data){
   // Zone resets handed to extra people, and signed position notes (zone-reset.js).
   zoneOwners = (data.zoneOwners && typeof data.zoneOwners === 'object' && !Array.isArray(data.zoneOwners)) ? data.zoneOwners : {};
   posNotes = (data.posNotes && typeof data.posNotes === 'object' && !Array.isArray(data.posNotes)) ? data.posNotes : {};
+  // A new hire's trainer, standing and by the day (new-hires.js).
+  trainPairs = (data.trainPairs && typeof data.trainPairs === 'object' && !Array.isArray(data.trainPairs)) ? data.trainPairs : {};
   // Who a leader called in, by day (team-schedule.js, Not working).
   callIns = (data.callIns && typeof data.callIns === 'object' && !Array.isArray(data.callIns)) ? data.callIns : {};
   // Each Team Lead role's week and log (roles.js).

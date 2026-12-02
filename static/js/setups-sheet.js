@@ -112,7 +112,16 @@ function suSheetNameHtml(t, brk){
   const note = t.timeNote ? `<span class="su-row-note ${t.timeNote.warn ? 'is-warn' : ''} ${t.timeNote.out ? 'is-out' : ''}">${t.timeNote.out ? SU_ICON_OUT : ''}${escapeHtml(t.timeNote.text)}${t.timeNote.es ? esSpan(t.timeNote.es, true) : ''}</span>` : '';
   const flag = t.flagged ? `<span class="su-row-note is-warn">needs coverage${esHtml('needs coverage')}</span>` : '';
   const brkNote = brk ? `<span class="su-row-note is-break" title="Planned 30-minute break">${SU_ICON_CUP_SM}${suClock(brk)}</span>` : '';
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}</span>${note}${brkNote}${flag}`;
+  // Coach: the score beside the dot, and a star on today's development pick.
+  const score = suMode === 'coach' && t.cell ? `<span class="su-row-score is-${t.cell.tier.key}">${t.cell.avg.toFixed(2)}</span>` : '';
+  const star = suMode === 'coach' && t.develop ? `<span class="su-row-dev" title="Develop today">${SU_ICON_STAR}</span>` : '';
+  // A new hire with their trainer: the trainer's name leads, the new hire's
+  // is the smaller line under it (new-hires.js; Tim, Dec 1 2026).
+  if(t.trainer && t.newHire){
+    const at = t.trainer.at ? `<span class="su-row-from">on ${escapeHtml(t.trainer.at)}${esSpan(esPlace(t.trainer.at))}</span>` : '';
+    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="${escapeHtml(t.trainer.role)}">${t.trainer.role === 'Team Lead' ? 'TL' : 'T'}</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire)}${note}${brkNote}${flag}`;
+  }
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green
@@ -185,6 +194,7 @@ function suSheetViewHtml(section, date, dp, dpIndex, m){
 }
 
 // The planned break on a row: a small cup (a line icon, never emoji).
+const SU_ICON_STAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 const SU_ICON_CUP_SM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>';
 const SU_ICON_PENCIL = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 const SU_ICON_NOTE_MARK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z"/></svg>';
@@ -273,15 +283,18 @@ function suRowSheetHtml(section, date, dp, m, slot){
     const es = [when && `${esText('here')} ${when}`, role && esText(role)].filter(Boolean).join(' · ') || esText('on the roster');
     return `<div class="su-pb-row"><span class="su-pb-v"><b>${escapeHtml(n)}</b><span>${escapeHtml(en)}${esSpan(es)}</span></span></div>`;
   }).join('');
+  const dpIndex = suDaypartsFor(section).findIndex(d => d.name === dp.name);
+  const pair = typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, dpIndex, t.names[0]) || nhTrainerSheetHtml(section, date, dpIndex, t.names[0])) : '';
   const body = `
     <div class="su-pb">${lines}</div>
+    ${pair}
     <div class="su-person-actions" style="grid-template-columns:1fr 1fr 1fr 1fr">
       <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change${esLine('Change')}</button>
       <button type="button" class="su-btn-line" data-su-handoff="${escapeHtml(slot)}">Hand off${esLine('Hand off')}</button>
       <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">Note${esLine('Note')}</button>
       <button type="button" class="su-btn-line" data-su-unassign="${escapeHtml(slot)}">Clear${esLine('Clear')}</button>
     </div>
-    <button type="button" class="su-sheet-coachlink" data-su-mode="coach" data-su-coach-slot="${escapeHtml(slot)}">See scores and Plan B in Coach →</button>
+    <button type="button" class="su-sheet-coachlink" data-su-scores="${escapeHtml(slot)}">See scores and Plan B →</button>
     <p class="su-drag-tip">${SU_ICON_GRIP}<span>Hold a name and drag it to another spot to move, or onto someone to trade.${esLine('Drag tip')}</span></p>`;
   return suSheetFrame(`${slot} · #${t.rank}`, body);
 }
@@ -294,12 +307,14 @@ document.getElementById('daySelectedInfo').addEventListener('click', e=>{
 });
 
 document.getElementById('allDayparts').addEventListener('click', e=>{
-  const mode = e.target.closest('[data-su-mode]');
-  if(mode){
+  // A new hire's trainer, on the spot's sheet (new-hires.js).
+  if(typeof nhPairClick === 'function' && nhPairClick(e)) return;
+  // Scores and Plan B for one spot open on the spot's sheet, in place: the
+  // page stays in Set up (it used to switch the device to Coach for good).
+  const scores = e.target.closest('[data-su-scores]');
+  if(scores){
     e.stopPropagation();
-    const slot = mode.dataset.suCoachSlot;
-    suSetMode(mode.dataset.suMode);
-    if(slot) suSheet = {kind: 'person', slot};
+    suSheet = {kind: 'person', slot: scores.dataset.suScores};
     renderAllDayparts();
     return;
   }
@@ -312,6 +327,7 @@ document.getElementById('allDayparts').addEventListener('click', e=>{
     const k = suEvalKey(currentPosSection, date, dp.name) + '||' + clear.dataset.suUnassign;
     delete posAssignments[k];
     delete posVacancyFlags[k];
+    touchLastUpdated(date);
     suSheet = null;
     renderAllDayparts();
     showToast('Spot cleared');

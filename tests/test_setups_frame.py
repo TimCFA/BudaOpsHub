@@ -105,7 +105,7 @@ class ChipRow(unittest.TestCase):
         fn = block(board, 'function suChipsRowHtml(section, date){', '\n}\n')
         self.assertIn("rosterFixChipHtml(section, date)", fn)
         self.assertIn('<div class="su-chips-line">${fix}${edit}${suSideSwitchHtml(section)}</div>', fn)   # directors: Edit positions
-        self.assertEqual(board.count('${suChipsRowHtml(section, date)}'), 2)     # the Set up view and Coach
+        self.assertEqual(board.count('${suChipsRowHtml(section, date)}'), 1)     # Set up and Coach draw one board (Nov 30 2026)
         for gone in ('suDayEventChipsHtml', 'rosterChangesChipHtml', 'rosterChangesBodyHtml', 'su-chips-row', '.ev-chip'):
             self.assertNotIn(gone, board)
         rc = read('static', 'js', 'roster-changes.js')
@@ -123,7 +123,6 @@ class ChipRow(unittest.TestCase):
     def test_off_today_on_the_spot(self):
         board = read('static', 'js', 'setups-board.js')
         self.assertIn("off: typeof rosterIsOff === 'function' && names.some(n => rosterIsOff(date, section, n)),", board)
-        self.assertIn("${t.off ? `<span class=\"su-off-tag\">Off today${esLine('Off today')}</span>` : ''}", board)
         # A spot held only by someone off counts as open on its card.
         self.assertIn("return !!v && !(typeof rosterIsOff === 'function' && suSplitNames(v).every(n => rosterIsOff(date, section, n)));", board)
         self.assertIn("if(t.closest('[data-rc-fix]')){", board)
@@ -178,9 +177,8 @@ class DaypartCards(unittest.TestCase):
         over = block(board, 'function suDaypartIsOver(section, date, dp){', '\n}\n')
         self.assertIn("if(date < today) return true;", over)
         self.assertIn("return date === today && i < nowIdx;", over)
-        chips = block(board, 'function suDaypartChipsHtml(section, date, current){', '\n}\n')
-        self.assertIn('<span class="su-chip-fill">${suDaypartFillText(section, date, dp, i)}</span>', chips)
-        self.assertNotIn('filled}/${onShift}', chips)
+        # Coach draws the same daypart cards (Nov 30 2026): its chips are gone.
+        self.assertNotIn('function suDaypartChipsHtml', board)
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('.su-dp .su-dp-fill.is-short{background:var(--bad-fill);color:var(--cfa-dark-red);}', css)
 

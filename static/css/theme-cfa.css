@@ -185,6 +185,32 @@ button,input,select,textarea{font-family:inherit;}
 #positionsView .standup-card h3{font-family:var(--font-display);font-size:19px;font-weight:600;text-transform:none;letter-spacing:0;}
 .roster-leader-badge{background:var(--cfa-navy);}
 .roster-leader-badge.is-training{background:transparent;color:var(--cfa-navy);box-shadow:inset 0 0 0 1px var(--cfa-navy);}
+/* New hires on Set Ups (new-hires.js; Tim, Dec 1 2026): a quiet navy pill by the name. */
+.su-row-new{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;color:var(--info-ink);background:var(--info-fill);box-shadow:inset 0 0 0 1px var(--info-line);}
+.su-row-new .es{font-weight:600;opacity:0.8;}
+/* A new hire and their trainer (new-hires.js; Tim, Dec 1 2026). */
+.su-row-note.is-pair{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--info-ink);font-weight:600;}
+.su-row-note.is-trainee{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:13px;font-weight:600;color:var(--text-secondary);}
+.su-row-note.is-trainee .su-row-new{margin-left:2px;}
+.su-row-from{margin-left:6px;font-size:11.5px;font-weight:600;color:var(--text-tertiary);white-space:nowrap;}
+.su-row-note.is-pair.is-open{color:var(--text-tertiary);font-weight:500;}
+.su-sheet-sub svg{vertical-align:-1px;}
+.nh-pair{padding-top:14px;}
+.su-sheet-sub.nh-pair-h{display:flex;align-items:center;gap:6px;}
+.nh-pair-link{background:none;border:0;padding:6px 0;font:600 13px var(--font-ui);color:var(--info-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.nh-pair-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px;}
+.nh-pair-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--inset-line, var(--border));background:var(--cfa-white);color:var(--text-primary);font:600 14px/1.2 var(--font-ui);cursor:pointer;}
+.nh-pair-chip small{font-size:10.5px;font-weight:700;color:var(--info-ink);background:var(--info-fill);border-radius:999px;padding:1px 6px;}
+.nh-pair-chip.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.nh-pair-chip.is-on small{background:rgba(255,255,255,0.18);color:var(--cfa-white);}
+.nh-pair-more{margin:0 0 8px;}
+.nh-pair-more summary{cursor:pointer;font:600 13px var(--font-ui);color:var(--text-secondary);padding:4px 0;}
+.nh-pair-sub,.nh-pair-none{margin:2px 0 8px;font-size:13px;color:var(--text-secondary);}
+.nh-pair-keep{display:block;width:100%;min-height:44px;margin:4px 0 10px;border-radius:12px;border:1px solid var(--info-line);background:var(--info-fill);color:var(--info-ink);font:700 14px var(--font-ui);cursor:pointer;}
+.nh-pair-std{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:13px;color:var(--text-secondary);}
+.nh-pair-std.is-set{color:var(--info-ink);}
+.nh-pair-std span{flex:1;}
+.nh-pair-clear{margin:0 0 8px;}
 .btn-add-tm{border-radius:999px;font-family:var(--font-ui);}
 #rosterPanel{overflow-x:hidden;}   /* the list scrolls up and down only */
 /* Roster: All / Breaks left (daypicker-and-positions.js rosterViewHtml). Its
@@ -287,17 +313,31 @@ button,input,select,textarea{font-family:inherit;}
 /* Coach view: the game plan and the tool bar in Chick-fil-A navy */
 #positionsView .su-plan{background:var(--cfa-navy);}
 #positionsView .su-plan-head h2{font-family:var(--font-display);font-weight:600;font-size:22px;}
-#positionsView .su-plan-facts,#positionsView .su-plan-line em{color:rgba(244,247,250,0.78);}
+#positionsView .su-plan-facts,#positionsView .su-plan-line em,#positionsView .su-plan .su-strength em{color:rgba(244,247,250,0.78);}
 #positionsView .su-plan-tag.is-open{color:var(--cfa-navy);}
 #positionsView .su-chip{background:var(--cfa-white);border:1px solid var(--border);font-family:var(--font-ui);}
 #positionsView .su-chip.active{background:var(--cfa-navy);border-color:var(--cfa-navy);}
-#positionsView .su-tool{background:var(--cfa-navy);font-family:var(--font-ui);}
-#positionsView .su-tool:hover,#positionsView .su-tool.active{background:var(--info-ink);}
 #positionsView .su-zone{background:var(--cfa-white);border:1px solid var(--border);}
 #positionsView .su-zone-head h3,#positionsView .su-sheet-title h2{font-family:var(--font-display);font-weight:600;}
 #positionsView .su-sheet-head h2{font-family:var(--font-display);font-weight:600;}
 #positionsView .su-sheet{background:var(--cfa-white);}
 #positionsView .su-sheet-act.is-dark,#positionsView .su-btn-dark{background:var(--cfa-navy);}
+/* Coach on the daypart cards (Nov 30 2026): the game plan opens the card,
+   each row carries its score, today's pick wears a star. */
+#positionsView .su-dp-body .su-plan{margin:10px 12px 12px;border-radius:16px;}
+#positionsView .su-dp-body .su-bt{margin:12px;}
+.su-row-score{flex:none;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--off-fill);color:var(--off-ink);}
+.su-row-score.is-crushing{background:var(--good-fill);color:var(--good-ink);}
+.su-row-score.is-rise{background:var(--warn-fill);color:var(--warn-ink);}
+.su-row-score.is-notyet{background:var(--bad-fill);color:var(--bad-ink);}
+.su-row.is-coming .su-row-score{box-shadow:inset 0 0 0 1px var(--warn-line);}
+.su-plan-tag .es-line{font-size:9px;letter-spacing:0;text-transform:none;color:inherit;opacity:.85;}
+.su-row-dev{display:inline-flex;margin-left:4px;color:var(--warn-ink);vertical-align:-1px;}
+/* Coach: a Swap in or Trade asks once, on the person sheet (no browser pop-up). */
+#positionsView .su-btn-red{border:0;border-radius:12px;min-height:48px;background:var(--cfa-red);color:#fff;font-family:var(--font-ui);font-size:14px;font-weight:700;cursor:pointer;}
+#positionsView .su-swap-confirm{background:var(--inset);border-radius:14px;padding:14px;}
+#positionsView .su-swap-confirm p{margin:0;font-size:15px;line-height:1.4;}
+#positionsView .su-swap-confirm .su-person-actions{margin-top:12px;}
 #positionsView .su-eval-btn{border-color:var(--cfa-red);color:var(--cfa-dark-red);}
 #positionsView .su-eval-btn:hover:not(:disabled){background:var(--cfa-red);color:#fff;}
 #positionsView .su-daytype.su-game,#positionsView .su-daytype-btn.su-game{background:var(--cfa-red);}
@@ -2072,6 +2112,43 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-cta .es-line{font-family:var(--font-display);font-style:italic;font-size:13px;color:rgba(255,255,255,.88);}
 .rn-cta:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px;}
 
+/* Edit Home (home-edit.js; Tim, Nov 25 2026): a quiet link under the card,
+   and a sheet of the person's sections, each with a drag handle (Nov 30) and
+   a switch. On is ink ("selected"); nothing here is red but the one button. */
+.rn-edit{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin:2px 0 8px;padding:6px 12px;border:0;background:transparent;color:var(--cfa-navy);font-family:var(--font-ui);font-size:13.5px;font-weight:700;cursor:pointer;border-radius:12px;}
+.rn-edit .es{color:var(--text-secondary);font-weight:600;}
+.rn-edit:hover{background:var(--inset-faint);}
+.he-sheet{border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:520px;max-height:100%;overflow-y:auto;font-family:var(--font-ui);}
+@media (min-width:600px){ .he-sheet{border-radius:22px;} }
+.he-sheet .he-title{margin:0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.15;color:var(--text-primary);text-transform:none;letter-spacing:0;}
+.he-sub{margin:6px 0 12px;font-size:13.5px;line-height:1.45;color:var(--text-secondary);}
+.he-sub .es{display:block;margin-top:2px;}
+.he-fixed{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--inset-faint);border:1px solid var(--inset-line);font-size:13px;font-weight:600;color:var(--text-secondary);}
+.he-fixed svg{flex:none;color:var(--cfa-navy);}
+.he-list{list-style:none;margin:0 0 14px;padding:0;border:1px solid var(--inset-line);border-radius:14px;overflow:hidden;background:var(--cfa-white);}
+.he-row{display:flex;align-items:center;gap:6px;min-height:56px;padding:4px 10px 4px 8px;background:var(--cfa-white);border-top:1px solid var(--inset-line);}
+.he-list > li:first-child{border-top:0;}
+.he-name{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.2;color:var(--text-primary);}
+.he-name .es{display:block;font-weight:500;}
+.he-row.is-off .he-name{color:var(--text-tertiary);}
+.he-grip{flex:none;width:44px;height:48px;margin-left:-6px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:var(--text-tertiary);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;}
+.he-grip:hover{background:var(--inset);color:var(--text-primary);}
+.he-list.is-sorting{-webkit-user-select:none;user-select:none;}
+.he-list.is-sorting > li{transition:transform .16s ease;}
+.he-list > li.is-dragging{position:relative;z-index:2;transition:none;background:var(--cfa-white);box-shadow:0 10px 28px rgba(20,34,56,.22);border-radius:12px;}
+.he-list > li.is-dragging .he-grip{cursor:grabbing;color:var(--text-primary);}
+.he-switch{flex:none;position:relative;width:50px;height:30px;margin-left:4px;border:0;border-radius:999px;background:var(--inset-track);cursor:pointer;padding:0;transition:background .15s;}
+.he-switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s;}
+.he-switch[aria-checked="true"]{background:var(--text-primary);}
+.he-switch[aria-checked="true"] i{transform:translateX(20px);}
+.he-fold{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 8px;border-top:1px solid var(--inset-line);background:var(--inset);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);}
+.he-fold-tx{display:flex;flex-direction:column;gap:1px;}
+.he-fold small{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-secondary);}
+.he-done{width:100%;}
+.he-reset{display:block;margin:8px auto 0;min-height:44px;padding:6px 12px;border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:var(--cfa-navy);cursor:pointer;}
+.he-reset:disabled{opacity:.4;cursor:default;}
+@media (prefers-reduced-motion: reduce){ .he-switch, .he-switch i, .he-list.is-sorting > li{transition:none;} }
+
 /* A press shows; a pointer over something that opens shows too */
 .rn-row.is-go:active{background:var(--cfa-soft);}
 @media (hover:hover){
@@ -2632,6 +2709,7 @@ body.rn-evs-on{overflow:hidden;}
 .wd-bar-row.is-wide{grid-template-columns:96px 1fr 92px;}
 /* Safe Count: hidden from Team Members and Trainers (fohoe-and-safecount.js scSyncVisibility) */
 body.sc-hidden [data-view="safecount"]{display:none !important;}
+body.sc-hidden .tab[data-view="pea"]{display:none !important;}   /* PEA Scores: Team Leads and up (pea-board.js) */
 
 /* Waste Summary: correct an entry logged as the wrong item (waste-dash.js) */
 .wd-entry-go{display:inline-flex;align-items:center;gap:6px;flex:none;}
@@ -3462,7 +3540,6 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
   .toast{bottom:calc(24px + var(--bnav-h));}
-  .su-toolbar{bottom:calc(16px + var(--bnav-h));}
   .update-banner{bottom:calc(16px + var(--bnav-h));}
   body.tm-full{--bnav-h:0px;}
   body.tm-full .bnav{display:none;}

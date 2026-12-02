@@ -168,17 +168,19 @@ function developShift(section, date, dp, dpIndex){
 
   const people = onShift.map(p => {
     const peaName = peaNames.length ? peaMatchName(p.name, peaNames) : null;
-    return {name: p.name, peaName, person: peaName ? strength[peaName] : null};
+    const person = peaName ? strength[peaName] : null;
+    // A leader the way the sheet tells them (setup-leaders.js suLeaderRole).
+    return {name: p.name, peaName, person, role: suLeaderRole(section, date, p.name, strength) || (person ? person.role : '')};
   });
-  const trainers = people.filter(p => p.person && p.person.role === 'Trainer');
-  const teamLeads = people.filter(p => p.person && p.person.role === 'Team Lead');
+  const trainers = people.filter(p => p.role === 'Trainer');
+  const teamLeads = people.filter(p => p.role === 'Team Lead');
   const unmatched = people.filter(p => !p.person).map(p => p.name);
 
   // Rotation gaps from set-up history (same rule as Evaluate).
   const records = getSetupRecords(null, null).filter(r => r.section === section && r.date < date);
   const historyDays = records.length ? suDaysBetween(records[0].date, date) : 0;
 
-  const candidates = people.filter(p => p.person && !SU_LEADER_ROLES.includes(p.person.role)).map(p=>{
+  const candidates = people.filter(p => p.person && !SU_LEADER_ROLES.includes(p.role)).map(p=>{
     const cert = suCertification(p.person, section);
     if(cert.allGreen && !cert.unrated.length) return null;   // nothing left to develop
     const reasons = [];
@@ -234,7 +236,7 @@ function developShift(section, date, dp, dpIndex){
       used.set(tr.name, load(tr) + 1);
       return {name: tr.name, kind: (crushingIn(tr) ? `Trainer · Crushing It on ${t.pos}` : 'Trainer') + (free(tr) ? '' : ` · captaining ${assigned[tr.name.toLowerCase()]}`)};
     }
-    const tm = people.find(x => x.name !== pick.name && crushingIn(x) && !SU_LEADER_ROLES.includes(x.person.role));
+    const tm = people.find(x => x.name !== pick.name && crushingIn(x) && !SU_LEADER_ROLES.includes(x.role));
     if(tm) return {name: tm.name, kind: `Crushing It on ${t.pos} · no Trainer on shift`};
     if(teamLeads[0]) return {name: teamLeads[0].name, kind: 'Team Lead — only if their zone can spare them'};
     return null;
