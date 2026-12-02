@@ -168,7 +168,8 @@ class DaypartCards(unittest.TestCase):
         old count back (Oct 27 2026). The Coach chips say the same thing."""
         board = read('static', 'js', 'setups-board.js')
         count = block(board, 'function suDaypartOpenCount(section, date, dp, i){', '\n}\n')
-        self.assertIn("const open = slots.slice(0, onShift).filter(s => !held(s)).length;", count)
+        # A trainer on their new hire's spot shares it (Tim, Dec 1 2026), so the two need one spot.
+        self.assertIn("const open = slots.slice(0, Math.max(0, onShift - sharing)).filter(s => !held(s)).length;", count)
         text = block(board, 'function suDaypartFillText(section, date, dp, i, count){', '\n}\n')
         # Tim, Oct 27 2026: assigned / on shift again, not "1 open"; red while short.
         self.assertIn("return onShift ? `${filled}/${onShift}` : filled ? `${filled} placed${esLine('N placed', filled)}` : '—';", text)

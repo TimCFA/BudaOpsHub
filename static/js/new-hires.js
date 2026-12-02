@@ -102,6 +102,24 @@ function nhTraineesOf(section, date, dpIndex, trainer){
     && (nhTrainerFor(section, date, dpIndex, n) || {}).name && nhSame(nhTrainerFor(section, date, dpIndex, n).name, trainer));
 }
 
+// Trainers who are with a new hire placed in this daypart and hold no spot
+// of their own (Tim, Dec 1 2026: "the set up still doesn't count the trainer
+// as if they're assigned a position"): they are on their trainee's spot, so
+// they count as placed, the two share one spot, and Fill leaves them there.
+// `key` is the daypart's key in posAssignments.
+function nhShadowing(section, date, dpIndex, key){
+  if(!Object.keys(trainPairs).length) return [];
+  const placed = [];
+  Object.keys(posAssignments).forEach(k => { if(k.startsWith(key + '||')) suSplitNames(posAssignments[k]).forEach(n => placed.push(n)); });
+  const out = [];
+  placed.forEach(n => {
+    if(!nhNewHireOn(section, date, n)) return;
+    const tr = nhTrainerFor(section, date, dpIndex, n);
+    if(tr && !placed.some(x => nhSame(x, tr.name)) && !out.some(x => nhSame(x, tr.name))) out.push(tr.name);
+  });
+  return out;
+}
+
 // The day's pick: `name` ('' for none). Picking the standing trainer goes
 // back to following them.
 function nhPair(section, date, trainee, name){
@@ -182,7 +200,7 @@ function nhPairSheetHtml(section, date, dpIndex, trainee){
       : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(tr.name)}" data-nh-trainee="${escapeHtml(trainee)}">Keep ${escapeHtml(tr.name.split(/\s+/)[0])} as ${escapeHtml(first)}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`)
     : std ? `<p class="nh-pair-std">${escapeHtml(std)} is ${escapeHtml(first)}’s trainer, but isn’t on this daypart.${esLine('Their trainer is not on this daypart')}</p>` : '';
   return `<div class="nh-pair">
-    <h3 class="su-sheet-sub nh-pair-h">${NH_ICON_PAIR} ${escapeHtml(first)}’s trainer${esLine('Trainer')}</h3>
+    <span class="sp-eyebrow sp-sec">${escapeHtml(first)}’s trainer${esSpan(esText('Trainer'))}</span>
     ${trainers.length ? `<div class="nh-pair-chips">${trainers.map(chip).join('')}</div>` : `<p class="nh-pair-none">No Trainer or Team Lead on this daypart. Pick someone else on shift.${esLine('No Trainer or Team Lead on this daypart')}</p>`}
     ${rest.length ? `<details class="nh-pair-more" ${trainers.length ? '' : 'open'}><summary>Someone else on shift${esLine('Someone else on shift')}</summary><div class="nh-pair-chips">${rest.map(chip).join('')}</div></details>` : ''}
     ${tr ? `<button type="button" class="nh-pair-link nh-pair-clear" data-nh-pair="" data-nh-trainee="${escapeHtml(trainee)}">No trainer today${esLine('No trainer today')}</button>` : ''}
@@ -214,7 +232,7 @@ function nhTrainerSheetHtml(section, date, dpIndex, person){
     ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(first)} is ${escapeHtml(short(n))}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(n)}">Stop${esLine('Stop')}</button></p>`
     : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}">Keep ${escapeHtml(first)} as ${escapeHtml(short(n))}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`).join('');
   return `<div class="nh-pair">
-    <h3 class="su-sheet-sub nh-pair-h">${NH_ICON_PAIR} ${escapeHtml(first)} is training${esLine('Training')}</h3>
+    <span class="sp-eyebrow sp-sec">${escapeHtml(first)} is training${esSpan(esText('Training'))}</span>
     <p class="nh-pair-sub">New hires on this daypart${esLine('New hires on this daypart')}</p>
     <div class="nh-pair-chips">${hires.map(chip).join('')}</div>
     ${keeps}</div>`;

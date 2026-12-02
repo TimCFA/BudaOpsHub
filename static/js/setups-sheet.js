@@ -270,33 +270,67 @@ function suNoteSheetHtml(section, date, dp, m, slot){
   return suSheetFrame(`Note · ${slot}`, body);
 }
 
-// A filled row in the sheet view: who, when, and the quick actions — no
-// scores (those are in Coach).
+// A filled row's sheet, in the hub's one language for a sheet (Tim, Dec 1
+// 2026: "higher quality and similar ui to other features on the site"): the
+// person leads (initials, the name in the display face, the spot as a small
+// label over it), then a small-caps label per section, what you can do as
+// tiles with an icon each (as Off the roster's reasons are), and scores as
+// one row that opens them. No scores here (those are in Coach).
+const SP_SVG = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SP_ICON = {
+  change: SP_SVG('<path d="M4 8h14l-3.5-3.5"/><path d="M20 16H6l3.5 3.5"/>'),
+  handoff: SP_SVG('<circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="12" r="2.6"/><path d="M10.5 12h3"/><path d="M12.5 10l2 2-2 2"/>'),
+  note: SP_SVG('<path d="M4 4h16v12H8l-4 4z"/><path d="M8.5 9h7"/>'),
+  clear: SP_SVG('<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>'),
+  scores: SP_SVG('<path d="M5 20V11"/><path d="M12 20V5"/><path d="M19 20v-6"/>'),
+  chev: SP_SVG('<path d="M9 6l6 6-6 6"/>')
+};
 function suRowSheetHtml(section, date, dp, m, slot){
   const t = m.tiles.find(x => x.slot === slot);
   if(!t || !t.names.length) return '';
-  const lines = t.names.map(n=>{
+  const strength = peaStrengthByPerson();
+  const ini = n => typeof rnInitials === 'function' ? rnInitials(n) : suInitials(n);
+  const meta = n => {
     const p = suTimingFor(m.timing, n);
     const when = p ? `${suClock(p.from)}–${suClock(p.to)}` : '';
-    const role = suLeaderRole(section, date, n, peaStrengthByPerson());
+    const role = suLeaderRole(section, date, n, strength);
     const en = [when && `here ${when}`, role].filter(Boolean).join(' · ') || 'on the roster';
     const es = [when && `${esText('here')} ${when}`, role && esText(role)].filter(Boolean).join(' · ') || esText('on the roster');
-    return `<div class="su-pb-row"><span class="su-pb-v"><b>${escapeHtml(n)}</b><span>${escapeHtml(en)}${esSpan(es)}</span></span></div>`;
-  }).join('');
+    return `${escapeHtml(en)}${esSpan(es)}`;
+  };
+  const tag = n => { const nh = typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, n) : null; return nh ? nhTagHtml(nh) : ''; };
+  const first = t.names[0];
+  const head = `<div class="sp-head">
+      <span class="ro-initials" aria-hidden="true">${escapeHtml(ini(first))}</span>
+      <div class="sp-head-main">
+        <span class="sp-eyebrow">${escapeHtml(slot)} · #${t.rank}</span>
+        <h2 class="sp-name">${escapeHtml(first)}${tag(first)}</h2>
+        <div class="sp-meta">${meta(first)}</div>
+      </div>
+    </div>`;
+  // A handoff: who takes the spot next.
+  const then = t.names.slice(1).map(n => `<div class="sp-then">
+      <span class="ro-initials is-sm" aria-hidden="true">${escapeHtml(ini(n))}</span>
+      <div class="sp-head-main"><span class="sp-eyebrow">Then${esSpan(esText('Then'))}</span><div class="sp-then-name">${escapeHtml(n)}${tag(n)}</div><div class="sp-meta">${meta(n)}</div></div>
+    </div>`).join('');
   const dpIndex = suDaypartsFor(section).findIndex(d => d.name === dp.name);
   const pair = typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, dpIndex, t.names[0]) || nhTrainerSheetHtml(section, date, dpIndex, t.names[0])) : '';
+  const act = (attr, icon, label, hint, tone) => `<button type="button" class="sp-act ${tone ? 'is-' + tone : ''}" ${attr}="${escapeHtml(slot)}">
+      <span class="sp-act-icon">${SP_ICON[icon]}</span>
+      <span class="sp-act-text"><b>${label}${esSpan(esText(label))}</b><small>${hint}${esSpan(esText(hint))}</small></span></button>`;
   const body = `
-    <div class="su-pb">${lines}</div>
+    ${then}
     ${pair}
-    <div class="su-person-actions" style="grid-template-columns:1fr 1fr 1fr 1fr">
-      <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change${esLine('Change')}</button>
-      <button type="button" class="su-btn-line" data-su-handoff="${escapeHtml(slot)}">Hand off${esLine('Hand off')}</button>
-      <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">Note${esLine('Note')}</button>
-      <button type="button" class="su-btn-line" data-su-unassign="${escapeHtml(slot)}">Clear${esLine('Clear')}</button>
+    <span class="sp-eyebrow sp-sec">This spot${esSpan(esText('This spot'))}</span>
+    <div class="sp-acts">
+      ${act('data-su-change', 'change', 'Change', 'Put someone else here')}
+      ${act('data-su-handoff', 'handoff', 'Hand off', 'Split it mid-shift')}
+      ${act('data-su-note', 'note', 'Note', 'For the next person')}
+      ${act('data-su-unassign', 'clear', 'Clear', 'Empty this spot', 'bad')}
     </div>
-    <button type="button" class="su-sheet-coachlink" data-su-scores="${escapeHtml(slot)}">See scores and Plan B →</button>
+    <button type="button" class="sp-link" data-su-scores="${escapeHtml(slot)}"><span class="sp-act-icon">${SP_ICON.scores}</span><span class="sp-link-text">Scores and Plan B${esSpan(esText('Scores and Plan B'))}</span>${SP_ICON.chev}</button>
     <p class="su-drag-tip">${SU_ICON_GRIP}<span>Hold a name and drag it to another spot to move, or onto someone to trade.${esLine('Drag tip')}</span></p>`;
-  return suSheetFrame(`${slot} · #${t.rank}`, body);
+  return suSheetFrame(`${slot} · #${t.rank}`, body, head);
 }
 
 // The status line's Set up / Coach switch and Refresh (outside the board).

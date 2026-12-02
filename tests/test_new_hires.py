@@ -228,6 +228,29 @@ class Pairing(unittest.TestCase):
         self.assertIn('trainer for the first 30 days', r[2])
         self.assertEqual(r[3:], ['', '', ''])   # not on a new hire, not on a Team Member, not with no new hire on shift
 
+    def test_a_trainer_on_their_new_hires_spot_counts_as_placed(self):
+        # Tim, Dec 1 2026: "the set up still doesn't count the trainer as if they're assigned a position".
+        key = 'foh||2026-12-01||Lunch'
+        maria = {key + '||iPOS 3': 'Maria Lopez'}
+        op = "JSON.stringify(nhShadowing('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch'))"
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'pa': maria, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': op},
+            {'foh': FOH, 'onShift': ON, 'pa': dict(maria, **{key + '||FC Bagger': 'Devon Hart'}), 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': op},
+            {'foh': FOH, 'onShift': ON, 'pa': maria, 'op': op},
+            {'foh': FOH, 'onShift': ON, 'pa': {}, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': op},
+            {'foh': FOH, 'onShift': ['Maria Lopez', 'Avery Brooks'], 'pa': maria, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': op},
+        ])
+        self.assertEqual([json.loads(x) for x in r], [
+            ['Devon Hart'],   # with Maria, no spot of his own
+            [],               # he has his own spot: counted there
+            [],               # nobody paired
+            [],               # the new hire isn't placed, so there's no spot to be on
+            []])              # the standing trainer isn't on this daypart
+        board = js('setups-board.js')
+        self.assertIn('shadowLo.forEach(n => placed.add(n))', board)            # off "Not placed yet"
+        self.assertIn('slots.filter(held).length + sharing', board)            # in the daypart's count
+        self.assertIn('shadowing.forEach(n => placedNames.add(lo(n)))', js('setup-fill.js'))   # Fill leaves them
+
     def test_day_picks_go_after_two_weeks_the_standing_one_stays(self):
         r = pair([{'foh': FOH, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-11-01||maria lopez': 'Avery Brooks',
                                          'foh||2026-11-20||maria lopez': 'Avery Brooks'}, 'op': "pruneTrainPairs(); JSON.stringify(trainPairs)"}])
