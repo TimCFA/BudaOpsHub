@@ -128,7 +128,11 @@ hire's card: their day number, who is on their spot with them, who to find
 when they walk in, positions so far, and "Before your shift" lines a director
 types in Manage → Home Page (Tim, Nov 20 2026; the training plan comes
 later). The day's calendar events are quiet lines after the person's own
-("Now" in red while one runs), and a new hire's card has none.
+("Now" in red while one runs), and a new hire's card has none. The
+Front / Back switch on the signed-out card is the device's (a kitchen iPad):
+it sets which side Set Ups and Waste open on only while nobody is signed in
+by name; someone signed in opens on Front, or the kitchen if that's the only
+floor they're scheduled on today (`rnOpeningSide`; Tim, Dec 1 2026).
 
 The look (Tim, Nov 21 2026: "more dynamic and engaging"; "The look" in
 right-now.js and "Home: Right Now" in theme-cfa.css): the greeting carries

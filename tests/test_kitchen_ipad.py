@@ -47,6 +47,18 @@ vm.runInContext(`
   out.prep = rnPrepLeft();
   globalThis.out = out;
 `, ctx);
+// Who the saved side is for: the device, not someone signed in by name.
+vm.runInContext(`let viewer = {role: 'none', name: ''}, on = [];
+  function rnViewer(){ return viewer; } function rnOnRoster(){ return on.map(side => ({side})); }` + fn('rnOpeningSide') + `
+  const as = (v, sides) => { viewer = v; on = sides; return rnOpeningSide(); };
+  out.opening = {   // the device still says 'boh' from above
+    signedOut: as({role: 'none', name: ''}, []),
+    sharedPin: as({role: 'manager', name: ''}, []),
+    director: as({role: 'director', name: 'Tim Test'}, []),
+    frontMember: as({role: 'member', name: 'Ana Test'}, ['foh']),
+    kitchenMember: as({role: 'member', name: 'Ben Test'}, ['boh']),
+    both: as({role: 'lead', name: 'Cy Test'}, ['boh', 'foh'])};
+`, ctx);
 process.stdout.write(JSON.stringify(ctx.out));
 """
 
@@ -55,6 +67,14 @@ class KitchenCard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = json.loads(subprocess.run(['node', '-e', RUNNER, ROOT], capture_output=True, text=True, check=True).stdout)
+
+    def test_someone_signed_in_opens_on_their_own_side(self):
+        # Tim, Dec 1 2026: his phone had kept Back from the signed-out card and Set Ups opened on BOH.
+        self.assertEqual(self.d['opening'], {'signedOut': 'boh', 'sharedPin': 'boh', 'director': 'foh',
+                                             'frontMember': 'foh', 'kitchenMember': 'boh', 'both': 'foh'})
+        rn = open(os.path.join(ROOT, 'static', 'js', 'right-now.js'), encoding='utf-8').read()
+        self.assertIn('const side = rnOpeningSide();', rn)
+        self.assertIn('rnApplySideOnChange(v);', rn)   # again when who's signed in changes
 
     def test_the_ipad_remembers_its_side(self):
         self.assertEqual((self.d['sideDefault'], self.d['sideSet']), ('foh', 'boh'))

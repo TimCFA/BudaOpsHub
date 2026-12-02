@@ -666,9 +666,30 @@ function rnSetDeviceSide(side){
   rnApplyDeviceSide();
   renderRightNow();
 }
-// Set Ups and Waste open on this iPad's side (their own switches still work).
+// The side Set Ups and Waste open on. The saved Front / Back is the
+// device's, for an iPad nobody is signed in on (and the shared PINs, which
+// name nobody). Someone signed in by name opens on their own side instead
+// (Tim, Dec 1 2026: "why when I'm signed in does it default me to BOH
+// view?" — his phone had kept Back from the signed-out card): the kitchen
+// if that's the only floor they're scheduled on today, else Front.
+function rnOpeningSide(){
+  const v = rnViewer();
+  if(v.role === 'none' || !v.name) return rnDeviceSide();
+  const sides = rnOnRoster(v.name, today).map(o => o.side);
+  return sides.includes('boh') && !sides.includes('foh') ? 'boh' : 'foh';
+}
+// Applied when the hub loads and when who's signed in changes, never on a
+// plain redraw: the pages' own switches still work until then.
+let rnSideFor = null;
+function rnApplySideOnChange(v){
+  const who = `${v.role}|${rnPrefKey(v.name)}`;
+  if(rnSideFor === who) return;
+  const first = rnSideFor === null;
+  rnSideFor = who;
+  if(!first) rnApplyDeviceSide();   // the first one is the load's (stateLoaded, below)
+}
 function rnApplyDeviceSide(){
-  const side = rnDeviceSide();
+  const side = rnOpeningSide();
   ['#posToggle', '#logToggle'].forEach(sel => {
     const b = document.querySelector(`${sel} .toggle-btn[data-section="${side}"]`);
     if(b && !b.classList.contains('active')) b.click();
@@ -1202,6 +1223,7 @@ function renderRightNow(){
   try{
     day = rnDay();
     v = rnViewer();
+    rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
     if(rnMayEdit(v)) rnApplyPrefs(card, v, rnPrefsFor(v.name));
