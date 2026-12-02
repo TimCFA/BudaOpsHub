@@ -11,7 +11,7 @@
 // those in their first 30 days, kept in memory here and never saved, the way
 // pea-ratings.js keeps peaLead. Anyone else sees "New" from the roster tag.
 const NH_DAYS = 30;
-let nhRecent = null;   // {asOf, people: [{name, day}]} or null
+let nhRecent = null;   // {asOf, people: [{name, day}], recent: [{name, day}] (first 60, for Home)} or null
 
 async function nhLoad(){
   const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
@@ -22,7 +22,8 @@ async function nhLoad(){
     const r = await fetch('/api/setups/newhires', {credentials: 'same-origin', cache: 'no-store'});
     if(!r.ok) return;
     const d = await r.json();
-    nhRecent = {asOf: String(d.today || today), people: Array.isArray(d.people) ? d.people.filter(p => p && p.name && p.day > 0) : []};
+    const list = a => Array.isArray(a) ? a.filter(p => p && p.name && p.day > 0) : [];
+    nhRecent = {asOf: String(d.today || today), people: list(d.people), recent: list(d.recent)};
     nhChanged();
   }catch(e){ /* no signal: the roster's tag still shows */ }
 }
@@ -54,6 +55,41 @@ function nhTagHtml(nh){
   const label = nh.day ? `New · Day ${nh.day}` : 'New';
   const es = nh.day ? esText('New · Day N', nh.day) : esText('New');
   return `<span class="su-row-new" title="${escapeHtml(nh.day ? `Day ${nh.day} of their first ${NH_DAYS}` : 'In training')}">${escapeHtml(label)}${esSpan(es, false)}</span>`;
+}
+
+// ===== HOME: THE NEW HIRES ON TODAY (Tim, Dec 2 2026: "a home page bubble
+// for any new hires that are working that day", out to the first 60 days:
+// "they should be finished with their actual training by the 60-day mark") =====
+// One line on a Team Lead's and a director's Right Now card (right-now.js
+// rnLeadCard): everyone on today's schedule on the sides the card covers who
+// is in their first 60 days by Our Team's hire date (`recent`, with the day
+// number), or wears HotSchedules' "In training" tag today. In shift order.
+// A tap opens the New Hires page for those who can (hours at each position),
+// Set Ups for today otherwise. Nothing when nobody new is on.
+const NH_HOME_DAYS = 60;
+function nhOnToday(sides){
+  const out = [];
+  (sides || []).forEach(side => ((side === 'boh' ? bohRoster : fohRoster)[today] || []).forEach(p => {
+    if(!p || !p.name || out.some(x => nhSame(x.name, p.name))) return;
+    if(typeof teamHasLeft === 'function' && teamHasLeft(p.name, today)) return;
+    let day = null;
+    const r = nhRecent && (nhRecent.recent || []).find(x => nhSame(x.name, p.name));
+    if(r){
+      const d = r.day + suDaysBetween(nhRecent.asOf, today);
+      if(d >= 1 && d <= NH_HOME_DAYS) day = d;
+    }
+    if(!day && !p.training) return;
+    const at = typeof parseShiftTimeToMinutes === 'function' ? parseShiftTimeToMinutes((p.blocks && p.blocks.length ? p.blocks[0] : p).start) : null;
+    out.push({name: p.name, day, side, at: at === null || isNaN(at) ? 1440 : at});
+  }));
+  return out.sort((a, b) => a.at - b.at || a.name.localeCompare(b.name));
+}
+function nhHomeRow(sides, boh){
+  if(typeof rnRow !== 'function') return null;
+  const on = nhOnToday(sides);
+  if(!on.length) return null;
+  const who = on.slice(0, 3).map(p => `${suDisplayName(p.name)}${p.day ? ` (Day\u00a0${p.day})` : ''}`).join(', ') + (on.length > 3 ? ` +${on.length - 3}` : '');
+  return rnRow(String(on.length), `new hire${on.length === 1 ? '' : 's'} on today: ${who}`, boh && typeof esText === 'function' ? esText('New hires on today') : '', `newhires:${on[0].side}`, '');
 }
 
 // ===== A NEW HIRE AND THEIR TRAINER (Tim, Dec 1 2026: "a way to pair them

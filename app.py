@@ -2196,9 +2196,11 @@ def setups_pea():
 
 NEW_HIRE_DAYS = 30
 
-def new_hire_days(profiles, today):
+NEW_HIRE_HOME_DAYS = 60   # Home's "new hires on today" line; the New Hires page's window (trainee_hours.TRAINEE_DAYS)
+
+def new_hire_days(profiles, today, days=NEW_HIRE_DAYS):
     """[{name, day}] for everyone whose Our Team hire date puts them in their
-    first NEW_HIRE_DAYS days on `today` (day 1 is the hire date). Only the
+    first `days` days on `today` (day 1 is the hire date). Only the
     name and the day number: never the date, the birthday or the notes."""
     out = []
     try:
@@ -2213,7 +2215,7 @@ def new_hire_days(profiles, today):
         except ValueError:
             continue
         day = (t - hired).days + 1
-        if 1 <= day <= NEW_HIRE_DAYS:
+        if 1 <= day <= days:
             out.append({'name': str(prof['name']), 'day': day})
     return sorted(out, key=lambda p: (p['day'], p['name']))
 
@@ -2221,7 +2223,9 @@ def new_hire_days(profiles, today):
 def setups_new_hires():
     """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
     Hire dates are private, so Team Leads and up get only the names and day
-    numbers of those in their first 30 days."""
+    numbers of those in their first 30 days. `recent` is the same for the first
+    60, for Home's "new hires on today" line (Tim, Dec 2 2026: 60 days is the
+    checkpoint, training should be done by then); the tag stays 30."""
     if not _lead_or_up():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     today = _turnover_today()
@@ -2230,7 +2234,8 @@ def setups_new_hires():
     except Exception as e:
         print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
-    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today)})
+    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today),
+                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

@@ -400,7 +400,11 @@ saved, never the saved `pea` section). Team Leads see every score, leaders'
 included (Tim's call); nobody sees a rater or a note. Front / Kitchen /
 Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
 the glossary. A Team Lead's and a director's Right Now card has one line
-(`pscHomeRow`) that opens it. `POSITION_GROUPS` must match
+(`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in
+new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
+60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or
+tagged In training, with their day number; it opens New Hires for those who
+can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
 this page's is `psc`. Tests: `tests/test_pea_board.py`.
 
