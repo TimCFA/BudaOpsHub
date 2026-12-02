@@ -468,6 +468,28 @@ page on that device. Medal colours (bronze, silver, gold) appear only on
 badges. Badge names carry Spanish from the glossary. Tests:
 `tests/test_badges.py`.
 
+## New Hires
+
+Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
+track their development and how much experience they have in each
+position"): its own page (`/newhires`, Hub → People, a tab after Our Team on
+a computer) for those who see hire dates in Our Team (`hcAllowed`; server
+`_turnover_access`), day numbers only (`trainee_hours.py`, app.py
+`/api/newhires/hours`, `static/js/trainee-hours.js`). Nobody types anything:
+where is the spot Set Ups shows at the end of the day, when is the shift on
+the roster; a spot gets the part of the shift inside its daypart (the first
+daypart from the shift's start, the last to its end), two spots in a daypart
+share it, "Primary/Machines" splits, and shift time with no spot is "Not on
+Set Ups". Positions are Levelset's (`SLOT_RULES` must match `PEA_SLOT_RULES`
+in pea-ratings.js; `DAYPARTS` must match zone-reset.js). Set Ups and the
+rosters keep two weeks, so once a day, beside the lists upkeep, each finished
+day they still hold is written for good under `training/hours/<date>`
+(rewritten while held, so a late edit counts), never a saved-state section;
+older days come from the set-up history, the whole daypart, marked "est.".
+Scheduled time, breaks included, not clocked time. 60 days here; the
+"New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
+`tests/test_trainee_hours.py`.
+
 ## Deploying
 
 Merging to `main` deploys to Render and restarts the server for about a

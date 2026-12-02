@@ -14,6 +14,8 @@ function activateView(view){
   if(view === 'knownumbers' && typeof knPageShown === 'function' && !knPageShown()) view = 'prepboard';
   // Our Team: directors and the Admin Team (headcount.js).
   if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
+  if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
   // PEA Scores: Team Leads and up, like Huddle (pea-board.js).
@@ -52,6 +54,7 @@ function activateView(view){
   if(view === 'timers' && typeof tmActivate === 'function') tmActivate();   // timers.js
   if(view === 'huddle' && typeof hdActivate === 'function') hdActivate();   // huddle.js
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
+  if(view === 'newhires' && typeof thActivate === 'function') thActivate();   // trainee-hours.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
   if(view === 'headcount'){ renderHeadcountView(); hcLoad(true); if(typeof apLoad === 'function' && hcAllowed()) apLoad(); }   // team-extras.js: levels, PTO, uniform credit

@@ -1,0 +1,158 @@
+// ===== NEW HIRES: HOURS AT EACH POSITION (Tim, Dec 2 2026) =====
+// "A way to track the number of hours each trainee works in each position
+// during their first 60 days. It will help me track their development and
+// how much experience they have in each position."
+//
+// Its own page (/newhires, Hub → People), for those who see hire dates in
+// Our Team (directors, the manager PIN, the Admin Team: hcAllowed). The
+// server works the hours out (trainee_hours.py, app.py /api/newhires/hours)
+// from where Set Ups placed someone and when the schedule had them on; this
+// page only draws what it sends. Day numbers, never hire dates.
+//
+// In Home's language: a navy banner for the one number (how many are in
+// their first 60 days), then a white card a person: their day of 60 as a bar,
+// the hours so far in big type, and a row a position with its hours drawn as
+// a bar. The positions of their side they haven't worked yet show as "Not
+// yet", so a gap stands out. English only: this page is the directors'.
+
+const TH_FRESH_MS = 60 * 1000;
+const TH_CORE = {
+  foh: ['iPOS', 'Bagging', 'Drinks 1/3', 'Drinks 2', 'OMD', 'Host', 'Runner'],
+  boh: ['Breader', 'Primary', 'Secondary', 'Machines', 'Fries', 'Prep']
+};
+const TH_SIDE_LABEL = {foh: 'Front of house', boh: 'Kitchen'};
+
+let thData = null, thAt = 0, thLoading = false, thError = '';
+
+function thShown(){ return typeof hcAllowed === 'function' && hcAllowed(); }
+function thEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
+function thInitials(name){
+  const w = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || '')[0] || '').toUpperCase() + (w.length > 1 ? (w[w.length - 1][0] || '').toUpperCase() : '');
+}
+// 90 -> "1.5 h", 45 -> "45 min", 0 -> "0 h".
+function thHours(min){
+  if(!min) return '0 h';
+  if(min < 60) return `${Math.round(min)} min`;
+  const h = Math.round(min / 6) / 10;
+  return `${h % 1 ? h.toFixed(1) : h} h`;
+}
+function thDate(iso, long){
+  const d = typeof parseLocalISODate === 'function' ? parseLocalISODate(iso) : new Date(iso + 'T12:00');
+  return d.toLocaleDateString('en-US', long ? {weekday: 'short', month: 'short', day: 'numeric'} : {month: 'short', day: 'numeric'});
+}
+const thPlural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+async function thLoad(force){
+  if(thLoading || !thShown()) return;
+  if(!force && thData && Date.now() - thAt < TH_FRESH_MS) return;
+  thLoading = true;
+  thRender();
+  try{
+    const res = await fetch(`${API_BASE}/api/newhires/hours`, {credentials: 'same-origin', cache: 'no-store'});
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    thData = data;
+    thAt = Date.now();
+    thError = '';
+  }catch(err){
+    thError = err.message || 'The hub couldn’t be reached.';
+  }finally{
+    thLoading = false;
+    thRender();
+  }
+}
+
+// The page opened (navigation.js).
+function thActivate(){
+  thRender();
+  thLoad(false);
+}
+
+function thPositionRows(p){
+  const worked = {foh: [], boh: []};
+  p.positions.forEach(x => { if(worked[x.side]) worked[x.side].push(x); });
+  const max = Math.max(1, ...p.positions.map(x => x.minutes));
+  const sides = ['foh', 'boh'].filter(s => worked[s].length);
+  if(!sides.length) return '<p class="th-none">No hours on Set Ups yet.</p>';
+  return sides.map(side => {
+    const have = new Set(worked[side].map(x => x.position));
+    const rows = worked[side].map(x => `<li class="th-pos">
+        <span class="th-pos-name">${thEsc(x.position)}</span>
+        <span class="th-track" aria-hidden="true"><i style="width:${Math.max(4, Math.round(x.minutes / max * 100))}%"></i></span>
+        <span class="th-pos-val"><b>${thHours(x.minutes)}</b><small>${thPlural(x.days, 'shift')}${x.estMinutes ? ' · est.' : ''}</small></span>
+      </li>`);
+    const gaps = TH_CORE[side].filter(pos => !have.has(pos));
+    return `<div class="th-side">
+      <div class="th-side-k">${TH_SIDE_LABEL[side]}</div>
+      <ul class="th-pos-list">${rows.join('')}</ul>
+      ${gaps.length ? `<p class="th-gaps"><span>Not yet</span> ${gaps.map(g => `<em>${thEsc(g)}</em>`).join('')}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function thDaysHtml(p){
+  if(!p.days.length) return '';
+  const line = d => d.positions.map(x => `${x.position || 'Not on Set Ups'} ${thHours(x.minutes)}`).join(' · ');
+  return `<details class="th-days"><summary>By day</summary><ol>${p.days.map(d => `<li>
+      <span class="th-day-k">Day ${d.day}<small>${thEsc(thDate(d.date, true))}</small></span>
+      <span class="th-day-v">${thEsc(line(d))}${d.source === 'history' ? ' <small>(est.)</small>' : ''}</span>
+    </li>`).join('')}</ol></details>`;
+}
+
+function thPersonHtml(p){
+  const pct = Math.min(100, Math.round(p.day / p.of * 100));
+  const notes = [];
+  if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
+  if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
+  return `<li class="th-person">
+    <div class="th-top">
+      <span class="th-init" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
+      <div class="th-who">
+        <div class="th-name">${thEsc(p.name)}</div>
+        <div class="th-dayline"><span>Day ${p.day} of ${p.of}</span><span class="th-track is-day" aria-hidden="true"><i style="width:${pct}%"></i></span></div>
+      </div>
+      <div class="th-total"><b>${thHours(p.minutes)}</b><small>${thPlural(p.shifts, 'shift')}</small></div>
+    </div>
+    ${thPositionRows(p)}
+    ${notes.length ? `<ul class="th-notes">${notes.map(n => `<li>${thEsc(n)}</li>`).join('')}</ul>` : ''}
+    ${thDaysHtml(p)}
+  </li>`;
+}
+
+function thRender(){
+  const root = document.getElementById('newhiresRoot');
+  if(!root) return;
+  if(!thShown()){
+    root.innerHTML = '<p class="th-none">For directors and the Admin Team.</p>';
+    return;
+  }
+  const head = `<div class="th-head">
+      <div><h2 class="th-title">New Hires</h2><p class="th-sub">Hours at each position in their first 60 days</p></div>
+      <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
+    </div>`;
+  if(!thData){
+    root.innerHTML = head + `<div class="th-banner ${thError ? 'is-bad' : 'is-loading'}"><span class="th-k">New hires</span><b>${thEsc(thError || 'Counting the hours…')}</b></div>`;
+    return;
+  }
+  const people = thData.people || [];
+  const total = people.reduce((s, p) => s + p.minutes, 0);
+  const banner = `<div class="th-banner">
+      <span class="th-k">In their first 60 days</span>
+      <b>${people.length}</b>
+      <span>${people.length ? `${thHours(total)} at their positions so far, through ${thEsc(thDate(thData.through))}` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
+    </div>`;
+  const untracked = (thData.untracked || []).length
+    ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
+  root.innerHTML = head + banner + (thError ? `<p class="th-untracked">${thEsc(thError)}</p>` : '') + untracked
+    + (people.length ? `<ul class="th-people">${people.map(thPersonHtml).join('')}</ul>` : '')
+    + `<details class="th-how"><summary>How the hours are counted</summary>
+        <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
+        <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
+        <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
+      </details>`;
+}
+
+document.addEventListener('click', e => {
+  if(e.target.closest('[data-th-refresh]')) thLoad(true);
+});

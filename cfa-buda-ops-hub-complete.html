@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="/static/css/huddle.css">
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/pea-board.css">
+<link rel="stylesheet" href="/static/css/trainee-hours.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -114,6 +115,8 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="formsView" data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>
       <!-- Our Team (headcount, departures, profiles and food handler permits): directors, the manager PIN and the Admin Team (headcount.js hcSyncTab). -->
       <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Our Team <span class="sub"><i>Equipo</i></span></button>
+      <!-- New Hires (trainee-hours.js; Tim, Dec 2 2026): hours at each position in a new hire's first 60 days; directors and the Admin Team, like Our Team. -->
+      <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="newhiresView" data-view="newhires">New Hires <span class="sub"><i>Nuevos</i></span></button>
       <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="manageView" data-view="manage">Manage <span class="sub"><i>Gestionar</i></span></button>
     </div>
@@ -499,6 +502,11 @@
       </div>
       <div class="tape" id="tape"></div>
     </div>
+  </div>
+
+  <!-- New Hires: hours at each position in the first 60 days (trainee_hours.py, /api/newhires/hours, static/js/trainee-hours.js); filled when the view opens (navigation.js thActivate). -->
+  <div class="view" id="newhiresView">
+    <div class="th-page" id="newhiresRoot"></div>
   </div>
 
   <!-- PEA Scores: the live PEA scoreboard (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
@@ -1347,6 +1355,7 @@
 <script src="/static/js/timers.js" defer></script>
 <script src="/static/js/huddle.js" defer></script>
 <script src="/static/js/pea-board.js" defer></script>
+<script src="/static/js/trainee-hours.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
 </body>

@@ -1,0 +1,377 @@
+"""Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026:
+"a way to track the number of hours each trainee works in each position
+during their first 60 days. It will help me track their development and how
+much experience they have in each position").
+
+Nobody types anything in. The hours come from what the hub already keeps:
+
+- Set Ups says where someone stood: each daypart's spots (posAssignments,
+  "side||date||daypart||slot" -> "Name" or "Ana/Ben" for a handoff).
+- The schedule says when they were there: the day's roster from HotSchedules
+  (fohRoster / bohRoster, each shift's start and end, or its blocks).
+
+A spot's time is the part of the person's shift that falls inside that
+daypart; two spots in one daypart share it, and a slot that covers two
+positions ("Primary/Machines") splits it again. The first daypart starts
+whenever the shift does and the last one runs to its end, so opening and
+closing time counts at those spots. Shift time inside a daypart with no spot
+on Set Ups is "Not on Set Ups".
+
+Set Ups and the rosters only hold two weeks. So once a day (app.py, off the
+lists upkeep) each finished day still held is written down for good under
+training/hours/<date>, one row per person and position. Days older than any
+record (before this was built) come from the set-up history, which kept the
+spots but not the shifts: those count the daypart's full length and are
+marked estimated.
+
+What the numbers are: scheduled time on the spot Set Ups shows at the end of
+the day, breaks included. Not clocked time; a swap nobody put on Set Ups
+isn't seen.
+"""
+import re
+from datetime import date as _date, datetime, timedelta
+
+TRAINEE_DAYS = 60
+LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOldDateData)
+HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
+NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
+
+# Must match fohDayparts / bohDayparts in static/js/zone-reset.js (tests check).
+DAYPARTS = {
+    'foh': [
+        ('Early Breakfast (6:00-8:00)', '6:00'),
+        ('Breakfast (8:00-10:30)', '8:00'),
+        ('Lunch (10:30-1:00)', '10:30'),
+        ('Transition (1:00-2:00)', '13:00'),
+        ('Mid (2:00-5:00)', '14:00'),
+        ('Dinner (5:00-8:00)', '17:00'),
+        ('Close (8:00-10:00)', '20:00'),
+    ],
+    'boh': [
+        ('Early Breakfast (6:00-8:00)', '6:00'),
+        ('Breakfast (8:00-10:30)', '8:00'),
+        ('Lunch (10:30-2:00)', '10:30'),
+        ('Afternoon (2:00-5:00)', '14:00'),
+        ('Dinner (5:00-8:00)', '17:00'),
+        ('Close (8:00-10:00)', '20:00'),
+    ],
+}
+
+# Which position a Set Ups slot is, as Levelset rates it. Must match
+# PEA_SLOT_RULES in static/js/pea-ratings.js (tests check). A slot can cover
+# two ("Primary/Machines"). A slot that matches none keeps its own name, its
+# number dropped ("Traffic Lane 1" -> "Traffic Lane").
+SLOT_RULES = [
+    ('foh', r'ipos', 'iPOS'),
+    ('foh', r'bagger', 'Bagging'),
+    ('foh', r'drinks?\s*2\b', 'Drinks 2'),
+    ('foh', r'drinks?\s*[13]\b', 'Drinks 1/3'),
+    ('foh', r'\bomd\b', 'OMD'),
+    ('foh', r'\bhost\b', 'Host'),
+    ('foh', r'runner', 'Runner'),
+    ('boh', r'breader', 'Breader'),
+    ('boh', r'primar', 'Primary'),
+    ('boh', r'machines', 'Machines'),
+    ('boh', r'secondar', 'Secondary'),
+    ('boh', r'fries', 'Fries'),
+    ('boh', r'\bprep\b', 'Prep'),
+]
+_RULES = [(side, re.compile(rx, re.I), pos) for side, rx, pos in SLOT_RULES]
+# The order positions are listed in: pea_board.POSITION_GROUPS'.
+ORDER = ['iPOS', 'Bagging', 'Drinks 1/3', 'Drinks 2', 'OMD', 'Host', 'Runner',
+         'Breader', 'Primary', 'Secondary', 'Machines', 'Fries', 'Prep']
+
+
+def positions_of(side, slot):
+    """The positions a slot counts toward: one or two from SLOT_RULES, else
+    the slot's own name."""
+    found = [pos for s, rx, pos in _RULES if s == side and rx.search(str(slot))]
+    found = [p for i, p in enumerate(found) if p not in found[:i]]
+    if found:
+        return found
+    own = re.sub(r'\s*\d+\s*$', '', str(slot)).strip() or str(slot).strip()
+    return [own] if own else []
+
+
+def name_key(name):
+    return re.sub(r'\s+', ' ', str(name or '')).strip().lower()
+
+
+def split_names(value):
+    return [n.strip() for n in str(value or '').split('/') if n.strip()]
+
+
+def _mins_24(t):
+    h, _, m = str(t).partition(':')
+    return int(h) * 60 + int(m or 0)
+
+
+def shift_minutes(t):
+    """'5:30a' / '12:00p' -> minutes after midnight, or None."""
+    m = re.match(r'^\s*(\d{1,2}):(\d{2})\s*([ap])', str(t or ''), re.I)
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), int(m.group(2)), m.group(3).lower()
+    if ap == 'a':
+        h = 0 if h == 12 else h
+    elif h != 12:
+        h += 12
+    return h * 60 + mi
+
+
+def _named_window(dp_name):
+    """A daypart the hub no longer has, from its name: "Lunch (10:30-2:00)"."""
+    m = re.search(r'\((\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\)', str(dp_name))
+    if not m:
+        return None
+    def clock(h, mi):
+        h = int(h)
+        return (h + 12 if h < 6 else h) * 60 + int(mi)
+    a, b = clock(m.group(1), m.group(2)), clock(m.group(3), m.group(4))
+    return (a, b) if b > a else None
+
+
+def windows(side):
+    """{daypart: (start, end, nominal length)}: the first daypart starts at
+    midnight and the last runs past it, so a shift's opening and closing time
+    lands on those spots; the nominal length is the daypart's own (the last
+    one two hours, as Set Ups has it)."""
+    dps = DAYPARTS.get(side) or []
+    out = {}
+    for i, (name, start) in enumerate(dps):
+        a = _mins_24(start)
+        b = _mins_24(dps[i + 1][1]) if i + 1 < len(dps) else a + 120
+        out[name] = (0 if i == 0 else a, 2880 if i + 1 == len(dps) else b, b - a)
+    return out
+
+
+def _blocks(entry):
+    """[(start, end)] in minutes for a roster entry's time on the floor."""
+    raw = entry.get('blocks') if isinstance(entry.get('blocks'), list) and entry.get('blocks') else [entry]
+    out = []
+    for b in raw:
+        if not isinstance(b, dict):
+            continue
+        s, e = shift_minutes(b.get('start')), shift_minutes(b.get('end'))
+        if s is None or e is None:
+            continue
+        if e <= s:
+            e += 1440
+        out.append((s, e))
+    return out
+
+
+def _overlap(blocks, a, b):
+    return sum(max(0, min(e, b) - max(s, a)) for s, e in blocks)
+
+
+def _window_of(side, dp):
+    w = windows(side).get(dp)
+    if w:
+        return w
+    named = _named_window(dp)
+    if named:
+        return named[0], named[1], named[1] - named[0]
+    return None
+
+
+def day_rows(set_ups, rosters, day):
+    """One finished day, from the live sections: [[name, side, position,
+    minutes, estimated]] for everyone on the schedule or on a spot.
+    set_ups: posAssignments. rosters: {'foh': fohRoster, 'boh': bohRoster}."""
+    roster_of = {}
+    for side in ('foh', 'boh'):
+        for e in ((rosters.get(side) or {}).get(day) or []):
+            if isinstance(e, dict) and str(e.get('name') or '').strip():
+                roster_of.setdefault((side, name_key(e['name'])), e)
+
+    # (side, name key, daypart) -> [slots], and the name as Set Ups wrote it.
+    spots, shown = {}, {}
+    for key, value in (set_ups or {}).items():
+        parts = str(key).split('||')
+        if len(parts) != 4 or parts[1] != day or parts[0] not in ('foh', 'boh'):
+            continue
+        side, _, dp, slot = parts
+        for n in split_names(value):
+            k = name_key(n)
+            shown.setdefault(k, n)
+            spots.setdefault((side, k, dp), []).append(slot)
+
+    acc = {}   # (name key, side, position) -> [minutes, estimated minutes]
+    def add(k, side, pos, mins, est):
+        cell = acc.setdefault((k, side, pos), [0.0, 0.0])
+        cell[0] += mins
+        if est:
+            cell[1] += mins
+
+    placed = set()   # (name key, side, daypart) with a spot
+    for (side, k, dp), slots in spots.items():
+        w = _window_of(side, dp)
+        if not w:
+            continue
+        entry = roster_of.get((side, k)) or roster_of.get(('boh' if side == 'foh' else 'foh', k))
+        blocks = _blocks(entry) if entry else []
+        if blocks:
+            mins, est = _overlap(blocks, w[0], w[1]), False
+        else:
+            mins, est = w[2], True
+        placed.add((k, side, dp))
+        if mins <= 0:
+            continue
+        for slot in slots:
+            pos = positions_of(side, slot)
+            for p in pos:
+                add(k, side, p, mins / len(slots) / len(pos), est)
+
+    # Shift time in a daypart where they had no spot on either side.
+    for (side, k), entry in roster_of.items():
+        shown.setdefault(k, str(entry['name']).strip())
+        blocks = _blocks(entry)
+        for dp, (a, b, _) in windows(side).items():
+            if (k, 'foh', dp) in placed or (k, 'boh', dp) in placed:
+                continue
+            mins = _overlap(blocks, a, b)
+            if mins > 0:
+                add(k, side, NOT_PLACED, mins, False)
+
+    rows = []
+    for (k, side, pos), (mins, est) in acc.items():
+        m = int(round(mins))
+        if m > 0:
+            rows.append([shown.get(k, k), side, pos, m, 1 if est >= mins / 2 else 0])
+    return sorted(rows, key=lambda r: (name_key(r[0]), r[1], r[2]))
+
+
+def history_rows(history, day):
+    """A day only the set-up history has (spots, no shifts): each spot counts
+    its daypart's full length, marked estimated."""
+    h = history if isinstance(history, dict) else {}
+    slots, names = h.get('slots') or [], h.get('names') or []
+    set_ups = {}
+    for pair in ((h.get('days') or {}).get(day) or []):
+        try:
+            slot, name = slots[pair[0]], names[pair[1]]
+        except (IndexError, TypeError, KeyError):
+            continue
+        side, _, rest = str(slot).partition('||')
+        k = f'{side}||{day}||{rest}'
+        set_ups[k] = f'{set_ups[k]}/{name}' if k in set_ups else name
+    return day_rows(set_ups, {}, day)
+
+
+def held_days(set_ups):
+    return {str(k).split('||')[1] for k in (set_ups or {}) if len(str(k).split('||')) == 4}
+
+
+def plan(set_ups, rosters, today, kept):
+    """{date: rows} to write: each finished day Set Ups still holds whose
+    record is missing or differs (a late edit). Older days are left alone."""
+    try:
+        t = datetime.strptime(today, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return {}
+    first = (t - timedelta(days=LIVE_DAYS)).isoformat()
+    out = {}
+    for day in sorted(held_days(set_ups)):
+        if not re.match(r'^\d{4}-\d{2}-\d{2}$', day) or day >= today or day < first:
+            continue
+        rows = day_rows(set_ups, rosters, day)
+        if rows and rows != (kept or {}).get(day):
+            out[day] = rows
+    return out
+
+
+def _same(a, b):
+    """The same person under two spellings (app.py _same_person)."""
+    x, y = name_key(a).split(), name_key(b).split()
+    if not x or not y:
+        return False
+    if x == y:
+        return True
+    if x[0] != y[0] or len(x) < 2 or len(y) < 2:
+        return False
+    short, long_ = (x, y) if len(x) <= len(y) else (y, x)
+    return short[-1] in long_[1:]
+
+
+def _rows_for(day, set_ups, rosters, history, kept, held):
+    if day in held:
+        return day_rows(set_ups, rosters, day), 'live'
+    if isinstance((kept or {}).get(day), list):
+        return [r for r in kept[day] if isinstance(r, list) and len(r) == 5], 'kept'
+    return history_rows(history, day), 'history'
+
+
+def _pos_key(side, pos):
+    if pos == NOT_PLACED:
+        return (2, 0, '')
+    return (0 if side == 'foh' else 1, ORDER.index(pos) if pos in ORDER else len(ORDER), pos.lower())
+
+
+def report(profiles, set_ups, rosters, history, kept, today):
+    """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
+    their hours at each position through yesterday. Day numbers only, never
+    the hire date."""
+    try:
+        t = datetime.strptime(today, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return {'people': [], 'untracked': []}
+    held = held_days(set_ups)
+    cache = {}
+    people = []
+    for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
+        if not isinstance(prof, dict) or not str(prof.get('name') or '').strip():
+            continue
+        try:
+            hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
+        except ValueError:
+            continue
+        day_no = (t - hired).days + 1
+        if not 1 <= day_no <= TRAINEE_DAYS:
+            continue
+        name = str(prof['name']).strip()
+        pos = {}     # (side, position) -> {minutes, est, days}
+        days = []
+        for i in range(day_no - 1):          # through yesterday
+            d = (hired + timedelta(days=i)).isoformat()
+            if d not in cache:
+                cache[d] = _rows_for(d, set_ups, rosters, history, kept, held)
+            rows, source = cache[d]
+            mine = [r for r in rows if _same(r[0], name)]
+            if not mine:
+                continue
+            day_pos = []
+            for _, side, p, m, est in mine:
+                cell = pos.setdefault((side, p), {'minutes': 0, 'est': 0, 'days': set()})
+                cell['minutes'] += m
+                cell['est'] += m if est else 0
+                cell['days'].add(d)
+                day_pos.append({'side': side, 'position': p, 'minutes': m, 'est': bool(est)})
+            day_pos.sort(key=lambda x: _pos_key(x['side'], x['position']))
+            days.append({'day': i + 1, 'date': d, 'source': source, 'positions': day_pos})
+        positions = [{'side': side, 'position': p, 'minutes': c['minutes'], 'estMinutes': c['est'], 'days': len(c['days'])}
+                     for (side, p), c in sorted(pos.items(), key=lambda kv: _pos_key(*kv[0]))]
+        placed = [x for x in positions if x['position'] != NOT_PLACED]
+        people.append({
+            'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
+            'minutes': sum(x['minutes'] for x in placed),
+            'estMinutes': sum(x['estMinutes'] for x in placed),
+            'notPlaced': sum(x['minutes'] for x in positions if x['position'] == NOT_PLACED),
+            'shifts': len(days),
+            'positions': placed,
+            'days': list(reversed(days)),   # newest first
+        })
+    people.sort(key=lambda p: (p['day'], name_key(p['name'])))
+
+    # On the schedule as "In training" but with no hire date to count from.
+    tracked = [p['name'] for p in people]
+    known = [str(p.get('name') or '') for p in ((profiles or {}).values() if isinstance(profiles, dict) else ())
+             if isinstance(p, dict) and p.get('hireDate')]
+    untracked = []
+    for side in ('foh', 'boh'):
+        for d, entries in sorted(((rosters or {}).get(side) or {}).items()):
+            for e in entries or []:
+                n = str((e or {}).get('name') or '').strip() if isinstance(e, dict) else ''
+                if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
+                    untracked.append(n)
+    return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat()}
