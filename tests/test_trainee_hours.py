@@ -176,6 +176,21 @@ class Page(unittest.TestCase):
         self.assertIn('id="newhiresView"', html)
         self.assertIn('/static/js/trainee-hours.js', html)
 
+    def test_it_lives_under_talent(self):
+        # Tim, Dec 2 2026: "an entire category dedicated to it".
+        bn = read('static', 'js', 'bottom-nav.js')
+        self.assertIn("{key: 'talent', label: 'Talent', es: 'Talento'}", bn)
+        self.assertIn("newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent'", bn)
+        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", bn)
+        self.assertIn("case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));", bn)
+        self.assertIn("if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';", read('static', 'js', 'navigation.js'))
+        pl = read('static', 'js', 'page-links.js')
+        self.assertIn("talent: '/talent',", pl)
+        self.assertIn("newhires: '/talent/newhires',", pl)
+        html = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn('id="talentRoot"', html)
+        self.assertIn('data-view="talent" data-views="newhires"', html)
+
     def test_no_hire_dates_and_no_new_colours(self):
         js = read('static', 'js', 'trainee-hours.js')
         self.assertNotIn('hireDate', js)

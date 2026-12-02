@@ -63,8 +63,8 @@ Tasks; directors, the Admin
 Team and the manager PIN get Home, Set Ups, Tasks, Our Team (Calendar if Our
 Team isn't theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
-sheet: recent pages, a search ("Find a page"), every other page in four groups
-named by the job (Run the shift, People, Numbers, Admin), then dark mode. A
+sheet: recent pages, a search ("Find a page"), every other page in five groups
+named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
@@ -468,12 +468,19 @@ page on that device. Medal colours (bronze, silver, gold) appear only on
 badges. Badge names carry Spanish from the glossary. Tests:
 `tests/test_badges.py`.
 
+## Talent
+
+Talent is its own category (Tim, Dec 2 2026: "an entire category dedicated
+to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
+in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
+`talent` that the person can open (`can()`), and shows only to someone who
+can open one. New Hires and PEA Scores are on it so far.
+
 ## New Hires
 
 Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
 track their development and how much experience they have in each
-position"): its own page (`/newhires`, Hub → People, a tab after Our Team on
-a computer) for those who see hire dates in Our Team (`hcAllowed`; server
+position"): its own page (`/talent/newhires`) under Talent for those who see hire dates in Our Team (`hcAllowed`; server
 `_turnover_access`), day numbers only (`trainee_hours.py`, app.py
 `/api/newhires/hours`, `static/js/trainee-hours.js`). Nobody types anything:
 where is the spot Set Ups shows at the end of the day, when is the shift on

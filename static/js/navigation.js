@@ -14,6 +14,8 @@ function activateView(view){
   if(view === 'knownumbers' && typeof knPageShown === 'function' && !knPageShown()) view = 'prepboard';
   // Our Team: directors and the Admin Team (headcount.js).
   if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  // Talent: whoever can open one of its pages (bottom-nav.js can()).
+  if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
   if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).

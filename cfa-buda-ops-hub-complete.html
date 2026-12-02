@@ -115,8 +115,8 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="formsView" data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>
       <!-- Our Team (headcount, departures, profiles and food handler permits): directors, the manager PIN and the Admin Team (headcount.js hcSyncTab). -->
       <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Our Team <span class="sub"><i>Equipo</i></span></button>
-      <!-- New Hires (trainee-hours.js; Tim, Dec 2 2026): hours at each position in a new hire's first 60 days; directors and the Admin Team, like Our Team. -->
-      <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="newhiresView" data-view="newhires">New Hires <span class="sub"><i>Nuevos</i></span></button>
+      <!-- Talent (Tim, Dec 2 2026): the talent pages in one place (bottom-nav.js renderTalent); shows to whoever can open one of them (body.talent-off hides it). -->
+      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires">Talent <span class="sub"><i>Talento</i></span></button>
       <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="manageView" data-view="manage">Manage <span class="sub"><i>Gestionar</i></span></button>
     </div>
@@ -976,6 +976,8 @@
 
   <!-- Hub (bottom-nav.js; Tim, Nov 23 2026): on a phone, every page that isn't in the bar, with a search. -->
   <div class="view" id="hubView"><div id="hubRoot" class="hub"></div></div>
+  <!-- Talent: every talent page the person can open (bottom-nav.js renderTalent). -->
+  <div class="view" id="talentView"><div id="talentRoot" class="hub talent"></div></div>
 
   <div class="view" id="manageView">
     <div id="pinGate" class="pin-gate">

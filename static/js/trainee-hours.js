@@ -128,7 +128,7 @@ function thRender(){
     return;
   }
   const head = `<div class="th-head">
-      <div><h2 class="th-title">New Hires</h2><p class="th-sub">Hours at each position in their first 60 days</p></div>
+      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Hours at each position in their first 60 days</p></div>
       <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
     </div>`;
   if(!thData){
