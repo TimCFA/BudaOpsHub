@@ -34,6 +34,9 @@
     tx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
     lx: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    badge: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
+    talent: '<path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8M12 17v4"/>',
+    newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
     pea: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
@@ -60,16 +63,18 @@
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
-    headcount: {label: 'Our Team', es: 'Equipo', group: 'people', find: 'people pto levels uniform credit headcount'},
+    headcount: {label: 'Our Team', es: 'Equipo', group: 'talent', find: 'people pto levels uniform credit headcount'},
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
-    pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'people', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
+    talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
+    newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
+    pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
     scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard'},
     knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools'},
     forecast: {label: 'Forecast', es: 'Pronóstico', group: 'numbers', find: 'tools'},
     cem: {label: 'CEM', es: 'CEM', group: 'numbers', find: 'guest survey osat tools'},
     gx: {label: 'Guest Obsession', es: 'Experiencia', group: 'numbers', find: 'gx experience'},
-    tx: {label: 'TX', es: 'Talento', group: 'numbers', find: 'experience levelset talent'},
+    tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role'},
     lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership'},
     forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request'},
     manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin'}
@@ -77,6 +82,9 @@
   const GROUPS = [
     {key: 'shift', label: 'Run the shift', es: 'El turno'},
     {key: 'people', label: 'People', es: 'Equipo'},
+    // Talent (Tim, Dec 2 2026: "an entire category dedicated to it"): its own
+    // page too (/talent), which lists the same pages.
+    {key: 'talent', label: 'Talent', es: 'Talento'},
     {key: 'numbers', label: 'Numbers', es: 'Números'},
     {key: 'admin', label: 'Admin', es: 'Administración'}
   ];
@@ -110,9 +118,10 @@
     switch(view){
       case 'huddle': case 'safecount': case 'pea': return lead();
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
-      case 'headcount': return typeof hcAllowed === 'function' && hcAllowed();
+      case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
+      case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;
     }
   }
@@ -150,6 +159,7 @@
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
+    document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
     if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
@@ -226,6 +236,48 @@
     document.getElementById('hubList').innerHTML = hubList();
   }
 
+  // ----- Talent (/talent; Tim, Dec 2 2026) -----
+  // "An entire category dedicated to it": every talent tool the person can
+  // open, one row each with what it's for. Most are pages (their PAGES group
+  // is 'talent'); three are parts of other pages, opened right where they
+  // are: the training guides (TX), Trainers and Team Leads in trial
+  // (Scoreboard → TX) and Look back (Set Ups' roster), plus the Me page's
+  // badges. Tim picked "Everything listed", Dec 2 2026.
+  const named = () => typeof siIdentity !== 'undefined' && !!(siIdentity && siIdentity.name);
+  const leadUp = () => !(typeof scHidden === 'function' && scHidden());
+  const scrollTo = id => setTimeout(() => { const el = document.getElementById(id); if(el) el.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }, 60);
+  const TALENT = [
+    {key: 'newhires', about: 'Hours at each position in their first 60 days'},
+    {key: 'pea', about: 'Live PEA scores from Levelset'},
+    {key: 'training', label: 'Training guides', icon: 'forms', about: 'What good looks like at every FOH and BOH position',
+      shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }},
+    {key: 'trials', label: 'Trainers and Team Leads in trial', icon: 'lx', about: 'Where each one is on their way to certified',
+      shown: () => typeof launchManager !== 'undefined' && !!launchManager && can('scoreboard'),
+      open: () => { go('scoreboard'); if(typeof sbShowPanel === 'function') sbShowPanel('tx'); scrollTo('trainerTrialRoot'); }},
+    {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',
+      shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()},
+    {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, and the team’s this week',
+      shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()},
+    {key: 'headcount', about: 'Hire dates, permits, levels and PTO'},
+    {key: 'tx', about: 'Celebrations, next roles and talent events'}
+  ];
+  const talentShown = t => t.open ? t.shown() : can(t.key);
+  function renderTalent(){
+    const root = document.getElementById('talentRoot');
+    if(!root) return;
+    const rows = TALENT.filter(talentShown);
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
+      <p class="talent-sub">Developing our people: where they are and what's next.</p>
+      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
+        : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#talentRoot [data-talent]');
+    if(!b) return;
+    const t = TALENT.find(x => x.key === b.dataset.talent);
+    if(t && t.open) t.open(); else if(t) go(t.key);
+  });
+
   // Every way a page opens goes through activateView (navigation.js, which
   // runs before this file): a tap, a link from Home, a sign-in. The bar
   // follows them all, and Hub draws when it opens.
@@ -237,6 +289,7 @@
       const now = currentView();
       if(now === 'hub' && was !== 'hub') query = '';
       if(now === 'hub') renderHub();
+      if(now === 'talent') renderTalent();
       if(now !== was) noteRecent(now);
       sync();
       return out;
@@ -264,5 +317,6 @@
   });
   window.bnavSync = sync;
   window.bnavPages = PAGES;
+  window.bnavCan = can;
   sync();
 })();

@@ -181,7 +181,7 @@ class Wiring(unittest.TestCase):
 
     def test_leads_and_up_everywhere_it_opens(self):
         nav = read('static', 'js', 'bottom-nav.js')
-        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'people'", nav)
+        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", nav)
         self.assertIn("case 'huddle': case 'safecount': case 'pea': return lead();", nav)
         self.assertIn("if(view === 'pea' && typeof scHidden === 'function' && scHidden()) view = 'home';", read('static', 'js', 'navigation.js'))
         self.assertIn("'pea'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])

@@ -630,7 +630,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/manage', '/hub', '/pea',
+    '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires',
 )
 
 @app.route('/')
@@ -2377,6 +2377,12 @@ def _lists_upkeep_if_due():
                 print(f"[LISTS] tally: {len(days)} day(s) written; trimmed: {', '.join(trimmed) or 'nothing'}")
         except Exception as e:
             print(f"[LISTS] upkeep not done: {type(e).__name__}: {e}")
+        try:
+            written = _trainee_hours_upkeep(today)    # its own try: never holds up the tally
+            if written:
+                print(f"[TRAINEE HOURS] {len(written)} day(s) written")
+        except Exception as e:
+            print(f"[TRAINEE HOURS] not written: {type(e).__name__}: {e}")
         finally:
             _lists['running'] = False
     threading.Thread(target=run, daemon=True).start()
@@ -2395,6 +2401,62 @@ def lists_tally():
         print(f"[LISTS] tally not read: {type(e).__name__}")
         return jsonify({'error': 'Could not read the tally'}), 503
     resp = jsonify({'days': len([d for d in tally if not since or d >= since]), 'leaders': list_tally.scores(tally, since)})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# ===== NEW HIRES: HOURS AT EACH POSITION (trainee_hours.py; Tim, Dec 2 2026) =====
+# "Track the number of hours each trainee works in each position during
+# their first 60 days." Worked out from Set Ups (where) and the rosters
+# (when); nobody types anything. Set Ups and the rosters hold two weeks, so
+# once a day, with the lists upkeep, each finished day they still hold is
+# written for good under training/hours/<date>, never a saved-state section.
+# The page is for those who see hire dates in Our Team (directors, the
+# manager PIN, the Admin Team); it shows day numbers, not the dates.
+import trainee_hours
+_trainee_kept = {'days': None}
+
+def _trainee_hours_kept(since=None):
+    """The written days, from Firebase once and then in memory."""
+    if _trainee_kept['days'] is None:
+        got = db.reference(trainee_hours.HOURS_PATH).get()
+        _trainee_kept['days'] = got if isinstance(got, dict) else {}
+    kept = _trainee_kept['days']
+    return {d: r for d, r in kept.items() if not since or d >= since}
+
+def _trainee_hours_live():
+    with _state_lock:
+        set_ups = ((_cache.get('setups') or {}).get('data') or {}).get('posAssignments') or {}
+        rosters = (_cache.get('rosters') or {}).get('data') or {}
+        history = ((_cache.get('history') or {}).get('data') or {}).get('setupHistory') or {}
+    return set_ups, {'foh': rosters.get('fohRoster') or {}, 'boh': rosters.get('bohRoster') or {}}, history
+
+def _trainee_hours_upkeep(today):
+    set_ups, rosters, _ = _trainee_hours_live()
+    kept = _trainee_hours_kept()
+    todo = trainee_hours.plan(set_ups, rosters, today, kept)
+    for day, rows in todo.items():
+        db.reference(f'{trainee_hours.HOURS_PATH}/{day}').set(rows)
+        kept[day] = rows
+    return sorted(todo)
+
+@app.route('/api/newhires/hours')
+def new_hire_hours():
+    """Each new hire in their first 60 days: hours at each position so far."""
+    if not _turnover_access():
+        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    if not _ensure_cache():
+        return jsonify({'error': 'Not read, try again.'}), 503
+    today = _turnover_today()
+    try:
+        profiles = db.reference(PROFILES_PATH).get()
+        kept = _trainee_hours_kept()
+    except Exception as e:
+        print(f'[TRAINEE HOURS] not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    set_ups, rosters, history = _trainee_hours_live()
+    out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today)
+    out['today'] = today
+    resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

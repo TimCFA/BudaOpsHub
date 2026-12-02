@@ -63,8 +63,8 @@ Tasks; directors, the Admin
 Team and the manager PIN get Home, Set Ups, Tasks, Our Team (Calendar if Our
 Team isn't theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
-sheet: recent pages, a search ("Find a page"), every other page in four groups
-named by the job (Run the shift, People, Numbers, Admin), then dark mode. A
+sheet: recent pages, a search ("Find a page"), every other page in five groups
+named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
@@ -374,7 +374,7 @@ on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
 ## PEA Scores
 
-The live PEA scoreboard has its own page (`/pea`, Hub → People, a tab after
+The live PEA scoreboard has its own page (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
 information more"), for Team Leads and up (`pscShown`, server `_lead_or_up`).
 The server reads Levelset's share link when the page asks
@@ -467,6 +467,39 @@ badge first seen in the last three days, until its owner opens their Me
 page on that device. Medal colours (bronze, silver, gold) appear only on
 badges. Badge names carry Spanish from the glossary. Tests:
 `tests/test_badges.py`.
+
+## Talent
+
+Talent is its own category (Tim, Dec 2 2026: "an entire category dedicated
+to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
+in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
+`talent` that the person can open (`can()`), and shows only to someone who
+can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
+guides (TX's), Trainers and Team Leads in trial (Scoreboard → TX), Attendance
+(Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
+them are in the `talent` group; the rest are `TALENT` rows that open the part
+of another page where it lives, shown by that page's own rule.
+
+## New Hires
+
+Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
+track their development and how much experience they have in each
+position"): its own page (`/talent/newhires`) under Talent for those who see hire dates in Our Team (`hcAllowed`; server
+`_turnover_access`), day numbers only (`trainee_hours.py`, app.py
+`/api/newhires/hours`, `static/js/trainee-hours.js`). Nobody types anything:
+where is the spot Set Ups shows at the end of the day, when is the shift on
+the roster; a spot gets the part of the shift inside its daypart (the first
+daypart from the shift's start, the last to its end), two spots in a daypart
+share it, "Primary/Machines" splits, and shift time with no spot is "Not on
+Set Ups". Positions are Levelset's (`SLOT_RULES` must match `PEA_SLOT_RULES`
+in pea-ratings.js; `DAYPARTS` must match zone-reset.js). Set Ups and the
+rosters keep two weeks, so once a day, beside the lists upkeep, each finished
+day they still hold is written for good under `training/hours/<date>`
+(rewritten while held, so a late edit counts), never a saved-state section;
+older days come from the set-up history, the whole daypart, marked "est.".
+Scheduled time, breaks included, not clocked time. 60 days here; the
+"New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
+`tests/test_trainee_hours.py`.
 
 ## Deploying
 

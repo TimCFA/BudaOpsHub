@@ -3586,6 +3586,17 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
 .hub-recent{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
 .hub-chip{flex:none;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:14px;font-weight:600;cursor:pointer;}
 .hub-none{margin:8px 2px;color:var(--text-secondary);}
+/* Talent (/talent; Tim, Dec 2 2026): the talent pages as full-width rows, each with what it's for. */
+body.talent-off .tab[data-view="talent"]{display:none !important;}
+.talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
+.talent-list{display:grid;gap:8px;}
+.talent-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.talent-row:active{transform:scale(.99);}
+.talent-row:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.talent-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.talent-lb{font-size:16px;font-weight:700;line-height:1.2;}
+.talent-about{font-size:13px;color:var(--text-secondary);line-height:1.3;}
+.talent-go{flex:none;font-size:22px;color:var(--text-tertiary);}
 .hub-tile:focus-visible,.hub-chip:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .bnav-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--cfa-red);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;}
 

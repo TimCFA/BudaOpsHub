@@ -1,0 +1,209 @@
+"""Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026:
+"a way to track the number of hours each trainee works in each position
+during their first 60 days"; trainee_hours.py, app.py /api/newhires/hours,
+static/js/trainee-hours.js). Where from Set Ups, when from the schedule;
+finished days kept for good under training/hours, days older than that
+estimated from the set-up history.
+
+Names are made up.
+"""
+import os
+import re
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import app as appmod  # noqa: E402
+import trainee_hours as TH  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read(*p):
+    with open(os.path.join(ROOT, *p), encoding='utf-8') as f:
+        return f.read()
+
+DAY = '2026-11-30'
+LUNCH, TRANS, MID = 'Lunch (10:30-1:00)', 'Transition (1:00-2:00)', 'Mid (2:00-5:00)'
+EB, CLOSE = 'Early Breakfast (6:00-8:00)', 'Close (8:00-10:00)'
+
+
+def k(dp, slot, side='foh', day=DAY):
+    return '||'.join([side, day, dp, slot])
+
+
+def rows_by(rows):
+    return {(r[0], r[1], r[2]): (r[3], r[4]) for r in rows}
+
+
+class DayRows(unittest.TestCase):
+    def test_a_spot_gets_the_part_of_the_shift_inside_its_daypart(self):
+        set_ups = {k(LUNCH, 'iPOS 2 LANE 1'): 'Ana Ruiz', k(TRANS, 'Drinks 1'): 'Ana Ruiz', k(MID, 'Host 2'): 'Ana Ruiz'}
+        rosters = {'foh': {DAY: [{'name': 'Ana Ruiz', 'start': '11:00a', 'end': '3:30p'}]}}
+        r = rows_by(TH.day_rows(set_ups, rosters, DAY))
+        self.assertEqual(r[('Ana Ruiz', 'foh', 'iPOS')], (120, 0))       # 11:00 to 1:00
+        self.assertEqual(r[('Ana Ruiz', 'foh', 'Drinks 1/3')], (60, 0))
+        self.assertEqual(r[('Ana Ruiz', 'foh', 'Host')], (90, 0))        # 2:00 to 3:30
+        self.assertEqual(len(r), 3)
+
+    def test_opening_and_closing_time_counts_at_the_first_and_last_spot(self):
+        set_ups = {k(EB, 'OMD 1'): 'Ben Cole', k(CLOSE, 'Runner'): 'Cara Diaz'}
+        rosters = {'foh': {DAY: [{'name': 'Ben Cole', 'start': '5:00a', 'end': '8:00a'},
+                                 {'name': 'Cara Diaz', 'start': '8:00p', 'end': '11:30p'}]}}
+        r = rows_by(TH.day_rows(set_ups, rosters, DAY))
+        self.assertEqual(r[('Ben Cole', 'foh', 'OMD')][0], 180)
+        self.assertEqual(r[('Cara Diaz', 'foh', 'Runner')][0], 210)
+
+    def test_shift_time_with_no_spot_is_not_on_set_ups(self):
+        set_ups = {k(LUNCH, 'Host 1 (Captain)'): 'Ana Ruiz'}
+        rosters = {'foh': {DAY: [{'name': 'Ana Ruiz', 'start': '10:30a', 'end': '2:00p'}]}}
+        r = rows_by(TH.day_rows(set_ups, rosters, DAY))
+        self.assertEqual(r[('Ana Ruiz', 'foh', 'Host')][0], 150)
+        self.assertEqual(r[('Ana Ruiz', 'foh', TH.NOT_PLACED)][0], 60)    # Transition, no spot
+
+    def test_two_spots_share_a_daypart_and_a_two_position_slot_splits(self):
+        set_ups = {k('Breakfast (8:00-10:30)', 'Primary/Machines', 'boh'): 'Dev Patel',
+                   k('Breakfast (8:00-10:30)', 'Prep', 'boh'): 'Dev Patel'}
+        rosters = {'boh': {DAY: [{'name': 'Dev Patel', 'start': '8:00a', 'end': '10:30a'}]}}
+        r = rows_by(TH.day_rows(set_ups, rosters, DAY))
+        self.assertEqual((r[('Dev Patel', 'boh', 'Primary')][0], r[('Dev Patel', 'boh', 'Machines')][0], r[('Dev Patel', 'boh', 'Prep')][0]), (38, 38, 75))
+
+    def test_a_handoff_credits_each_by_their_own_shift_and_a_split_shift_counts_its_blocks(self):
+        set_ups = {k(LUNCH, 'Runner'): 'Ana Ruiz/Ben Cole'}
+        rosters = {'foh': {DAY: [{'name': 'Ana Ruiz', 'start': '10:30a', 'end': '12:00p'},
+                                 {'name': 'Ben Cole', 'start': '10:00a', 'end': '1:00p',
+                                  'blocks': [{'start': '10:00a', 'end': '10:45a'}, {'start': '12:00p', 'end': '1:00p'}]}]}}
+        r = rows_by(TH.day_rows(set_ups, rosters, DAY))
+        self.assertEqual(r[('Ana Ruiz', 'foh', 'Runner')][0], 90)
+        self.assertEqual(r[('Ben Cole', 'foh', 'Runner')][0], 75)
+
+    def test_no_shift_on_the_schedule_counts_the_daypart_marked_estimated(self):
+        r = rows_by(TH.day_rows({k(LUNCH, 'Traffic Lane 1'): 'Eli Brooks'}, {}, DAY))
+        self.assertEqual(r[('Eli Brooks', 'foh', 'Traffic Lane')], (150, 1))
+
+    def test_slot_rules_match_pea_ratings_js(self):
+        js = read('static', 'js', 'pea-ratings.js')
+        block = js[js.index('const PEA_SLOT_RULES'):js.index('];', js.index('const PEA_SLOT_RULES'))]
+        found = [(s, rx.replace('\\\\', '\\'), p) for s, rx, p in re.findall(r"\['(\w+)', /(.+?)/i, '([^']+)'\]", block)]
+        self.assertEqual(found, TH.SLOT_RULES)
+
+    def test_dayparts_match_zone_reset_js(self):
+        js = read('static', 'js', 'zone-reset.js')
+        for side in ('foh', 'boh'):
+            start = js.index(f'const {side}Dayparts')
+            block = js[start:js.index('];', start)]
+            self.assertEqual(re.findall(r"name: '([^']+)', time: '([^']+)'", block), TH.DAYPARTS[side])
+
+
+class Kept(unittest.TestCase):
+    def test_plan_writes_finished_days_set_ups_holds_and_rewrites_a_late_edit(self):
+        today = '2026-12-02'
+        set_ups = {k(LUNCH, 'Runner', day='2026-12-01'): 'Ana Ruiz', k(LUNCH, 'Runner', day='2026-12-02'): 'Ana Ruiz',
+                   k(LUNCH, 'Host 1', day='2026-11-10'): 'Ana Ruiz'}
+        rosters = {'foh': {'2026-12-01': [{'name': 'Ana Ruiz', 'start': '11:00a', 'end': '1:00p'}]}}
+        todo = TH.plan(set_ups, rosters, today, {})
+        self.assertEqual(list(todo), ['2026-12-01'])                    # not today, not past the two weeks
+        self.assertEqual(TH.plan(set_ups, rosters, today, dict(todo)), {})
+        rosters['foh']['2026-12-01'][0]['end'] = '12:00p'
+        self.assertEqual(TH.plan(set_ups, rosters, today, dict(todo))['2026-12-01'][0][3], 60)
+
+
+class Report(unittest.TestCase):
+    PROFILES = {'ana': {'name': 'Ana Ruiz', 'hireDate': '2026-11-01', 'birthday': '2008-01-01'},
+                'old': {'name': 'Gus Hale', 'hireDate': '2026-09-01'},
+                'ben': {'name': 'Ben Cole'}}
+
+    def test_hours_through_yesterday_from_live_kept_and_history(self):
+        today = '2026-12-02'
+        set_ups = {k(LUNCH, 'iPOS 1 (Captain)', day='2026-12-01'): 'Ana Ruiz', k(LUNCH, 'Drinks 2', day=today): 'Ana Ruiz'}
+        rosters = {'foh': {'2026-12-01': [{'name': 'Ana Ruiz', 'start': '10:30a', 'end': '1:00p'}],
+                           today: [{'name': 'Ana Ruiz', 'start': '10:30a', 'end': '1:00p'},
+                                   {'name': 'Ivy Moss', 'start': '9:00a', 'end': '1:00p', 'training': True}]}}
+        kept = {'2026-11-20': [['ana ruiz', 'foh', 'Host', 240, 0], ['Gus Hale', 'foh', 'iPOS', 300, 0]]}
+        history = {'slots': ['foh||' + MID + '||Host 2'], 'names': ['Ana Ruiz'], 'days': {'2026-11-05': [[0, 0]]}}
+        out = TH.report(self.PROFILES, set_ups, rosters, history, kept, today)
+        self.assertEqual([p['name'] for p in out['people']], ['Ana Ruiz'])
+        ana = out['people'][0]
+        self.assertEqual(ana['day'], 32)
+        self.assertEqual(ana['shifts'], 3)
+        self.assertEqual({p['position']: p['minutes'] for p in ana['positions']}, {'iPOS': 150, 'Host': 420})
+        self.assertEqual(ana['estMinutes'], 180)                        # the history day's Mid
+        self.assertEqual(ana['minutes'], 570)                           # today's Drinks 2 not yet
+        self.assertEqual([d['source'] for d in ana['days']], ['live', 'kept', 'history'])
+        self.assertEqual(out['untracked'], ['Ivy Moss'])
+        self.assertNotIn('2026-11-01', str(out))                        # day numbers, not the hire date
+        self.assertNotIn('birthday', str(out))
+
+
+class Route(unittest.TestCase):
+    def setUp(self):
+        appmod.app.config['TESTING'] = True
+        self.client = appmod.app.test_client()
+
+    def test_directors_and_the_admin_team_only(self):
+        r = self.client.get('/api/newhires/hours')
+        self.assertEqual(r.status_code, 403)
+        with self.client.session_transaction() as s:
+            s['user'] = {'name': 'Lia Park', 'role': 'lead'}
+        self.assertEqual(self.client.get('/api/newhires/hours').status_code, 403)
+
+    def test_a_director_gets_the_report(self):
+        with self.client.session_transaction() as s:
+            s['manager'] = True
+        ref = mock.MagicMock()
+        ref.get.return_value = {'ana': {'name': 'Ana Ruiz', 'hireDate': appmod._turnover_today()}}
+        with mock.patch.object(appmod, '_ensure_cache', return_value=True), \
+             mock.patch.object(appmod, '_trainee_hours_kept', return_value={}), \
+             mock.patch.object(appmod.db, 'reference', return_value=ref):
+            r = self.client.get('/api/newhires/hours')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()['people'][0]['day'], 1)
+
+    def test_upkeep_runs_beside_the_lists_and_never_holds_them_up(self):
+        src = read('app.py')
+        run = src[src.index('def _lists_upkeep_if_due'):src.index("@app.route('/api/lists/tally')")]
+        self.assertIn('_trainee_hours_upkeep(today)', run)
+        self.assertLess(run.index('_lists_upkeep(today)'), run.index('_trainee_hours_upkeep(today)'))
+
+
+class Page(unittest.TestCase):
+    def test_wired_like_our_team(self):
+        nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
+        self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)
+        self.assertIn("case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", bn)
+        html = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn('id="newhiresView"', html)
+        self.assertIn('/static/js/trainee-hours.js', html)
+
+    def test_it_lives_under_talent(self):
+        # Tim, Dec 2 2026: "an entire category dedicated to it".
+        bn = read('static', 'js', 'bottom-nav.js')
+        self.assertIn("{key: 'talent', label: 'Talent', es: 'Talento'}", bn)
+        self.assertIn("newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent'", bn)
+        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", bn)
+        self.assertIn("case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));", bn)
+        self.assertIn("if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';", read('static', 'js', 'navigation.js'))
+        pl = read('static', 'js', 'page-links.js')
+        self.assertIn("talent: '/talent',", pl)
+        self.assertIn("newhires: '/talent/newhires',", pl)
+        # "Everything listed" (Tim, Dec 2 2026): each opens where it lives, for whoever may open it.
+        for line in ("{key: 'training', label: 'Training guides'", "shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }}",
+                     "{key: 'trials', label: 'Trainers and Team Leads in trial'", "sbShowPanel('tx'); scrollTo('trainerTrialRoot');",
+                     "shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()}",
+                     "shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()}",
+                     "headcount: {label: 'Our Team', es: 'Equipo', group: 'talent'", "tx: {label: 'TX', es: 'Talento', group: 'talent'"):
+            self.assertIn(line, bn)
+        html = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn('id="talentRoot"', html)
+        self.assertIn('data-view="talent" data-views="newhires"', html)
+
+    def test_no_hire_dates_and_no_new_colours(self):
+        js = read('static', 'js', 'trainee-hours.js')
+        self.assertNotIn('hireDate', js)
+        css = read('static', 'css', 'trainee-hours.css')
+        self.assertFalse(re.findall(r'#(?!FFFFFF\b)[0-9A-Fa-f]{3,6}\b', css))
+
+
+if __name__ == '__main__':
+    unittest.main()
