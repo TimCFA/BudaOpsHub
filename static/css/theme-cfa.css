@@ -3726,7 +3726,9 @@ body.talent-off .tab[data-view="talent"]{display:none !important;}
 .celeb-banner,.fc-kpi,.hh-tile,.hc-card,.hc-form,.ts-card,.ap-block,.mp-sec,.su-dp .su-dp-banner,.tm-card,.ps-card,
 .rn-card,.wt-today,.waste-today-card,.sb-card{box-shadow:var(--card-shadow);}
 /* An open daypart wears its red ring round the whole card, banner and rows together (Tim, Nov 23 2026: the ring stopped under the banner and looked chopped off). */
-#allDayparts .su-dp.is-open{box-shadow:0 0 0 2px var(--cfa-red),0 6px 18px rgba(20,23,28,0.07);}
+#allDayparts .su-dp.is-open{position:relative;box-shadow:0 6px 18px rgba(20,23,28,0.07);}
+/* The ring is drawn on top of the card, overlapping its edge by a pixel (Tim, Dec 2 2026: "a really thin white line on the left edge"): as a shadow round the outside it met the rows' zone colour on a rounding edge, and a hairline of the white card showed between the red and the zone stripe. */
+#allDayparts .su-dp.is-open::after{content:"";position:absolute;inset:-2px;border:3px solid var(--cfa-red);border-radius:18px;pointer-events:none;z-index:2;}
 /* Inside the ring the card has no edges of its own, so the banner and the rows start at the same line: the banner's daypart stripe and the list's border would sit just inside the ring and look like a second, broken outline. */
 #allDayparts .su-dp.is-open .su-dp-banner,#allDayparts .su-dp.is-open .su-sheet-zone.su-sheet-list{border:0;}
 /* The day's events under an open daypart's name (Tim, Nov 23 2026: the dark block there looked unbalanced and glitchy; it was the old sky header's colour carried on under a header that is white now). On the card's own white: the promo as an amber callout, padded the same on every side, and the calendar chips beside it. */
