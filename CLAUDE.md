@@ -530,13 +530,14 @@ to and have already completed", for 15-20 new hires at once):
 same order for everyone (Front: OMD, Bagging, Drinks 1/3, iPOS, Host,
 Drinks 2; Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries; 3H
 Week alongside Week 1; Tim chose this order). A board a side: a row a new
-hire, a column a week. A position is done once they have `WEEK_TARGET_MIN`
-on it in any week (6 h, a starting number until Tim sets targets), a week
-that ended short is behind (red), the running week is ink, later weeks
+hire, a column a week. A week is a true calendar week from Day 1, then
+they move on (Tim, Dec 2 2026: "we are tracking true shifts worked instead
+of an hour requirement"): a week that ended is done with at least one shift
+on its position, missed (red) with none; the running week is ink, later weeks
 pale. Under each week is their last PEA on that position by the end of that
 week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
 saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
-Their side is where most of their hours are. Behind first; a row opens the
+Their side is where most of their hours are. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
