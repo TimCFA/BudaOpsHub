@@ -512,7 +512,10 @@ or their first shift on the schedule if that came first, up to two weeks
 before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
 first shifts, and the page said 0). A name in Our Team finds its schedule
 name by the same words or a short first name ("Alex" for "Alexander");
-one found nowhere on the schedule says so on its card (`unseen`). Nobody types anything:
+one found nowhere on the schedule says so on its card (`unseen`). Someone
+"In training" on the schedule with no hire date in Our Team is counted
+too, Day 1 their first shift the rosters hold (`schedule_trainees`,
+`noHireDate`; Tim, Dec 2 2026). Nobody types anything:
 where is the spot Set Ups shows at the end of the day, when is the shift on
 the roster; a spot gets the part of the shift inside its daypart (the first
 daypart from the shift's start, the last to its end), two spots in a daypart
