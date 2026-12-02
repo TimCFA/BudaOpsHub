@@ -33,6 +33,12 @@ from datetime import date as _date, datetime, timedelta
 
 TRAINEE_DAYS = 60
 LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOldDateData)
+# A hire date in Our Team is often typed in the day someone is added, after
+# their first shifts (Tim, Dec 2 2026: two new hires worked Nov 30 and Dec 1
+# with Dec 2 as the hire date, and the page said 0). Day 1 is the earlier of
+# the hire date and their first shift on the schedule up to this many days
+# before it.
+EARLY_DAYS = 14
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
 
@@ -308,6 +314,22 @@ def _pos_key(side, pos):
     return (0 if side == 'foh' else 1, ORDER.index(pos) if pos in ORDER else len(ORDER), pos.lower())
 
 
+def first_shift(name, rosters, kept, hired):
+    """Their first day on the schedule (the rosters, or a kept day) inside
+    EARLY_DAYS before the hire date, else None."""
+    lo = (hired - timedelta(days=EARLY_DAYS)).isoformat()
+    hi = hired.isoformat()
+    seen = []
+    for side in ('foh', 'boh'):
+        for d, entries in ((rosters or {}).get(side) or {}).items():
+            if lo <= str(d) < hi and any(isinstance(e, dict) and _same(e.get('name'), name) for e in entries or []):
+                seen.append(str(d))
+    for d, rows in (kept or {}).items():
+        if lo <= str(d) < hi and any(isinstance(r, list) and r and _same(r[0], name) for r in rows or []):
+            seen.append(str(d))
+    return min(seen) if seen else None
+
+
 def report(profiles, set_ups, rosters, history, kept, today):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
@@ -326,10 +348,16 @@ def report(profiles, set_ups, rosters, history, kept, today):
             hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
         except ValueError:
             continue
+        name = str(prof['name']).strip()
+        early = first_shift(name, rosters, kept, hired)
+        before = 0
+        if early:
+            start = datetime.strptime(early, '%Y-%m-%d').date()
+            before = (hired - start).days
+            hired = start
         day_no = (t - hired).days + 1
         if not 1 <= day_no <= TRAINEE_DAYS:
             continue
-        name = str(prof['name']).strip()
         pos = {}     # (side, position) -> {minutes, est, days}
         days = []
         for i in range(day_no - 1):          # through yesterday
@@ -354,6 +382,7 @@ def report(profiles, set_ups, rosters, history, kept, today):
         placed = [x for x in positions if x['position'] != NOT_PLACED]
         people.append({
             'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
+            'beforeHire': before,      # days on the schedule before the hire date in Our Team
             'minutes': sum(x['minutes'] for x in placed),
             'estMinutes': sum(x['estMinutes'] for x in placed),
             'notPlaced': sum(x['minutes'] for x in positions if x['position'] == NOT_PLACED),

@@ -103,6 +103,7 @@ function thDaysHtml(p){
 function thPersonHtml(p){
   const pct = Math.min(100, Math.round(p.day / p.of * 100));
   const notes = [];
+  if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
   return `<li class="th-person">
@@ -148,6 +149,7 @@ function thRender(){
     + (people.length ? `<ul class="th-people">${people.map(thPersonHtml).join('')}</ul>` : '')
     + `<details class="th-how"><summary>How the hours are counted</summary>
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
+        <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before).</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;

@@ -507,7 +507,10 @@ Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
 track their development and how much experience they have in each
 position"): its own page (`/talent/newhires`) under Talent for those who see hire dates in Our Team (`hcAllowed`; server
 `_turnover_access`), day numbers only (`trainee_hours.py`, app.py
-`/api/newhires/hours`, `static/js/trainee-hours.js`). Nobody types anything:
+`/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is the hire date,
+or their first shift on the schedule if that came first, up to two weeks
+before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
+first shifts, and the page said 0). Nobody types anything:
 where is the spot Set Ups shows at the end of the day, when is the shift on
 the roster; a spot gets the part of the shift inside its daypart (the first
 daypart from the shift's start, the last to its end), two spots in a daypart

@@ -136,6 +136,25 @@ class Report(unittest.TestCase):
         self.assertNotIn('birthday', str(out))
 
 
+    def test_day_one_is_their_first_shift_when_it_came_before_the_hire_date(self):
+        # Tim, Dec 2 2026: hired in Our Team as Dec 2, but on the schedule
+        # Nov 30 and Dec 1; the page said 0 hours.
+        today = '2026-12-02'
+        prof = {'w': {'name': 'Wren Hale', 'hireDate': today}}
+        set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Wren Hale'}
+        shift = [{'name': 'Wren Hale', 'start': '10:30a', 'end': '1:00p', 'training': True}, {'start': '9:00a'}]
+        rosters = {'foh': {'2026-11-30': shift, '2026-12-01': shift, today: shift}}
+        out = TH.report(prof, set_ups, rosters, {}, {}, today)
+        wren = out['people'][0]
+        self.assertEqual(wren['day'], 3)
+        self.assertEqual(wren['beforeHire'], 2)
+        self.assertEqual(wren['shifts'], 1)                             # Nov 30 had no set up
+        self.assertEqual({p['position']: p['minutes'] for p in wren['positions']}, {'Host': 150})
+        # Earlier than two weeks before the hire date doesn't count.
+        far = {'foh': {'2026-11-10': shift, today: shift}}
+        self.assertEqual(TH.report(prof, {}, far, {}, {}, today)['people'][0]['day'], 1)
+
+
 class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['TESTING'] = True
