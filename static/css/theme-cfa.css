@@ -196,7 +196,33 @@ button,input,select,textarea{font-family:inherit;}
 .su-row-note.is-pair.is-open{color:var(--text-tertiary);font-weight:500;}
 .su-sheet-sub svg{vertical-align:-1px;}
 .nh-pair{padding-top:14px;}
-.su-sheet-sub.nh-pair-h{display:flex;align-items:center;gap:6px;}
+/* Set Ups: a spot's sheet (setups-sheet.js suRowSheetHtml; Tim, Dec 1 2026:
+   one look with the hub's other sheets). The person leads, as on Off the
+   roster's sheet; sections wear the small-caps label; what you can do is a
+   tile with an icon each; Clear is the one in red. */
+.su-sheet-head.has-own{align-items:flex-start;margin-bottom:4px;}
+.sp-head,.sp-then{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
+.sp-head-main{min-width:0;}
+.sp-eyebrow{display:block;font-family:var(--font-ui);font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--eyebrow);}
+.sp-eyebrow .es{letter-spacing:0.04em;font-weight:600;}
+.sp-eyebrow.sp-sec{margin:18px 0 8px;}
+#positionsView .su-sheet-head h2.sp-name,.sp-name{margin:1px 0 0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.15;color:var(--text-primary);text-transform:none;letter-spacing:0;}
+.sp-meta{margin-top:2px;font-family:var(--font-ui);font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.sp-then{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--inset-faint);border:1px solid var(--inset-line);}
+.sp-then-name{font-family:var(--font-ui);font-size:15px;font-weight:700;color:var(--text-primary);}
+.sp-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sp-act,.sp-link{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--inset-line);border-radius:14px;background:var(--inset);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;}
+.sp-act:hover,.sp-link:hover{border-color:var(--text-tertiary);}
+.sp-act-icon{flex:none;width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--cfa-white);color:var(--cfa-navy);}
+.sp-act.is-bad .sp-act-icon{color:var(--bad-ink);background:var(--bad-fill);}
+.sp-act-text{min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.2;}
+.sp-act-text b{font-size:14px;font-weight:700;}
+.sp-act-text small{font-size:12px;font-weight:500;color:var(--text-secondary);}
+.sp-link{width:100%;margin-top:8px;background:var(--cfa-white);}
+.sp-link-text{flex:1;font-size:14px;font-weight:700;}
+.sp-link > svg{flex:none;color:var(--text-tertiary);}
+.su-sheet .su-drag-tip{margin-top:14px;}
+.nh-pair .sp-eyebrow.sp-sec{margin-top:4px;}
 .nh-pair-link{background:none;border:0;padding:6px 0;font:600 13px var(--font-ui);color:var(--info-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
 .nh-pair-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px;}
 .nh-pair-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--inset-line, var(--border));background:var(--cfa-white);color:var(--text-primary);font:600 14px/1.2 var(--font-ui);cursor:pointer;}
@@ -342,6 +368,19 @@ button,input,select,textarea{font-family:inherit;}
 #positionsView .su-eval-btn:hover:not(:disabled){background:var(--cfa-red);color:#fff;}
 #positionsView .su-daytype.su-game,#positionsView .su-daytype-btn.su-game{background:var(--cfa-red);}
 
+/* A sheet holds the page still (Tim, Dec 2 2026: Edit Home "stuck", a swipe
+   on the sheet scrolled Home underneath on his iPhone). While any sheet is
+   open the page behind it doesn't scroll: the lock goes on html, which is
+   the page's scroller (html's overflow-x:hidden takes the scroll off body,
+   so body{overflow:hidden} alone held nothing). A sheet scrolls inside
+   itself and never hands a swipe on to the page at its top or bottom; one
+   taller than the screen scrolls rather than running off its top. :where()
+   keeps these at no weight, so a sheet's own rules still win.
+   tests/test_sheet_scroll.py. */
+html:has(.overlay.active, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom),
+html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:hidden;}
+:where(.overlay){overscroll-behavior:contain;}
+:where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 /* The person picker: a quick bottom sheet, names best fit first */
 .overlay{background:rgba(20,23,28,0.38);backdrop-filter:none;-webkit-backdrop-filter:none;}
 .su-pick .sheet{border-radius:22px 22px 0 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));max-width:520px;animation:su-pick-in .18s ease-out;will-change:transform;}

@@ -165,7 +165,11 @@ function suDaypartModel(section, date, dp, dpIndex){
     };
   });
   // A mid-daypart handoff pair shares one spot, so it counts once.
-  const headcount = timing.people.length ? timing.effective : onShift.length;
+  // A trainer on their new hire's spot shares it too (new-hires.js).
+  const shadowing = typeof nhShadowing === 'function' ? nhShadowing(section, date, dpIndex, key) : [];
+  const shadowLo = new Set(shadowing.map(n => n.trim().toLowerCase()));
+  const sharing = onShift.filter(p => shadowLo.has(p.name.trim().toLowerCase())).length;
+  const headcount = Math.max(0, (timing.people.length ? timing.effective : onShift.length) - sharing);
   tiles.forEach(t => { t.needed = !t.names.length && headcount > 0 && t.rank <= headcount; });
 
   const zoneDefs = SU_ZONES[section] || [];
@@ -177,6 +181,7 @@ function suDaypartModel(section, date, dp, dpIndex){
 
   const placed = new Set(tiles.flatMap(t => t.names.map(n => n.toLowerCase())));
   suSplitNames(posAssignments[key + '||' + SU_LEAD_CAPTAIN]).forEach(n => placed.add(n.toLowerCase()));
+  shadowLo.forEach(n => placed.add(n));
   tiles.forEach(t => { t.leaderRole = t.names.length ? suLeaderRole(section, date, t.names[0], strength) : null; });
   const unplaced = onShift.filter(p => !placed.has(p.name.trim().toLowerCase())).map(p => p.name);
   const filled = tiles.filter(t => t.names.length).length;
@@ -195,9 +200,12 @@ function suDaypartOpenCount(section, date, dp, i){
   const slots = posMap[dp.name] || [];
   // A spot held only by someone who's off today is as good as open.
   const held = s => { const v = posAssignments[key + '||' + s]; return !!v && !(typeof rosterIsOff === 'function' && suSplitNames(v).every(n => rosterIsOff(date, section, n))); };
-  const filled = slots.filter(held).length;
+  // A trainer on their new hire's spot is assigned too: they count with the
+  // filled, and the two need one spot between them (new-hires.js).
+  const sharing = typeof nhShadowing === 'function' ? nhShadowing(section, date, i, key).length : 0;
+  const filled = slots.filter(held).length + sharing;
   const onShift = suDaypartTiming(section, date, i).effective;
-  const open = slots.slice(0, onShift).filter(s => !held(s)).length;
+  const open = slots.slice(0, Math.max(0, onShift - sharing)).filter(s => !held(s)).length;
   return {filled, onShift, open};
 }
 function suDaypartFillText(section, date, dp, i, count){
@@ -568,12 +576,14 @@ function suPlanToolHtml(kind, label){
 
 // ----- Sheets -----
 
-function suSheetFrame(title, body){
+// `head`: a sheet's own heading in place of the plain title (the spot's
+// sheet leads with the person).
+function suSheetFrame(title, body, head){
   return `
     <div class="su-sheet-backdrop" data-su-close-sheet="1"></div>
     <div class="su-sheet" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
       <div class="su-sheet-grab" aria-hidden="true"></div>
-      <div class="su-sheet-head"><h2>${escapeHtml(title)}</h2><button type="button" class="su-sheet-close" data-su-close-sheet="1" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="su-sheet-head${head ? ' has-own' : ''}">${head || `<h2>${escapeHtml(title)}</h2>`}<button type="button" class="su-sheet-close" data-su-close-sheet="1" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="su-sheet-body">${body}</div>
     </div>`;
 }

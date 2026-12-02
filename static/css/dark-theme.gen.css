@@ -19,6 +19,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .su-dp .su-dp-fill.is-short{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .su-sheet-list .su-row{border-top:1px solid #2B2E32;}
 :where(html[data-theme="dark"]) .roster-leader-badge.is-training{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .sp-act-icon{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .nh-pair-chip.is-on small{background:rgba(29,29,29,0.18);}
 :where(html[data-theme="dark"]) .su-roster-filter-btn.active{color:var(--cfa-bg);}
 :where(html[data-theme="dark"]) .su-roster-remove:hover{color:var(--ink-red);}

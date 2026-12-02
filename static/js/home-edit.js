@@ -119,7 +119,7 @@ function heOpen(){
   heDraw();
   el.classList.add('active');
   const first = el.querySelector('[data-he-done]');
-  if(first) first.focus();
+  if(first) first.focus({preventScroll: true}); // the sheet opens at its top, not scrolled to Done
 }
 function heClose(){
   const el = document.getElementById('homeEditModal');

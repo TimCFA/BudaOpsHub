@@ -60,7 +60,9 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const strength = peaStrengthByPerson();
   const peaNames = Object.keys(strength);
   const timing = suFillTiming(section, date, dpIndex);
-  const headcount = timing.effective;
+  // A trainer on their new hire's spot is placed there: Fill leaves them (new-hires.js).
+  const shadowing = typeof nhShadowing === 'function' ? nhShadowing(section, date, dpIndex, key) : [];
+  const headcount = Math.max(0, timing.effective - shadowing.length);
   const winLen = Math.max(1, timing.window.endMin - timing.window.startMin);
   const lo = n => String(n).trim().toLowerCase();
   const rankOf = s => slots.indexOf(s) + 1;
@@ -82,6 +84,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   // Everyone a leader already placed. In a handoff both names are taken.
   const placedNames = new Set();
   slots.forEach(s => { if(filled(s)) suSplitNames(posAssignments[key + '||' + s]).forEach(n => placedNames.add(lo(n))); });
+  shadowing.forEach(n => placedNames.add(lo(n)));
   const currentLead = section === 'foh' && posAssignments[leadKey] && !suSplitNames(posAssignments[leadKey]).every(offToday) ? posAssignments[leadKey] : '';
 
   const proposals = [];   // {slot, rank, name, why, split?, expect?}
