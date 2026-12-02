@@ -121,26 +121,36 @@ class Route(unittest.TestCase):
             s.clear()
             s.update(sess)
 
-    def test_team_leads_and_up_only(self):
-        for sess in ({}, {'user': {'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}},
-                     {'user': {'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'}}, {'device': {'id': 'd1', 'name': 'Counter tablet'}}):
+    def test_signed_in_only(self):
+        # Tim, Dec 2 2026: "accessible by all team members"; a signed-out device isn't one.
+        for sess in ({}, {'device': {'id': 'd1', 'name': 'Counter tablet'}}):
             self.as_(**sess)
             res = self.c.get('/api/pea/board')
             self.assertEqual(res.status_code, 403, sess)
             self.assertNotIn('Ana Ruiz', res.get_data(as_text=True))
+            self.assertNotIn('TOKEN123', res.get_data(as_text=True))
         self.assertEqual(self.calls, [])
 
-    def test_a_lead_sees_every_score_but_no_rater_or_note(self):
+    def test_team_members_and_trainers_see_it_all(self):
+        for user in ({'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}, {'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'}):
+            self.as_(user=user)
+            body = self.c.get('/api/pea/board').get_json()
+            self.assertIn('Lee Park', json.dumps(body))
+            self.assertTrue(body['levelsetUrl'].endswith('/public/positional-excellence/TOKEN123'))
+
+    def test_a_lead_sees_every_score_and_levelsets_board(self):
         # Tim, Dec 1 2026: "Everything Levelset shows", leaders' scores included.
         self.as_(user={'name': 'Lee Park', 'role': 'lead', 'via': 'pin'})
         res = self.c.get('/api/pea/board')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.headers['Cache-Control'], 'no-store')
         text = res.get_data(as_text=True)
-        for gone in ('Dana Reyes', 'a private note', 'TOKEN123'):
+        # The hub's board names no rater; Levelset's own board is a link.
+        for gone in ('Dana Reyes', 'a private note'):
             self.assertNotIn(gone, text)
         self.assertIn('Lee Park', text)
         body = res.get_json()
+        self.assertIn('TOKEN123', body['levelsetUrl'])
         self.assertTrue(body['full'])
         self.assertEqual(body['windowDays'], 90)
         self.assertIn('Ana Ruiz', text)
@@ -150,6 +160,7 @@ class Route(unittest.TestCase):
         body = self.c.get('/api/pea/board').get_json()
         self.assertTrue(body['full'])
         self.assertIn('Lee Park', json.dumps(body))
+        self.assertTrue(body['levelsetUrl'].endswith('/public/positional-excellence/TOKEN123'))
         self.c.get('/api/pea/board')
         self.assertEqual(self.calls, ['FOH', 'BOH'])
 
@@ -179,23 +190,27 @@ class Wiring(unittest.TestCase):
         self.assertIn('/pea', appmod.PAGE_PATHS)
         self.assertEqual(appmod.app.test_client().get('/pea').status_code, 200)
 
-    def test_leads_and_up_everywhere_it_opens(self):
+    def test_everyone_signed_in_everywhere_it_opens(self):
         nav = read('static', 'js', 'bottom-nav.js')
         self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", nav)
-        self.assertIn("case 'huddle': case 'safecount': case 'pea': return lead();", nav)
-        self.assertIn("if(view === 'pea' && typeof scHidden === 'function' && scHidden()) view = 'home';", read('static', 'js', 'navigation.js'))
+        self.assertIn("case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", nav)
+        self.assertIn("if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';", read('static', 'js', 'navigation.js'))
         self.assertIn("'pea'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])
-        self.assertIn('body.sc-hidden .tab[data-view="pea"]{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
-        self.assertIn("function pscShown(){ return !(typeof scHidden === 'function' && scHidden()); }", read('static', 'js', 'pea-board.js'))
+        self.assertIn('body.sc-signed-out .tab[data-view="pea"]{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
+        self.assertIn("function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }", read('static', 'js', 'pea-board.js'))
+        self.assertIn("document.body.classList.toggle('sc-signed-out', scSignedOut());", read('static', 'js', 'fohoe-and-safecount.js'))
 
     def test_the_page_and_its_files(self):
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('<div class="view" id="peaView">', page)
         self.assertIn('<script src="/static/js/pea-board.js" defer></script>', page)
         self.assertIn('<link rel="stylesheet" href="/static/css/pea-board.css">', page)
-        # The old place points to the new one.
+        # The old place points to the new one, and Levelset's share code is
+        # never in the page (Dec 2 2026): the server gives it to whoever signs in.
         tx = page[page.index('id="sbPanelTx"'):]
-        self.assertLess(tx.index('data-launch-go="pea"'), tx.index('<iframe'))
+        self.assertIn('data-launch-go="pea"', tx[:tx.index('trainerTrialRoot')])
+        self.assertNotIn('levelset.io/public', page)
+        self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 
     def test_home_line_for_leaders(self):
         rn = read('static', 'js', 'right-now.js')

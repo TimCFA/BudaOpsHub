@@ -393,11 +393,16 @@ on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
 The live PEA scoreboard has its own page (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
-information more"), for Team Leads and up (`pscShown`, server `_lead_or_up`).
-The server reads Levelset's share link when the page asks
-(`pea_board.py`, app.py `/api/pea/board`, kept in memory 90 seconds; never
-saved, never the saved `pea` section). Team Leads see every score, leaders'
-included (Tim's call); nobody sees a rater or a note. Front / Kitchen /
+information more"), for everyone signed in by name or a manager PIN (Tim,
+Dec 2 2026: "accessible by all team members"; `pscShown` / `scSignedOut`,
+server `_signed_in_by_name`), never a signed-out device. The server reads
+Levelset's share link when the page asks (`pea_board.py`, app.py
+`/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
+`pea` section). Everyone sees every score, leaders' included (Tim's call);
+the hub's board names no rater or note. Under it is Levelset's own board
+(raters and notes included; Tim, Dec 2 2026: "Thats fine"), shown on a tap,
+its link sent by the server (`levelsetUrl`) and never in the page's source;
+it moved here from Scoreboard → TX, which now only points to this page. Front / Kitchen /
 Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
 the glossary. A Team Lead's and a director's Right Now card has one line
 (`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in

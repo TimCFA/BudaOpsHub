@@ -2,12 +2,14 @@
 // "I need a live pea scoreboard more easily accessible than hiding in the TX
 // scoreboard because i want my leaders accessing this information more."
 //
-// Its own page (/pea, Hub → People), for Team Leads and up. The server reads
+// Its own page (/pea, Hub → Talent), for everyone signed in (Tim, Dec 2 2026:
+// "accessible by all team members"; it was Team Leads and up). The server reads
 // Levelset when the page opens (pea_board.py, app.py /api/pea/board), so it
 // is as fresh as Levelset and never waits on a manager's sync; nothing is
-// kept on the phone but what's on screen. Team Leads and directors see every
-// score, leaders' included (Tim, Dec 1 2026: "Everything Levelset shows");
-// nobody sees who rated or a note.
+// kept on the phone but what's on screen. Everyone sees every score, leaders'
+// included (Tim, Dec 1 2026: "Everything Levelset shows"). The hub's own
+// board names no rater; Levelset's own board under it does, with notes (Tim
+// said that's fine, Dec 2 2026).
 //
 // In Home's language: a navy banner for the one number (the share of scores
 // Crushing It), big-number tiles for the three tiers, then People (each
@@ -38,7 +40,7 @@ let pscOpenPos = '';       // the position whose people are open
 let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
 
 // Team Leads and up, like Huddle and the Safe Count (navigation.js, bottom-nav.js can()).
-function pscShown(){ return !(typeof scHidden === 'function' && scHidden()); }
+function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }   // everyone signed in (Tim, Dec 2 2026)
 
 function pscEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 // A phrase, and its Spanish on the kitchen's side.
@@ -100,6 +102,19 @@ function pscHomeRow(boh){
   return row;
 }
 
+// Levelset's own board (Dec 2 2026): the server sends its link to whoever can
+// open this page, never in the page's source. Opens here on a tap, or in Levelset.
+let pscLevelsetOpen = false;
+function pscLevelsetHtml(url){
+  const u = pscEsc(url);
+  return `<section class="psc-card psc-ls">
+      <div class="psc-ls-head"><div><div class="psc-ls-k">From Levelset</div><div class="psc-ls-title">Levelset's own board</div><div class="psc-meta">Raters and notes included</div></div>
+        <button type="button" class="psc-refresh" data-psc-levelset aria-expanded="${pscLevelsetOpen}">${pscLevelsetOpen ? 'Hide' : 'Show'}</button></div>
+      ${pscLevelsetOpen ? `<iframe class="psc-ls-frame" src="${u}" title="Levelset Positional Excellence Scores" allowfullscreen></iframe>` : ''}
+      <a class="psc-ls-link" href="${u}" target="_blank" rel="noopener noreferrer">Open in Levelset</a>
+    </section>`;
+}
+
 // The page opened (navigation.js).
 function pscActivate(){
   pscRender();
@@ -147,7 +162,7 @@ function pscRender(){
   const root = document.getElementById('peaRoot');
   if(!root) return;
   if(!pscShown()){
-    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores</h2></div><p class="psc-none">Team Leads and up: sign in with your clock-in PIN to see the PEA scores.</p>`;
+    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores</h2></div><p class="psc-none">Sign in with your clock-in PIN to see the PEA scores.</p>`;
     return;
   }
   const d = pscData;
@@ -184,7 +199,8 @@ function pscRender(){
       <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>
     <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
     ${body}
-    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}`;
+    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}
+    ${d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : ''}`;
 }
 
 document.addEventListener('click', e => {
@@ -200,6 +216,7 @@ document.addEventListener('click', e => {
   if(mode){ pscMode = mode.dataset.pscMode; return pscRender(); }
   const pos = e.target.closest('[data-psc-pos]');
   if(pos){ pscOpenPos = pscOpenPos === pos.dataset.pscPos ? '' : pos.dataset.pscPos; return pscRender(); }
+  if(e.target.closest('[data-psc-levelset]')){ pscLevelsetOpen = !pscLevelsetOpen; return pscRender(); }
   if(e.target.closest('[data-psc-refresh]')) pscLoad(true);
 });
 document.addEventListener('input', e => {
