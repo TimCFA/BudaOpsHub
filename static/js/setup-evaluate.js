@@ -176,6 +176,7 @@ function evaluateSetup(section, date, dpName){
     const placedLo = new Set(entries.map(e => e.name.toLowerCase()));
     const leadName = section === 'foh' ? (posAssignments[suEvalKey(section, date, dpName) + '||' + SU_LEAD_CAPTAIN] || '') : '';
     if(leadName) placedLo.add(leadName.toLowerCase());
+    if(typeof nhShadowing === 'function') nhShadowing(section, date, dpIndex, suEvalKey(section, date, dpName)).forEach(n => placedLo.add(n.toLowerCase()));   // a trainer on their new hire's spot
     slots.forEach(slot=>{
       const names = suSplitNames(posAssignments[suEvalKey(section, date, dpName) + '||' + slot]);
       if(!names.length) return;
