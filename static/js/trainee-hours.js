@@ -15,7 +15,7 @@
 // a bar. The positions of their side they haven't worked yet show as "Not
 // yet", so a gap stands out. English only: this page is the directors'.
 //
-// The six-week plan (Tim, Dec 2 2026: "a clear, easy to read schedule with
+// The training plan (Tim, Dec 2 2026: "a clear, easy to read schedule with
 // what positions new hires are assigned to and have already completed", for
 // 15-20 new hires at once). Above the cards, one board a side: a row a new
 // hire, a column a week, the week's position in each cell. Each new hire has
@@ -116,7 +116,9 @@ function thDaysHtml(p){
     </li>`).join('')}</ol></details>`;
 }
 
-const TH_SHORT = {'Drinks 1/3': 'D 1/3', 'Drinks 2': 'D 2', 'Drinks': 'Drinks', 'Bagging': 'Bag', 'Primary': 'Prim', 'Secondary': 'Sec', 'Machines': 'Mach', 'Breader': 'Brdr', 'Strengthen weakest': 'Flex', 'Runner': 'Run'};
+// Positions by their full names everywhere (Tim, Dec 2 2026: "Bag should be
+// bagging"); only the flex week is shortened in a board cell.
+const TH_SHORT = {'Strengthen weakest': 'Weakest'};
 const TH_STATUS = {done: 'Done', now: 'This week', behind: 'Missed', next: 'Coming up'};
 const TH_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const thShort = pos => TH_SHORT[pos] || pos;
@@ -218,8 +220,8 @@ function thPlanHtml(p){
     </li>`).join('')}</ol></div>`;
 }
 
-// Change plan: a position a week, from the side's choices (Drinks counts
-// either Drinks spot; Strengthen weakest is the flex week, picked at the
+// Change plan: a position a week, from the side's choices (Drinks 1/3 and
+// Drinks 2 are separate positions; Strengthen weakest is the flex week, picked at the
 // Week 5 touchpoint). Behind on a position? Add it again ("Extend it a week").
 function thEditHtml(p){
   const plan = thData.plan || {};
@@ -291,7 +293,7 @@ function thRender(){
     return;
   }
   const head = `<div class="th-head">
-      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their six-week plan, and hours at each position in their first 60 days</p></div>
+      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their training plan, and hours at each position in their first 60 days</p></div>
       <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
     </div>`;
   if(!thData){
@@ -304,7 +306,7 @@ function thRender(){
   const banner = `<div class="th-banner">
       <span class="th-k">In their first 60 days</span>
       <b>${people.length}</b>
-      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on the six-week plan · ` : 'Everyone on track with the six-week plan · ') + `${thHours(total)} at their positions so far` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
+      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on their training plan · ` : 'Everyone on track with their training plan · ') + `${thHours(total)} at their positions so far` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
     </div>`;
   const untracked = (thData.untracked || []).length
     ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
@@ -315,7 +317,7 @@ function thRender(){
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
         <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before). Someone “In training” on the schedule with no hire date starts from their first shift.</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
-        <p>The plan: one position a week, each new hire with their own rotation (Change plan on their card; until then the default order). Weeks are the store’s calendar weeks, Week 1 the one their Day 1 falls in, and then they move on to the next position. Drinks counts either Drinks spot; Strengthen weakest is the flex week, picked at the Week 5 touchpoint, and counts any shift until it’s picked. Behind on a position? Add it again to extend it a week. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
+        <p>The plan: one position a week, each new hire with their own rotation (Change plan on their card; until then the default order). Weeks are the store’s calendar weeks, Week 1 the one their Day 1 falls in, and then they move on to the next position. Drinks 1/3 and Drinks 2 are separate weeks; Strengthen weakest is the flex week, picked at the Week 5 touchpoint, and counts any shift until it’s picked. Behind on a position? Add it again to extend it a week. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }

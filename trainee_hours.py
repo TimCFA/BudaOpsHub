@@ -53,20 +53,22 @@ EARLY_DAYS = 14
 WEAKEST = 'Strengthen weakest'   # the flex week, picked at the Week 5 touchpoint
 # What a plan week can name, and the positions each counts toward.
 PLAN_CHOICES = {
-    'foh': {'OMD': ['OMD'], 'Bagging': ['Bagging'], 'Drinks': ['Drinks 1/3', 'Drinks 2'],
-            'iPOS': ['iPOS'], 'Host': ['Host'], 'Drinks 1/3': ['Drinks 1/3'],
-            'Drinks 2': ['Drinks 2'], 'Runner': ['Runner']},
+    # Drinks 1/3 and Drinks 2 are separate positions with their own weeks
+    # (Tim, Dec 2 2026: "drinks should specify whether it's referring to
+    # drinks 1/3 or drinks 2").
+    'foh': {p: [p] for p in ('OMD', 'Bagging', 'iPOS', 'Drinks 1/3', 'Drinks 2', 'Host', 'Runner')},
     'boh': {p: [p] for p in ('Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries')},
 }
 # Until a director sets someone's own: the Journey page's positions (Front:
-# OMD, Bagging, iPOS, Drinks, Host and the flex week; nobody starts on iPOS),
+# OMD, Bagging, iPOS, Drinks 1/3, Drinks 2, Host and the flex week, so seven
+# weeks; nobody starts on iPOS),
 # and the kitchen in the order Tim gave.
 DEFAULT_PLAN = {
-    'foh': ['OMD', 'Bagging', 'iPOS', 'Drinks', 'Host', WEAKEST],
+    'foh': ['OMD', 'Bagging', 'iPOS', 'Drinks 1/3', 'Drinks 2', 'Host', WEAKEST],
     'boh': ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'],
 }
 TRAINING_PLAN = DEFAULT_PLAN     # the name the page and older tests know
-PLAN_WEEKS = 6
+PLAN_WEEKS = 6                   # the kitchen's; Front's default is seven
 MAX_WEEKS = 10                   # six, and room to extend
 PLANS_PATH = 'training/plans'    # {key: {name, side, weeks: [choice], by, at}}
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}

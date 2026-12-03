@@ -160,7 +160,7 @@ class TrainingPlan(unittest.TestCase):
     # Tim, Dec 2 2026: one position a week; each new hire their own rotation
     # (the New Hire Journey page), the store's calendar weeks.
     START = TH.datetime(2026, 12, 1).date()          # a Tuesday: Week 1 is Nov 30 - Dec 6
-    WHITNEY = ['OMD', 'Host', 'Bagging', 'Drinks', 'iPOS', 'Strengthen weakest']
+    WHITNEY = ['OMD', 'Host', 'Bagging', 'Drinks 1/3', 'iPOS', 'Drinks 2', 'Strengthen weakest']
 
     def on(self, n, *pos):
         d = (self.START + TH.timedelta(days=n - 1)).isoformat()
@@ -170,9 +170,10 @@ class TrainingPlan(unittest.TestCase):
         return self.START + TH.timedelta(days=n - 1)
 
     def test_the_default_plan_and_what_a_week_can_name(self):
-        self.assertEqual(TH.DEFAULT_PLAN['foh'], ['OMD', 'Bagging', 'iPOS', 'Drinks', 'Host', TH.WEAKEST])
+        self.assertEqual(TH.DEFAULT_PLAN['foh'], ['OMD', 'Bagging', 'iPOS', 'Drinks 1/3', 'Drinks 2', 'Host', TH.WEAKEST])
         self.assertEqual(TH.DEFAULT_PLAN['boh'], ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'])
-        self.assertEqual(TH.PLAN_CHOICES['foh']['Drinks'], ['Drinks 1/3', 'Drinks 2'])
+        self.assertNotIn('Drinks', TH.PLAN_CHOICES['foh'])     # Tim: say which Drinks
+        self.assertIsNone(TH.clean_plan('foh', ['Drinks']))
         for side, choices in TH.PLAN_CHOICES.items():
             for pos in sum(choices.values(), []):   # every one is a position the hours count toward
                 self.assertTrue(any(s == side and p == pos for s, _, p in TH.SLOT_RULES), pos)
@@ -188,20 +189,20 @@ class TrainingPlan(unittest.TestCase):
         days = [self.on(2, ('OMD', 90)), self.on(4, ('OMD', 240), ('Host', 60)),
                 self.on(9, ('Bagging', 300)), self.on(16, ('Drinks 2', 30))]
         weeks = TH.week_plan('foh', self.WHITNEY, self.at(17), self.START, days)
-        self.assertEqual([w['status'] for w in weeks], ['done', 'behind', 'now', 'next', 'next', 'next'])
+        self.assertEqual([w['status'] for w in weeks], ['done', 'behind', 'now', 'next', 'next', 'next', 'next'])
         self.assertEqual([w['shifts'] for w in weeks[:3]], [2, 0, 0])   # Week 2 was Host: none
         self.assertEqual(weeks[0]['minutes'], 330)
         self.assertEqual((weeks[0]['from'], weeks[0]['to']), ('2026-11-30', '2026-12-05'))
         self.assertEqual(weeks[3]['from'], '2026-12-21')
-        # Drinks counts either Drinks spot.
-        self.assertEqual(TH.week_plan('foh', ['Drinks'], self.at(4), self.START, [self.on(2, ('Drinks 2', 60))])[0]['shifts'], 1)
+        # Drinks 1/3 and Drinks 2 are their own weeks.
+        self.assertEqual(TH.week_plan('foh', ['Drinks 1/3'], self.at(4), self.START, [self.on(2, ('Drinks 2', 60))])[0]['shifts'], 0)
         # Week 2 starts on the Monday, however little they worked.
         self.assertEqual([w['status'] for w in TH.week_plan('foh', self.WHITNEY, self.at(7), self.START, days[:2])][:2],
                          ['done', 'now'])
 
     def test_the_flex_week_counts_any_shift_until_it_is_picked(self):
-        days = [self.on(37, ('Host', 120))]
-        wk = TH.week_plan('foh', self.WHITNEY, self.at(40), self.START, days)[5]
+        days = [self.on(44, ('Host', 120))]
+        wk = TH.week_plan('foh', self.WHITNEY, self.at(47), self.START, days)[6]
         self.assertEqual((wk['position'], wk['flex'], wk['status'], wk['shifts'], wk['pea']), (TH.WEAKEST, True, 'now', 1, None))
 
     def test_shifts_on_other_positions_show_but_dont_count(self):
@@ -213,7 +214,7 @@ class TrainingPlan(unittest.TestCase):
         self.assertEqual(wk['elsewhere'], [['Host', 2], ['iPOS', 1]])    # "Not on Set Ups" left out
         self.assertEqual(TH.week_plan('foh', self.WHITNEY, self.at(9), self.START, days)[0]['status'], 'behind')
         # Alexander's plan starts on Host: the same shifts count.
-        alex = ['Host', 'OMD', 'Drinks', 'iPOS', 'Bagging', TH.WEAKEST]
+        alex = ['Host', 'OMD', 'Drinks 1/3', 'iPOS', 'Bagging', 'Drinks 2', TH.WEAKEST]
         self.assertEqual(TH.week_plan('foh', alex, self.at(4), self.START, days)[0]['shifts'], 2)
         js = read('static', 'js', 'trainee-hours.js')
         self.assertIn('function thElsewhere(w)', js)
@@ -249,7 +250,7 @@ class TrainingPlan(unittest.TestCase):
         set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Alexander Hernandez'}
         rosters = {'foh': {'2026-12-01': [{'name': 'Alexander Hernandez', 'start': '10:30a', 'end': '2:00p'}]}}
         plans = {'alexander-hernandez': {'name': 'Alexander Hernandez', 'side': 'foh',
-                                         'weeks': ['Host', 'OMD', 'Drinks', 'iPOS', 'Bagging', TH.WEAKEST]},
+                                         'weeks': ['Host', 'OMD', 'Drinks 1/3', 'iPOS', 'Bagging', 'Drinks 2', TH.WEAKEST]},
                  'bad': {'name': 'Alex Hernandez', 'side': 'foh', 'weeks': ['Primary']}}   # not a Front choice
         alex = TH.report(prof, set_ups, rosters, {}, {}, today, plans=plans)['people'][0]
         self.assertTrue(alex['ownPlan'])
@@ -346,7 +347,7 @@ class Route(unittest.TestCase):
         self.assertEqual(r.get_json()['people'][0]['day'], 1)
 
     def test_a_plan_is_set_by_those_who_see_the_page(self):
-        body = {'name': 'Whitney Hall', 'side': 'foh', 'weeks': ['OMD', 'Host', 'Bagging', 'Drinks', 'iPOS', TH.WEAKEST]}
+        body = {'name': 'Whitney Hall', 'side': 'foh', 'weeks': ['OMD', 'Host', 'Bagging', 'Drinks 1/3', 'iPOS', 'Drinks 2', TH.WEAKEST]}
         self.assertEqual(self.client.post('/api/newhires/plan', json=body).status_code, 403)
         with self.client.session_transaction() as s:
             s['manager'] = True

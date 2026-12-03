@@ -535,14 +535,14 @@ has their own rotation (Tim's New Hire Journey page, Dec 2 2026: every week
 each new hire is on a different position), set on their card with Change
 plan by whoever can open the page (`/api/newhires/plan`, one record a person
 under `training/plans/<key>`, never a saved-state section); until then
-`DEFAULT_PLAN` (Front: OMD, Bagging, iPOS, Drinks, Host, Strengthen weakest;
+`DEFAULT_PLAN` (Front: OMD, Bagging, iPOS, Drinks 1/3, Drinks 2, Host, Strengthen weakest, seven weeks;
 Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries). A week names one
-of `PLAN_CHOICES` ("Drinks" counts either Drinks spot) or the flex week
+of `PLAN_CHOICES` (Drinks 1/3 and Drinks 2 are separate weeks; Tim, Dec 2 2026) or the flex week
 (`WEAKEST`, picked at the Week 5 touchpoint; counts any shift until then).
 Behind on a position? Add it again (up to `MAX_WEEKS`). Weeks are the
 store's calendar weeks, Monday to Sunday, Week 1 the one Day 1 falls in
 (Journey page: Week 1 Dec 1-5, Week 2 Dec 7-12). A board a side: a row a new
-hire, a column a week, the week's position in its cell. It tracks true
+hire, a column a week, the week's position by its full name in its cell (the board scrolls sideways on a phone, names pinned). It tracks true
 shifts worked, not hours (Tim, Dec 2 2026): a week that ended is done with
 at least one shift on its position, missed (red) with none; the running week
 is ink, later weeks pale. Shifts that week on other positions show under it ("+1 Host",

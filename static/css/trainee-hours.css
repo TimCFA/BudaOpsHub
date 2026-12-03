@@ -71,10 +71,10 @@
 .th-board-k span:last-child{letter-spacing:.02em;text-transform:none;font-size:12.5px;font-weight:600;color:var(--text-secondary);}
 .th-board-k b{color:var(--bad-ink);}
 .th-board-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-.th-grid{width:100%;border-collapse:separate;border-spacing:2px 3px;table-layout:fixed;min-width:340px;}
+.th-grid{width:100%;border-collapse:separate;border-spacing:2px 3px;table-layout:fixed;min-width:540px;}
 .th-grid thead th{font-size:12px;font-weight:800;color:var(--cfa-navy);text-align:center;padding:2px 0 4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .th-grid thead th small{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-tertiary);}
-.th-grid thead .th-b-who{width:25%;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);vertical-align:bottom;}
+.th-grid thead .th-b-who{width:108px;text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);vertical-align:bottom;}
 .th-grid tbody tr{cursor:pointer;}
 .th-grid tbody th{text-align:left;padding:4px 4px 4px 2px;font-weight:700;vertical-align:middle;}
 .th-b-name{display:block;font-size:14px;line-height:1.15;color:var(--text-primary);overflow-wrap:anywhere;}
@@ -150,3 +150,6 @@
 .th-cell.is-done .th-pea{background:var(--cfa-white);}
 .th-plan li.is-next .th-plan-st{font-weight:600;color:var(--text-tertiary);}
 .th-plan-pos{line-height:1.2;}
+/* Full position names need room: on a phone the board scrolls sideways
+   and the names stay put on the left. */
+.th-grid tbody th,.th-grid thead .th-b-who{position:sticky;left:0;z-index:1;background:var(--cfa-white);}
