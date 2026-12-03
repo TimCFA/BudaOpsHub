@@ -1483,7 +1483,7 @@ function rnGo(g){
     if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
     else rnOpenSetups(rest === 'boh' ? 'boh' : 'foh', today, '');
   }
-  else if(what === 'mine' && typeof mpOpenMine === 'function') mpOpenMine();
+  else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
   else if(what === 'credit' && typeof apOpenCredit === 'function') apOpenCredit();
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }
   else if(what === 'week' && typeof dwShow === 'function') dwShow();

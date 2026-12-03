@@ -14,7 +14,7 @@ import threading
 import time
 import unicodedata
 
-from flask import Flask, Response, request, jsonify, send_file, session
+from flask import Flask, Response, request, jsonify, send_file, session, redirect
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
@@ -628,10 +628,15 @@ def _page_html():
 PAGE_PATHS = (
     '/setups', '/lists/zones', '/lists/huddle', '/lists/timers', '/lists/food-safety',
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
-    '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
+    '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
 )
+
+# Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
+@app.route('/team', strict_slashes=False)
+def old_team_page():
+    return redirect('/talent/profiles', 302)
 
 @app.route('/')
 def serve_html():
@@ -3532,7 +3537,9 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      profile_of=lambda key: db.reference(f'{PROFILES_PATH}/{key}').get(),
                      pea_of=lambda name: pea_mine.scores_for((_read_sections() or {}).get('pea'), name),
                      orders_of=lambda name: [o for o in (((_read_sections() or {}).get('orders') or {}).get('uniformOrders') or [])
-                                             if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)])
+                                             if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)],
+                     # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
+                     leader=lambda: _badges_leader(), profiles_all=lambda: db.reference(PROFILES_PATH).get())
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the

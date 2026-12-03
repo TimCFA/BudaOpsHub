@@ -374,7 +374,7 @@ class Page(unittest.TestCase):
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
         self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)
-        self.assertIn("case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", bn)
+        self.assertIn("case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="newhiresView"', html)
         self.assertIn('/static/js/trainee-hours.js', html)
@@ -395,8 +395,8 @@ class Page(unittest.TestCase):
                      "{key: 'trials', about: 'Trainers and Team Leads on their way to certified'}",
                      "trials: {label: 'Trials', es: 'Pruebas', group: 'talent'",
                      "shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()}",
-                     "shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()}",
-                     "headcount: {label: 'Our Team', es: 'Equipo', group: 'talent'", "tx: {label: 'TX', es: 'Talento', group: 'talent'"):
+                     "shown: () => leadUp() && named() && typeof pfOpenMine === 'function', open: () => pfOpenMine('growth-badges')}",
+                     "headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent'", "tx: {label: 'TX', es: 'Talento', group: 'talent'"):
             self.assertIn(line, bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)

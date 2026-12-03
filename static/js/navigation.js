@@ -12,8 +12,9 @@ function activateView(view){
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).
   if(view === 'knownumbers' && typeof knPageShown === 'function' && !knPageShown()) view = 'prepboard';
-  // Our Team: directors and the Admin Team (headcount.js).
-  if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  // Profiles (Our Team until Dec 3 2026): everyone signed in by name sees their
+  // own, Team Leads and up the list (profiles.js pfAllowed).
+  if(view === 'headcount' && !(typeof pfAllowed === 'function' && pfAllowed())) view = 'home';
   // Talent: whoever can open one of its pages (bottom-nav.js can()).
   if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
@@ -62,7 +63,10 @@ function activateView(view){
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
-  if(view === 'headcount'){ renderHeadcountView(); hcLoad(true); if(typeof apLoad === 'function' && hcAllowed()) apLoad(); }   // team-extras.js: levels, PTO, uniform credit
+  if(view === 'headcount'){   // Profiles (profiles.js); Our Team's data for directors and the Admin Team (team-extras.js: levels, PTO, uniform credit)
+    if(typeof pfActivate === 'function') pfActivate(); else renderHeadcountView();
+    if(hcAllowed()){ hcLoad(true); if(typeof apLoad === 'function') apLoad(); }
+  }
   if(view === 'forms' && typeof renderForms === 'function') renderForms();
   if(view === 'roles' && typeof renderRoles === 'function') renderRoles();
   if(view === 'manage' && typeof refreshManage === 'function'){

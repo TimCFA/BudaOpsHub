@@ -57,7 +57,7 @@ class TeamExportTest(unittest.TestCase):
 
     def test_wiring(self):
         hc = read('static', 'js', 'headcount.js')
-        self.assertIn('data-hc-export title="A spreadsheet (CSV) of everyone on the team with their job level">Export team list</button>', hc)
+        self.assertIn('<button type="button" class="pf-btn" data-hc-export>Download</button>', read('static', 'js', 'profiles.js'))   # Profiles → Team (Dec 3 2026)
         self.assertIn("if(t.hasAttribute('data-hc-export')){ if(typeof apExportTeam === 'function') apExportTeam(); return; }", hc)
         te = read('static', 'js', 'team-extras.js')
         # Directors and the Admin Team only, and nothing private beyond Our Team's own list.

@@ -482,6 +482,14 @@ const ES = {
   'Most wasted': (item, money) => `Más desperdiciado: ${item} ${money}`,
   // ----- Me page (static/js/me-page.js; a kitchen team member's page) -----
   'My page': 'Mi página',
+  // Profiles (profiles.js) and the name menu (me-page.js; Dec 3 2026)
+  'My profile': 'Mi perfil',
+  'Profile': 'Perfil',
+  'Signed in as': 'Sesión de',
+  'With us': 'Con nosotros',
+  'Overview': 'Resumen',
+  'Growth': 'Crecimiento',
+  'Record': 'Expediente',
   'Their page': 'Su página',
   'About me': 'Sobre mí',
   'My week': 'Mi semana',

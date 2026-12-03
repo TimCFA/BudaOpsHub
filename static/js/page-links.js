@@ -21,7 +21,7 @@ const PL_PATHS = {
   tasks: '/tasks',
   calendar: '/calendar',
   forms: '/forms',
-  headcount: '/team',
+  headcount: '/talent/profiles',
   roles: '/roles',
   pea: '/pea',
   talent: '/talent',

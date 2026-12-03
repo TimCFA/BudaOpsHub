@@ -38,6 +38,8 @@ function hcAllowed(){
 function hcSyncTab(){
   const ok = hcAllowed();
   document.body.classList.toggle('hc-allowed', ok);
+  // Profiles' tab: Team Leads and up (profiles.js).
+  document.body.classList.toggle('pf-lead', typeof pfLeadUp === 'function' ? pfLeadUp() : ok);
   if(!ok){ hcData = null; return; }
   if(!hcData) hcWhenIdle(() => hcLoad());
 }
@@ -158,44 +160,20 @@ function hcMarkIcon([kind, cls, words]){
   return `<span class="hc-mark ${cls}" title="${escapeHtml(words)}" role="img" aria-label="${escapeHtml(words)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HC_ICONS[kind]}</svg></span>`;
 }
 
-function hcTeamHtml(){
-  // Not someone who left (Tim, Oct 30 2026): off this list, on Rotated off.
-  const team = ((hcData && hcData.team) || []).filter(t => !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)));
-  if(!team.length) return '';
-  const others = (hcData.profiles || []).filter(p => !team.some(t => hcKey(t.name) === hcKey(p.name)) && !(typeof teamHasLeft === 'function' && teamHasLeft(p.name)));
-  const row = (name, role, p) => {
-    const age = hcAge(p && p.birthday);
-    return `<button type="button" class="hc-prow" data-hc-profile="${escapeHtml(name)}" data-hc-find="${escapeHtml(hcKey(name))}">
-      <span class="hc-prow-name"><b>${escapeHtml(name)}</b><small>${escapeHtml([HC_ROLE_LABELS[role] || '', p && p.hireDate ? hcYearsMonths(p.hireDate) : ''].filter(Boolean).join(' · '))}</small></span>
-      ${age !== null && age < 18 ? '<span class="hc-chip is-minor">Under 18</span>' : ''}${hcMarks(p || {name}).map(hcMarkIcon).join('')}</button>`;
-  };
-  return `
-    <section class="hc-card">
-      <h3 class="hc-h">Profiles <span>${team.length} on the PIN list</span></h3>
-      <input type="search" class="hc-find" id="hcFind" placeholder="Find someone" aria-label="Find someone" autocomplete="off">
-      <p class="hc-legend"><span>${hcMarkIcon(['cert', 'is-expired', 'Certificate'])} Food handler certificate expired or due</span><span>${hcMarkIcon(['bday', 'is-bday', 'Birthday'])} Birthday this month</span><span>${hcMarkIcon(['anniv', 'is-anniv', 'Anniversary'])} Work anniversary this month</span>${(hcData.departures || []).some(hcIsLeaving) ? `<span>${hcMarkIcon(['leave', 'is-leaving', 'Leaving'])} Gave notice</span>` : ''}</p>
-      <div class="hc-plist">${team.map(t => row(t.name, t.role, hcProfileFor(t.name))).join('')}</div>
-      ${others.length ? `<details class="hc-others"><summary>Not on the PIN list (${others.length})</summary><div class="hc-plist">${others.map(p => row(p.name, '', p)).join('')}</div></details>` : ''}
-      <div class="hc-team-go">
-        <button type="button" class="btn btn-ghost" data-hc-import>Import permit dates from a spreadsheet</button>
-        <button type="button" class="ld-link" data-hc-profile-new>Add a profile for someone not on the list</button>
-      </div>
-      <input type="file" id="hcImportFile" accept=".xlsx,.csv" hidden>
-    </section>`;
-}
-
-function hcProfileHtml(){
+// inProfile: on a profile's Record tab (profiles.js), where the name and the
+// page's own buttons are already on screen.
+function hcProfileHtml(inProfile){
   const p = hcProfile;
   const age = hcAge(p.birthday);
   const hire = (hcData.hires || []).find(h => hcKey(h.name) === hcKey(p.name));
   const left = (hcData.departures || []).filter(d => hcKey(d.name) === hcKey(p.name) && d.status === 'logged');
   return `
-    <form class="hc-form hc-profile" data-hc-profile-form>
-      <div class="hc-profile-head">
+    <form class="hc-form hc-profile${inProfile ? ' is-in-profile' : ''}" data-hc-profile-form>
+      ${inProfile ? '' : `<div class="hc-profile-head">
         <h3 class="hc-h">${p.isNew ? 'New profile' : escapeHtml(p.name)}</h3>
         <span>${escapeHtml([HC_ROLE_LABELS[p.role] || '', age !== null ? `${age} years old` : '', p.hireDate ? `with us ${hcYearsMonths(p.hireDate)}` : ''].filter(Boolean).join(' · '))}</span>
         ${hcMarks(p).map(m => `<span class="hc-mark-line">${hcMarkIcon(m)} ${escapeHtml(m[2])}</span>`).join('')}
-      </div>
+      </div>`}
       ${p.isNew ? `<div class="field"><label for="hcpName">Name</label><input type="text" id="hcpName" maxlength="80" required></div>` : `<div class="hc-pin-line">${hcHasPin(p.name) ? '<b>PIN on file</b>' : '<b class="is-missing">No PIN on file</b>'}${hcPinFor === p.name ? '' : `<button type="button" class="ld-link" data-hc-pin-open="${escapeHtml(p.name)}">${hcHasPin(p.name) ? 'Change PIN' : 'Set PIN'}</button>`}</div>`}
       <div class="hc-form-row hc-form-row3">
         <div class="field"><label for="hcpPermit">Food handler permit expires</label><input type="date" id="hcpPermit" value="${escapeHtml(p.permitExpires || '')}"></div>
@@ -203,13 +181,12 @@ function hcProfileHtml(){
         <div class="field"><label for="hcpBirthday">Birthday</label><input type="date" id="hcpBirthday" value="${escapeHtml(p.birthday || '')}" max="${today}">${age !== null && age < 18 ? '<small class="hc-hint is-minor">Under 18: minor hour rules apply</small>' : ''}</div>
       </div>
       <div class="field"><label for="hcpNotes">Notes</label><textarea id="hcpNotes" rows="3" maxlength="1500" placeholder="Anything the admin team needs to know">${escapeHtml(p.notes || '')}</textarea></div>
-      ${p.isNew || typeof roPersonHtml !== 'function' ? '' : roPersonHtml(p.name)}
+      ${p.isNew || inProfile || typeof roPersonHtml !== 'function' ? '' : roPersonHtml(p.name)}
       ${left.length ? `<p class="hc-note">Left before: ${left.map(d => `${escapeHtml(hcTypeLabel(d.type))} ${escapeHtml(hcDate(d.lastDay))}`).join(', ')}</p>` : ''}
       ${p.by ? `<p class="hc-note">Last saved by ${escapeHtml(p.by)}${p.at ? ` · ${escapeHtml(new Date(p.at * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}))}` : ''}</p>` : ''}
       <div class="hc-form-go">
         <button type="submit" class="btn btn-primary" ${hcBusy ? 'disabled' : ''}>Save</button>
-        ${p.isNew ? '' : `<button type="button" class="btn btn-ghost" data-mp-open-for="${escapeHtml(p.name)}">Open their page</button>`}
-        <button type="button" class="btn btn-ghost" data-hc-profile-close>Close</button>
+        ${inProfile ? '' : '<button type="button" class="btn btn-ghost" data-hc-profile-close>Close</button>'}
       </div>
     </form>`;
 }
@@ -664,43 +641,32 @@ function hcHistoryHtml(){
     </section>`;
 }
 
+// Our Team is Profiles now (profiles.js; Tim, Dec 3 2026): the page draws
+// there, and what Our Team was (the count, departures, PINs, approvals) is
+// its Team view, from hcTeamPageHtml.
 function renderHeadcountView(){
+  if(typeof pfRender === 'function'){ pfRender(); return; }
   const root = document.getElementById('headcountRoot');
-  if(!root) return;
-  if(!hcAllowed()){
-    hcData = null;
-    root.innerHTML = '<p class="hc-note">Directors and the admin team only.</p>';
-    return;
-  }
+  if(root) root.innerHTML = hcTeamPageHtml();
+}
+function hcTeamPageHtml(){
+  if(!hcAllowed()){ hcData = null; return '<p class="hc-note">Directors and the admin team only.</p>'; }
   const s = hcSummary();
-  if(!s){
-    root.innerHTML = `<div class="hc-head"><h2 class="hc-title">Our Team</h2></div><p class="hc-note">${hcFailedAt ? 'Couldn’t reach the server. <button type="button" class="ld-link" data-hc-retry>Try again</button>' : 'Loading…'}</p>`;
-    return;
-  }
+  if(!s) return `<p class="hc-note">${hcFailedAt ? 'Couldn’t reach the server. <button type="button" class="ld-link" data-hc-retry>Try again</button>' : 'Loading…'}</p>`;
   const empty = !s.now.total && !(hcData.counts || []).length;
-  root.innerHTML = `
+  return `
     <div class="hc-head">
-      <h2 class="hc-title">Our Team</h2>
-      <div class="hc-head-go">
-        <button type="button" class="btn btn-ghost" data-hc-export title="A spreadsheet (CSV) of everyone on the team with their job level">Export team list</button>
-        ${hcForm ? '' : '<button type="button" class="btn btn-primary" data-hc-new>Log a departure</button>'}
-      </div>
+      <h3 class="hc-h">The team</h3>
+      ${hcForm ? '' : '<div class="hc-head-go"><button type="button" class="btn btn-primary" data-hc-new>Log a departure</button></div>'}
     </div>
     ${empty ? '<p class="hc-note hc-start">The count starts with the store’s PIN report: upload it in Manage → Settings → Accounts (Tim). Everyone with a clock-in PIN counts, and each new report shows who left.</p>' : hcSummaryHtml(s)}
     ${typeof apPanelHtml === 'function' ? apPanelHtml() : ''}
-    ${hcForm ? hcFormHtml() : ''}
-    ${hcImport ? hcImportHtml() : ''}
-    ${hcProfile ? hcProfileHtml() : ''}
-    ${hcProfile && !hcProfile.isNew && typeof apProfileHtml === 'function' ? apProfileHtml(hcProfile) : ''}
-    ${hcProfile && !hcProfile.isNew && hcPinFor === hcProfile.name ? hcPinFormHtml(hcProfile.name, hcProfile.role) : ''}
     ${hcPendingHtml(s)}
     ${hcLeavingHtml(s)}
-    ${hcTeamHtml()}
     ${hcPinCardHtml()}
     ${hcDeparturesHtml(s)}
     ${hcWhyHtml(s)}
     ${hcHistoryHtml()}`;
-  if(hcForm && !hcForm.id) hcPickDraw();
 }
 
 async function hcSend(method, body){
@@ -794,13 +760,6 @@ document.getElementById('headcountRoot').addEventListener('change', e => {
     const b = document.querySelector('#headcountRoot [data-hc-imp-save]');
     if(b){ b.textContent = `Save ${on} ${on === 1 ? 'profile' : 'profiles'}`; b.disabled = !on; }
   }
-});
-
-// Find someone: hide the other rows (no re-render, so typing keeps going).
-document.getElementById('headcountRoot').addEventListener('input', e => {
-  if(e.target.id !== 'hcFind') return;
-  const q = hcKey(e.target.value);
-  document.querySelectorAll('#headcountRoot .hc-plist [data-hc-find]').forEach(r => { r.hidden = !!q && !r.dataset.hcFind.includes(q); });
 });
 
 document.getElementById('headcountRoot').addEventListener('submit', async e => {

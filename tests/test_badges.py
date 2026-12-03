@@ -296,11 +296,13 @@ class Page(unittest.TestCase):
             self.assertIn(f"\n  '{phrase}': ", es, phrase)
 
     def test_the_me_page_draws_them_and_home_says_when_ones_new(self):
+        # On your profile since Dec 3 2026 (profiles.js); the tiles are me-page.js's.
+        pf = read('static', 'js', 'profiles.js')
+        self.assertIn("'/api/me/badges'", pf)
+        self.assertIn('/api/team/badges?name=', pf)
+        self.assertIn("list.map(mpBadgeTile)", pf)
+        self.assertIn("localStorage.setItem(typeof MP_BADGES_SEEN !== 'undefined' ? MP_BADGES_SEEN : 'hubBadgesSeen'", pf)
         js = read('static', 'js', 'me-page.js')
-        self.assertIn("'/api/me/badges'", js)
-        self.assertIn('/api/team/badges?name=', js)
-        self.assertIn("${mpBadgesHtml()}\n      ${mpWeekHtml(d.name)}", js)
-        self.assertIn('localStorage.setItem(MP_BADGES_SEEN', js)
         rn = read('static', 'js', 'right-now.js')
         self.assertIn("get('/api/me/badges')", rn)
         self.assertIn("localStorage.getItem('hubBadgesSeen')", rn)

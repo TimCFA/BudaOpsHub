@@ -230,6 +230,7 @@ function apMineLoad(force){
     apMine = d && d.name ? d : null;
     const home = document.getElementById('homeView');
     if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
+    if(typeof mpShown !== 'undefined' && mpShown && typeof mpDraw === 'function') mpDraw();   // the name menu's level
     if(had !== apCreditShown() && typeof renderForms === 'function' && document.getElementById('formsView') && document.getElementById('formsView').classList.contains('active')) renderForms();
   }).catch(() => {});
 }
@@ -321,7 +322,7 @@ document.addEventListener('submit', async e => {
       showToast('Sent to the admin team');
       apSheet = null;
       if(typeof renderRightNow === 'function') renderRightNow();
-      if(typeof mpOpenMine === 'function') mpOpenMine();      // back to my page, the request now on it
+      if(typeof pfOpenMine === 'function') pfOpenMine();      // back to my profile, the request now on it
     } catch(err){ showToast(err.message); }
     finally { apBusy = false; apDraw(); }
   }

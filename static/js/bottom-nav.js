@@ -70,7 +70,7 @@
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
-    headcount: {label: 'Our Team', es: 'Equipo', group: 'talent', find: 'people pto levels uniform credit headcount export employee list'},
+    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list'},
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
@@ -127,7 +127,8 @@
       case 'huddle': case 'safecount': return lead();
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
-      case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
+      case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
+      case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
@@ -159,7 +160,7 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
-    // A Talent page (New Hires, PEA Scores, Our Team, TX) lights Talent when it's on the bar.
+    // A Talent page (New Hires, PEA Scores, Profiles, TX) lights Talent when it's on the bar.
     if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
@@ -266,9 +267,9 @@
     {key: 'trials', about: 'Trainers and Team Leads on their way to certified'},
     {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',
       shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()},
-    {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, and the team’s this week',
-      shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()},
-    {key: 'headcount', about: 'Hire dates, permits, levels and PTO'},
+    {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, on your profile',
+      shown: () => leadUp() && named() && typeof pfOpenMine === 'function', open: () => pfOpenMine('growth-badges')},
+    {key: 'headcount', about: 'Everyone on the team, and a deep dive on each'},
     {key: 'tx', about: 'Celebrations, next roles and talent events'}
   ];
   const talentShown = t => t.open ? t.shown() : can(t.key);

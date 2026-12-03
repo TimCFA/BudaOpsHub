@@ -121,8 +121,8 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>
       <!-- Forms (forms.js; Tim, Oct 21 2026): everyone fills them out; Submissions for directors, managers and the Admin Team. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="formsView" data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>
-      <!-- Our Team (headcount, departures, profiles and food handler permits): directors, the manager PIN and the Admin Team (headcount.js hcSyncTab). -->
-      <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Our Team <span class="sub"><i>Equipo</i></span></button>
+      <!-- Profiles (Our Team until Dec 3 2026; profiles.js): the team's list and a profile for each, Team Leads and up (body.pf-lead, headcount.js hcSyncTab). Everyone else opens their own from the name menu. -->
+      <button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles <span class="sub"><i>Perfiles</i></span></button>
       <!-- Talent (Tim, Dec 2 2026): the talent pages in one place (bottom-nav.js renderTalent); shows to whoever can open one of them (body.talent-off hides it). -->
       <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires trials">Talent <span class="sub"><i>Talento</i></span></button>
       <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
@@ -924,8 +924,9 @@
     </div>
   </div>
 
-  <!-- Our Team: headcount and departures (headcount.js, TIM-81). Directors
-       and the Admin Team only; opened from the Right Now card. -->
+  <!-- Profiles (profiles.js; Our Team until Dec 3 2026): drawn in
+       #headcountRoot so Our Team's forms (headcount.js, team-extras.js) keep
+       working in its Team view and on a profile's Record tab. -->
   <div class="view" id="headcountView">
     <div class="hc-page" id="headcountRoot"></div>
   </div>
@@ -1310,6 +1311,7 @@
 <script src="/static/js/headcount.js" defer></script>
 <script src="/static/js/team-extras.js" defer></script>
 <script src="/static/js/me-page.js" defer></script>
+<script src="/static/js/profiles.js" defer></script>
 <script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>
 <script src="/static/js/leaders.js" defer></script>
