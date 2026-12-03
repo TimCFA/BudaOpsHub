@@ -10,6 +10,8 @@ hub. The page draws every form from static/forms/form-definitions.js
   GET  /submission/<form>/<id>           one submission
   POST /submission/<form>/<id>/status    new / in progress / done, with a note
   GET  /file/<form>/<id>/<field>/<i>     a photo, file or signature
+  POST /submission/<form>/<id>/attach    add a file to the ticket (multipart)
+  GET  /attachment/<form>/<id>/<att>     one of the ticket's files
   GET  /definitions                      the forms directors added (and hid)
   POST /definitions                      add or change one (a manager session)
 
@@ -22,8 +24,22 @@ routes.
 The built-in forms' rules come from forms_meta.json (tools/forms_meta.js
 reads them out of form-definitions.js); an added form's from its own
 definition.
+
+Attachments (Tim, Dec 3 2026: "attach pdfs, invoices, and anything else in
+regards to the help ticket that needs to be permanently kept and stored for
+long term record keeping"): whoever can read a submission can add files to
+it from its page in the inbox, at any time after it came in: an invoice, a
+quote, a PDF, photos, a Word or Excel file. They are kept for good: there is
+no route that removes one. The bytes go to Firebase (never Render's disk,
+which a deploy wipes) under forms/attach/<att id>, in chunks well under
+Firebase's size of a single value, read back and checked against their
+SHA-256 before the ticket says it has them; the ticket keeps a line per file
+(name, kind, size, who, when, the hash) under its own attachments. Opening one
+goes through the same check as reading the ticket, so a sensitive form's
+files stay with directors.
 """
 import base64
+import hashlib
 import io
 import json
 import os
@@ -52,6 +68,29 @@ PDF_MAX_BYTES = 4 * 1024 * 1024
 IMAGE_MAX_SIDE = 1600
 SUBMITS_PER_HOUR = 30
 INBOX_LIMIT = 300
+
+# ----- attachments on a ticket -----
+ATTACH = ROOT + '/attach'      # forms/attach/<att id>/c<n> = a base64 chunk
+ATTACH_MAX_BYTES = 10 * 1024 * 1024
+ATTACH_CHUNK = 1536 * 1024     # 2 MB once base64; a Firebase value may be 10 MB
+ATTACH_MAX = 40                # files on one ticket
+ATTACH_ID_RE = re.compile(r'^a[0-9a-f]{8,24}$')
+# kind → (mime, extensions, open in the browser rather than download)
+ATTACH_KINDS = {
+    'pdf': ('application/pdf', ('pdf',), True),
+    'jpg': ('image/jpeg', ('jpg', 'jpeg'), True),
+    'png': ('image/png', ('png',), True),
+    'gif': ('image/gif', ('gif',), True),
+    'webp': ('image/webp', ('webp',), True),
+    'heic': ('image/heic', ('heic', 'heif'), False),
+    'docx': ('application/vnd.openxmlformats-officedocument.wordprocessingml.document', ('docx',), False),
+    'xlsx': ('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ('xlsx',), False),
+    'pptx': ('application/vnd.openxmlformats-officedocument.presentationml.presentation', ('pptx',), False),
+    'doc': ('application/msword', ('doc',), False),
+    'xls': ('application/vnd.ms-excel', ('xls',), False),
+    'csv': ('text/csv', ('csv',), False),
+    'txt': ('text/plain', ('txt',), False),
+}
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'forms_meta.json'), encoding='utf-8') as _f:
     BUILT_IN = json.load(_f)
@@ -159,6 +198,54 @@ def _keep_files(sub_id, prefix, allowed, files):
     for key, i, (mime, data) in kept:
         db.reference(f'{FILES}/{sub_id}/{key}/{i}').set({'t': mime, 'd': base64.b64encode(data).decode('ascii')})
     return counts
+
+
+def attach_kind(filename, raw):
+    """What a file is, by its first bytes and its name → a key of
+    ATTACH_KINDS, or None. The name alone never decides it."""
+    ext = (filename or '').rsplit('.', 1)[-1].lower() if '.' in (filename or '') else ''
+    head = raw[:16]
+    if head.startswith(b'%PDF'):
+        return 'pdf'
+    if head.startswith(b'\xff\xd8\xff'):
+        return 'jpg'
+    if head.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'png'
+    if head.startswith(b'GIF87a') or head.startswith(b'GIF89a'):
+        return 'gif'
+    if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
+        return 'webp'
+    if head[4:8] == b'ftyp' and head[8:12] in (b'heic', b'heix', b'mif1', b'msf1', b'hevc', b'heim', b'heis'):
+        return 'heic'
+    if head.startswith(b'PK\x03\x04') and ext in ('docx', 'xlsx', 'pptx'):
+        return ext
+    if head.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1') and ext in ('doc', 'xls'):
+        return ext
+    if ext in ('csv', 'txt') and b'\x00' not in raw:
+        try:
+            raw.decode('utf-8')
+        except UnicodeDecodeError:
+            try:
+                raw.decode('cp1252')
+            except UnicodeDecodeError:
+                return None
+        return ext
+    return None
+
+def attach_name(filename, kind):
+    """A tidy file name ending in its kind's extension."""
+    base = os.path.basename(str(filename or '').replace('\\', '/'))
+    stem = base.rsplit('.', 1)[0] if '.' in base else base
+    stem = re.sub(r'[^\w .()&,+-]+', ' ', stem, flags=re.U)
+    stem = re.sub(r'\s+', ' ', stem).strip(' .')[:100] or 'Attachment'
+    ext = base.rsplit('.', 1)[-1].lower() if '.' in base else ''
+    return f'{stem}.{ext if ext in ATTACH_KINDS[kind][1] else ATTACH_KINDS[kind][1][0]}'
+
+def _attach_public(atts):
+    """The ticket's files, oldest first, for the page."""
+    out = [dict(v, id=k) for k, v in (atts.items() if isinstance(atts, dict) else []) if isinstance(v, dict)]
+    out.sort(key=lambda a: a.get('at') or 0)
+    return out
 
 
 # ----- checks -----
@@ -292,10 +379,8 @@ def register(app, client_ip):
             return jsonify({'error': counts}), 400
         stages = dict(rec.get('stages') or {})
         stages[stage] = {'values': values, 'files': counts, 'submittedBy': _name(p.get('submittedBy')), 'at': int(time.time() * 1000)}
-        rec['stages'] = stages
-        rec['files'] = dict(rec.get('files') or {}, **counts)
-        rec['status'] = 'new'
-        ref.set(rec)
+        # Only what this step changes: a file attached to the visit meanwhile stays.
+        ref.update({'stages': stages, 'files': dict(rec.get('files') or {}, **counts), 'status': 'new'})
         return jsonify({'success': True, 'id': sub_id})
 
     @app.route('/api/forms/submissions', methods=['GET'])
@@ -318,7 +403,9 @@ def register(app, client_ip):
                     continue
                 if want_store and r.get('store') != want_store:
                     continue
-                items.append({k: r.get(k) for k in ('id', 'formId', 'store', 'status', 'createdAt', 'submittedBy', 'anonymous', 'values')})
+                item = {k: r.get(k) for k in ('id', 'formId', 'store', 'status', 'createdAt', 'submittedBy', 'anonymous', 'values')}
+                item['attachCount'] = len(r.get('attachments') or {}) if isinstance(r.get('attachments'), dict) else 0
+                items.append(item)
         items.sort(key=lambda r: r.get('createdAt') or 0, reverse=True)
         resp = jsonify({'items': items[:INBOX_LIMIT]})
         resp.headers['Cache-Control'] = 'no-store'
@@ -340,6 +427,7 @@ def register(app, client_ip):
         _, rec, err = readable(form_id, sub_id)
         if err:
             return err
+        rec = dict(rec, attachments=_attach_public(rec.get('attachments')))
         resp = jsonify(rec)
         resp.headers['Cache-Control'] = 'no-store'
         return resp
@@ -370,6 +458,83 @@ def register(app, client_ip):
         if not isinstance(f, dict) or f.get('t') not in ('image/jpeg', 'image/png', 'application/pdf'):
             return jsonify({'error': 'Not found'}), 404
         resp = Response(base64.b64decode(f.get('d') or ''), mimetype=f['t'])
+        resp.headers['Cache-Control'] = 'private, no-store'
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
+        return resp
+
+    # ----- files added to a ticket (kept for good) -----
+
+    @app.route('/api/forms/submission/<form_id>/<sub_id>/attach', methods=['POST'])
+    def forms_attach(form_id, sub_id):
+        _, rec, err = readable(form_id, sub_id)
+        if err:
+            return err
+        if (request.content_length or 0) > ATTACH_MAX_BYTES + 256 * 1024:
+            return jsonify({'error': 'That file is over 10 MB. Save a smaller copy and try again.'}), 413
+        up = request.files.get('file')
+        if not up or not up.filename:
+            return jsonify({'error': 'Pick a file to attach'}), 400
+        raw = up.read(ATTACH_MAX_BYTES + 1)
+        if not raw:
+            return jsonify({'error': 'That file is empty'}), 400
+        if len(raw) > ATTACH_MAX_BYTES:
+            return jsonify({'error': 'That file is over 10 MB. Save a smaller copy and try again.'}), 413
+        kind = attach_kind(up.filename, raw)
+        if not kind:
+            return jsonify({'error': 'That kind of file can\'t be attached. Use a PDF, a photo, or a Word, Excel or text file.'}), 400
+        atts = rec.get('attachments') if isinstance(rec.get('attachments'), dict) else {}
+        if len(atts) >= ATTACH_MAX:
+            return jsonify({'error': f'This ticket already has {ATTACH_MAX} files.'}), 400
+        if _too_many(client_ip()):
+            return jsonify({'error': 'Too many uploads from this device. Try again later.'}), 429
+        att_id = f'a{int(time.time() * 1000):x}{secrets.token_hex(3)}'
+        digest = hashlib.sha256(raw).hexdigest()
+        chunks = {f'c{n}': base64.b64encode(raw[i:i + ATTACH_CHUNK]).decode('ascii')
+                  for n, i in enumerate(range(0, len(raw), ATTACH_CHUNK))}
+        ref = db.reference(f'{ATTACH}/{att_id}')
+        try:
+            for k, v in chunks.items():
+                db.reference(f'{ATTACH}/{att_id}/{k}').set(v)
+            # Read it back: the ticket lists the file only once it is really there.
+            back = ref.get() or {}
+            got = b''.join(base64.b64decode(back.get(f'c{n}') or '') for n in range(len(chunks)))
+            if hashlib.sha256(got).hexdigest() != digest:
+                raise ValueError('read back did not match')
+        except Exception as e:
+            print(f'[FORMS] attach {form_id} {sub_id} failed: {e}')
+            try:
+                ref.delete()
+            except Exception:
+                pass
+            return jsonify({'error': 'The file could not be saved. Try again.'}), 502
+        u = _user()
+        meta = {'name': attach_name(up.filename, kind), 'kind': kind, 'size': len(raw), 'sha256': digest,
+                'chunks': len(chunks), 'at': int(time.time() * 1000),
+                'by': _name(u.get('name')) or _name(request.form.get('by')) or ''}
+        db.reference(f'{SUBS}/{form_id}/{sub_id}/attachments/{att_id}').set(meta)
+        print(f'[FORMS] {form_id} {sub_id} attached {att_id} ({kind}, {len(raw)} bytes)')
+        atts = dict(atts, **{att_id: meta})
+        return jsonify({'success': True, 'attachment': dict(meta, id=att_id), 'attachments': _attach_public(atts)})
+
+    @app.route('/api/forms/attachment/<form_id>/<sub_id>/<att_id>', methods=['GET'])
+    def forms_attachment(form_id, sub_id, att_id):
+        _, rec, err = readable(form_id, sub_id)
+        if err:
+            return err
+        meta = (rec.get('attachments') or {}).get(att_id) if ATTACH_ID_RE.match(att_id) and isinstance(rec.get('attachments'), dict) else None
+        if not isinstance(meta, dict) or meta.get('kind') not in ATTACH_KINDS:
+            return jsonify({'error': 'Not found'}), 404
+        stored = db.reference(f'{ATTACH}/{att_id}').get() or {}
+        data = b''.join(base64.b64decode(stored.get(f'c{n}') or '') for n in range(int(meta.get('chunks') or 0)))
+        if not data:
+            return jsonify({'error': 'Not found'}), 404
+        mime, _, inline = ATTACH_KINDS[meta['kind']]
+        name = meta.get('name') or f'attachment.{ATTACH_KINDS[meta["kind"]][1][0]}'
+        from urllib.parse import quote
+        ascii_name = re.sub(r'[^A-Za-z0-9 ._()-]+', '_', name)
+        resp = Response(data, mimetype=mime)
+        resp.headers['Content-Disposition'] = (f'{"inline" if inline and request.args.get("download") != "1" else "attachment"}; '
+                                               f'filename="{ascii_name}"; filename*=UTF-8\'\'{quote(name)}')
         resp.headers['Cache-Control'] = 'private, no-store'
         resp.headers['X-Content-Type-Options'] = 'nosniff'
         return resp

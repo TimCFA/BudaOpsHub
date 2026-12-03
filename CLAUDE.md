@@ -277,6 +277,21 @@ phrases live in the glossary's Tasks section and go through `T` / `TL` / `V`
 / `TT` in pass.js. Tests: `tests/test_pass.py` (rules, API) and
 `tests/test_pass_tab.py` (wiring, look, every phrase in the glossary).
 
+## Forms attachments
+
+A ticket in the Forms inbox (a submission, read by those `_can_read` lets
+in) takes files at any time after it came in (Tim, Dec 3 2026: "pdfs,
+invoices, and anything else ... permanently kept and stored for long term
+record keeping"): PDF, photos, Word, Excel, CSV or text, up to 10 MB each,
+40 a ticket, told by their first bytes, never their name. The bytes go to
+Firebase under `forms/attach/<att id>` in chunks, read back and checked by
+SHA-256 before the ticket lists them under its own `attachments`; never
+Render's disk (a deploy wipes it), never a saved-state section. There is no
+route that removes one, and a step that changes a ticket updates only its
+own keys so files stay. Opening one goes through the ticket's own check, so
+a sensitive form's files stay with directors. Tests: the Attachments tests
+in `tests/test_forms.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's

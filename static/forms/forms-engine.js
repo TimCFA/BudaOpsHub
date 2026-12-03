@@ -82,6 +82,8 @@
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>', file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
     inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+    clip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
     shirt: '<path d="M8 3.5L3 6.5l2 4.5 3-1.2V21h8V9.8l3 1.2 2-4.5-5-3c-.6 1.5-2.1 2.4-4 2.4S8.6 5 8 3.5z"/>'
   };
   function icon(name, size) {
@@ -192,7 +194,14 @@
       listSubmissions: function (f) { return req('GET', '/submissions?' + qs(f || {})).then(function (j) { return j.items || []; }); },
       getSubmission: function (formId, id) { return req('GET', '/submission/' + enc(formId) + '/' + enc(id)); },
       setStatus: function (formId, id, status, note, by) { return req('POST', '/submission/' + enc(formId) + '/' + enc(id) + '/status', { status: status, note: note, by: by }); },
-      fileUrl: function (formId, id, field, i) { return base + '/file/' + enc(formId) + '/' + enc(id) + '/' + enc(field) + '/' + i; }
+      fileUrl: function (formId, id, field, i) { return base + '/file/' + enc(formId) + '/' + enc(id) + '/' + enc(field) + '/' + i; },
+      // Files added to a ticket (forms_api.py, attachments): sent as they are, not as base64.
+      attach: function (formId, id, file, by) {
+        var fd = new FormData(); fd.append('file', file, file.name || 'attachment'); if (by) fd.append('by', by);
+        return fetch(base + '/submission/' + enc(formId) + '/' + enc(id) + '/attach', { method: 'POST', credentials: 'same-origin', body: fd })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
+      },
+      attachmentUrl: function (formId, id, attId, download) { return base + '/attachment/' + enc(formId) + '/' + enc(id) + '/' + enc(attId) + (download ? '?download=1' : ''); }
     };
   }
 
@@ -960,7 +969,8 @@
               h('span', { class: 'of-card-tx' },
                 h('span', { class: 'of-card-t' }, def.title, def.sensitive ? h('span', { class: 'of-lock', title: 'Sensitive' }, icon('lock', 13)) : null),
                 h('span', { class: 'of-card-b' }, line || '—'),
-                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt)].filter(Boolean).join(' · '))),
+                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt)].filter(Boolean).join(' · '),
+                  it.attachCount ? h('span', { class: 'of-clipn', title: it.attachCount + (it.attachCount === 1 ? ' file attached' : ' files attached') }, icon('clip', 12), String(it.attachCount)) : null)),
               h('span', { class: 'of-status s-' + (it.status || 'new') }, statusLabel(it.status))));
           });
         }, function (e) { rows.innerHTML = ''; rows.append(h('div', { class: 'of-empty' }, "Couldn't load submissions. " + (e && e.message ? '(' + e.message + ')' : ''))); });
@@ -1160,11 +1170,73 @@
           Promise.resolve(api.setStatus(sub.formId, sub.id, cur, note.value, by.value)).then(function () { toast('Saved'); list(); },
             function () { toast("Couldn't save. Try again."); save.disabled = false; save.textContent = 'Save'; });
         });
+        if (api.attach) root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));
         root.append(h('div', { class: 'of-cat' }, 'Follow-up'),
           h('div', { class: 'of-field' }, seg, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,
             history.length ? h('div', { class: 'of-hist-box' }, history) : null),
           h('div', { class: 'of-bar' }, save));
       }, function () { root.lastChild.textContent = "Couldn't load that submission."; });
+    }
+
+    // Attachments (Tim, Dec 3 2026): invoices, quotes, PDFs, photos, anything
+    // that belongs with the ticket, kept for good. Each file saves the moment
+    // it's picked; there is no remove.
+    var ATTACH_ACCEPT = '.pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,application/pdf,image/*';
+    var ATTACH_MAX = 10 * 1024 * 1024;
+    function sizeText(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    function kindText(k) { return ({ pdf: 'PDF', jpg: 'Photo', png: 'Image', gif: 'Image', webp: 'Image', heic: 'Photo', docx: 'Word', doc: 'Word', xlsx: 'Excel', xls: 'Excel', pptx: 'PowerPoint', csv: 'CSV', txt: 'Text' })[k] || 'File'; }
+    function attachBlock(sub, byInput) {
+      var atts = (sub.attachments || []).slice();
+      var box = h('div', { class: 'of-field of-att' });
+      var rows = h('div', { class: 'of-att-list' });
+      var file = h('input', { type: 'file', accept: ATTACH_ACCEPT, class: 'of-hidden', multiple: true, 'aria-label': 'Attach files' });
+      var add = h('button', { type: 'button', class: 'of-att-add' }, icon('clip', 18), h('span', null, 'Attach a file'));
+      var note = h('p', { class: 'of-att-note' }, 'PDF, photo, Word or Excel, up to 10 MB each. Kept with this ticket for good.');
+      function draw() {
+        rows.innerHTML = '';
+        if (!atts.length) rows.append(h('div', { class: 'of-empty sm' }, 'No files yet. Add the invoice, quote or anything else that belongs with this ticket.'));
+        atts.forEach(function (a) {
+          if (a.pending) {
+            rows.append(h('div', { class: 'of-att-row pending' }, h('span', { class: 'of-att-ic' }, icon('file', 20)),
+              h('span', { class: 'of-att-tx' }, h('span', { class: 'of-att-n' }, a.name), h('span', { class: 'of-meta' }, a.error || 'Saving…'))));
+            return;
+          }
+          var url = api.attachmentUrl(sub.formId, sub.id, a.id);
+          rows.append(h('div', { class: 'of-att-row' },
+            h('a', { class: 'of-att-open', href: url, target: '_blank', rel: 'noopener' },
+              h('span', { class: 'of-att-ic k-' + a.kind }, icon(a.kind === 'jpg' || a.kind === 'png' || a.kind === 'heic' || a.kind === 'gif' || a.kind === 'webp' ? 'camera' : 'file', 20)),
+              h('span', { class: 'of-att-tx' }, h('span', { class: 'of-att-n' }, a.name),
+                h('span', { class: 'of-meta' }, [kindText(a.kind), sizeText(a.size || 0), a.by, a.at ? new Date(a.at).toLocaleString([], new Date(a.at).getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' }) : ''].filter(Boolean).join(' · ')))),
+            h('a', { class: 'of-att-dl', href: api.attachmentUrl(sub.formId, sub.id, a.id, true), download: a.name, 'aria-label': 'Download ' + a.name, title: 'Download' }, icon('download', 18))));
+        });
+      }
+      function send(f) {
+        var row = { name: f.name || 'File', pending: true };
+        atts.push(row); draw();
+        var ready = f.size > ATTACH_MAX && /^image\//.test(f.type || '') && !/heic|heif/i.test(f.type || '')
+          ? compressImage(f, 2400, 0.85).then(function (d) { return fetch(d).then(function (r) { return r.blob(); }); }).then(function (b) { return new File([b], (f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }); })
+          : Promise.resolve(f);
+        return ready.then(function (g) {
+          if (g.size > ATTACH_MAX) throw new Error('That file is over 10 MB. Save a smaller copy and try again.');
+          return api.attach(sub.formId, sub.id, g, (byInput && byInput.value) || lsGet('remember:leader', ''));
+        }).then(function (j) {
+          var i = atts.indexOf(row); if (i > -1) atts.splice(i, 1, j.attachment);
+          sub.attachments = atts.filter(function (a) { return !a.pending; });
+          draw(); toast('Attached ' + j.attachment.name);
+        }, function (e) {
+          row.error = (e && e.message) || "Couldn't attach. Try again."; draw();
+          toast(row.error);
+          setTimeout(function () { var i = atts.indexOf(row); if (i > -1) { atts.splice(i, 1); draw(); } }, 6000);
+        });
+      }
+      add.addEventListener('click', function () { file.click(); });
+      file.addEventListener('change', function () {
+        var picked = Array.prototype.slice.call(file.files || []); file.value = '';
+        picked.reduce(function (p, f) { return p.then(function () { return send(f); }); }, Promise.resolve());
+      });
+      draw();
+      box.append(rows, h('div', { class: 'of-att-bar' }, add, file), note);
+      return box;
     }
 
     list();
@@ -1275,6 +1347,15 @@
       '.of-dl-r{padding:11px 0;border-top:1px solid var(--of-line);display:flex;flex-direction:column;gap:4px}.of-dl-r:first-child{border-top:0}',
       '.of-dl-k{color:var(--of-muted);font-size:.8rem}.of-dl-v{white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}',
       '.of-dl-list{margin:0;padding-left:0;list-style:none}.of-dl-list li{padding:2px 0}.of-dl-list li.miss{color:var(--of-muted)}.of-dl-list li.ok{color:var(--of-ok)}',
+      '.of-clipn{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:var(--of-muted);font-weight:600}',
+      '.of-att-list{display:flex;flex-direction:column;gap:8px}',
+      '.of-att-row{display:flex;align-items:center;gap:8px;background:var(--of-card2);border-radius:12px;padding:4px 4px 4px 0}.of-att-row.pending{padding:10px 12px;opacity:.75}',
+      '.of-att-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;padding:8px 0 8px 10px}',
+      '.of-att-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--of-card);color:var(--of-accent)}',
+      '.of-att-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.of-att-n{font-weight:600;overflow-wrap:anywhere}',
+      '.of-att-dl{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--of-muted)}.of-att-dl:hover{color:var(--of-text);background:var(--of-card)}',
+      '.of-att-bar{margin-top:12px}.of-att-add{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--of-line);border-radius:12px;background:none;color:var(--of-accent);font:inherit;font-weight:600;padding:11px 16px;cursor:pointer;width:100%;justify-content:center}',
+      '.of-att-add:hover{border-color:var(--of-accent)}.of-att-note{margin:8px 2px 0;color:var(--of-muted);font-size:.8rem}',
       '.of-hist-box{margin-top:12px;border-top:1px solid var(--of-line);padding-top:8px}.of-hist{font-size:.84rem;color:var(--of-muted);padding:4px 0}.of-hist strong{color:var(--of-text)}',
       '.of-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:#2a2f3a;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;transition:.2s;pointer-events:none;z-index:9999;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
       '.of-toast.show{opacity:1;transform:translateX(-50%)}',
