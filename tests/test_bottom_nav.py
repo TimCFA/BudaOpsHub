@@ -76,6 +76,8 @@ class BottomNav(unittest.TestCase):
         self.assertIn("if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];", self.js)
         self.assertIn("return ['home', 'positions', 'zonereset', 'wastelog'];", self.js)   # team members keep Waste (Tim, Nov 23 2026)
         self.assertIn("items.concat('hub')", self.js)
+        # A Talent page lights Talent on the directors' bar, as the Lists pages light Lists.
+        self.assertIn("if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';", self.js)
         # The kitchen bar is a signed-out iPad on Back (right-now.js).
         self.assertIn("rnDeviceSide() === 'boh') return 'kitchen';", self.js)
         # The bar redraws when who's holding the device changes.

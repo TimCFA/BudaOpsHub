@@ -155,6 +155,8 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
+    // A Talent page (New Hires, PEA Scores, Our Team, TX) lights Talent when it's on the bar.
+    if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
   function sync(){
