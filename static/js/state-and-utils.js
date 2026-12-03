@@ -201,11 +201,24 @@ function kbSync(){
   root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
   root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
   root.classList.toggle('kb-open', hidden > 120 && vv.scale <= 1.01);
+  const kb = root.classList.contains('kb-open');
+  // The browser's own bar over the bottom of the page (Dec 2 2026: Chrome for
+  // iPhone's bottom toolbar covered the tab bar as Tim scrolled): what of the
+  // page sits below the part still showing. Small, and never while the
+  // keyboard is up or someone has zoomed in, so it only ever lifts the tab
+  // bar clear of a toolbar (theme-cfa.css, "Bottom tab bar", --vv-gap).
+  const under = window.innerHeight - vv.height - vv.offsetTop;
+  const gap = (!kb && vv.scale <= 1.01 && under > 1 && under < 140) ? Math.round(under) : 0;
+  root.style.setProperty('--vv-gap', gap + 'px');
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', kbSync);
   window.visualViewport.addEventListener('scroll', kbSync);
   kbSync();
+  // A tab brought back from the background can come back with the toolbar out.
+  window.addEventListener('pageshow', kbSync);
+  window.addEventListener('focus', kbSync);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(kbSync, 60); });
 }
 document.addEventListener('focusin', e => {
   const el = e.target;

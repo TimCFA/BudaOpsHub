@@ -3572,9 +3572,12 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
    else pinned there (the Set Ups toolbar, toasts, the update banner) sits
    above it. Pop-ups (.overlay is 50) cover the bar. */
 :root{--bnav-h:0px;}
+/* viewport-fit=cover (Dec 2 2026) lets the page run edge to edge, so a sideways
+   iPhone keeps the page clear of its notch here; upright these are 0. */
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
 .bnav{display:none;}
 @media (hover:none) and (pointer:coarse){
-  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px));}
+  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}
   .tabs-wrap{display:none;}
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
@@ -3586,7 +3589,7 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
   body.hub-warming .bnav-btn:not([data-bnav="home"]):not([data-bnav="positions"]){pointer-events:none;opacity:.45;}
   body.hub-warming::after{bottom:calc(14px + var(--bnav-h));}
 
-  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
+  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
   .bnav-btn{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;padding:0;background:transparent;color:var(--text-secondary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .bnav-ic{position:relative;width:52px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;}
   .bnav-lb{font-size:12px;font-weight:600;line-height:1.2;color:var(--text-primary);}
