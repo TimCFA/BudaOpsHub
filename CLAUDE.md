@@ -644,8 +644,10 @@ week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the same
 ratings as the PEA each shift below), tinted by Levelset's tier.
 Their side is where most of their hours are. A PEA for every shift (Tim,
 Dec 3 2026: "verify if a pea was completed for their corresponding shifts
-and track which days are missing PEA submissions"): each finished shift day
-(the days the hours count) has its PEA when Levelset holds a rating of that
+and track which days are missing PEA submissions"): each finished day Set
+Ups had them on a spot (not a day only on the roster, nor one they came off
+it as a call-in or no-show, unless a PEA was given; Tim, Dec 3 2026: two
+days he didn't work read as missing; listed on the card as not counted) has its PEA when Levelset holds a rating of that
 new hire dated that day, store time, one before 4 AM counting for the night
 before, any position (`pea_shifts`). The ratings are read from Levelset
 itself (app.py `_new_hire_peas`, the PEA Scores page's read), else the last

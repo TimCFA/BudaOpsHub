@@ -173,3 +173,4 @@
 .th-peas-list.is-missing li{border-top-color:var(--bad-line);}
 .th-peas-list.is-missing .th-day-v b{color:var(--bad-ink);}
 .th-peas-had{margin-top:4px;}
+.th-peas-skip{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--text-tertiary);}

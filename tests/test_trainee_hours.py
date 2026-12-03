@@ -374,12 +374,42 @@ class PeaEachShift(unittest.TestCase):
                         pea_of=lambda n: {'name': None, 'ratings': []}, pea_source='saved')
         mara = out['people'][0]
         self.assertEqual((mara['peaMissing'], mara['peaName'], out['peaSource']), (3, None, 'saved'))
+        self.assertEqual(mara['peaSkipped'], [])
 
     def test_without_pea_of_nothing_is_claimed(self):
         prof, set_ups, rosters = self.setup()
         out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY)
         self.assertNotIn('peaShifts', out['people'][0])
         self.assertIsNone(out['peaSource'])
+
+    def test_a_day_only_on_the_schedule_or_off_the_roster_is_not_counted(self):
+        # Tim, Dec 3 2026: "its considering monday and tuesday as missing
+        # PEAs, but he didnt work those days". The class's first Monday was on
+        # the roster with no spot on Set Ups. Names are made up.
+        today = '2026-12-04'
+        prof = {'d': {'name': 'Dev Arden', 'hireDate': '2026-12-01'}}
+        shift = [{'name': 'Dev Arden', 'start': '5:00p', 'end': '8:00p', 'training': True}]
+        dinner = 'Dinner (5:00-8:00)'
+        rosters = {'foh': {'2026-11-30': shift, '2026-12-01': shift, '2026-12-02': shift, '2026-12-03': shift}}
+        set_ups = {k(dinner, 'Host 1', day='2026-11-30'): 'Kit Moss',     # someone else that Monday
+                   k(dinner, 'Host 1', day='2026-12-01'): 'Dev Arden',
+                   k(dinner, 'Host 1', day='2026-12-02'): 'Dev Arden',
+                   k(dinner, 'Host 1', day='2026-12-03'): 'Dev Arden'}
+        off = [{'name': 'Dev Arden', 'date': '2026-12-01', 'reason': 'noshow'}]
+        ratings = [('2026-12-03T19:00', 'Host', 2.0, 'Rae Lund')]
+        out = TH.report(prof, set_ups, rosters, {}, {}, today, off=off,
+                        pea_of=lambda n: {'name': n, 'ratings': ratings}, pea_source='levelset')
+        dev = out['people'][0]
+        self.assertEqual([(x['date'], bool(x['peas'])) for x in dev['peaShifts']],
+                         [('2026-12-03', True), ('2026-12-02', False)])
+        self.assertEqual(dev['peaMissing'], 1)
+        self.assertEqual([(x['date'], x['skip']) for x in dev['peaSkipped']],
+                         [('2026-12-01', 'off'), ('2026-11-30', 'nospot')])
+        # A PEA that day says they were there: it counts.
+        ratings.append(('2026-11-30T18:00', 'Host', 1.9, 'Rae Lund'))
+        dev = TH.report(prof, set_ups, rosters, {}, {}, today, off=off,
+                        pea_of=lambda n: {'name': n, 'ratings': ratings}, pea_source='levelset')['people'][0]
+        self.assertEqual([x['date'] for x in dev['peaShifts']], ['2026-12-03', '2026-12-02', '2026-11-30'])
 
     def test_pea_mine_gives_the_rater_when_asked(self):
         pea = {'peaRatings': {'names': ['Ana Ruiz', 'Gus Hale'], 'positions': ['OMD'],
@@ -417,7 +447,7 @@ class PeaEachShift(unittest.TestCase):
 
     def test_the_page_draws_it(self):
         js = read('static', 'js', 'trainee-hours.js')
-        for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'without a PEA', 'Name Matching', "peaSource === 'saved'"):
+        for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'thPeaSkippedHtml(p)', 'without a PEA', 'Name Matching', "peaSource === 'saved'"):
             self.assertIn(bit, js)
         pf = read('static', 'js', 'profiles.js')
         self.assertIn('pfFull() ? pfNewHirePeaHtml(d)', pf)
