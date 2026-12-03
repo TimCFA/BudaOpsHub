@@ -86,7 +86,7 @@ more room at its foot only while Chrome's toolbar lies over the page
 of 852) and needs no room; scrolled, Chrome gives the page the whole screen
 (773), hides its toolbar on a scroll down and slides it back over the bar on a
 scroll up. So: room only when the page has the whole screen and the last
-scroll was up (Tim: no white strip). `?bardebug` on the address shows
+scroll was up, never at the very top (Tim: no white strip). Chrome sends no resize when it hands the screen back, so the room is looked at again once a scroll settles. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The

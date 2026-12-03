@@ -75,7 +75,8 @@ class BottomNav(unittest.TestCase):
         self.assertIn('html.crios-phone.crios-bar-over{--browser-bar:46px;}', self.css)
         self.assertNotIn('html.crios-phone{--browser-bar:46px;}', self.css)
         utils = read('static', 'js', 'state-and-utils.js')
-        self.assertIn("const v = whole && up;", utils)
+        self.assertIn("const v = whole && up && window.scrollY > 0;", utils)
+        self.assertIn("settle = [120, 400, 900].map(ms => setTimeout(draw, ms));", utils)
         self.assertIn("const y = Math.min(end, Math.max(0, window.scrollY));", utils)   # the bounce at the end isn't a scroll up
         self.assertIn("root.classList.toggle('crios-bar-over', v)", utils)
 
