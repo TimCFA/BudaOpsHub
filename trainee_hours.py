@@ -40,19 +40,37 @@ LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOl
 # the hire date and their first shift on the schedule up to this many days
 # before it.
 EARLY_DAYS = 14
-# The six-week training plan (Tim, Dec 2 2026): one position a week, the same
-# order for every new hire, 3H Week alongside Week 1. Week N is days 7N-6 to
-# 7N from Day 1: a true calendar week, whatever they worked in it (Tim: "Once
-# they move through one week of training in that position they move on to
-# the next position ... we have to move them through the process"). What's
-# tracked is true shifts worked on the week's position, not an hour target. A
-# week that has ended is done if they worked that position at least once in
-# it, else missed; the running week counts its shifts so far.
-TRAINING_PLAN = {
-    'foh': ['OMD', 'Bagging', 'Drinks 1/3', 'iPOS', 'Host', 'Drinks 2'],
+# The training plan: one position a week, each new hire with their own
+# rotation (Tim, Dec 2 2026, the New Hire Journey page: "every week each new
+# hire is on a different position"; directors and the Admin Team set it on
+# the person's card, kept under PLANS_PATH). Weeks are the store's calendar
+# weeks, Monday to Sunday, Week 1 the one Day 1 falls in (the Journey page:
+# Week 1 Dec 1-5, Week 2 Dec 7-12; a new hire who starts on a Wednesday is
+# still in Week 1 with the class). What's tracked is true shifts worked on the
+# week's position, not hours (Tim: "we are tracking true shifts worked"): a
+# week that has ended is done with at least one, else missed. Behind on a
+# position? A director extends it a week by adding it again.
+WEAKEST = 'Strengthen weakest'   # the flex week, picked at the Week 5 touchpoint
+# What a plan week can name, and the positions each counts toward.
+PLAN_CHOICES = {
+    # Drinks 1/3 and Drinks 2 are separate positions with their own weeks
+    # (Tim, Dec 2 2026: "drinks should specify whether it's referring to
+    # drinks 1/3 or drinks 2").
+    'foh': {p: [p] for p in ('OMD', 'Bagging', 'iPOS', 'Drinks 1/3', 'Drinks 2', 'Host', 'Runner')},
+    'boh': {p: [p] for p in ('Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries')},
+}
+# Until a director sets someone's own: the Journey page's positions (Front:
+# OMD, Bagging, iPOS, Drinks 1/3, Drinks 2, Host and the flex week, so seven
+# weeks; nobody starts on iPOS),
+# and the kitchen in the order Tim gave.
+DEFAULT_PLAN = {
+    'foh': ['OMD', 'Bagging', 'iPOS', 'Drinks 1/3', 'Drinks 2', 'Host', WEAKEST],
     'boh': ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'],
 }
-PLAN_WEEKS = 6
+TRAINING_PLAN = DEFAULT_PLAN     # the name the page and older tests know
+PLAN_WEEKS = 6                   # the kitchen's; Front's default is seven
+MAX_WEEKS = 10                   # six, and room to extend
+PLANS_PATH = 'training/plans'    # {key: {name, side, weeks: [choice], by, at}}
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
 
@@ -371,13 +389,15 @@ PEA_TIERS = (('crushing', 'Crushing It', 2.75), ('rise', 'On the Rise', 1.75), (
 
 
 def week_pea(ratings, pos, start, end_day):
+    # pos: one position, or the positions a plan week counts toward.
     """Where they stood on a position at the end of its week (Tim, Dec 2 2026:
     "specifically where they ended up in terms of competence in that position
     at the end of their week in training there"): the last PEA on it from
     Day 1 through the week's last day, else None. A week still running takes
     the latest so far."""
     lo, hi = start.isoformat(), end_day.isoformat()
-    hits = [r for r in ratings or () if r[1] == pos and lo <= r[0][:10] <= hi]
+    want = {pos} if isinstance(pos, str) else set(pos)
+    hits = [r for r in ratings or () if r[1] in want and lo <= r[0][:10] <= hi]
     if not hits:
         return None
     at, _, score = hits[-1]
@@ -387,30 +407,90 @@ def week_pea(ratings, pos, start, end_day):
     return {'score': round(score, 2), 'tier': key, 'label': label, 'day': day}
 
 
-def week_plan(side, day_no, days, positions, start=None, ratings=None):
-    """The six weeks for one new hire: [{week, position, status, shifts,
-    minutes, pea}]. status: done (the week ended, the position worked in it),
-    behind (the week ended without it), now, next. shifts and minutes are
-    that position inside that week; pea where they stood on it at the end of
-    the week (week_pea)."""
+# Off the roster reasons that mean a scheduled shift wasn't worked (roster_off_api
+# ATTENDANCE). A swap or a mistake was never their shift to work.
+MISSED_REASONS = {'callin': 'called in', 'noshow': 'no call, no show',
+                  'senthome': 'sent home', 'leftearly': 'left early'}
+
+
+def monday_of(d):
+    return d - timedelta(days=d.weekday())
+
+
+def plan_key(name):
+    """A person's record under PLANS_PATH (Firebase keys can't hold . # $ [ ] /)."""
+    return re.sub(r'[^a-z0-9]+', '-', name_key(name)).strip('-')
+
+
+def clean_plan(side, weeks):
+    """A plan as typed, kept only if every week is a choice for its side."""
+    if side not in PLAN_CHOICES or not isinstance(weeks, list) or not 1 <= len(weeks) <= MAX_WEEKS:
+        return None
+    out = [str(w or '').strip() for w in weeks]
+    if any(w not in PLAN_CHOICES[side] and w != WEAKEST for w in out):
+        return None
+    return out
+
+
+def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=None):
+    """A new hire's weeks: [{week, position, from, to, status, shifts,
+    minutes, elsewhere, pea, scheduled, missed, notPlaced, toCome}]. weeks:
+    the plan's choices; start: Day 1; today: a date. status: done (the week
+    ended, the position worked in it), behind (ended without it), now, next.
+    shifts and minutes are that position inside that week; elsewhere the
+    shifts that week on other positions, [[position, shifts]] most first
+    (Tim, Dec 2 2026: a new hire who worked Host in their OMD week showed only
+    "0 shifts"); pea where they stood on it at the end of the week (week_pea).
+    The flex week before anyone picks its position counts any shift.
+
+    The shifts they were scheduled for that week (Tim, Dec 2 2026: "utilize
+    the hotschedules roster to better determine the number of shifts they
+    should work"): scheduled = days they worked + days they came off the
+    roster as a call-in, no-show, sent home or left early (off: [(date,
+    reason)]) + days still to come on the roster (coming: [date], today on).
+    notPlaced counts days worked with no spot on Set Ups."""
     out = []
-    for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
-        first, last = 7 * i + 1, 7 * i + 7
-        on = [x['minutes'] for d in days if first <= d['day'] <= last
-              for x in d['positions'] if x['side'] == side and x['position'] == pos]
-        shifts = sum(1 for d in days if first <= d['day'] <= last
-                     and any(x['side'] == side and x['position'] == pos for x in d['positions']))
-        if day_no > last:
+    worked_dates = {d.get('date') for d in days}
+    first_monday = monday_of(start)
+    for i, choice in enumerate(weeks):
+        mon = first_monday + timedelta(days=7 * i)
+        lo, hi = mon.isoformat(), (mon + timedelta(days=6)).isoformat()
+        flex = choice == WEAKEST
+        want = set(PLAN_CHOICES.get(side, {}).get(choice) or [choice])
+        mine = [d for d in days if lo <= (d.get('date') or '') <= hi]
+        counts = lambda x: x['side'] == side and x['position'] != NOT_PLACED and (flex or x['position'] in want)
+        on = [x['minutes'] for d in mine for x in d['positions'] if counts(x)]
+        shifts = sum(1 for d in mine if any(counts(x) for x in d['positions']))
+        other = {}
+        if not flex:
+            for d in mine:
+                for p_ in {x['position'] for x in d['positions']
+                           if x['side'] == side and x['position'] not in want and x['position'] != NOT_PLACED}:
+                    other[p_] = other.get(p_, 0) + 1
+        elsewhere = sorted(([k, v] for k, v in other.items()), key=lambda kv: (-kv[1], kv[0]))
+        not_placed = sum(1 for d in mine if all(x['position'] == NOT_PLACED for x in d['positions']))
+        missed, seen = {}, set()
+        for date, reason in off or ():
+            if lo <= date <= hi and reason in MISSED_REASONS and date not in worked_dates and date not in seen:
+                seen.add(date)
+                missed[reason] = missed.get(reason, 0) + 1
+        to_come = len({c for c in coming or () if lo <= c <= hi and c not in seen and c not in worked_dates})
+        if today > mon + timedelta(days=6):
             status = 'done' if shifts else 'behind'
-        elif day_no >= first:
+        elif today >= mon:
             status = 'now'
         else:
             status = 'next'
         pea = None
-        if start is not None and status != 'next':
-            pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
-        out.append({'week': i + 1, 'position': pos, 'status': status, 'shifts': shifts,
-                    'minutes': sum(on), 'pea': pea})
+        if status != 'next' and not flex:
+            pea = week_pea(ratings, want, start, mon + timedelta(days=6))
+        out.append({'week': i + 1, 'position': choice, 'flex': flex,
+                    'from': mon.isoformat(), 'to': (mon + timedelta(days=5)).isoformat(),
+                    'status': status, 'shifts': shifts,
+                    'minutes': sum(on), 'elsewhere': elsewhere, 'pea': pea,
+                    'scheduled': len(mine) + sum(missed.values()) + to_come,
+                    'missed': [[MISSED_REASONS[k], missed[k]] for k in MISSED_REASONS if k in missed],
+                    'notPlaced': not_placed, 'toCome': to_come})
     return out
 
 
@@ -434,10 +514,12 @@ def schedule_trainees(rosters):
     return first
 
 
-def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
+def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None, plans=None):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
-    the hire date."""
+    the hire date. off: Off the roster records (roster_off_api.fold), for the
+    shifts they were scheduled for and didn't work. plans: each person's own
+    rotation ({key: {name, side, weeks}}, PLANS_PATH); else DEFAULT_PLAN."""
     try:
         t = datetime.strptime(today, '%Y-%m-%d').date()
     except (TypeError, ValueError):
@@ -496,12 +578,26 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
                      for (side, p), c in sorted(pos.items(), key=lambda kv: _pos_key(*kv[0]))]
         placed = [x for x in positions if x['position'] != NOT_PLACED]
         side = side_of(placed, name, rosters)
+        own = next((v for v in ((plans or {}).values() if isinstance(plans, dict) else ())
+                    if isinstance(v, dict) and _same(v.get('name'), name)
+                    and clean_plan(v.get('side'), v.get('weeks'))), None)
+        if own:
+            side = own['side']
+        plan_weeks = clean_plan(side, own['weeks']) if own else DEFAULT_PLAN[side]
         ratings = ratings_of(name) if ratings_of else None
-        weeks = week_plan(side, day_no, days, placed, hired, ratings)
+        mine_off = [(str(r.get('date') or ''), r.get('reason')) for r in off or ()
+                    if isinstance(r, dict) and _same(r.get('name'), name)]
+        coming = sorted({str(d) for s_ in ('foh', 'boh') for d, entries in ((rosters or {}).get(s_) or {}).items()
+                         if str(d) >= today and any(isinstance(e, dict) and _same(e.get('name'), name)
+                                                    for e in entries or [])})
+        weeks = week_plan(side, plan_weeks, t, hired, days, ratings, mine_off, coming)
+        current = next((w['week'] for w in weeks if w['status'] == 'now'),
+                       len(weeks) + 1 if weeks and weeks[-1]['status'] != 'next' else 1)
         people.append({
             'side': side,
-            'week': min(PLAN_WEEKS + 1, (day_no - 1) // 7 + 1),   # 7 = past the plan
+            'week': current,           # past the plan once it's longer than it
             'plan': weeks,
+            'ownPlan': bool(own),      # set on their card, not the default
             'behind': sum(1 for w in weeks if w['status'] == 'behind'),
             'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
             'beforeHire': before,      # days on the schedule before the hire date in Our Team
@@ -533,4 +629,5 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
     return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
-            'plan': {'weeks': PLAN_WEEKS, 'positions': TRAINING_PLAN}}
+            'plan': {'weeks': PLAN_WEEKS, 'positions': DEFAULT_PLAN, 'max': MAX_WEEKS, 'weakest': WEAKEST,
+                     'choices': {k: list(v) for k, v in PLAN_CHOICES.items()}}}

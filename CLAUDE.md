@@ -535,16 +535,30 @@ Scheduled time, breaks included, not clocked time.
 
 The six-week training plan sits at the top of the page (Tim, Dec 2 2026:
 "a clear, easy to read schedule with what positions new hires are assigned
-to and have already completed", for 15-20 new hires at once):
-`TRAINING_PLAN` in trainee_hours.py, one position a week from Day 1, the
-same order for everyone (Front: OMD, Bagging, Drinks 1/3, iPOS, Host,
-Drinks 2; Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries; 3H
-Week alongside Week 1; Tim chose this order). A board a side: a row a new
-hire, a column a week. A week is a true calendar week from Day 1, then
-they move on (Tim, Dec 2 2026: "we are tracking true shifts worked instead
-of an hour requirement"): a week that ended is done with at least one shift
-on its position, missed (red) with none; the running week is ink, later weeks
-pale. Under each week is their last PEA on that position by the end of that
+to and have already completed", for 15-20 new hires at once). Each new hire
+has their own rotation (Tim's New Hire Journey page, Dec 2 2026: every week
+each new hire is on a different position), set on their card with Change
+plan by whoever can open the page (`/api/newhires/plan`, one record a person
+under `training/plans/<key>`, never a saved-state section); until then
+`DEFAULT_PLAN` (Front: OMD, Bagging, iPOS, Drinks 1/3, Drinks 2, Host, Strengthen weakest, seven weeks;
+Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries). A week names one
+of `PLAN_CHOICES` (Drinks 1/3 and Drinks 2 are separate weeks; Tim, Dec 2 2026) or the flex week
+(`WEAKEST`, picked at the Week 5 touchpoint; counts any shift until then).
+Behind on a position? Add it again (up to `MAX_WEEKS`). Weeks are the
+store's calendar weeks, Monday to Sunday, Week 1 the one Day 1 falls in
+(Journey page: Week 1 Dec 1-5, Week 2 Dec 7-12). A board a side: a row a new
+hire, a column a week, the week's position by its full name in its cell (the board scrolls sideways on a phone, names pinned). It tracks true
+shifts worked, not hours (Tim, Dec 2 2026): a week that ended is done with
+at least one shift on its position, missed (red) with none; the running week
+is ink, later weeks pale. Shifts that week on other positions show under it ("+1 Host",
+`elsewhere`) but don't count toward it (Tim, Dec 2 2026: a new hire who
+worked Host in their OMD week read as "0 shifts"). A week reads "1 of 3": shifts on
+its position out of the shifts they were scheduled for that week (Tim, Dec 2
+2026: "utilize the hotschedules roster"): days worked, days they came off
+the roster as a call-in, no-show, sent home or left early (Off the roster,
+`roster_off_api.fold`; a swap or a mistake isn't counted), and days still to
+come on the roster. A shift with no Set Ups spot is scheduled but not on the
+position; the card spells out each gap (`thWeekDetail`). Under each week is their last PEA on that position by the end of that
 week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
 saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
 Their side is where most of their hours are. A missed week sorts first; a row opens the

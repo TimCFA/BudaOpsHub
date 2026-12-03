@@ -15,17 +15,20 @@
 // a bar. The positions of their side they haven't worked yet show as "Not
 // yet", so a gap stands out. English only: this page is the directors'.
 //
-// The six-week plan (Tim, Dec 2 2026: "a clear, easy to read schedule with
+// The training plan (Tim, Dec 2 2026: "a clear, easy to read schedule with
 // what positions new hires are assigned to and have already completed", for
 // 15-20 new hires at once). Above the cards, one board a side: a row a new
-// hire, a column a week, the week's position in the header (the same order
-// for everyone, TRAINING_PLAN in trainee_hours.py). Weeks are calendar weeks
-// from Day 1 and count true shifts worked, not hours (Tim). A cell is green
-// once its week has ended with the position worked, ink while its week runs,
-// red when its week ended without a shift there, pale ahead. Under a week is
-// their PEA on that position at the end of it (Tim: "so leaders dont just
-// see a checkmark"), tinted by Levelset's tier. Anyone with a missed week
-// comes first; a row opens their card.
+// hire, a column a week, the week's position in each cell. Each new hire has
+// their own rotation (the New Hire Journey page: every week each new hire is
+// on a different position), set on their card by whoever sees this page
+// (Change plan; trainee_hours.PLANS_PATH); until then the default order. Weeks
+// are the store's calendar weeks, Week 1 the one Day 1 falls in, and count
+// true shifts worked, not hours (Tim). A cell is green once its week has
+// ended with the position worked, ink while its week runs, red when its week
+// ended without a shift there, pale ahead. Under a week is their PEA on that
+// position at the end of it (Tim: "so leaders dont just see a checkmark"),
+// tinted by Levelset's tier. Anyone with a missed week comes first; a row
+// opens their card.
 
 const TH_FRESH_MS = 60 * 1000;
 const TH_CORE = {
@@ -35,6 +38,7 @@ const TH_CORE = {
 const TH_SIDE_LABEL = {foh: 'Front of house', boh: 'Kitchen'};
 
 let thData = null, thAt = 0, thLoading = false, thError = '';
+let thEdit = null;   // {name, side, weeks, saving, error} while a plan is being changed
 
 function thShown(){ return typeof hcAllowed === 'function' && hcAllowed(); }
 function thEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
@@ -112,18 +116,67 @@ function thDaysHtml(p){
     </li>`).join('')}</ol></details>`;
 }
 
-const TH_SHORT = {'Drinks 1/3': 'D 1/3', 'Drinks 2': 'D 2', 'Bagging': 'Bag', 'Primary': 'Prim', 'Secondary': 'Sec', 'Machines': 'Mach', 'Breader': 'Brdr'};
+// Positions by their full names everywhere (Tim, Dec 2 2026: "Bag should be
+// bagging"); only the flex week is shortened in a board cell.
+const TH_SHORT = {'Strengthen weakest': 'Weakest'};
 const TH_STATUS = {done: 'Done', now: 'This week', behind: 'Missed', next: 'Coming up'};
 const TH_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const thShort = pos => TH_SHORT[pos] || pos;
 const thId = name => 'th-p-' + String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const thPea = pea => pea ? `<span class="th-pea is-${thEsc(pea.tier)}" title="${thEsc(pea.label)} on Day ${pea.day}">${pea.score.toFixed(2)}</span>` : '';
 const thShifts = n => `${n} shift${n === 1 ? '' : 's'}`;
-function thCellLabel(w){
-  if(w.status === 'done') return `${w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`}<small>${thShifts(w.shifts)}</small>`;
-  if(w.status === 'behind') return `<b>0</b><small>shifts</small>`;
-  if(w.status === 'now') return `<b>${w.shifts}</b><small>${w.shifts === 1 ? 'shift' : 'shifts'}</small>${w.pea ? thPea(w.pea) : ''}`;
+// Shifts that week on other positions (Tim, Dec 2 2026: a new hire who
+// worked Host in their OMD week read as not having worked at all): "+1 Host",
+// or "+3 other" when it was more than one position.
+function thElsewhere(w){
+  const e = w.elsewhere || [];
+  if(!e.length) return '';
+  const n = e.reduce((s, x) => s + x[1], 0);
+  return `<small class="th-off">+${n} ${thEsc(e.length === 1 ? thShort(e[0][0]) : 'other')}</small>`;
+}
+// "1 of 3": shifts on the week's position out of the shifts they were
+// scheduled for that week (Tim, Dec 2 2026: use the HotSchedules roster; a
+// call-in or no spot on Set Ups explains a short week). The roster only holds
+// two weeks, so a week with nothing scheduled says only what they worked.
+const thOf = w => w.scheduled > w.shifts ? `of ${w.scheduled}` : (w.shifts === 1 ? 'shift' : 'shifts');
+const TH_MISSED_SHORT = {'called in': 'call-in', 'no call, no show': 'no-show', 'sent home': 'sent home', 'left early': 'left early'};
+// The one reason that fits under a cell: a call-in or no-show first, then
+// shifts on another position, then shifts with no spot on Set Ups.
+function thWhy(w){
+  const m = w.missed || [];
+  if(m.length){
+    const n = m.reduce((s, x) => s + x[1], 0);
+    return `${n} ${thEsc(m.length === 1 ? TH_MISSED_SHORT[m[0][0]] || m[0][0] : 'missed')}`;
+  }
+  const e = w.elsewhere || [];
+  if(e.length) return `+${e.reduce((s, x) => s + x[1], 0)} ${thEsc(e.length === 1 ? thShort(e[0][0]) : 'other')}`;
+  if(w.notPlaced) return `${w.notPlaced} no spot`;
   return '';
+}
+// Every cell is the same three lines, so the board reads as one grid (Tim,
+// Dec 2 2026: "sharp ... and uniform"): the week's position; one thing in
+// the middle (the PEA at the end of a finished week, else a tick; the shifts
+// so far this week; 0 on a missed week; the shifts scheduled ahead); one line
+// under it. Everything else is on the person's card.
+function thCellParts(w){
+  if(w.status === 'done') return [w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`, `${w.shifts} ${thOf(w)}`];
+  if(w.status === 'behind') return ['<b>0</b>', thWhy(w) || (w.scheduled ? `of ${w.scheduled}` : 'none sched.')];
+  if(w.status === 'now') return [`<b>${w.shifts}</b>`, thOf(w)];
+  return w.scheduled ? [`<b>${w.scheduled}</b>`, 'sched.'] : ['', ''];
+}
+function thCellLabel(w){
+  const [main, note] = thCellParts(w);
+  return `<span class="th-c"><span class="th-cpos">${thEsc(thShort(w.position))}</span><span class="th-cmain">${main}</span><span class="th-cnote">${note}</span></span>`;
+}
+// Everything behind the count, for the card and for a screen reader.
+function thWeekDetail(w){
+  const bits = [];
+  if(w.scheduled) bits.push(`${thPlural(w.scheduled, 'shift')} scheduled`);
+  (w.elsewhere || []).forEach(x => bits.push(`${x[1]} on ${x[0]}`));
+  (w.missed || []).forEach(x => bits.push(`${x[1]} ${x[0]}`));
+  if(w.notPlaced) bits.push(`${w.notPlaced} not on Set Ups`);
+  if(w.toCome) bits.push(`${w.toCome} still to come`);
+  return bits.join(' · ');
 }
 
 function thBoardHtml(people, plan){
@@ -131,28 +184,81 @@ function thBoardHtml(people, plan){
     const mine = people.filter(p => p.side === side && p.plan && p.plan.length);
     if(!mine.length) return '';
     mine.sort((a, b) => (b.behind - a.behind) || (b.day - a.day) || a.name.localeCompare(b.name));
-    const head = (plan.positions[side] || []).map((pos, i) => `<th scope="col"><small>Wk ${i + 1}</small>${thEsc(thShort(pos))}</th>`).join('');
+    const cols = Math.max(...mine.map(p => p.plan.length));
+    const head = Array.from({length: cols}, (_, i) => `<th scope="col">Wk ${i + 1}</th>`).join('');
     const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" class="${p.behind ? 'is-behind' : ''}">
-        <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > plan.weeks ? ' · plan done' : ''}</small></th>
-        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
+        <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > p.plan.length ? ' · plan done' : ''}</small></th>
+        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thWeekDetail(w) ? `, ${thEsc(thWeekDetail(w))}` : ''}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
+        ${'<td></td>'.repeat(cols - p.plan.length)}
       </tr>`).join('');
     const behind = mine.filter(p => p.behind).length;
     return `<section class="th-board">
       <div class="th-board-k"><span>${TH_SIDE_LABEL[side]}</span><span>${thPlural(mine.length, 'new hire')}${behind ? ` · <b>${behind} with a missed week</b>` : ''}</span></div>
-      <div class="th-board-scroll"><table class="th-grid"><thead><tr><th scope="col" class="th-b-who">Six weeks</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="th-board-scroll"><table class="th-grid"><thead><tr><th scope="col" class="th-b-who">${cols} weeks</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     </section>`;
   }).join('') + `<p class="th-legend"><span class="th-cell is-done"></span>Done · PEA at the end of its week <span class="th-cell is-now"></span>This week <span class="th-cell is-behind"></span>Missed <span class="th-cell is-next"></span>Coming up</p>`;
 }
 
+// "Dec 1–5", "Dec 28–Jan 2": the store days of a plan week.
+function thRange(a, b){
+  const x = thDate(a), y = thDate(b);
+  return x.split(' ')[0] === y.split(' ')[0] ? `${x}–${y.split(' ')[1]}` : `${x}–${y}`;
+}
+
 function thPlanHtml(p){
+  if(thEdit && thEdit.name === p.name) return thEditHtml(p);
   if(!p.plan || !p.plan.length) return '';
-  return `<div class="th-side"><div class="th-side-k">Training plan · Week ${Math.min(p.week, 6)} of 6</div>
+  const n = p.plan.length;
+  return `<div class="th-side"><div class="th-side-k th-plan-k"><span>Training plan · ${p.week > n ? 'done' : `Week ${p.week} of ${n}`}${p.ownPlan ? '' : ' · default order'}</span>
+      <button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
     <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}">
-      <span class="th-plan-wk">Wk ${w.week}</span>
+      <span class="th-plan-wk">Wk ${w.week}<small>${thEsc(thRange(w.from, w.to))}</small></span>
       <span class="th-plan-pos">${thEsc(w.position)}</span>
       <span class="th-plan-st">${TH_STATUS[w.status]}${w.status === 'next' ? '' : `<small>${thShifts(w.shifts)}${w.minutes ? ` · ${thHours(w.minutes)}` : ''}</small>`}</span>
-      <span class="th-plan-pea">${w.pea ? `${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small>` : (w.status === 'next' ? '' : '<small>No PEA</small>')}</span>
+      <span class="th-plan-pea">${w.pea ? `${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small>` : (w.status === 'next' || w.flex ? '' : '<small>No PEA</small>')}</span>
+      ${thWeekDetail(w) ? `<span class="th-plan-why">${thEsc(thWeekDetail(w))}</span>` : ''}
     </li>`).join('')}</ol></div>`;
+}
+
+// Change plan: a position a week, from the side's choices (Drinks 1/3 and
+// Drinks 2 are separate positions; Strengthen weakest is the flex week, picked at the
+// Week 5 touchpoint). Behind on a position? Add it again ("Extend it a week").
+function thEditHtml(p){
+  const plan = thData.plan || {};
+  const choices = [...((plan.choices || {})[thEdit.side] || []), plan.weakest || 'Strengthen weakest'];
+  const opts = cur => choices.map(c => `<option value="${thEsc(c)}"${c === cur ? ' selected' : ''}>${thEsc(c)}</option>`).join('');
+  const shift = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dates = i => (p.plan[0] ? thRange(shift(p.plan[0].from, 7 * i), shift(p.plan[0].from, 7 * i + 5)) : '');
+  return `<div class="th-side th-editor"><div class="th-side-k">Change ${thEsc(p.name.split(' ')[0])}’s plan</div>
+    <div class="th-ed-side" role="group" aria-label="Side">${['foh', 'boh'].map(sd => `<button type="button" data-th-ed-side="${sd}" class="${thEdit.side === sd ? 'is-on' : ''}">${TH_SIDE_LABEL[sd]}</button>`).join('')}</div>
+    <ol class="th-ed-weeks">${thEdit.weeks.map((w, i) => `<li>
+      <span class="th-plan-wk">Wk ${i + 1}<small>${thEsc(dates(i))}</small></span>
+      <select data-th-ed-week="${i}" aria-label="Week ${i + 1}">${opts(w)}</select>
+      <button type="button" class="th-ed-x" data-th-ed-drop="${i}" aria-label="Take out week ${i + 1}" ${thEdit.weeks.length < 2 ? 'disabled' : ''}>×</button>
+    </li>`).join('')}</ol>
+    ${thEdit.weeks.length < (plan.max || 10) ? '<button type="button" class="th-ed-add" data-th-ed-add>Add a week</button>' : ''}
+    ${thEdit.error ? `<p class="th-ed-err">${thEsc(thEdit.error)}</p>` : ''}
+    <div class="th-ed-actions">
+      <button type="button" class="th-ed-save" data-th-ed-save ${thEdit.saving ? 'disabled' : ''}>${thEdit.saving ? 'Saving…' : 'Save plan'}</button>
+      <button type="button" class="th-ed-cancel" data-th-ed-cancel>Cancel</button>
+      ${p.ownPlan ? '<button type="button" class="th-ed-reset" data-th-ed-reset>Back to the default order</button>' : ''}
+    </div></div>`;
+}
+
+async function thSavePlan(body){
+  thEdit.saving = true; thEdit.error = '';
+  thRender();
+  try{
+    const res = await fetch(`${API_BASE}/api/newhires/plan`, {method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    thEdit = null;
+    await thLoad(true);
+  }catch(err){
+    if(thEdit){ thEdit.saving = false; thEdit.error = err.message || 'Not saved, try again.'; }
+    thRender();
+  }
 }
 
 function thPersonHtml(p){
@@ -187,7 +293,7 @@ function thRender(){
     return;
   }
   const head = `<div class="th-head">
-      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their six-week plan, and hours at each position in their first 60 days</p></div>
+      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their training plan, and hours at each position in their first 60 days</p></div>
       <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
     </div>`;
   if(!thData){
@@ -200,7 +306,7 @@ function thRender(){
   const banner = `<div class="th-banner">
       <span class="th-k">In their first 60 days</span>
       <b>${people.length}</b>
-      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on the six-week plan · ` : 'Everyone on track with the six-week plan · ') + `${thHours(total)} at their positions so far` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
+      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on their training plan · ` : 'Everyone on track with their training plan · ') + `${thHours(total)} at their positions so far` : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
     </div>`;
   const untracked = (thData.untracked || []).length
     ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
@@ -211,13 +317,45 @@ function thRender(){
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
         <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before). Someone “In training” on the schedule with no hire date starts from their first shift.</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
-        <p>The plan: one position a week from Day 1, the same order for everyone, 3H Week alongside Week 1. Each week is a calendar week from Day 1, and then they move on to the next position. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. The PEA under a week is their last one on that position by the end of that week.</p>
+        <p>The plan: one position a week, each new hire with their own rotation (Change plan on their card; until then the default order). Weeks are the store’s calendar weeks, Week 1 the one their Day 1 falls in, and then they move on to the next position. Drinks 1/3 and Drinks 2 are separate weeks; Strengthen weakest is the flex week, picked at the Week 5 touchpoint, and counts any shift until it’s picked. Behind on a position? Add it again to extend it a week. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }
 
+document.addEventListener('change', e => {
+  const sel = e.target.closest && e.target.closest('[data-th-ed-week]');
+  if(sel && thEdit) thEdit.weeks[+sel.getAttribute('data-th-ed-week')] = sel.value;
+});
+
 document.addEventListener('click', e => {
   if(e.target.closest('[data-th-refresh]')) thLoad(true);
+  const ed = e.target.closest('[data-th-edit]');
+  if(ed && thData){
+    const p = (thData.people || []).find(x => x.name === ed.getAttribute('data-th-edit'));
+    if(p) thEdit = {name: p.name, side: p.side, weeks: p.plan.map(w => w.position), saving: false, error: ''};
+    thRender();
+    return;
+  }
+  if(thEdit){
+    const sd = e.target.closest('[data-th-ed-side]');
+    if(sd && sd.getAttribute('data-th-ed-side') !== thEdit.side){
+      thEdit.side = sd.getAttribute('data-th-ed-side');
+      thEdit.weeks = [...(thData.plan.positions[thEdit.side] || [])];
+      return thRender();
+    }
+    if(e.target.closest('[data-th-ed-add]')){
+      thEdit.weeks.push(thEdit.weeks[thEdit.weeks.length - 1]);
+      return thRender();
+    }
+    const drop = e.target.closest('[data-th-ed-drop]');
+    if(drop){
+      thEdit.weeks.splice(+drop.getAttribute('data-th-ed-drop'), 1);
+      return thRender();
+    }
+    if(e.target.closest('[data-th-ed-cancel]')){ thEdit = null; return thRender(); }
+    if(e.target.closest('[data-th-ed-save]')) return thSavePlan({name: thEdit.name, side: thEdit.side, weeks: thEdit.weeks});
+    if(e.target.closest('[data-th-ed-reset]')) return thSavePlan({name: thEdit.name, reset: true});
+  }
   const row = e.target.closest('[data-th-open]');
   if(row){
     const card = document.getElementById(row.getAttribute('data-th-open'));

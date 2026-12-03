@@ -2423,7 +2423,7 @@ def lists_tally():
 # The page is for those who see hire dates in Our Team (directors, the
 # manager PIN, the Admin Team); it shows day numbers, not the dates.
 import trainee_hours
-_trainee_kept = {'days': None}
+_trainee_kept = {'days': None, 'plans': None}
 
 def _trainee_hours_kept(since=None):
     """The written days, from Firebase once and then in memory."""
@@ -2432,6 +2432,13 @@ def _trainee_hours_kept(since=None):
         _trainee_kept['days'] = got if isinstance(got, dict) else {}
     kept = _trainee_kept['days']
     return {d: r for d, r in kept.items() if not since or d >= since}
+
+def _trainee_plans():
+    """Each new hire's own rotation, from Firebase once and then in memory."""
+    if _trainee_kept['plans'] is None:
+        got = db.reference(trainee_hours.PLANS_PATH).get()
+        _trainee_kept['plans'] = got if isinstance(got, dict) else {}
+    return _trainee_kept['plans']
 
 def _trainee_hours_live():
     with _state_lock:
@@ -2460,17 +2467,60 @@ def new_hire_hours():
     try:
         profiles = db.reference(PROFILES_PATH).get()
         kept = _trainee_hours_kept()
+        plans = _trainee_plans()
     except Exception as e:
         print(f'[TRAINEE HOURS] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
     set_ups, rosters, history = _trainee_hours_live()
     pea = (_read_sections() or {}).get('pea')
+    # Call-ins and no-shows from Off the roster, for the shifts they were
+    # scheduled for (roster_off_api.py); the board still draws without them.
+    off = []
+    store = app.extensions.get('roster_off_store')
+    if store is not None:
+        try:
+            store.ensure()
+            off = list(roster_off_api.fold(store.events.values()).values())
+        except roster_off_api.Unavailable:
+            pass
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
-                               ratings_of=lambda name: pea_mine.ratings_for(pea, name))
+                               ratings_of=lambda name: pea_mine.ratings_for(pea, name), off=off, plans=plans)
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
+
+@app.route('/api/newhires/plan', methods=['POST'])
+def new_hire_plan():
+    """Set one new hire's own rotation (Tim, Dec 2 2026, the New Hire Journey
+    page), or {reset: true} to go back to the default. Those who see the
+    page set it."""
+    if not _turnover_access():
+        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+    key = trainee_hours.plan_key(name)
+    if not key:
+        return jsonify({'error': 'Whose plan?'}), 400
+    try:
+        plans = _trainee_plans()
+        if body.get('reset'):
+            db.reference(f'{trainee_hours.PLANS_PATH}/{key}').delete()
+            plans.pop(key, None)
+            return jsonify({'ok': True})
+        side = body.get('side')
+        weeks = trainee_hours.clean_plan(side, body.get('weeks'))
+        if not weeks:
+            return jsonify({'error': 'Pick a position for every week.'}), 400
+        user = session.get('user') if isinstance(session.get('user'), dict) else {}
+        me = user.get('name') or ('Manager' if session.get('manager') else '')
+        rec = {'name': name, 'side': side, 'weeks': weeks, 'by': str(me)[:80], 'at': int(time.time() * 1000)}
+        db.reference(f'{trainee_hours.PLANS_PATH}/{key}').set(rec)
+        plans[key] = rec
+    except Exception as e:
+        print(f'[TRAINEE PLAN] not saved: {type(e).__name__}')
+        return jsonify({'error': 'Not saved, try again.'}), 503
+    return jsonify({'ok': True})
 
 @app.route('/api/state/load', methods=['POST'])
 def state_load():
