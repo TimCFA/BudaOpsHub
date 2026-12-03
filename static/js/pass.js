@@ -499,11 +499,21 @@
           <div class="ps-field"><label class="ps-lbl" for="psEcd">${T('Check-ins')}</label><select id="psEcd" class="ps-in" data-ff="ecadence">${Object.entries(CADENCES).map(([k, l]) => `<option value="${k}" ${(f.ecadence || t.cadence) === k ? 'selected' : ''}>${h(TT(l))}</option>`).join('')}</select></div>
           <div class="ps-btns tight"><button type="button" class="ps-btn ghost" data-do="edit">${T('Save changes')}</button></div>
           <div class="ps-field"><label class="ps-lbl" for="psEow">${T('Hand to someone else')}</label><select id="psEow" class="ps-in" data-ff="eowner"><option value="">${h(TT('Choose'))}</option>${pickable().filter(p => p.id !== t.owner).sort(byRole).map(p => `<option value="${h(p.id)}" ${f.eowner === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select>
-          <div class="ps-btns"><button type="button" class="ps-btn ghost" data-do="reassign" ${f.eowner ? '' : 'disabled'}>${T('Reassign')}</button><button type="button" class="ps-btn dark-red" data-do="cancel">${T(f.confirmCancel ? 'Yes, cancel it' : 'Cancel ticket')}</button></div></div>` : ''}`);
+          <div class="ps-btns"><button type="button" class="ps-btn ghost" data-do="reassign" ${f.eowner ? '' : 'disabled'}>${T('Reassign')}</button></div></div>` : ''}
+        <div class="ps-btns"><button type="button" class="ps-btn dark-red" data-do="cancel">${T(f.confirmCancel ? 'Yes, cancel it' : 'Cancel ticket')}</button></div>`);
     }
     if(r.open || isOwner || isDel){
       panels += panel(T('Note'), `<textarea class="ps-in short" data-ff="comment" maxlength="600" aria-label="${h(TT('Add a note for the ticket'))}" placeholder="${h(TT('Add a note for the ticket'))}">${h(f.comment || '')}</textarea>
         <div class="ps-btns"><button type="button" class="ps-btn ghost" data-do="comment" ${(f.comment || '').trim() ? '' : 'disabled'}>${T('Add note')}</button></div>`);
+    }
+    // Delete (Tim, Dec 3 2026: old test tickets he couldn't get rid of): a
+    // director or the manager PIN, any ticket at any step, asked twice.
+    if(S.me.canDelete){
+      panels += f.confirmDelete
+        ? `<div class="ps-panel ps-del"><h4>${V(`Delete ticket ${num(t.number)}?`, 'Delete ticket N?', num(t.number))}</h4>
+          <p>${T('It comes off every list, the Rail and everyone’s numbers, for good. Use it for a test or a mistake.')}${isDel && r.open ? ' ' + T('If the work just isn’t needed any more, Cancel ticket keeps it on the record.') : ''}</p>
+          <div class="ps-btns"><button type="button" class="ps-btn ghost" data-toggle="delete">${T('Keep it')}</button><button type="button" class="ps-btn dark-red" data-do="delete">${T('Delete for good')}</button></div></div>`
+        : `<button type="button" class="ps-linkish ps-del-link" data-toggle="delete">${T('Delete this ticket')}</button>`;
     }
     const tl = t.timeline.slice().reverse().map(e => `<li><b>${h(first(e.by))}</b> ${eventVerb(e)}<span class="when">${h(fmtWhen(e.at))}</span>${eventText(e) ? `<span class="txt">${h(eventText(e))}</span>` : ''}</li>`).join('');
     return sheetFrame(h(num(t.number)), `<div class="ps-detail">${ticketHTML(t, { static: true, body })}</div>${panels}<div class="ps-sec"><h3>${T('History')}</h3></div><ol class="ps-timeline">${tl}</ol>`);
@@ -571,7 +581,7 @@
     try { await navigator.clipboard.writeText(text); toast(msg); }
     catch(e){ openSheet('copy', text); }
   }
-  const DONE_MSG = { backbrief: 'Heard. It’s yours.', counter: 'New time requested', counter_accept: 'New time accepted', counter_reject: 'Original time kept', checkin: 'Check-in sent', submit: 'Turned in', verify: 'Verified', return: 'Sent back to redo', edit: 'Changes saved', reassign: 'Reassigned', cancel: 'Ticket cancelled', comment: 'Note added' };
+  const DONE_MSG = { backbrief: 'Heard. It’s yours.', counter: 'New time requested', counter_accept: 'New time accepted', counter_reject: 'Original time kept', checkin: 'Check-in sent', submit: 'Turned in', verify: 'Verified', return: 'Sent back to redo', edit: 'Changes saved', reassign: 'Reassigned', cancel: 'Ticket cancelled', delete: 'Ticket deleted', comment: 'Note added' };
 
   async function onClick(ev){
     const el = ev.target.closest('button, [data-scrim]');
@@ -605,6 +615,7 @@
     // A ticket
     if(d.toggle === 'counter'){ f.showCounter = !f.showCounter; return renderSheet(); }
     if(d.toggle === 'edit'){ f.showEdit = !f.showEdit; return renderSheet(); }
+    if(d.toggle === 'delete'){ f.confirmDelete = !f.confirmDelete; return renderSheet(); }
     if(d.ffHealth){ f.health = d.ffHealth; return renderSheet(); }
     if(d.ffRating){ f.rating = d.ffRating; return renderSheet(); }
     if('nudge' in d){
@@ -629,7 +640,10 @@
       if(d.do === 'counter' && !(data.due > now())) return toast(TT('Pick a time in the future.'), true);
       Object.keys(data).forEach(k => (data[k] === undefined || data[k] === null || data[k] === '') && delete data[k]);
       el.disabled = true;
-      if(await act({ taskId: t.id, type: d.do, data }, TT(DONE_MSG[d.do]))){ S.sheet.form = {}; renderSheet(); } else el.disabled = false;
+      if(await act({ taskId: t.id, type: d.do, data }, TT(DONE_MSG[d.do]))){
+        if(d.do === 'delete') closeSheet();
+        else { S.sheet.form = {}; renderSheet(); }
+      } else el.disabled = false;
       return;
     }
     if(d.eval) return copy(evalSummary(d.eval), TT('Eval summary copied'));

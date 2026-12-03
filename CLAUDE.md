@@ -263,7 +263,12 @@ The Tasks tab is the Pass (`pass_api.py`, `static/js/pass-engine.js`,
 Pass" design): a leader hands a ticket to one owner with what done looks
 like, why it matters, a due time, an authority level (1-5) and check-ins; the
 owner says it back (or asks for another time), checks in, turns it in with
-proof; the leader verifies it (meets / elite) or sends it back. My tickets /
+proof; the leader verifies it (meets / elite) or sends it back. A director or
+the manager PIN can delete any ticket, at any step (Tim, Dec 3 2026: old
+test tickets; "Delete this ticket" at the foot of the ticket, asked twice):
+a `delete` event, kept with the ticket's number and title, that `fold` drops
+the ticket on (numbers are never reused). The one who handed it off still
+has Cancel ticket, now in plain sight under Manage. My tickets /
 Waiting on / Rail / Team (directors). Tickets are folded from events, one
 Firebase record each under `pass/events/<id>` (photos apart under
 `pass/photos/`), never a saved-state section, so it never touches
