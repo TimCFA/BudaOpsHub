@@ -76,6 +76,7 @@ class BottomNav(unittest.TestCase):
         self.assertNotIn('html.crios-phone{--browser-bar:46px;}', self.css)
         utils = read('static', 'js', 'state-and-utils.js')
         self.assertIn("const v = whole && up;", utils)
+        self.assertIn("const y = Math.min(end, Math.max(0, window.scrollY));", utils)   # the bounce at the end isn't a scroll up
         self.assertIn("root.classList.toggle('crios-bar-over', v)", utils)
 
     def test_one_bar_at_the_bottom_on_tasks(self):
