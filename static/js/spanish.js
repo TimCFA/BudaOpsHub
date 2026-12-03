@@ -413,6 +413,8 @@ const ES = {
   'Tickets waiting on you': 'Tickets que te esperan',
   'No open tickets, nicely done': 'Sin tickets abiertos. ¡Bien hecho!',
   'Your PEA': 'Tu PEA',
+  'Your trial': 'Tu prueba',
+  'Your trial, day N of M': (n, m) => `Tu prueba: día ${n} de ${m}`,
   'Latest ratings per position': 'Últimas calificaciones por posición',
   'PTO left this year': 'PTO que te queda este año',
   'Your level': 'Tu nivel',

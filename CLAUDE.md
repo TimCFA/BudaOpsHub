@@ -517,10 +517,40 @@ to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
 in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
 `talent` that the person can open (`can()`), and shows only to someone who
 can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
-guides (TX's), Trainers and Team Leads in trial (Scoreboard → TX), Attendance
+guides (TX's), Trials (its own page since Dec 3 2026), Attendance
 (Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
+
+## Trials
+
+The Trainer and Team Lead trial trackers, rebuilt from scratch (Tim, Dec 3
+2026: "an antiquated ui and structure... start completely over"; he picked
+"Build it as mocked up"): one page, `/talent/trials` under Talent
+(`trials_api.py`, `static/js/trials.js`, `static/css/trials.css`). A trial
+is the playbook's items in its weeks (Trainer: 30 days, four weeks; Team
+Lead: 90 days, six two-week blocks), each signed off by a leader who
+watched it on the PEA scale (Not yet / On the rise / Crushing it) with a
+line on what they saw; On the rise or better signs it off, Not yet needs a
+note and keeps it open. A week that ended with items open is "behind"; the
+last six days ask for a decision: certify, extend two weeks, or not yet
+(a reason unless certified). The board puts what needs someone first; the
+person's page shows this week, the trial's numbers the hub already keeps
+(PEAs given, huddles, handoffs as Lead Captain; app.py `_trials_numbers`),
+the weeks, the sit-downs and the decision. Team Leads and up see every
+trial and sign off, never their own; directors and the manager PIN start,
+change the coach, decide and take one away; the person sees their own, can
+say "I'm ready" and gets a "Your trial" line on Home (`trHomeRow`, section
+`trial`). Nobody else sees it (`trShown`). The rules live on the server
+only. Events under `trials/events/<id>` in Firebase, one record each, never
+a saved-state section, so it never touches `/api/state/sync`. The old
+trackers' saved keys (`trainerTrainees`, `trainerProgress`,
+`teamLeadTrainees`, `teamLeadProgress` in `people`) are left as they are,
+still loaded and saved; their trials were carried over once as events with
+fixed ids (`legacy_events`, `trials/imported` marks it done). The items are
+the old trackers' playbook items, word for word, until Tim's playbooks are
+checked against them. English only (FOH leaders), but the Home line carries
+its Spanish. Tests: `tests/test_trials.py`.
 
 ## New Hires
 

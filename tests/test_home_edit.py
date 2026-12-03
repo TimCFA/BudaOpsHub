@@ -89,7 +89,7 @@ class Card(unittest.TestCase):
         self.assertEqual(got['rows'][0][0], 'shift')
         self.assertEqual(got['order'][:3], ['shift', 'spots', 'leading'])
         # What the saved order didn't name goes in at its default place.
-        self.assertEqual(sorted(got['order']), sorted(['spots', 'shift', 'leading', 'zone', 'tickets', 'pea', 'badge', 'cal']))
+        self.assertEqual(sorted(got['order']), sorted(['spots', 'shift', 'leading', 'zone', 'tickets', 'trial', 'pea', 'badge', 'cal']))
 
     def test_a_hidden_line_that_needs_someone_shows_anyway(self):
         """A lead who hides Open spots still sees one nobody is on."""

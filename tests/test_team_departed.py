@@ -91,11 +91,9 @@ class Lists(unittest.TestCase):
     def test_levelset_matching_and_the_trial_trackers_leave_them_out(self):
         pea = read('static', 'js', 'pea-ratings.js')
         self.assertIn("const peaNames = Object.keys(peaStrengthByPerson()).filter(n => !(typeof teamHasLeft === 'function' && teamHasLeft(n)))", pea)
-        for f, var in (('trainer-trial.js', 'ttTrainees'), ('team-lead-trial.js', 'tlTrainees')):
-            js = read('static', 'js', f)
-            self.assertIn(f"const {var} = ", js)
-            self.assertIn(f"${{{var}.map(t => `<button class=\"trial-trainee-tab", js)
-            self.assertNotIn("Trainees.map(t => `<button class=\"trial-trainee-tab", js.replace(f"{var}.map(t => `<button class=\"trial-trainee-tab", ''))
+        # The trial trackers are one page since Dec 3 2026 (trials.js): its board leaves them out.
+        js = read('static', 'js', 'trials.js')
+        self.assertIn("const all = (trData.trials || []).filter(t => !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)));", js)
 
     def test_rotated_off_list(self):
         hc = read('static', 'js', 'headcount.js')

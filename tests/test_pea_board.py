@@ -208,7 +208,7 @@ class Wiring(unittest.TestCase):
         # The old place points to the new one, and Levelset's share code is
         # never in the page (Dec 2 2026): the server gives it to whoever signs in.
         tx = page[page.index('id="sbPanelTx"'):]
-        self.assertIn('data-launch-go="pea"', tx[:tx.index('trainerTrialRoot')])
+        self.assertIn('data-launch-go="pea"', tx[:tx.index('data-launch-go="trials"')])
         self.assertNotIn('levelset.io/public', page)
         self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 
