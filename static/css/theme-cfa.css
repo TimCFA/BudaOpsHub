@@ -2594,6 +2594,9 @@ body.rn-evs-on{overflow:hidden;}
    The navy summary card from the Forecast, then calm white cards. */
 .hc-page{max-width:760px;margin:0 auto;font-family:var(--font-ui);color:var(--text-primary);}
 .hc-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px;margin:4px 0 14px;}
+/* Export team list beside Log a departure (Tim, Dec 3 2026). */
+.hc-head-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.hc-head-go .btn{width:auto;}
 .hc-title{margin:0;font-family:var(--font-display);font-size:clamp(28px,6vw,40px);font-weight:700;line-height:1.05;}
 .hc-note{margin:0 0 10px;font-size:13px;color:var(--text-secondary);}
 .hc-start{padding:14px 16px;border:1px dashed var(--border);border-radius:14px;background:var(--cfa-white);}

@@ -69,7 +69,7 @@
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
-    headcount: {label: 'Our Team', es: 'Equipo', group: 'talent', find: 'people pto levels uniform credit headcount'},
+    headcount: {label: 'Our Team', es: 'Equipo', group: 'talent', find: 'people pto levels uniform credit headcount export employee list'},
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},

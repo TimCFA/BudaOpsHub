@@ -681,7 +681,10 @@ function renderHeadcountView(){
   root.innerHTML = `
     <div class="hc-head">
       <h2 class="hc-title">Our Team</h2>
-      ${hcForm ? '' : '<button type="button" class="btn btn-primary" data-hc-new>Log a departure</button>'}
+      <div class="hc-head-go">
+        <button type="button" class="btn btn-ghost" data-hc-export title="A spreadsheet (CSV) of everyone on the team with their job level">Export team list</button>
+        ${hcForm ? '' : '<button type="button" class="btn btn-primary" data-hc-new>Log a departure</button>'}
+      </div>
     </div>
     ${empty ? '<p class="hc-note hc-start">The count starts with the store’s PIN report: upload it in Manage → Settings → Accounts (Tim). Everyone with a clock-in PIN counts, and each new report shows who left.</p>' : hcSummaryHtml(s)}
     ${typeof apPanelHtml === 'function' ? apPanelHtml() : ''}
@@ -737,6 +740,7 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
   }
   if(t.hasAttribute('data-hc-profile-new')){ hcProfile = {isNew: true}; hcForm = null; renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); return; }
   if(t.hasAttribute('data-hc-profile-close')){ hcProfile = null; renderHeadcountView(); return; }
+  if(t.hasAttribute('data-hc-export')){ if(typeof apExportTeam === 'function') apExportTeam(); return; }
   if(t.hasAttribute('data-hc-import')){ const f = document.getElementById('hcImportFile'); if(f){ f.value = ''; f.click(); } return; }
   if(t.hasAttribute('data-hc-imp-cancel')){ hcImport = null; renderHeadcountView(); return; }
   if(t.dataset.hcImpSheet !== undefined && hcImport){
