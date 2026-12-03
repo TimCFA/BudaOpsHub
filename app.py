@@ -1253,6 +1253,9 @@ def accounts_pins():
     clean, skipped, seen = {}, [], set()
     # A role set by hand (the team list) stays when the report names none.
     held = {_turnover_key(v.get('name')): v.get('role') for v in before.values() if isinstance(v, dict) and v.get('name') and v.get('role') in TEAM_ROLES}
+    # The same PIN is the same person, whatever the report now calls them
+    # (Dec 3 2026: a report spelled ten names with a nickname in brackets).
+    held_pin = {k: v.get('role') for k, v in before.items() if isinstance(v, dict) and v.get('role') in TEAM_ROLES}
     # Someone logged as left stays off, even if the store's report still has
     # them (it can lag); a director brings them back with Set PIN.
     # Someone who gave notice is still on the report until their last day.
@@ -1283,9 +1286,10 @@ def accounts_pins():
             skipped.append(f'{name}: that PIN is the manager or director PIN')
         else:
             seen.add(pin)
-            if r.get('roleSaid') is False and held.get(_turnover_key(name)):
-                role = held[_turnover_key(name)]
-            clean[_team_pin_key(pin, salt)] = {'name': name, 'role': role, 'addedAt': int(time.time())}
+            key = _team_pin_key(pin, salt)
+            if r.get('roleSaid') is False and (held_pin.get(key) or held.get(_turnover_key(name))):
+                role = held_pin.get(key) or held[_turnover_key(name)]
+            clean[key] = {'name': name, 'role': role, 'addedAt': int(time.time())}
     if body.get('replace'):
         ref.set(clean)
         after = clean
@@ -1354,6 +1358,16 @@ def _turnover_after_pins(before, after, source, directors=None):
     try:
         names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values() if isinstance(v, dict) and v.get('name')}
         old, new = names(before), names(after)
+        # A PIN on both lists is the same person under a new spelling: never
+        # someone who left plus a new hire (Dec 3 2026: "Dulce (Valeria)
+        # Delgado Garza" read as joining and "Dulce Delgado Garza" as leaving).
+        renamed = {}
+        for k, v in (after or {}).items():
+            b = (before or {}).get(k)
+            if isinstance(v, dict) and isinstance(b, dict) and b.get('name') and v.get('name') \
+                    and _turnover_key(b.get('name')) != _turnover_key(v.get('name')):
+                renamed[_turnover_key(b.get('name'))] = _turnover_key(v.get('name'))
+        renamed_to = set(renamed.values())
         with _turnover_lock:
             ref = db.reference(TURNOVER_PATH)
             data = ref.get() or {}
@@ -1365,8 +1379,8 @@ def _turnover_after_pins(before, after, source, directors=None):
             if directors is None:
                 directors = int(last.get('directors') or 0)
             by_role = Counter(v.get('role') or 'member' for v in new.values())
-            left = [old[k] for k in old if k not in new] if source else []
-            joined = [new[k] for k in new if k not in old] if old else []
+            left = [old[k] for k in old if k not in new and k not in renamed] if source else []
+            joined = [new[k] for k in new if k not in old and k not in renamed_to] if old else []
             prev = counts.get(today) or {}
             counts[today] = {'total': len(new) + directors, 'team': len(new), 'directors': directors,
                              'byRole': dict(by_role), 'joined': int(prev.get('joined') or 0) + len(joined),
@@ -1375,6 +1389,19 @@ def _turnover_after_pins(before, after, source, directors=None):
                 counts.pop(k)
             for v in joined:
                 hires[secrets.token_hex(5)] = {'name': v.get('name'), 'role': v.get('role') or 'member', 'date': today}
+            # A rename carries a hire logged under the old spelling over to
+            # the new one. One logged under a name with a nickname in brackets
+            # came from reading the report wrong (Dec 3 2026): it was the same
+            # person under their schedule name, so it goes.
+            new_names = {_turnover_key(v.get('name')): v.get('name') for v in (after or {}).values() if isinstance(v, dict) and v.get('name')}
+            for hk in list(hires):
+                h = hires[hk]
+                k = _turnover_key(h.get('name')) if isinstance(h, dict) else ''
+                if k in renamed:
+                    if '(' in k:
+                        hires.pop(hk)
+                    else:
+                        h['name'] = new_names.get(renamed[k], h.get('name'))
             # Still waiting to be explained but back on the list: a false alarm.
             for d in departures.values():
                 if isinstance(d, dict) and d.get('status') == 'pending' and _turnover_key(d.get('name')) in new:

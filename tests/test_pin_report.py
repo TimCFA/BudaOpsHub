@@ -99,6 +99,10 @@ class Reader(unittest.TestCase):
         self.assertEqual(pin_report.tidy_name('RUIZ LOPEZ, ANA M'), 'Ana M Ruiz Lopez')
         self.assertEqual(pin_report.tidy_name("o'neil, KATE"), "Kate O'Neil")
         self.assertEqual(pin_report.tidy_name('Ana  Ruiz'), 'Ana Ruiz')
+        # A nickname in brackets is dropped: the schedule uses the legal name (Dec 3 2026).
+        self.assertEqual(pin_report.tidy_name('Gomez, Katherine (Katie)'), 'Katherine Gomez')
+        self.assertEqual(pin_report.tidy_name('Delgado Garza, Dulce (Valeria)'), 'Dulce Delgado Garza')
+        self.assertEqual(pin_report.tidy_name('Hernandez Perez, Jazmine (Gianni Hernandez)'), 'Jazmine Hernandez Perez')
         self.assertEqual([pin_report.role_of(t)[0] for t in ('Team Leader', 'TL Trainer', 'Operator', 'Team Member', 'Cashier', 'Admin', 'Administrative Assistant', 'Admin Director')],
                          ['Team Lead', 'Team Lead', 'Director', 'Team Member', 'Team Member', 'Admin Team', 'Admin Team', 'Director'])
         self.assertEqual(pin_report.role_of('Cashier')[1], False)

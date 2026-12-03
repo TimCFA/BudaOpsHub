@@ -55,8 +55,12 @@ def role_of(text):
 
 
 def tidy_name(name):
-    """'RUIZ LOPEZ, ANA' → 'Ana Ruiz Lopez'; 'Ana  Ruiz' → 'Ana Ruiz'."""
-    n = re.sub(r'\s+', ' ', str(name or '')).strip(' ,')
+    """'RUIZ LOPEZ, ANA' → 'Ana Ruiz Lopez'; 'Ana  Ruiz' → 'Ana Ruiz'.
+    A nickname in brackets is dropped: 'Gomez, Katherine (Katie)' →
+    'Katherine Gomez' (Tim, Dec 3 2026: the report's "(Katie)" names didn't
+    match the schedule, which uses the legal name)."""
+    n = re.sub(r'\s*\([^()]*\)', ' ', str(name or ''))
+    n = re.sub(r'\s+', ' ', n).strip(' ,')
     if ',' in n:
         last, _, first = n.partition(',')
         n = f'{first.strip()} {last.strip()}'.strip()
