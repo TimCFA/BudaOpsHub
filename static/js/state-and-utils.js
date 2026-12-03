@@ -220,6 +220,47 @@ if(window.visualViewport){
   window.addEventListener('focus', kbSync);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(kbSync, 60); });
 }
+// Chrome for iPhone's bottom toolbar (Dec 2 2026; .crios-phone, the page's
+// head). It slides away as you scroll down and back as you scroll up, and
+// tells the page neither, so the bar's room for it (--browser-bar,
+// theme-cfa.css) follows the scroll the way Chrome does: gone once you've
+// scrolled down a little, back on a scroll up, at the top and at the end of
+// the page (Tim: the white strip left behind when the toolbar went away).
+(function(){
+  const root = document.documentElement;
+  if(!root.classList.contains('crios-phone')) return;
+  const STEP = 12;
+  let up = true, anchor = Math.max(0, window.scrollY);
+  function set(v){ if(v !== up){ up = v; root.classList.toggle('crios-bar-hidden', !v); } }
+  window.addEventListener('scroll', () => {
+    const y = Math.max(0, window.scrollY);
+    const atEnd = y + window.innerHeight >= root.scrollHeight - 4;
+    if(y < 40 || atEnd){ set(true); anchor = y; return; }
+    if(up){
+      if(y < anchor) anchor = y;
+      else if(y - anchor > STEP){ set(false); anchor = y; }
+    } else {
+      if(y > anchor) anchor = y;
+      else if(anchor - y > STEP){ set(true); anchor = y; }
+    }
+  }, {passive: true});
+})();
+// ?bardebug on the address: what the page can see of the browser's bars, live
+// in a corner, for checking a phone's browser without a computer.
+if(/[?&]bardebug/.test(location.search)){
+  window.addEventListener('DOMContentLoaded', () => {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:4px;right:4px;z-index:2000;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.75);color:#fff;font:12px/1.35 monospace;white-space:pre;pointer-events:none;';
+    document.body.appendChild(box);
+    const draw = () => {
+      const vv = window.visualViewport || {};
+      const cs = getComputedStyle(document.documentElement);
+      box.textContent = `inner ${window.innerWidth}x${window.innerHeight}\nclient ${document.documentElement.clientHeight}\nvv ${Math.round(vv.height)} top ${Math.round(vv.offsetTop)}\nscreen ${screen.height}\nscrollY ${Math.round(window.scrollY)}\nsafe ${cs.getPropertyValue('--vv-gap')} bar ${cs.getPropertyValue('--browser-bar') || '-'}\n${document.documentElement.className}`;
+    };
+    ['scroll', 'resize'].forEach(ev => { window.addEventListener(ev, draw, {passive: true}); if(window.visualViewport) window.visualViewport.addEventListener(ev, draw); });
+    draw();
+  });
+}
 document.addEventListener('focusin', e => {
   const el = e.target;
   if(!el || !el.matches || !el.matches('input, textarea, select') || !el.closest(KB_SHEETS)) return;
