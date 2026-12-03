@@ -1,0 +1,385 @@
+// ===== WASTE BY PERIOD (the Scoreboard's Waste panel) =====
+// Tim, Dec 3 2026: "make it easier for the team to specify the day, week,
+// month, trends, different views of waste tracking". One card for everyone:
+//
+//   Day / Week / Month, then ‹ the period › (a tap on its name picks a date;
+//   weeks are the store's, Monday to Sunday). The period's total against the
+//   one before it (at the same point, while it's still running), Front and
+//   Kitchen, and how many days stayed under the daily limit. A trend of the
+//   periods around it (tap a bar to open that one), then one view at a time:
+//   Items, Categories, Dayparts, Days.
+//
+// The rows are the waste log cut down to day, side, item and quarter hour:
+// [day, side, prodId, name, unit, qty, cost, quarter]. A manager's device has
+// the whole log and builds them itself; a team device holds two days of
+// entries, so it reads the kept 90 days from /api/waste/rows (no initials)
+// and lays its own fresher days over them. Nothing here is saved.
+//
+// A director's Waste Summary (waste-dash.js) follows the same period and
+// side, so the hub has one date picker for waste, not two.
+
+const WP_KEY = 'cfaBudaWastePeriod';
+const WASTE_DAYS_KEPT_CLIENT = 90;   // app.py WASTE_DAYS_KEPT, waste-dash.js WASTE_KEEP_DAYS
+const WP_TTL = 2 * 60 * 1000;
+const WP_TREND_DAYS = 14, WP_TREND_WEEKS = 13;
+const WP_TOP = 10;
+const WP_MODES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month']];
+const WP_SIDES = [['all', 'Both'], ['foh', 'Front'], ['boh', 'Kitchen']];
+const WP_VIEWS = [['items', 'Items'], ['cats', 'Categories'], ['parts', 'Dayparts'], ['days', 'Days']];
+
+let wpMode = 'day', wpAnchor = '', wpSide = 'all', wpView = 'items', wpAll = false;
+let wpServer = null, wpServerAt = 0, wpServerFrom = '', wpLoading = false;
+
+(function(){
+  try{
+    const s = JSON.parse(localStorage.getItem(WP_KEY) || '{}');
+    if(WP_MODES.some(m => m[0] === s.mode)) wpMode = s.mode;
+    if(WP_SIDES.some(m => m[0] === s.side)) wpSide = s.side;
+    if(WP_VIEWS.some(m => m[0] === s.view)) wpView = s.view;
+  }catch(e){ /* private mode: defaults */ }
+})();
+function wpRemember(){
+  try{ localStorage.setItem(WP_KEY, JSON.stringify({mode: wpMode, side: wpSide, view: wpView})); }catch(e){}
+}
+
+// ---------- pure helpers (tests/test_waste_period.py runs these) ----------
+
+function wpDow(iso){ return new Date(iso + 'T00:00:00').getDay(); }
+function wpMonday(iso){ return isoAddDays(iso, -((wpDow(iso) + 6) % 7)); }
+function wpMonthStart(iso){ return iso.slice(0, 8) + '01'; }
+function wpMonthEnd(iso){ const d = new Date(iso.slice(0, 7) + '-01T00:00:00'); return toLocalISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+
+// The period a day falls in: [first day, last day].
+function wpRange(mode, anchor){
+  if(mode === 'week'){ const m = wpMonday(anchor); return [m, isoAddDays(m, 6)]; }
+  if(mode === 'month') return [wpMonthStart(anchor), wpMonthEnd(anchor)];
+  return [anchor, anchor];
+}
+
+// The same kind of period n steps away.
+function wpShift(mode, anchor, n){
+  if(mode === 'week') return isoAddDays(wpMonday(anchor), 7 * n);
+  if(mode === 'month'){ const d = new Date(anchor.slice(0, 7) + '-01T00:00:00'); return toLocalISODate(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
+  return isoAddDays(anchor, n);
+}
+
+const WP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WP_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WP_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function wpMd(iso){ return WP_MON[+iso.slice(5, 7) - 1] + ' ' + (+iso.slice(8, 10)); }
+
+// "Today", "Yesterday", "Thu, Dec 3"; "This week", "Week of Nov 23 – 29";
+// "This month", "November 2026".
+function wpLabel(mode, anchor, todayIso){
+  const r = wpRange(mode, anchor), cur = wpRange(mode, todayIso);
+  if(mode === 'day'){
+    if(anchor === todayIso) return 'Today';
+    if(anchor === isoAddDays(todayIso, -1)) return 'Yesterday';
+    return WP_DAY[wpDow(anchor)] + ', ' + wpMd(anchor);
+  }
+  if(mode === 'week'){
+    if(r[0] === cur[0]) return 'This week';
+    if(r[0] === isoAddDays(cur[0], -7)) return 'Last week';
+    const end = r[1].slice(5, 7) === r[0].slice(5, 7) ? String(+r[1].slice(8, 10)) : wpMd(r[1]);
+    return 'Week of ' + wpMd(r[0]) + ' – ' + end;
+  }
+  if(r[0] === cur[0]) return 'This month';
+  return WP_MONTH[+anchor.slice(5, 7) - 1] + ' ' + anchor.slice(0, 4);
+}
+
+// The rows a device can build from the entries it holds.
+function wpRowsFromEntries(list){
+  const rows = {};
+  (list || []).forEach(e => {
+    if(!e || typeof e.ts !== 'number') return;
+    const c = Number(e.cost);
+    if(!isFinite(c)) return;
+    const day = wasteEntryDay(e), t = new Date(e.ts);
+    const q = Math.floor((t.getHours() * 60 + t.getMinutes()) / 15);
+    const side = e.section === 'boh' ? 'boh' : 'foh';
+    const k = [day, side, e.prodId || '', e.name || '', q].join('|');
+    const r = rows[k] || (rows[k] = [day, side, String(e.prodId || ''), String(e.name || ''), String(e.unit || ''), 0, 0, q]);
+    r[5] += Number(e.qty) || 0;
+    r[6] = Math.round((r[6] + c) * 100) / 100;
+  });
+  return Object.values(rows);
+}
+
+// Every row of a period on a side, added up.
+function wpSum(rows, from, to, side){
+  const out = {total: 0, foh: 0, boh: 0, byDay: {}, items: {}, quarters: {}};
+  rows.forEach(r => {
+    if(r[0] < from || r[0] > to || (side !== 'all' && r[1] !== side)) return;
+    const c = Number(r[6]) || 0;
+    out.total += c; out[r[1]] += c;
+    out.byDay[r[0]] = (out.byDay[r[0]] || 0) + c;
+    const key = r[2] || r[3];
+    const it = out.items[key] || (out.items[key] = {prodId: r[2], name: r[3], unit: r[4], qty: 0, cost: 0});
+    it.qty += Number(r[5]) || 0; it.cost += c;
+    out.quarters[r[7]] = (out.quarters[r[7]] || 0) + c;
+  });
+  out.total = Math.round(out.total * 100) / 100;
+  return out;
+}
+
+// The period before, to the same point while this one is still running
+// (Thursday's week so far against last week to its Thursday).
+function wpPrevRange(mode, anchor, todayIso){
+  const r = wpRange(mode, anchor), p = wpRange(mode, wpShift(mode, anchor, -1));
+  if(todayIso >= r[0] && todayIso < r[1]){
+    const elapsed = wpDaysBetween(r[0], todayIso);
+    const end = isoAddDays(p[0], elapsed);
+    return {range: [p[0], end < p[1] ? end : p[1]], partial: true};
+  }
+  return {range: p, partial: false};
+}
+function wpDaysBetween(a, b){ return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+
+// The bars of the trend: each a period, oldest first, up to today.
+//   day   the 14 days to the end of the picked day's week (Sundays only
+//         when something was logged; the store is closed)
+//   week  the last 13 weeks (the 90 days kept)
+//   month every month the kept days touch
+function wpTrend(mode, anchor, rows, side, todayIso, oldest){
+  const total = (f, t) => wpSum(rows, f, t, side).total;
+  let periods = [];
+  if(mode === 'day'){
+    let end = isoAddDays(wpMonday(anchor), 6);
+    if(end > todayIso) end = todayIso;
+    for(let i = WP_TREND_DAYS - 1; i >= 0; i--) periods.push(isoAddDays(end, -i));
+    periods = periods.map(d => ({from: d, to: d, label: WP_DAY[wpDow(d)].slice(0, 2), sub: String(+d.slice(8, 10))}));
+  } else if(mode === 'week'){
+    const cur = wpMonday(todayIso);
+    for(let i = WP_TREND_WEEKS - 1; i >= 0; i--){ const m = isoAddDays(cur, -7 * i); periods.push({from: m, to: isoAddDays(m, 6), label: (+m.slice(5, 7)) + '/' + (+m.slice(8, 10)), sub: ''}); }
+  } else {
+    for(let m = wpMonthStart(oldest); m <= todayIso; m = wpShift('month', m, 1)) periods.push({from: m, to: wpMonthEnd(m), label: WP_MON[+m.slice(5, 7) - 1], sub: ''});
+  }
+  return periods.map(p => {
+    const v = total(p.from, p.to);
+    return {...p, total: v, partial: p.from < oldest || p.to > todayIso, future: p.from > todayIso, on: anchor >= p.from && anchor <= p.to};
+  }).filter(p => !(p.from === p.to && wpDow(p.from) === 0 && !p.total && !p.on));
+}
+
+// Which daypart a quarter hour falls in (waste-dash.js's dayparts).
+function wpPartOf(quarter){
+  const m = quarter * 15;
+  let cur = 'Before open';
+  wdDayparts().forEach(dp => { if(m >= dp.start) cur = dp.name; });
+  return cur;
+}
+
+// ---------- the rows on this device ----------
+
+function wpWholeLog(){ return typeof launchManager !== 'undefined' && !!launchManager; }
+function wpOldest(){ return isoAddDays(today, -WASTE_DAYS_KEPT_CLIENT); }
+
+function wpRows(){
+  const mine = wpRowsFromEntries(entries);
+  if(wpWholeLog() || !wpServer) return mine;
+  // A team device's own entries cover yesterday and today in full.
+  const fresh = isoAddDays(today, -1);
+  return wpServer.filter(r => r[0] < fresh).concat(mine.filter(r => r[0] >= fresh));
+}
+
+async function wpFetch(force){
+  if(wpWholeLog() || wpLoading) return;
+  if(!force && wpServer && Date.now() - wpServerAt < WP_TTL) return;
+  wpLoading = true;
+  try{
+    const r = await fetch(`${API_BASE}/api/waste/rows`);
+    if(r.ok){
+      const body = await r.json();
+      if(body && Array.isArray(body.rows)){ wpServer = body.rows; wpServerAt = Date.now(); wpServerFrom = body.from || ''; }
+    }
+  }catch(e){ /* offline: what the device holds */ }
+  wpLoading = false;
+  const view = document.getElementById('scoreboardView');
+  if(view && view.classList.contains('active')) renderWastePeriod();
+}
+
+// The period the Waste Summary shows too.
+function wpCurrentRange(){ return wpRange(wpMode, wpAnchor || today); }
+
+// ---------- drawing ----------
+
+const wpMoney = n => '$' + (Number(n) || 0).toFixed(2);
+const wpMoney0 = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
+const wpEs = (en, ...a) => typeof esHtml === 'function' ? esHtml(en, ...a) : '';
+
+function wpSeg(list, cur, attr, label){
+  return `<div class="wp-seg" role="tablist" aria-label="${label}">${list.map(([k, en]) =>
+    `<button type="button" role="tab" data-${attr}="${k}" aria-selected="${k === cur}" class="${k === cur ? 'is-on' : ''}">${en}${wpEs(en)}</button>`).join('')}</div>`;
+}
+
+function wpTrendHtml(bars, mode, side){
+  if(!bars.length) return '';
+  const limit = Number(wasteTarget) || 0;
+  const showLimit = mode === 'day' && side === 'all' && limit > 0;
+  const top = Math.max(1, ...bars.map(b => b.total), showLimit ? limit * 1.1 : 0);
+  const title = mode === 'day' ? 'Two weeks' : mode === 'week' ? 'Last 13 weeks' : 'By month';
+  return `<div class="wp-trend">
+    <div class="wp-k">${title}${wpEs(title)}${showLimit ? `<span class="wp-k-limit">- - Daily limit ${wpMoney0(limit)}</span>` : ''}</div>
+    <div class="wp-bars${showLimit ? ' has-limit' : ''}" style="--n:${bars.length};--y:${showLimit ? (limit / top * 100).toFixed(1) : 0}%">
+      ${bars.map(b => {
+        const over = showLimit && b.total > limit;
+        const h = b.total > 0 ? Math.max(3, b.total / top * 100) : 0;
+        const tip = `${b.from === b.to ? WP_DAY[wpDow(b.from)] + ' ' + wpMd(b.from) : wpMd(b.from) + ' – ' + wpMd(b.to)}: ${wpMoney(b.total)}`;
+        return `<button type="button" class="wp-bar${b.on ? ' is-on' : ''}${over ? ' is-over' : ''}${b.partial ? ' is-partial' : ''}" data-wp-pick="${b.from}" ${b.future ? 'disabled' : ''} aria-label="${tip}" title="${tip}">
+          <span class="wp-bar-v">${b.total > 0 ? wpMoney0(b.total) : ''}</span>
+          <span class="wp-bar-col"><i style="height:${h.toFixed(1)}%"></i></span>
+          <span class="wp-bar-l">${b.label}${b.sub ? `<small>${b.sub}</small>` : ''}</span>
+        </button>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function wpRowsHtml(list, total, opts){
+  if(!list.length) return `<div class="wp-empty">Nothing logged.${wpEs('Nothing logged.')}</div>`;
+  const shown = opts && opts.cut && !wpAll ? list.slice(0, WP_TOP) : list;
+  const most = Math.max(0, ...list.map(r => r.value));
+  return `<ol class="wp-list">${shown.map(r => {
+    const share = total > 0 && r.value > 0 ? r.value / total * 100 : 0;
+    const width = opts && opts.byMost ? (most > 0 ? r.value / most * 100 : 0) : share;
+    return `<li class="wp-row">
+      <div class="wp-row-top"><span class="wp-nm">${r.dot ? `<i class="wp-dot" style="--c:${r.dot}"></i>` : ''}${escapeHtml(r.label)}${r.es ? ` <span class="es" lang="es">${escapeHtml(r.es)}</span>` : ''}</span>
+        <span class="wp-m">${wpMoney(r.value)}</span></div>
+      <div class="wp-row-bot"><span class="wp-track"><i style="width:${width ? Math.max(1, width).toFixed(1) : 0}%;${r.dot ? `--c:${r.dot}` : ''}"></i></span>
+        <span class="wp-sub">${opts && opts.byMost ? escapeHtml(r.sub || '') : `${r.sub ? escapeHtml(r.sub) + ' · ' : ''}${share ? (share < 1 ? '<1' : Math.round(share)) + '%' : '0%'}`}</span></div>
+    </li>`;
+  }).join('')}</ol>${opts && opts.cut && list.length > WP_TOP ? `<button type="button" class="wp-more" data-wp-all>${wpAll ? 'Show the top 10' : `Show all ${list.length}`}</button>` : ''}`;
+}
+
+function wpViewHtml(S, range){
+  const total = S.total;
+  if(wpView === 'cats'){
+    const by = {};
+    Object.values(S.items).forEach(it => { const p = wasteItemFor({prodId: it.prodId, name: it.name, unit: it.unit}); by[p.cat] = (by[p.cat] || 0) + it.cost; });
+    const list = Object.keys(by).map(c => ({label: c, value: by[c], es: wpSide !== 'foh' && typeof esText === 'function' ? esText(c) : '', dot: (typeof WASTE_CAT_COLOR !== 'undefined' && WASTE_CAT_COLOR[c]) || '#575757'})).sort((a, b) => b.value - a.value);
+    return wpRowsHtml(list, total);
+  }
+  if(wpView === 'parts'){
+    const by = {};
+    Object.keys(S.quarters).forEach(q => { const p = wpPartOf(+q); by[p] = (by[p] || 0) + S.quarters[q]; });
+    const list = wdDayparts().map(p => ({label: p.name, value: by[p.name] || 0, es: typeof esDaypart === 'function' && wpSide !== 'foh' ? esDaypart(p.name) : ''})).filter(r => r.value > 0 || r.label !== 'Before open');
+    return wpRowsHtml(list, total) + `<div class="wp-note">Front of house's daypart times; Transition counts in Lunch.</div>`;
+  }
+  if(wpView === 'days' && wpMode !== 'day'){
+    const days = [];
+    for(let d = range[0]; d <= range[1] && d <= today; d = isoAddDays(d, 1)) days.push(d);
+    if(wpMode === 'week'){
+      const list = days.filter(d => wpDow(d) !== 0 || S.byDay[d]).map(d => ({label: WP_DAY[wpDow(d)] + ' ' + wpMd(d), value: S.byDay[d] || 0, es: wpSide !== 'foh' && typeof esWeekday === 'function' ? esWeekday(WP_DAY[wpDow(d)]) : ''}));
+      return wpRowsHtml(list, total);
+    }
+    // A month: each weekday's average over the days logged.
+    const by = {};
+    days.forEach(d => { if(!S.byDay[d]) return; const w = wpDow(d); (by[w] = by[w] || {sum: 0, n: 0}); by[w].sum += S.byDay[d]; by[w].n += 1; });
+    const names = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+    const list = [1, 2, 3, 4, 5, 6, 0].filter(w => by[w]).map(w => ({label: names[w], value: by[w].sum / by[w].n, sub: `average of ${by[w].n} ${by[w].n === 1 ? 'day' : 'days'}`, es: wpSide !== 'foh' && typeof esWeekday === 'function' ? esWeekday(names[w].slice(0, -1), true) : ''}));
+    return wpRowsHtml(list, 0, {byMost: true}) + `<div class="wp-note">An average day on each weekday this month.</div>`;
+  }
+  const list = Object.values(S.items).map(it => {
+    const p = wasteItemFor({prodId: it.prodId, name: it.name, unit: it.unit});
+    return {label: p.name || it.name, value: it.cost, dot: typeof wasteItemColor === 'function' ? wasteItemColor(p) : '', sub: `${Math.round(it.qty * 100) / 100} ${p.unit || it.unit || ''}`.trim(), es: wpSide !== 'foh' && p.es ? p.es : ''};
+  }).sort((a, b) => b.value - a.value);
+  return wpRowsHtml(list, total, {cut: true});
+}
+
+function renderWastePeriod(){
+  const root = document.getElementById('wastePeriodRoot');
+  if(!root) return;
+  if(!wpAnchor || wpAnchor > today) wpAnchor = today;
+  if(!wpWholeLog()) wpFetch();
+  const oldest = wpServerFrom && !wpWholeLog() ? wpServerFrom : wpOldest();
+  const rows = wpRows();
+  const range = wpRange(wpMode, wpAnchor);
+  const S = wpSum(rows, range[0], range[1], wpSide);
+  const prev = wpPrevRange(wpMode, wpAnchor, today);
+  const P = wpSum(rows, prev.range[0], prev.range[1], wpSide);
+  const label = wpLabel(wpMode, wpAnchor, today);
+  const isCur = range[0] <= today && today <= range[1];
+  const canBack = range[0] > oldest, canFwd = range[1] < today;
+  const limit = Number(wasteTarget) || 0;
+  const waiting = !wpWholeLog() && !wpServer && range[0] < isoAddDays(today, -1);
+
+  // Against the period before (only once that one is fully kept).
+  let vs = '';
+  const prevWord = {day: 'yesterday', week: 'last week', month: 'last month'}[wpMode];
+  const prevName = wpMode === 'day' ? (wpAnchor === today ? 'yesterday' : 'the day before') : (isCur ? prevWord + ' at this point' : (wpMode === 'week' ? 'the week before' : 'the month before'));
+  if(prev.range[0] >= oldest && P.total > 0){
+    const pct = Math.round((S.total - P.total) / P.total * 100);
+    const better = S.total <= P.total;
+    vs = `<span class="wp-vs ${better ? 'is-good' : 'is-bad'}"><b>${better ? '▼' : '▲'} ${Math.abs(pct)}%</b> vs ${prevName} (${wpMoney0(P.total)})</span>`;
+  } else if(!waiting){
+    vs = `<span class="wp-vs">Nothing to compare with ${prevName}</span>`;
+  }
+
+  // Days under the daily limit, and the average logged day (week / month).
+  let facts = [];
+  if(wpSide === 'all' && limit > 0){
+    if(wpMode === 'day'){
+      if(S.total > 0) facts.push(S.total < limit ? `<span class="is-good">Under the ${wpMoney0(limit)} limit</span>` : `<span class="is-bad">${wpMoney(S.total - limit)} over the ${wpMoney0(limit)} limit</span>`);
+    } else {
+      const logged = Object.keys(S.byDay).filter(d => S.byDay[d] > 0 && d < today);
+      const under = logged.filter(d => S.byDay[d] < limit).length;
+      if(logged.length) facts.push(`<span class="${under === logged.length ? 'is-good' : ''}">${under} of ${logged.length} days under the ${wpMoney0(limit)} limit</span>`);
+    }
+  }
+  if(wpMode !== 'day'){
+    const n = Object.keys(S.byDay).filter(d => S.byDay[d] > 0).length;
+    if(n) facts.push(`<span>${wpMoney(S.total / n)} a day</span>`);
+  }
+
+  const trend = wpTrend(wpMode, wpAnchor, rows, wpSide, today, oldest);
+  const views = WP_VIEWS.filter(v => !(v[0] === 'days' && wpMode === 'day'));
+  if(!views.some(v => v[0] === wpView)) wpView = 'items';
+
+  const pickLabel = wpMode === 'day' ? 'Pick a day' : wpMode === 'week' ? 'Pick a week' : 'Pick a month';
+  root.innerHTML = `<section class="wp-card standup-card" aria-label="Waste by period">
+    <div class="wp-head"><h3>Waste by period${wpEs('Waste by period')}</h3>
+      ${!isCur ? `<button type="button" class="wp-now" data-wp-now>${wpMode === 'day' ? 'Today' : wpMode === 'week' ? 'This week' : 'This month'}${wpEs(wpMode === 'day' ? 'Today' : wpMode === 'week' ? 'This week' : 'This month')}</button>` : ''}</div>
+    ${wpSeg(WP_MODES, wpMode, 'wp-mode', 'Period')}
+    <div class="wp-nav">
+      <button type="button" class="wp-step" data-wp-step="-1" ${canBack ? '' : 'disabled'} aria-label="Earlier">‹</button>
+      <label class="wp-when"><span class="wp-when-l">${escapeHtml(label)}</span><span class="wp-when-r"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>${range[0] === range[1] ? pickLabel : wpMd(range[0]) + ' – ' + wpMd(range[1] > today ? today : range[1])}</span>
+        <input type="date" data-wp-date value="${wpAnchor}" min="${oldest}" max="${today}" aria-label="${pickLabel}"></label>
+      <button type="button" class="wp-step" data-wp-step="1" ${canFwd ? '' : 'disabled'} aria-label="Later">›</button>
+    </div>
+    <div class="wp-hero">
+      <div class="wp-total">${waiting ? '…' : wpMoney(S.total)}</div>
+      <div class="wp-hero-sub">${waiting ? 'Loading the waste log…' : vs}</div>
+      ${facts.length && !waiting ? `<div class="wp-facts">${facts.join('')}</div>` : ''}
+    </div>
+    ${wpSide === 'all' ? `<div class="wp-split">
+      <div class="wp-tile"><small>Front</small><b>${wpMoney(S.foh)}</b></div>
+      <div class="wp-tile"><small>Kitchen${wpEs('Kitchen')}</small><b>${wpMoney(S.boh)}</b></div>
+    </div>` : ''}
+    ${wpSeg(WP_SIDES, wpSide, 'wp-side', 'Side')}
+    ${wpTrendHtml(trend, wpMode, wpSide)}
+    ${wpSeg(views, wpView, 'wp-view', 'View')}
+    <div class="wp-view">${waiting ? '' : wpViewHtml(S, range)}</div>
+    <div class="wp-foot">The last ${WASTE_DAYS_KEPT_CLIENT} days are kept, from ${wpMd(oldest)}.</div>
+  </section>`;
+}
+
+(function(){
+  const root = document.getElementById('wastePeriodRoot');
+  if(!root) return;
+  const redraw = () => { wpRemember(); renderWastePeriod(); if(typeof renderWasteDashboard === 'function') renderWasteDashboard(); };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if(!b || b.disabled) return;
+    if(b.dataset.wpMode){ wpMode = b.dataset.wpMode; wpAll = false; redraw(); return; }
+    if(b.dataset.wpSide){ wpSide = b.dataset.wpSide; redraw(); return; }
+    if(b.dataset.wpView){ wpView = b.dataset.wpView; wpAll = false; redraw(); return; }
+    if(b.dataset.wpStep){ const n = wpShift(wpMode, wpAnchor || today, +b.dataset.wpStep); wpAnchor = n > today ? today : n; wpAll = false; redraw(); return; }
+    if(b.dataset.wpPick){ wpAnchor = b.dataset.wpPick > today ? today : b.dataset.wpPick; wpAll = false; redraw(); return; }
+    if(b.hasAttribute('data-wp-now')){ wpAnchor = today; redraw(); return; }
+    if(b.hasAttribute('data-wp-all')){ wpAll = !wpAll; renderWastePeriod(); }
+  });
+  root.addEventListener('change', e => {
+    if(!e.target.matches('[data-wp-date]') || !/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) return;
+    wpAnchor = e.target.value > today ? today : e.target.value;
+    wpAll = false; redraw();
+  });
+})();

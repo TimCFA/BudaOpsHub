@@ -2979,6 +2979,45 @@ def waste_days():
         d['entries'] += 1
     return jsonify({'days': days, 'kept': WASTE_DAYS_KEPT})
 
+# Waste by item, side and time of day, for the scoreboard's Waste by period
+# card (waste-period.js; Tim, Dec 3 2026: "specify the day, week, month,
+# trends, different views"). A team device holds only two days of entries,
+# so it reads the kept log here, cut down: one row per day, side, item and
+# quarter hour of the day (store time), with its quantity and cost. No
+# initials, no ids, no times finer than the quarter hour. From memory.
+def _waste_rows(entries, cutoff):
+    rows = {}
+    for e in entries or []:
+        if not isinstance(e, dict):
+            continue
+        day = _waste_day_of(e)
+        cost, ts = e.get('cost'), e.get('ts')
+        if not day or day < cutoff or not isinstance(cost, (int, float)) or not isinstance(ts, (int, float)):
+            continue
+        t = datetime.fromtimestamp(ts / 1000, levelset_sync.STORE_TZ)
+        quarter = (t.hour * 60 + t.minute) // 15
+        side = 'boh' if e.get('section') == 'boh' else 'foh'
+        prod = str(e.get('prodId') or '')[:60]
+        name = str(e.get('name') or '')[:80]
+        key = (day, side, prod, name, quarter)
+        r = rows.get(key)
+        if r is None:
+            r = rows[key] = [day, side, prod, name, str(e.get('unit') or '')[:12], 0, 0.0, quarter]
+        qty = e.get('qty')
+        r[5] += qty if isinstance(qty, (int, float)) else 0
+        r[6] = round(r[6] + cost, 2)
+    return sorted(rows.values(), key=lambda r: (r[0], r[7], r[1], r[3]))
+
+@app.route('/api/waste/rows', methods=['GET'])
+def waste_rows():
+    try:
+        sections = _read_sections() or {}
+    except Exception as e:
+        print(f"[WASTE ROWS ERROR] {e}")
+        return jsonify({'error': 'Could not read the waste log'}), 500
+    cutoff = (datetime.now(levelset_sync.STORE_TZ).date() - timedelta(days=WASTE_DAYS_KEPT)).isoformat()
+    return jsonify({'rows': _waste_rows((sections.get('waste') or {}).get('entries'), cutoff), 'kept': WASTE_DAYS_KEPT, 'from': cutoff})
+
 # ===== SET UP FEED (read-only, for the daily briefing) =====
 # A day's set up for an outside reader that can't sign in: each daypart, its
 # Lead Captain, and who is in which position, by the names Set Ups shows. It
@@ -3478,7 +3517,7 @@ def health_read():
 
 @app.after_request
 def compress_state_replies(response):
-    if (request.path.startswith('/api/state/') and response.status_code == 200
+    if ((request.path.startswith('/api/state/') or request.path == '/api/waste/rows') and response.status_code == 200
             and not response.direct_passthrough
             and 'gzip' in request.headers.get('Accept-Encoding', '').lower()
             and 'Content-Encoding' not in response.headers):

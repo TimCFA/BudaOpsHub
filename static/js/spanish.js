@@ -231,6 +231,18 @@ const ES = {
   'No entries in the last 15 minutes': 'No hay entradas en los últimos 15 minutos',
   'No waste logged yet today': 'Todavía no hay desperdicio hoy',
   'Export CSV': 'Exportar CSV',
+  // Waste by period on the Scoreboard (static/js/waste-period.js; Dec 3 2026)
+  'Waste by period': 'Desperdicio por período',
+  'Week': 'Semana',
+  'Month': 'Mes',
+  'Both': 'Los dos',
+  'Items': 'Artículos',
+  'Categories': 'Categorías',
+  'Dayparts': 'Partes del día',
+  'Days': 'Días',
+  'Two weeks': 'Dos semanas',
+  'Last 13 weeks': 'Últimas 13 semanas',
+  'Nothing logged.': 'No hay nada registrado.',
 
   // ----- Lists -----
   'Leads sign in hint': 'Líderes de equipo: inicia sesión con tu PIN para la Reunión y el Conteo de la Caja Fuerte.',
