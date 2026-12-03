@@ -640,8 +640,8 @@ the roster as a call-in, no-show, sent home or left early (Off the roster,
 `roster_off_api.fold`; a swap or a mistake isn't counted), and days still to
 come on the roster. A shift with no Set Ups spot is scheduled but not on the
 position; the card spells out each gap (`thWeekDetail`). Under each week is their last PEA on that position by the end of that
-week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
-saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
+week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the same
+ratings as the PEA each shift below), tinted by Levelset's tier.
 Their side is where most of their hours are. A PEA for every shift (Tim,
 Dec 3 2026: "verify if a pea was completed for their corresponding shifts
 and track which days are missing PEA submissions"): each finished shift day
