@@ -286,11 +286,18 @@ record keeping"): PDF, photos, Word, Excel, CSV or text, up to 10 MB each,
 40 a ticket, told by their first bytes, never their name. The bytes go to
 Firebase under `forms/attach/<att id>` in chunks, read back and checked by
 SHA-256 before the ticket lists them under its own `attachments`; never
-Render's disk (a deploy wipes it), never a saved-state section. There is no
-route that removes one, and a step that changes a ticket updates only its
-own keys so files stay. Opening one goes through the ticket's own check, so
-a sensitive form's files stay with directors. Tests: the Attachments tests
-in `tests/test_forms.py`.
+Render's disk (a deploy wipes it), never a saved-state section. A phone
+photo over 2 MB is saved at 2400 px; documents are kept as they are. Nothing
+is ever erased: a director (only) can remove a file, which asks why first and
+only sets it aside (`removed`: who, when, why; listed under Removed, opened
+by directors only) until a director puts it back (Tim, Dec 3 2026: "a
+director should be able to remove a file but it should have a fail safe").
+A step that changes a ticket updates only its own keys so files stay.
+Opening one goes through the ticket's own check, so a sensitive form's files
+stay with directors. A form's own file questions take the same kinds (PDF,
+photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
+Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
+Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
 ## Timers
 

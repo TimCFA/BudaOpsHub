@@ -341,7 +341,7 @@ class Attachments(Base):
         self.assertEqual(self.attach(c, 'repair_request', sid, big, 'big.pdf').status_code, 413)
         self.assertEqual(c.post(f'/api/forms/submission/repair_request/{sid}/attach').status_code, 400)
 
-    def test_nothing_removes_a_file_and_a_check_out_keeps_them(self):
+    def test_a_check_out_and_a_status_keep_the_files(self):
         r = self.send(client(), 'vendor_log', {'store': 'buda', 'vendor': 'Ecolab', 'service': 'x', 'area': 'kitchen'}, stage='checkin')
         sid = r.get_json()['id']
         att = self.attach(client(**MANAGER), 'vendor_log', sid, b'%PDF-1.4 x', 'Service report.pdf').get_json()['attachment']['id']
@@ -366,11 +366,90 @@ class Attachments(Base):
         self.assertNotIn('attachments', TREE['forms']['subs']['repair_request'][sid])
         self.assertFalse(TREE['forms'].get('attach'))
 
+    def test_nothing_is_ever_erased(self):
+        for rule in appmod.app.url_map.iter_rules():
+            if 'attach' in rule.rule:
+                self.assertNotIn('DELETE', rule.methods, rule.rule)
+        src = read('forms_api.py')
+        between = src.split('def forms_attach_remove')[1].split('def forms_attachment')[0]
+        self.assertNotIn('delete', between)
+        self.assertNotIn(f'{{ATTACH}}', between)
+
+    def test_a_director_removes_a_file_behind_a_safety_net(self):
+        sid = self.ticket()
+        att = self.attach(client(**MANAGER), 'repair_request', sid, b'%PDF-1.4 x', 'Wrong invoice.pdf').get_json()['attachment']['id']
+        url = f'/api/forms/submission/repair_request/{sid}/attachment/{att}'
+        # Only a director; the manager PIN and the Admin Team read the ticket but can't remove.
+        for who in (MANAGER, ADMIN, LEAD, {}):
+            self.assertIn(client(**who).post(url + '/remove', json={'reason': 'dup'}).status_code, (403,), who)
+        self.assertFalse(client(**MANAGER).get(f'/api/forms/submission/repair_request/{sid}').get_json()['canRemoveFiles'])
+        d = client(**dict(DIRECTOR, user={'name': 'Timothy Lane', 'role': 'director'}))
+        self.assertTrue(d.get(f'/api/forms/submission/repair_request/{sid}').get_json()['canRemoveFiles'])
+        self.assertEqual(d.post(url + '/remove', json={'reason': '  '}).status_code, 400)        # a reason is required
+        r = d.post(url + '/remove', json={'reason': 'Belongs to the headset ticket'})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        gone = r.get_json()['attachments'][0]['removed']
+        self.assertEqual((gone['by'], gone['reason']), ('Timothy Lane', 'Belongs to the headset ticket'))
+        self.assertEqual(d.post(url + '/remove', json={'reason': 'again'}).status_code, 409)
+        # Never erased: the bytes are still there, the line too; the inbox no longer counts it.
+        self.assertIn(att, TREE['forms']['attach'])
+        self.assertIn(att, TREE['forms']['subs']['repair_request'][sid]['attachments'])
+        items = client(**MANAGER).get('/api/forms/submissions').get_json()['items']
+        self.assertEqual([i['attachCount'] for i in items if i['id'] == sid], [0])
+        # Only a director opens a removed file.
+        self.assertEqual(client(**MANAGER).get(f'/api/forms/attachment/repair_request/{sid}/{att}').status_code, 404)
+        self.assertEqual(d.get(f'/api/forms/attachment/repair_request/{sid}/{att}').status_code, 200)
+        # Put back, with the removal kept on record.
+        r = d.post(url + '/restore')
+        self.assertEqual(r.status_code, 200, r.get_json())
+        a = r.get_json()['attachments'][0]
+        self.assertFalse(a.get('removed'))
+        self.assertEqual(a['removals'][0]['reason'], 'Belongs to the headset ticket')
+        self.assertEqual(client(**MANAGER).get(f'/api/forms/attachment/repair_request/{sid}/{att}').status_code, 200)
+        self.assertEqual(d.post(url + '/restore').status_code, 409)
+        self.assertEqual(d.post(f'/api/forms/submission/repair_request/{sid}/attachment/anope/remove', json={'reason': 'x'}).status_code, 404)
+
     def test_the_inbox_page_has_the_attach_block(self):
         eng = read('static', 'forms', 'forms-engine.js')
         self.assertIn("root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));", eng)
         self.assertIn("'/attach'", eng)
-        self.assertNotIn('remove', eng.split('function attachBlock')[1].split('list();')[0].lower().replace('there is no remove', ''))
+        # The safety net: a reason before the button wakes, and the words say it can come back.
+        self.assertIn("go.disabled = why.value.trim().length < 3;", eng)
+        self.assertIn('never erased', eng)
+        self.assertIn('sub.canRemoveFiles', eng)
+
+
+class SubmittedFileKinds(Base):
+    """A form's own file questions take Word, Excel and text too (Tim, Dec 3 2026)."""
+
+    def url(self, mime, data, name=None):
+        return f'data:{mime}' + (f';name={name}' if name else '') + ';base64,' + base64.b64encode(data).decode()
+
+    def test_word_excel_and_text_on_a_form(self):
+        docx = self.url('application/vnd.openxmlformats-officedocument.wordprocessingml.document', b'PK\x03\x04 word', 'Quote%20%234471.docx')
+        csv = self.url('application/vnd.ms-excel', b'Item,Cost\nBelt,40\n', 'parts.csv')      # Windows calls a CSV Excel
+        pdf = self.url('application/pdf', b'%PDF-1.4 x')                                           # no name: its type says pdf
+        r = self.send(client(), 'repair_request', {'store': 'buda', 'name': 'Jordan Testcase', 'kind': 'repair', 'what': 'x'},
+                      {'photos': [png()], 'docs': [docx, csv, pdf]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        rec = TREE['forms']['subs']['repair_request'][sid]
+        self.assertEqual(rec['files'], {'photos': 1, 'docs': 3})
+        self.assertEqual(rec['fileKinds'], {'photos': ['jpg'], 'docs': ['docx', 'csv', 'pdf']})
+        got = client(**MANAGER).get(f'/api/forms/file/repair_request/{sid}/docs/0')
+        self.assertEqual((got.status_code, got.data), (200, b'PK\x03\x04 word'))
+        self.assertTrue(got.headers['Content-Disposition'].startswith('attachment;'))
+        self.assertNotIn('Content-Disposition', client(**MANAGER).get(f'/api/forms/file/repair_request/{sid}/docs/2').headers)
+
+    def test_what_a_form_still_refuses(self):
+        sub = {'store': 'buda', 'name': 'x', 'kind': 'repair', 'what': 'x'}
+        for bad in (self.url('application/x-msdownload', b'MZ\x90', 'setup.exe'),
+                    self.url('text/html', b'<script>x</script>', 'page.html'),
+                    self.url('application/pdf', b'not really a pdf', 'a.pdf'),
+                    self.url('application/pdf', b'%PDF' + b'0' * forms_api.PDF_MAX_BYTES, 'big.pdf')):
+            self.assertEqual(self.send(client(), 'repair_request', sub, {'docs': [bad]}).status_code, 400)
+        # A photo question still takes only photos.
+        self.assertEqual(self.send(client(), 'repair_request', sub, {'photos': [self.url('application/pdf', b'%PDF-1.4 x')]}).status_code, 400)
 
 
 if __name__ == '__main__':

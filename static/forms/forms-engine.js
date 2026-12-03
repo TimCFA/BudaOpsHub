@@ -84,6 +84,7 @@
     inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
     clip: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
     download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     shirt: '<path d="M8 3.5L3 6.5l2 4.5 3-1.2V21h8V9.8l3 1.2 2-4.5-5-3c-.6 1.5-2.1 2.4-4 2.4S8.6 5 8 3.5z"/>'
   };
   function icon(name, size) {
@@ -164,11 +165,25 @@
       img.src = url;
     });
   }
+  // A file field (Tim, Dec 3 2026): PDFs, photos, Word, Excel and text files.
+  // The data URL carries the file's name so the server can tell a .csv from a
+  // .txt; the server decides what it is from its bytes.
+  var FILE_ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.heic,.heif,application/pdf';
   function readRaw(file) {
     return new Promise(function (res, rej) {
       if (file.size > 4 * 1024 * 1024) return rej(new Error('too big'));
-      var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(file);
+      var r = new FileReader();
+      r.onload = function () {
+        var name = encodeURIComponent(file.name || '').replace(/[;,']/g, '');
+        res(String(r.result).replace(/^data:([^;,]*)(;base64,)/, function (m0, t) { return 'data:' + (t || 'application/octet-stream') + (name ? ';name=' + name : '') + ';base64,'; }));
+      };
+      r.onerror = rej; r.readAsDataURL(file);
     });
+  }
+  function fileLabel(src) {
+    var n = /;name=([^;,]*)/.exec(src), ext = n ? decodeURIComponent(n[1]).split('.').pop() : '';
+    if (/^data:application\/pdf/.test(src)) return 'PDF';
+    return ext && ext.length <= 5 ? ext.toUpperCase() : 'File';
   }
 
   /* ---------- default HTTP adapter (talks to forms_api.py) ---------- */
@@ -201,6 +216,8 @@
         return fetch(base + '/submission/' + enc(formId) + '/' + enc(id) + '/attach', { method: 'POST', credentials: 'same-origin', body: fd })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
       },
+      removeAttachment: function (formId, id, attId, reason) { return req('POST', '/submission/' + enc(formId) + '/' + enc(id) + '/attachment/' + enc(attId) + '/remove', { reason: reason }); },
+      restoreAttachment: function (formId, id, attId) { return req('POST', '/submission/' + enc(formId) + '/' + enc(id) + '/attachment/' + enc(attId) + '/restore', {}); },
       attachmentUrl: function (formId, id, attId, download) { return base + '/attachment/' + enc(formId) + '/' + enc(id) + '/' + enc(attId) + (download ? '?download=1' : ''); }
     };
   }
@@ -623,7 +640,7 @@
       var isFile = f.type === 'file';
       var max = f.max || (isFile ? 3 : 4);
       var grid = h('div', { class: 'of-photos' });
-      var file = h('input', { type: 'file', accept: isFile ? 'image/*,application/pdf' : 'image/*', class: 'of-hidden', multiple: max > 1 });
+      var file = h('input', { type: 'file', accept: isFile ? FILE_ACCEPT : 'image/*', class: 'of-hidden', multiple: max > 1 });
       var add = h('button', { type: 'button', class: 'of-photo-add' }, icon(isFile ? 'file' : 'camera', 22), h('span', null, isFile ? t('addFile') : t('addPhoto')));
       add.addEventListener('click', function () { file.click(); });
       file.addEventListener('change', function () {
@@ -633,15 +650,15 @@
         (function next(i) {
           if (i >= picked.length || list.length >= max) { setVal(f.id, list); paint(); return; }
           var p = picked[i];
-          var job = /^image\//.test(p.type) ? compressImage(p) : (isFile ? readRaw(p) : Promise.reject(new Error('type')));
+          var job = /^image\//.test(p.type) && !/hei[cf]/i.test(p.type) ? compressImage(p) : (isFile ? readRaw(p) : Promise.reject(new Error('type')));
           job.then(function (d) { list.push(d); next(i + 1); }, function (e) { toast(e && e.message === 'too big' ? t('tooBig') : t('badImage')); next(i + 1); });
         })(0);
       });
       function paint() {
         grid.innerHTML = '';
         (ctx.values[f.id] || []).forEach(function (src, i) {
-          var isPdf = /^data:application\/pdf/.test(src);
-          grid.append(h('div', { class: 'of-thumb' + (isPdf ? ' pdf' : '') }, isPdf ? h('span', null, icon('file', 26), 'PDF') : h('img', { src: src, alt: '' }),
+          var isPdf = !/^data:image\/(jpeg|png|gif|webp)/.test(src);
+          grid.append(h('div', { class: 'of-thumb' + (isPdf ? ' pdf' : '') }, isPdf ? h('span', null, icon('file', 26), fileLabel(src)) : h('img', { src: src, alt: '' }),
             h('button', { type: 'button', class: 'of-thumb-x', 'aria-label': t('remove'), onclick: function () {
               var l = ctx.values[f.id].slice(); l.splice(i, 1); setVal(f.id, l); paint();
             } }, icon('x', 14))));
@@ -1111,9 +1128,13 @@
           var n = (files || {})[f.id];
           if (!n) return;
           var thumbs = [];
+          var kinds = ((sub.fileKinds || {})[(prefix || '') + f.id]) || [];
           for (var i = 0; i < n; i++) {
             var src = api.fileUrl(sub.formId, sub.id, (prefix || '') + f.id, i);
-            thumbs.push(h('a', { href: src, target: '_blank', rel: 'noopener', class: 'of-thumb' + (f.type === 'signature' ? ' sig' : '') }, h('img', { src: src, alt: f.label || '' })));
+            var k = kinds[i];
+            var pic = !k || ['jpg', 'png', 'gif', 'webp'].indexOf(k) > -1;
+            thumbs.push(h('a', { href: src, target: '_blank', rel: 'noopener', class: 'of-thumb' + (f.type === 'signature' ? ' sig' : '') + (pic ? '' : ' pdf') },
+              pic ? h('img', { src: src, alt: f.label || '' }) : h('span', null, icon('file', 26), kindText(k))));
           }
           dl.append(h('div', { class: 'of-dl-r' }, h('div', { class: 'of-dl-k' }, f.label || ''), h('div', { class: 'of-photos' }, thumbs)));
           return;
@@ -1180,7 +1201,9 @@
 
     // Attachments (Tim, Dec 3 2026): invoices, quotes, PDFs, photos, anything
     // that belongs with the ticket, kept for good. Each file saves the moment
-    // it's picked; there is no remove.
+    // it's picked. A director can remove one, behind a safety net: it asks
+    // why first, and a removed file is only set aside (still kept, listed
+    // under Removed with who, when and why) until a director puts it back.
     var ATTACH_ACCEPT = '.pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,application/pdf,image/*';
     var ATTACH_MAX = 10 * 1024 * 1024;
     function sizeText(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
@@ -1191,11 +1214,12 @@
       var rows = h('div', { class: 'of-att-list' });
       var file = h('input', { type: 'file', accept: ATTACH_ACCEPT, class: 'of-hidden', multiple: true, 'aria-label': 'Attach files' });
       var add = h('button', { type: 'button', class: 'of-att-add' }, icon('clip', 18), h('span', null, 'Attach a file'));
-      var note = h('p', { class: 'of-att-note' }, 'PDF, photo, Word or Excel, up to 10 MB each. Kept with this ticket for good.');
+      var note = h('p', { class: 'of-att-note' }, 'PDF, photo, Word or Excel, up to 10 MB each. Kept with this ticket for good.' + (sub.canRemoveFiles ? ' Directors can remove a file; it is set aside, never erased.' : ''));
       function draw() {
         rows.innerHTML = '';
-        if (!atts.length) rows.append(h('div', { class: 'of-empty sm' }, 'No files yet. Add the invoice, quote or anything else that belongs with this ticket.'));
-        atts.forEach(function (a) {
+        var live = atts.filter(function (a) { return !a.removed; }), gone = atts.filter(function (a) { return a.removed; });
+        if (!live.length) rows.append(h('div', { class: 'of-empty sm' }, 'No files yet. Add the invoice, quote or anything else that belongs with this ticket.'));
+        live.forEach(function (a) {
           if (a.pending) {
             rows.append(h('div', { class: 'of-att-row pending' }, h('span', { class: 'of-att-ic' }, icon('file', 20)),
               h('span', { class: 'of-att-tx' }, h('span', { class: 'of-att-n' }, a.name), h('span', { class: 'of-meta' }, a.error || 'Saving…'))));
@@ -1207,13 +1231,50 @@
               h('span', { class: 'of-att-ic k-' + a.kind }, icon(a.kind === 'jpg' || a.kind === 'png' || a.kind === 'heic' || a.kind === 'gif' || a.kind === 'webp' ? 'camera' : 'file', 20)),
               h('span', { class: 'of-att-tx' }, h('span', { class: 'of-att-n' }, a.name),
                 h('span', { class: 'of-meta' }, [kindText(a.kind), sizeText(a.size || 0), a.by, a.at ? new Date(a.at).toLocaleString([], new Date(a.at).getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', year: 'numeric' }) : ''].filter(Boolean).join(' · ')))),
-            h('a', { class: 'of-att-dl', href: api.attachmentUrl(sub.formId, sub.id, a.id, true), download: a.name, 'aria-label': 'Download ' + a.name, title: 'Download' }, icon('download', 18))));
+            h('a', { class: 'of-att-dl', href: api.attachmentUrl(sub.formId, sub.id, a.id, true), download: a.name, 'aria-label': 'Download ' + a.name, title: 'Download' }, icon('download', 18)),
+            sub.canRemoveFiles && api.removeAttachment ? h('button', { type: 'button', class: 'of-att-dl', 'aria-label': 'Remove ' + a.name, title: 'Remove', onclick: function () { confirmRemove(a, this.parentNode); } }, icon('trash', 18)) : null));
         });
+        if (gone.length) {
+          rows.append(h('div', { class: 'of-att-gone-h' }, 'Removed (' + gone.length + ')'));
+          gone.forEach(function (a) {
+            var when = new Date(a.removed.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+            rows.append(h('div', { class: 'of-att-row gone' },
+              h(sub.canRemoveFiles ? 'a' : 'span', sub.canRemoveFiles ? { class: 'of-att-open', href: api.attachmentUrl(sub.formId, sub.id, a.id), target: '_blank', rel: 'noopener' } : { class: 'of-att-open' },
+                h('span', { class: 'of-att-ic' }, icon('file', 20)),
+                h('span', { class: 'of-att-tx' }, h('span', { class: 'of-att-n' }, a.name),
+                  h('span', { class: 'of-meta' }, 'Removed by ' + (a.removed.by || 'a director') + ' · ' + when + ' · ' + (a.removed.reason || '')))),
+              sub.canRemoveFiles && api.restoreAttachment ? h('button', { type: 'button', class: 'of-ghost of-att-restore', onclick: function () { restore(a, this); } }, 'Put back') : null));
+          });
+        }
+      }
+      function confirmRemove(a, rowEl) {
+        if (rowEl.nextSibling && rowEl.nextSibling.classList && rowEl.nextSibling.classList.contains('of-att-confirm')) return;
+        var why = h('input', { class: 'of-input', placeholder: 'Why? e.g. wrong ticket, duplicate', 'aria-label': 'Why remove it', maxlength: 300 });
+        var go = h('button', { type: 'button', class: 'of-att-remove', disabled: true }, 'Remove file');
+        var panel = h('div', { class: 'of-att-confirm', role: 'group', 'aria-label': 'Remove ' + a.name },
+          h('p', null, h('strong', null, 'Remove ' + a.name + '?'), ' It comes off this ticket but is never erased: it stays in the records under Removed, and a director can put it back.'),
+          why, h('div', { class: 'of-att-confirm-bar' }, h('button', { type: 'button', class: 'of-ghost', onclick: function () { panel.remove(); } }, 'Keep it'), go));
+        why.addEventListener('input', function () { go.disabled = why.value.trim().length < 3; });
+        go.addEventListener('click', function () {
+          go.disabled = true; go.textContent = 'Removing…';
+          Promise.resolve(api.removeAttachment(sub.formId, sub.id, a.id, why.value.trim())).then(function (j) {
+            atts = j.attachments; sub.attachments = atts; draw(); toast('Removed ' + a.name + '. A director can put it back.');
+          }, function (e) { go.disabled = false; go.textContent = 'Remove file'; toast((e && e.message) || "Couldn't remove it. Try again."); });
+        });
+        rowEl.after(panel); why.focus();
+      }
+      function restore(a, btn) {
+        btn.disabled = true;
+        Promise.resolve(api.restoreAttachment(sub.formId, sub.id, a.id)).then(function (j) {
+          atts = j.attachments; sub.attachments = atts; draw(); toast('Put back ' + a.name);
+        }, function (e) { btn.disabled = false; toast((e && e.message) || "Couldn't put it back. Try again."); });
       }
       function send(f) {
         var row = { name: f.name || 'File', pending: true };
         atts.push(row); draw();
-        var ready = f.size > ATTACH_MAX && /^image\//.test(f.type || '') && !/heic|heif/i.test(f.type || '')
+        // A phone photo over 2 MB is saved at 2400 px (still sharp enough to read a receipt): a
+        // quarter of the storage. PDFs and documents are kept exactly as they are.
+        var ready = f.size > 2 * 1024 * 1024 && /^image\/(jpeg|png|webp)$/.test(f.type || '')
           ? compressImage(f, 2400, 0.85).then(function (d) { return fetch(d).then(function (r) { return r.blob(); }); }).then(function (b) { return new File([b], (f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }); })
           : Promise.resolve(f);
         return ready.then(function (g) {
@@ -1353,8 +1414,12 @@
       '.of-att-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;padding:8px 0 8px 10px}',
       '.of-att-ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--of-card);color:var(--of-accent)}',
       '.of-att-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.of-att-n{font-weight:600;overflow-wrap:anywhere}',
-      '.of-att-dl{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--of-muted)}.of-att-dl:hover{color:var(--of-text);background:var(--of-card)}',
+      '.of-att-dl{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--of-muted);border:0;background:none;padding:0;cursor:pointer;font:inherit}.of-att-dl:hover{color:var(--of-text);background:var(--of-card)}',
       '.of-att-bar{margin-top:12px}.of-att-add{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--of-line);border-radius:12px;background:none;color:var(--of-accent);font:inherit;font-weight:600;padding:11px 16px;cursor:pointer;width:100%;justify-content:center}',
+      '.of-att-gone-h{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--of-muted);margin:10px 2px 0;font-weight:700}',
+      '.of-att-row.gone{opacity:.7}.of-att-row.gone .of-att-n{text-decoration:line-through}.of-att-row.gone .of-att-ic{color:var(--of-muted)}.of-att-restore{flex:none;margin-right:6px}',
+      '.of-att-confirm{border:1.5px solid var(--of-danger);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}.of-att-confirm p{margin:0;font-size:.9rem;line-height:1.45}',
+      '.of-att-confirm-bar{display:flex;gap:8px;justify-content:flex-end}.of-att-remove{border:0;border-radius:10px;background:var(--of-danger);color:#fff;font:inherit;font-weight:700;padding:10px 16px;cursor:pointer}.of-att-remove:disabled{opacity:.45;cursor:default}',
       '.of-att-add:hover{border-color:var(--of-accent)}.of-att-note{margin:8px 2px 0;color:var(--of-muted);font-size:.8rem}',
       '.of-hist-box{margin-top:12px;border-top:1px solid var(--of-line);padding-top:8px}.of-hist{font-size:.84rem;color:var(--of-muted);padding:4px 0}.of-hist strong{color:var(--of-text)}',
       '.of-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:#2a2f3a;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;transition:.2s;pointer-events:none;z-index:9999;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}',

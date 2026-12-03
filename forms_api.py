@@ -145,21 +145,39 @@ def _meta(form_id):
 
 # ----- files -----
 
+# A file field's data URL says its type and, from the page, its name
+# (data:<type>;name=<name>;base64,...). The bytes still decide what it is.
+MIME_EXT = {'application/pdf': 'pdf', 'application/msword': 'doc', 'application/vnd.ms-excel': 'xls',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+            'text/csv': 'csv', 'text/plain': 'txt', 'image/heic': 'heic', 'image/heif': 'heic'}
+IMAGE_KINDS = ('jpg', 'png', 'gif', 'webp')
+
 def _decode(data_url, kind):
     """A data URL from the page → (mime, bytes) to keep, or None. Photos are
     re-saved as JPEG no wider than IMAGE_MAX_SIDE (the phone has shrunk them
-    already); a file may also be a PDF; a signature is a PNG."""
-    m = re.match(r'^data:([a-z]+/[a-z0-9.+-]+);base64,(.*)$', data_url or '', re.S)
+    already); a file may also be a PDF, a Word, Excel or text file (Tim, Dec 3
+    2026), up to PDF_MAX_BYTES, told by its first bytes; a signature is a PNG."""
+    m = re.match(r'^data:([a-z]+/[a-z0-9.+-]*)(?:;name=([^;,]*))?;base64,(.*)$', data_url or '', re.S)
     if not m:
         return None
     mime = m.group(1)
     try:
-        raw = base64.b64decode(m.group(2), validate=False)
+        raw = base64.b64decode(m.group(3), validate=False)
     except Exception:
         return None
-    if mime == 'application/pdf':
-        return (mime, raw) if kind == 'file' and raw.startswith(b'%PDF') and len(raw) <= PDF_MAX_BYTES else None
-    if not mime.startswith('image/') or len(raw) > PDF_MAX_BYTES:
+    if len(raw) > PDF_MAX_BYTES:
+        return None
+    if kind == 'file':
+        from urllib.parse import unquote
+        name = unquote(m.group(2) or '') or ('file.' + MIME_EXT.get(mime, ''))
+        found = attach_kind(name, raw)
+        if not found:
+            return None
+        if found not in IMAGE_KINDS:
+            return (ATTACH_KINDS[found][0], raw)
+    elif not mime.startswith('image/'):
         return None
     try:
         from PIL import Image
@@ -178,9 +196,11 @@ def _decode(data_url, kind):
     return ('image/jpeg', out.getvalue()) if out.tell() <= IMAGE_MAX_BYTES else None
 
 def _keep_files(sub_id, prefix, allowed, files):
-    """Save the stage's files; → {field: count} or an error message."""
+    """Save the stage's files; → ({field: count}, {field: [kind, ...]}) or an
+    error message. The kinds let the inbox show a Word file as a file, not a
+    broken picture."""
     if not isinstance(files, dict):
-        return {}
+        return {}, {}
     allowed = {f[0]: (f[1], f[2]) for f in allowed}
     counts, kept = {}, []
     for field, items in files.items():
@@ -195,9 +215,11 @@ def _keep_files(sub_id, prefix, allowed, files):
             kept.append((f'{prefix}{field}', i, got))
         if items:
             counts[f'{prefix}{field}'] = len(items)
+    kinds = {}
     for key, i, (mime, data) in kept:
         db.reference(f'{FILES}/{sub_id}/{key}/{i}').set({'t': mime, 'd': base64.b64encode(data).decode('ascii')})
-    return counts
+        kinds.setdefault(key, []).append(next((k for k, v in ATTACH_KINDS.items() if v[0] == mime), 'file'))
+    return counts, kinds
 
 
 def attach_kind(filename, raw):
@@ -330,10 +352,11 @@ def register(app, client_ip):
         counts = _keep_files(sub_id, '', (meta.get('files') or {}).get(stage, []), p.get('files'))
         if isinstance(counts, str):
             return jsonify({'error': counts}), 400
+        counts, kinds = counts
         record = {
             'id': sub_id, 'formId': form_id, 'version': int(p.get('version') or 1), 'store': store,
             'status': 'open' if meta.get('stages') else 'new',
-            'createdAt': int(time.time() * 1000), 'values': values, 'files': counts,
+            'createdAt': int(time.time() * 1000), 'values': values, 'files': counts, 'fileKinds': kinds,
             'anonymous': anonymous, 'submittedBy': None if anonymous else _name(p.get('submittedBy')),
             'lang': 'es' if p.get('lang') == 'es' else 'en',
         }
@@ -377,10 +400,12 @@ def register(app, client_ip):
         counts = _keep_files(sub_id, f'{stage}__', (meta.get('files') or {}).get(stage, []), p.get('files'))
         if isinstance(counts, str):
             return jsonify({'error': counts}), 400
+        counts, kinds = counts
         stages = dict(rec.get('stages') or {})
         stages[stage] = {'values': values, 'files': counts, 'submittedBy': _name(p.get('submittedBy')), 'at': int(time.time() * 1000)}
         # Only what this step changes: a file attached to the visit meanwhile stays.
-        ref.update({'stages': stages, 'files': dict(rec.get('files') or {}, **counts), 'status': 'new'})
+        ref.update({'stages': stages, 'files': dict(rec.get('files') or {}, **counts),
+                    'fileKinds': dict(rec.get('fileKinds') or {}, **kinds), 'status': 'new'})
         return jsonify({'success': True, 'id': sub_id})
 
     @app.route('/api/forms/submissions', methods=['GET'])
@@ -404,7 +429,8 @@ def register(app, client_ip):
                 if want_store and r.get('store') != want_store:
                     continue
                 item = {k: r.get(k) for k in ('id', 'formId', 'store', 'status', 'createdAt', 'submittedBy', 'anonymous', 'values')}
-                item['attachCount'] = len(r.get('attachments') or {}) if isinstance(r.get('attachments'), dict) else 0
+                atts = r.get('attachments') if isinstance(r.get('attachments'), dict) else {}
+                item['attachCount'] = sum(1 for a in atts.values() if isinstance(a, dict) and not a.get('removed'))
                 items.append(item)
         items.sort(key=lambda r: r.get('createdAt') or 0, reverse=True)
         resp = jsonify({'items': items[:INBOX_LIMIT]})
@@ -427,7 +453,8 @@ def register(app, client_ip):
         _, rec, err = readable(form_id, sub_id)
         if err:
             return err
-        rec = dict(rec, attachments=_attach_public(rec.get('attachments')))
+        rec = dict(rec, attachments=_attach_public(rec.get('attachments')),
+                   canRemoveFiles=bool(session.get('manager') and session.get('director')))
         resp = jsonify(rec)
         resp.headers['Cache-Control'] = 'no-store'
         return resp
@@ -455,9 +482,13 @@ def register(app, client_ip):
         if not re.match(r'^[a-z0-9_]{1,80}$', field) or i >= int((rec.get('files') or {}).get(field) or 0):
             return jsonify({'error': 'Not found'}), 404
         f = db.reference(f'{FILES}/{sub_id}/{field}/{i}').get()
-        if not isinstance(f, dict) or f.get('t') not in ('image/jpeg', 'image/png', 'application/pdf'):
+        kind = next((k for k, v in ATTACH_KINDS.items() if isinstance(f, dict) and v[0] == f.get('t')), None)
+        if not kind:
             return jsonify({'error': 'Not found'}), 404
         resp = Response(base64.b64decode(f.get('d') or ''), mimetype=f['t'])
+        if not ATTACH_KINDS[kind][2] or request.args.get('download') == '1':
+            label = re.sub(r'[^A-Za-z0-9]+', ' ', field.split('__')[-1]).strip().title() or 'File'
+            resp.headers['Content-Disposition'] = f'attachment; filename="{label} {i + 1}.{ATTACH_KINDS[kind][1][0]}"'
         resp.headers['Cache-Control'] = 'private, no-store'
         resp.headers['X-Content-Type-Options'] = 'nosniff'
         return resp
@@ -483,7 +514,7 @@ def register(app, client_ip):
         if not kind:
             return jsonify({'error': 'That kind of file can\'t be attached. Use a PDF, a photo, or a Word, Excel or text file.'}), 400
         atts = rec.get('attachments') if isinstance(rec.get('attachments'), dict) else {}
-        if len(atts) >= ATTACH_MAX:
+        if sum(1 for a in atts.values() if isinstance(a, dict) and not a.get('removed')) >= ATTACH_MAX:
             return jsonify({'error': f'This ticket already has {ATTACH_MAX} files.'}), 400
         if _too_many(client_ip()):
             return jsonify({'error': 'Too many uploads from this device. Try again later.'}), 429
@@ -516,6 +547,57 @@ def register(app, client_ip):
         atts = dict(atts, **{att_id: meta})
         return jsonify({'success': True, 'attachment': dict(meta, id=att_id), 'attachments': _attach_public(atts)})
 
+    # A director can take a file off a ticket (Tim, Dec 3 2026: "a director
+    # should be able to remove a file but it should have a fail safe to avoid
+    # accidental deletions of important data"). The safety net: it is only
+    # set aside, never erased. The file stays in Firebase, the ticket keeps a
+    # line saying who removed it, when and why, and a director can put it
+    # back at any time. A reason is required.
+    def _director():
+        return bool(session.get('manager') and session.get('director'))
+
+    def _att_ref(form_id, sub_id, att_id):
+        _, rec, err = readable(form_id, sub_id)
+        if err:
+            return None, None, err
+        if not _director():
+            return None, None, (jsonify({'error': 'Only a director can remove or restore a file.'}), 403)
+        atts = rec.get('attachments') if isinstance(rec.get('attachments'), dict) else {}
+        if not ATTACH_ID_RE.match(att_id) or not isinstance(atts.get(att_id), dict):
+            return None, None, (jsonify({'error': 'Not found'}), 404)
+        return db.reference(f'{SUBS}/{form_id}/{sub_id}/attachments/{att_id}'), atts, None
+
+    @app.route('/api/forms/submission/<form_id>/<sub_id>/attachment/<att_id>/remove', methods=['POST'])
+    def forms_attach_remove(form_id, sub_id, att_id):
+        ref, atts, err = _att_ref(form_id, sub_id, att_id)
+        if err:
+            return err
+        reason = _text((request.get_json(silent=True) or {}).get('reason'), 300)
+        if not reason:
+            return jsonify({'error': 'Say why it is being removed.'}), 400
+        if atts[att_id].get('removed'):
+            return jsonify({'error': 'That file was already removed.'}), 409
+        removed = {'by': _name(_user().get('name')) or 'Director', 'at': int(time.time() * 1000), 'reason': reason}
+        ref.update({'removed': removed})
+        atts[att_id] = dict(atts[att_id], removed=removed)
+        print(f'[FORMS] {form_id} {sub_id} removed {att_id} (kept): {reason}')
+        return jsonify({'success': True, 'attachments': _attach_public(atts)})
+
+    @app.route('/api/forms/submission/<form_id>/<sub_id>/attachment/<att_id>/restore', methods=['POST'])
+    def forms_attach_restore(form_id, sub_id, att_id):
+        ref, atts, err = _att_ref(form_id, sub_id, att_id)
+        if err:
+            return err
+        old = atts[att_id].get('removed')
+        if not old:
+            return jsonify({'error': 'That file is not removed.'}), 409
+        history = list(atts[att_id].get('removals') or [])[-19:] + [dict(old, restoredBy=_name(_user().get('name')) or 'Director',
+                                                                         restoredAt=int(time.time() * 1000))]
+        ref.update({'removed': None, 'removals': history})
+        atts[att_id] = {k: v for k, v in dict(atts[att_id], removals=history).items() if k != 'removed'}
+        print(f'[FORMS] {form_id} {sub_id} restored {att_id}')
+        return jsonify({'success': True, 'attachments': _attach_public(atts)})
+
     @app.route('/api/forms/attachment/<form_id>/<sub_id>/<att_id>', methods=['GET'])
     def forms_attachment(form_id, sub_id, att_id):
         _, rec, err = readable(form_id, sub_id)
@@ -523,6 +605,8 @@ def register(app, client_ip):
             return err
         meta = (rec.get('attachments') or {}).get(att_id) if ATTACH_ID_RE.match(att_id) and isinstance(rec.get('attachments'), dict) else None
         if not isinstance(meta, dict) or meta.get('kind') not in ATTACH_KINDS:
+            return jsonify({'error': 'Not found'}), 404
+        if meta.get('removed') and not (session.get('manager') and session.get('director')):
             return jsonify({'error': 'Not found'}), 404
         stored = db.reference(f'{ATTACH}/{att_id}').get() or {}
         data = b''.join(base64.b64decode(stored.get(f'c{n}') or '') for n in range(int(meta.get('chunks') or 0)))
