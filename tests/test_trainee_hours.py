@@ -123,15 +123,16 @@ class Report(unittest.TestCase):
         kept = {'2026-11-20': [['ana ruiz', 'foh', 'Host', 240, 0], ['Gus Hale', 'foh', 'iPOS', 300, 0]]}
         history = {'slots': ['foh||' + MID + '||Host 2'], 'names': ['Ana Ruiz'], 'days': {'2026-11-05': [[0, 0]]}}
         out = TH.report(self.PROFILES, set_ups, rosters, history, kept, today)
-        self.assertEqual([p['name'] for p in out['people']], ['Ana Ruiz'])
-        ana = out['people'][0]
+        # Ivy is In training with no hire date: Day 1 is her first shift (today).
+        self.assertEqual([(p['name'], p['noHireDate']) for p in out['people']], [('Ivy Moss', True), ('Ana Ruiz', False)])
+        ana = out['people'][1]
         self.assertEqual(ana['day'], 32)
         self.assertEqual(ana['shifts'], 3)
         self.assertEqual({p['position']: p['minutes'] for p in ana['positions']}, {'iPOS': 150, 'Host': 420})
         self.assertEqual(ana['estMinutes'], 180)                        # the history day's Mid
         self.assertEqual(ana['minutes'], 570)                           # today's Drinks 2 not yet
         self.assertEqual([d['source'] for d in ana['days']], ['live', 'kept', 'history'])
-        self.assertEqual(out['untracked'], ['Ivy Moss'])
+        self.assertEqual(out['untracked'], [])
         self.assertNotIn('2026-11-01', str(out))                        # day numbers, not the hire date
         self.assertNotIn('birthday', str(out))
 
@@ -165,19 +166,22 @@ class TrainingPlan(unittest.TestCase):
             for pos in plan:   # every one is a position the hours count toward
                 self.assertTrue(any(s == side and p == pos for s, _, p in TH.SLOT_RULES), pos)
 
-    def test_done_now_behind_and_next(self):
-        T = TH.WEEK_TARGET_MIN
-        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': T}]},
-                {'day': 9, 'positions': [{'side': 'foh', 'position': 'Bagging', 'minutes': 60}]},
+    def test_calendar_weeks_count_true_shifts_not_hours(self):
+        # Tim, Dec 2 2026: "we are tracking true shifts worked instead of an
+        # hour requirement. Once they move through one week of training in
+        # that position they move on to the next position."
+        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': 90}]},
+                {'day': 4, 'positions': [{'side': 'foh', 'position': 'OMD', 'minutes': 240},
+                                         {'side': 'foh', 'position': 'Host', 'minutes': 60}]},
+                {'day': 9, 'positions': [{'side': 'foh', 'position': 'Host', 'minutes': 300}]},
                 {'day': 16, 'positions': [{'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]}]
-        positions = [{'side': 'foh', 'position': 'OMD', 'minutes': T}, {'side': 'foh', 'position': 'Bagging', 'minutes': 60},
-                     {'side': 'foh', 'position': 'Drinks 1/3', 'minutes': 30}]
-        weeks = TH.week_plan('foh', 17, days, positions)
+        weeks = TH.week_plan('foh', 17, days, [])
         self.assertEqual([w['status'] for w in weeks], ['done', 'behind', 'now', 'next', 'next', 'next'])
-        self.assertEqual(weeks[1]['weekMinutes'], 60)
-        # Catching up later turns a behind week green.
-        positions[1]['minutes'] = T
-        self.assertEqual(TH.week_plan('foh', 17, days, positions)[1]['status'], 'done')
+        self.assertEqual([w['shifts'] for w in weeks[:3]], [2, 0, 1])   # Week 2 was Bagging: none
+        self.assertEqual(weeks[0]['minutes'], 330)
+        self.assertFalse(hasattr(TH, 'WEEK_TARGET_MIN'))
+        # The week ends with the calendar: Day 8 starts Week 2 however little they worked.
+        self.assertEqual([w['status'] for w in TH.week_plan('foh', 8, days[:2], [])][:2], ['done', 'now'])
 
     def test_the_pea_under_a_week_is_the_last_one_by_its_end(self):
         # Tim, Dec 2 2026: "where they ended up ... at the end of their week".
@@ -212,6 +216,38 @@ class TrainingPlan(unittest.TestCase):
                                        ['2026-11-04T10:00', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3.0]]}}
         self.assertEqual(appmod.pea_mine.ratings_for(pea, 'Ana Ruiz'),
                          [('2026-11-03T10:00', 'OMD', 2.0), ('2026-11-09T10:00', 'Host', 2.5)])
+
+
+    def test_a_short_first_name_in_our_team_finds_the_schedules_full_one(self):
+        # Tim, Dec 2 2026: still 0 after the first-shift fix.
+        today = '2026-12-02'
+        prof = {'a': {'name': 'Alex Hernandez', 'hireDate': today}, 'z': {'name': 'Zed Quill', 'hireDate': today}}
+        set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Alexander Hernandez'}
+        shift = [{'name': 'Alexander Hernandez', 'start': '10:30a', 'end': '1:00p', 'training': True}]
+        rosters = {'foh': {'2026-12-01': shift, today: shift}}
+        out = TH.report(prof, set_ups, rosters, {}, {}, today)
+        zed, alex = out['people']                                      # by day
+        self.assertEqual((alex['name'], alex['day'], alex['minutes'], alex['unseen']), ('Alex Hernandez', 2, 150, False))
+        self.assertEqual((zed['name'], zed['unseen']), ('Zed Quill', True))
+        self.assertEqual(out['untracked'], [])
+        self.assertFalse(TH._same('Al Hernandez', 'Alexander Hernandez'))   # three letters at least
+        self.assertFalse(TH._same('Alex Ruiz', 'Alexander Hernandez'))
+
+
+    def test_in_training_with_no_hire_date_starts_from_their_first_shift(self):
+        # Tim, Dec 2 2026: four new hires had no hire date and showed 0.
+        today = '2026-12-02'
+        set_ups = {k(LUNCH, 'Host 1', day='2026-12-01'): 'Jo Park'}
+        shift = [{'name': 'Jo Park', 'start': '10:30a', 'end': '1:00p', 'training': True}]
+        rosters = {'foh': {'2026-11-30': shift, '2026-12-01': shift, today: shift}}
+        out = TH.report({}, set_ups, rosters, {}, {}, today)
+        jo = out['people'][0]
+        self.assertEqual((jo['name'], jo['day'], jo['minutes'], jo['noHireDate']), ('Jo Park', 3, 150, True))
+        self.assertEqual(out['untracked'], [])
+        # A hire date in Our Team still wins.
+        prof = {'j': {'name': 'Jo Park', 'hireDate': '2026-11-01'}}
+        jo = TH.report(prof, set_ups, rosters, {}, {}, today)['people'][0]
+        self.assertEqual((jo['day'], jo['noHireDate']), (32, False))
 
 
 class Route(unittest.TestCase):

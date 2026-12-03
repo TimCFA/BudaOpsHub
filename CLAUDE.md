@@ -515,7 +515,12 @@ position"): its own page (`/talent/newhires`) under Talent for those who see hir
 `/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is the hire date,
 or their first shift on the schedule if that came first, up to two weeks
 before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
-first shifts, and the page said 0). Nobody types anything:
+first shifts, and the page said 0). A name in Our Team finds its schedule
+name by the same words or a short first name ("Alex" for "Alexander");
+one found nowhere on the schedule says so on its card (`unseen`). Someone
+"In training" on the schedule with no hire date in Our Team is counted
+too, Day 1 their first shift the rosters hold (`schedule_trainees`,
+`noHireDate`; Tim, Dec 2 2026). Nobody types anything:
 where is the spot Set Ups shows at the end of the day, when is the shift on
 the roster; a spot gets the part of the shift inside its daypart (the first
 daypart from the shift's start, the last to its end), two spots in a daypart
@@ -535,13 +540,14 @@ to and have already completed", for 15-20 new hires at once):
 same order for everyone (Front: OMD, Bagging, Drinks 1/3, iPOS, Host,
 Drinks 2; Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries; 3H
 Week alongside Week 1; Tim chose this order). A board a side: a row a new
-hire, a column a week. A position is done once they have `WEEK_TARGET_MIN`
-on it in any week (6 h, a starting number until Tim sets targets), a week
-that ended short is behind (red), the running week is ink, later weeks
+hire, a column a week. A week is a true calendar week from Day 1, then
+they move on (Tim, Dec 2 2026: "we are tracking true shifts worked instead
+of an hour requirement"): a week that ended is done with at least one shift
+on its position, missed (red) with none; the running week is ink, later weeks
 pale. Under each week is their last PEA on that position by the end of that
 week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
 saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
-Their side is where most of their hours are. Behind first; a row opens the
+Their side is where most of their hours are. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
@@ -572,6 +578,10 @@ every phone unable to save for a day (PRs #148, #149).
   confirm: its first save, if any, is not refused; today's Set Ups
   (`posAssignments` for today) are intact on the server. Not done until
   that passes.
+- **If the live `build` is older than main** (Dec 2 2026: Render went back
+  to #351's build after #353 was live, and New Hires showed 0 hours again),
+  the code is fine and Render is serving a stale deploy: Render's Manual
+  Deploy → Deploy latest commit, or a new merge, puts main back live.
 - **Before renaming or removing a saved setting** (a key in `STATE_SECTIONS`),
   read what the live server actually stores (`POST /api/state/sync` with
   `{"versions": {}}` is read-only) and plan for the old value still being

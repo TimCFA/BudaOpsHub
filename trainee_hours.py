@@ -41,17 +41,18 @@ LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOl
 # before it.
 EARLY_DAYS = 14
 # The six-week training plan (Tim, Dec 2 2026): one position a week, the same
-# order for every new hire, 3H Week alongside Week 1. Week N is days
-# 7N-6 to 7N from Day 1. A week is done once the new hire has WEEK_TARGET_MIN
-# on its position (any time, so catching up later turns it green); a week
-# that has ended short of that is behind. The target is a starting number
-# until Tim sets one per position.
+# order for every new hire, 3H Week alongside Week 1. Week N is days 7N-6 to
+# 7N from Day 1: a true calendar week, whatever they worked in it (Tim: "Once
+# they move through one week of training in that position they move on to
+# the next position ... we have to move them through the process"). What's
+# tracked is true shifts worked on the week's position, not an hour target. A
+# week that has ended is done if they worked that position at least once in
+# it, else missed; the running week counts its shifts so far.
 TRAINING_PLAN = {
     'foh': ['OMD', 'Bagging', 'Drinks 1/3', 'iPOS', 'Host', 'Drinks 2'],
     'boh': ['Primary', 'Secondary', 'Machines', 'Breader', 'Prep', 'Fries'],
 }
 PLAN_WEEKS = 6
-WEEK_TARGET_MIN = 6 * 60
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
 
@@ -307,7 +308,13 @@ def _same(a, b):
         return False
     if x == y:
         return True
-    if x[0] != y[0] or len(x) < 2 or len(y) < 2:
+    if len(x) < 2 or len(y) < 2:
+        return False
+    # The first name, or a short form of it ("Alex" for "Alexander", "Chris"
+    # for "Christopher": Our Team is often typed with the name someone goes by,
+    # HotSchedules carries the legal one; Tim, Dec 2 2026).
+    a, b = sorted((x[0], y[0]), key=len)
+    if not (a == b or (len(a) >= 3 and b.startswith(a))):
         return False
     short, long_ = (x, y) if len(x) <= len(y) else (y, x)
     return short[-1] in long_[1:]
@@ -381,21 +388,20 @@ def week_pea(ratings, pos, start, end_day):
 
 
 def week_plan(side, day_no, days, positions, start=None, ratings=None):
-    """The six weeks for one new hire: [{week, position, status, minutes,
-    weekMinutes, pea}]. status: done, now, behind, next. minutes is all their
-    time on the position so far; weekMinutes the part inside that week; pea
-    where they stood on it at the end of the week (week_pea)."""
-    total = {x['position']: x['minutes'] for x in positions if x['side'] == side}
+    """The six weeks for one new hire: [{week, position, status, shifts,
+    minutes, pea}]. status: done (the week ended, the position worked in it),
+    behind (the week ended without it), now, next. shifts and minutes are
+    that position inside that week; pea where they stood on it at the end of
+    the week (week_pea)."""
     out = []
     for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
         first, last = 7 * i + 1, 7 * i + 7
-        wk = sum(x['minutes'] for d in days if first <= d['day'] <= last
-                 for x in d['positions'] if x['side'] == side and x['position'] == pos)
-        have = total.get(pos, 0)
-        if have >= WEEK_TARGET_MIN:
-            status = 'done'
-        elif day_no > last:
-            status = 'behind'
+        on = [x['minutes'] for d in days if first <= d['day'] <= last
+              for x in d['positions'] if x['side'] == side and x['position'] == pos]
+        shifts = sum(1 for d in days if first <= d['day'] <= last
+                     and any(x['side'] == side and x['position'] == pos for x in d['positions']))
+        if day_no > last:
+            status = 'done' if shifts else 'behind'
         elif day_no >= first:
             status = 'now'
         else:
@@ -403,8 +409,29 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
         pea = None
         if start is not None and status != 'next':
             pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
-        out.append({'week': i + 1, 'position': pos, 'status': status, 'minutes': have, 'weekMinutes': wk, 'pea': pea})
+        out.append({'week': i + 1, 'position': pos, 'status': status, 'shifts': shifts,
+                    'minutes': sum(on), 'pea': pea})
     return out
+
+
+def schedule_trainees(rosters):
+    """{name: first day on the rosters} for everyone tagged In training on
+    any day the rosters hold."""
+    seen, first = [], {}
+    for side in ('foh', 'boh'):
+        for d, entries in ((rosters or {}).get(side) or {}).items():
+            for e in entries or []:
+                if isinstance(e, dict) and e.get('training') and str(e.get('name') or '').strip():
+                    n = str(e['name']).strip()
+                    if not any(_same(n, x) for x in seen):
+                        seen.append(n)
+    for n in seen:
+        for side in ('foh', 'boh'):
+            for d, entries in ((rosters or {}).get(side) or {}).items():
+                if any(isinstance(e, dict) and _same(e.get('name'), n) for e in entries or []):
+                    if n not in first or str(d) < first[n]:
+                        first[n] = str(d)
+    return first
 
 
 def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
@@ -418,6 +445,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
     held = held_days(set_ups)
     cache = {}
     people = []
+    starts = []      # (name, day 1, days on the schedule before the hire date, no hire date)
     for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
         if not isinstance(prof, dict) or not str(prof.get('name') or '').strip():
             continue
@@ -432,6 +460,16 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
             start = datetime.strptime(early, '%Y-%m-%d').date()
             before = (hired - start).days
             hired = start
+        starts.append((name, hired, before, False))
+    # "In training" on the schedule with no hire date in Our Team (Tim, Dec 2
+    # 2026: four new hires showed nothing until a date was typed in): Day 1
+    # is their first shift on the schedule the hub holds.
+    dated = [n for n, *_ in starts]
+    for n, first in schedule_trainees(rosters).items():
+        if not any(_same(n, x) for x in dated):
+            starts.append((n, datetime.strptime(first, '%Y-%m-%d').date(), 0, True))
+            dated.append(n)
+    for name, hired, before, no_date in starts:
         day_no = (t - hired).days + 1
         if not 1 <= day_no <= TRAINEE_DAYS:
             continue
@@ -467,17 +505,24 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
             'behind': sum(1 for w in weeks if w['status'] == 'behind'),
             'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
             'beforeHire': before,      # days on the schedule before the hire date in Our Team
+            'noHireDate': no_date,     # Day 1 is their first shift on the schedule
             'minutes': sum(x['minutes'] for x in placed),
             'estMinutes': sum(x['estMinutes'] for x in placed),
             'notPlaced': sum(x['minutes'] for x in positions if x['position'] == NOT_PLACED),
             'shifts': len(days),
+            # Not on the schedule anywhere the hub can see: most often the name
+            # in Our Team isn't the one HotSchedules has.
+            'unseen': not days and not any(_same((e or {}).get('name'), name)
+                                           for side_ in ('foh', 'boh')
+                                           for entries in ((rosters or {}).get(side_) or {}).values()
+                                           for e in entries or [] if isinstance(e, dict)),
             'positions': placed,
             'days': list(reversed(days)),   # newest first
         })
     people.sort(key=lambda p: (p['day'], name_key(p['name'])))
 
     # On the schedule as "In training" but with no hire date to count from.
-    tracked = [p['name'] for p in people]
+    tracked = [p['name'] for p in people] + dated
     known = [str(p.get('name') or '') for p in ((profiles or {}).values() if isinstance(profiles, dict) else ())
              if isinstance(p, dict) and p.get('hireDate')]
     untracked = []
@@ -488,4 +533,4 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
     return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
-            'plan': {'weeks': PLAN_WEEKS, 'targetMinutes': WEEK_TARGET_MIN, 'positions': TRAINING_PLAN}}
+            'plan': {'weeks': PLAN_WEEKS, 'positions': TRAINING_PLAN}}
