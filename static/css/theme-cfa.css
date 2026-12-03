@@ -3820,6 +3820,13 @@ body.talent-off .tab[data-view="talent"]{display:none !important;}
    screen (not clipped, so the tab dropdowns still open over it). On a touch
    screen the tab row is the bottom bar, so the band is the header alone. */
 html:not([data-theme="dark"]) .app > .hdr,html:not([data-theme="dark"]) .app > .tabs-wrap{position:relative;isolation:isolate;}
+/* The band's isolation makes the header and the tab row their own layers, which the
+   page after them painted over: an open tab menu (Lists, Experience) went under the
+   greeting and the cards (Tim's photos, Dec 3 2026). Both layers sit above the page,
+   the header's above the tab row so its own menus open over the tabs; sheets and
+   pop-ups (z-index 1000 and up) still cover them. */
+html:not([data-theme="dark"]) .app > .tabs-wrap{z-index:40;}
+html:not([data-theme="dark"]) .app > .hdr{z-index:41;}
 html:not([data-theme="dark"]) .app > .hdr::before,html:not([data-theme="dark"]) .app > .tabs-wrap::before{content:"";position:absolute;top:0;bottom:0;left:-20px;right:-20px;background:var(--band);z-index:-1;pointer-events:none;}
 @media (min-width:1101px){ html:not([data-theme="dark"]) .app > .hdr::before,html:not([data-theme="dark"]) .app > .tabs-wrap::before{left:calc(50% - 50vw);right:calc(50% - 50vw);} }
 @media (max-width:520px){ html:not([data-theme="dark"]) .hdr-theme{top:24px;} }
