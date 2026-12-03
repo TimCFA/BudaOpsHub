@@ -221,29 +221,39 @@ if(window.visualViewport){
   document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(kbSync, 60); });
 }
 // Chrome for iPhone's bottom toolbar (Dec 2 2026; .crios-phone, the page's
-// head). It slides away as you scroll down and back as you scroll up, and
-// tells the page neither, so the bar's room for it (--browser-bar,
-// theme-cfa.css) follows the scroll the way Chrome does: gone once you've
-// scrolled down a little, back on a scroll up, at the top and at the end of
-// the page (Tim: the white strip left behind when the toolbar went away).
+// head). Measured on Tim's phone with ?bardebug: at rest the page stops above
+// Chrome's toolbars (innerHeight 665 on an 852 screen) and nothing covers the
+// bar. Once you scroll, Chrome gives the page the whole screen (773) and its
+// toolbars slide away on a scroll down and back over the page on a scroll up,
+// telling the page nothing. So the bar gets room for the toolbar
+// (crios-bar-over, --browser-bar in theme-cfa.css) only while the page has
+// the whole screen and the last scroll was up; at rest, or scrolling down, it
+// has none (Tim: no white strip).
 (function(){
   const root = document.documentElement;
   if(!root.classList.contains('crios-phone')) return;
   const STEP = 12;
-  let up = true, anchor = Math.max(0, window.scrollY);
-  function set(v){ if(v !== up){ up = v; root.classList.toggle('crios-bar-hidden', !v); } }
+  let over = false, up = false, anchor = Math.max(0, window.scrollY), small = window.innerHeight;
+  function draw(){
+    const h = window.innerHeight;
+    if(h < small) small = h;
+    const whole = h - small > 50;     // Chrome has handed the page the whole screen
+    const v = whole && up;
+    if(v !== over){ over = v; root.classList.toggle('crios-bar-over', v); }
+  }
   window.addEventListener('scroll', () => {
     const y = Math.max(0, window.scrollY);
-    const atEnd = y + window.innerHeight >= root.scrollHeight - 4;
-    if(y < 40 || atEnd){ set(true); anchor = y; return; }
     if(up){
       if(y < anchor) anchor = y;
-      else if(y - anchor > STEP){ set(false); anchor = y; }
+      else if(y - anchor > STEP){ up = false; anchor = y; }
     } else {
       if(y > anchor) anchor = y;
-      else if(anchor - y > STEP){ set(true); anchor = y; }
+      else if(anchor - y > STEP){ up = true; anchor = y; }
     }
+    draw();
   }, {passive: true});
+  window.addEventListener('resize', draw);
+  window.addEventListener('orientationchange', () => { small = Infinity; setTimeout(() => { small = window.innerHeight; draw(); }, 400); });
 })();
 // ?bardebug on the address: what the page can see of the browser's bars, live
 // in a corner, for checking a phone's browser without a computer.

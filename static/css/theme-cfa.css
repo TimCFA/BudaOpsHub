@@ -3608,15 +3608,16 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
   .bnav{box-shadow:0 -6px 24px rgba(20,23,28,.10);border-top-color:transparent;}
 }
-/* Chrome for iPhone (Dec 3 2026; the .crios-phone line in the page's head): its
-   bottom toolbar (back, forward, new tab, tabs, menu, or Ask Gemini, New Tab, All
-   Tabs) floats over the page's last 76px or so and the page can't measure it. The
-   bar keeps its white behind the toolbar and its buttons sit above it. Upright
-   only: on its side Chrome's toolbar is at the top. */
+/* Chrome for iPhone (Dec 3 2026; the .crios-phone line in the page's head): at
+   rest the page stops above Chrome's toolbars; once you scroll, Chrome gives the
+   page the whole screen and its bottom toolbar (back, forward, new tab, tabs,
+   menu) slides back over the bar's labels on a scroll up, telling the page
+   nothing. The bar keeps its white behind the toolbar and its buttons sit above
+   it then. Upright only: on its side Chrome's toolbar is at the top. */
 @media (hover:none) and (pointer:coarse) and (orientation:portrait){
-  html.crios-phone{--browser-bar:46px;}
-  /* Scrolled down, Chrome's toolbar slides away and so does the room (state-and-utils.js). */
-  html.crios-phone.crios-bar-hidden{--browser-bar:0px;}
+  /* Only while Chrome's toolbar lies over the page: the page has the whole screen
+     and the last scroll was up (state-and-utils.js, measured on Tim's phone). */
+  html.crios-phone.crios-bar-over{--browser-bar:46px;}
   html.crios-phone .bnav{transition:padding-bottom .2s ease;}
 }
 
