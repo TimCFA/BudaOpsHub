@@ -120,7 +120,8 @@
     if(typeof launchIsOn === 'function' && launchIsOn() && typeof LAUNCH_VIEWS !== 'undefined' && !LAUNCH_VIEWS.includes(view)) return false;
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
-      case 'huddle': case 'safecount': case 'pea': return lead();
+      case 'huddle': case 'safecount': return lead();
+      case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();

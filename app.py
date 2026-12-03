@@ -2099,8 +2099,8 @@ def _pea_board_ratings(token, now=None):
 
 @app.route('/api/pea/board')
 def pea_board_get():
-    if not _lead_or_up():
-        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    if not _signed_in_by_name():
+        return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
     token = levelset_sync.configured_token()
     if not token:
         return jsonify({'error': 'not_configured', 'message': 'Levelset isn’t connected to the hub yet.'}), 503
@@ -2108,8 +2108,13 @@ def pea_board_get():
     if ratings is None:
         return jsonify({'error': 'levelset', 'message': 'Levelset didn’t answer. Try again in a minute.'}), 502
     today = datetime.now(levelset_sync.STORE_TZ).date()
-    out = pea_board.board(ratings, full=True, today=today)   # Team Leads see every score too (Tim, Dec 1 2026)
+    out = pea_board.board(ratings, full=True, today=today)   # every score, leaders' too (Tim, Dec 1 2026)
     out.update(fetchedAt=int(at * 1000), stale=bool(error), windowDays=levelset_sync.WINDOW_DAYS)
+    # Levelset's own board, raters and notes included, for everyone who can open
+    # the page (Tim, Dec 2 2026: "accessible by all team members"; "Thats fine"
+    # to raters and notes). Only from here, so the share code is never in the
+    # page's source for a signed-out device.
+    out['levelsetUrl'] = f'https://app.levelset.io/public/positional-excellence/{token}'
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -2566,6 +2571,14 @@ IDENTITY_FIELDS = ('by', 'initials', 'who', 'flaggedBy', 'noteBy', 'resolvedBy',
 # devices nobody signed in on, Team Members and Trainers could still move
 # people). Breaks stay with the switch's rules.
 LEAD_ONLY_KEYS = set(STATE_SECTIONS['rosters']) | (set(STATE_SECTIONS['setups']) - {'breakCountdowns', 'completedBreaks'})
+
+def _signed_in_by_name():
+    # PEA Scores (Tim, Dec 2 2026): every team member signed in, not a
+    # signed-out device.
+    if session.get('manager'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return bool(user.get('name'))
 
 def _lead_or_up():
     if session.get('manager'):

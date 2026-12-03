@@ -20,8 +20,8 @@ function activateView(view){
   if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
-  // PEA Scores: Team Leads and up, like Huddle (pea-board.js).
-  if(view === 'pea' && typeof scHidden === 'function' && scHidden()) view = 'home';
+  // PEA Scores: everyone signed in, never a signed-out device (pea-board.js).
+  if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // An open (a tap) or a redraw of the page already showing (saved data

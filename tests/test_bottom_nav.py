@@ -89,7 +89,7 @@ class BottomNav(unittest.TestCase):
 
     def test_hub_shows_a_page_only_to_those_who_can_open_it(self):
         # The same rules activateView keeps (navigation.js).
-        for rule in ("case 'huddle': case 'safecount': case 'pea': return lead();", "case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;",
+        for rule in ("case 'huddle': case 'safecount': return lead();", "case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", "case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;",
                      "case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", "case 'roles': return typeof rlShown === 'function' && rlShown();",
                      "case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;", "!LAUNCH_VIEWS.includes(view)) return false;"):
             self.assertIn(rule, self.js)
