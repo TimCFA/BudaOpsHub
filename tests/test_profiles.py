@@ -132,6 +132,16 @@ class Page(unittest.TestCase):
         for gone in ('fetch(', 'pea', 'pto', 'permit', 'goals', 'badge'):
             self.assertNotIn(gone, draw.lower())
 
+    def test_on_a_computer_the_profile_scrolls_on_its_own(self):
+        # Tim, Dec 3 2026: it wouldn't scroll until the list was scrolled to its end.
+        css = read('static', 'css', 'theme-cfa.css')
+        rule = css[css.index('.pf-split .pf-right{'):]
+        rule = rule[:rule.index('}')]
+        for part in ('position:sticky', 'max-height:calc(100vh', 'overflow-y:auto', 'overscroll-behavior:contain'):
+            self.assertIn(part, rule)
+        self.assertIn("if(keep) root.querySelector('.pf-right').scrollTop = keep;", self.pf)
+        self.assertIn('if(!(here && PF_WIDE.matches)) window.scrollTo(0, 0);', self.pf)
+
     def test_kitchen_spanish_and_line_icons(self):
         es = read('static', 'js', 'spanish.js')
         for phrase in re.findall(r"pfEs\('([^']+)'\)", self.pf) + re.findall(r"mpEs\('([^']+)'\)", read('static', 'js', 'me-page.js')) + ['Overview', 'Growth', 'Record', 'My profile']:

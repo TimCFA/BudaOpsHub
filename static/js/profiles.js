@@ -161,14 +161,15 @@ function pfOpenProfile(name, tab){
   pfOpen = name; pfTab = t; pfScroll = part || ''; pfView = 'people';
   if(typeof hcProfile !== 'undefined') hcProfile = null;
   if(typeof hcPinFor !== 'undefined') hcPinFor = null;
-  if(!pfOnPage()){
+  const here = pfOnPage();
+  if(!here){
     pfPending = true;
     if(typeof launchShowTab === 'function') launchShowTab('headcount');
     pfPending = false;
   }
   pfAddress(name, 'push');
   if(pfDataFor !== name || !pfData) pfLoadPerson(name); else pfRender();
-  window.scrollTo(0, 0);
+  if(!(here && PF_WIDE.matches)) window.scrollTo(0, 0);   // on a computer the list stays where it was
 }
 let pfPending = false;
 let pfScroll = '';          // a part of the tab to scroll to once it's drawn
@@ -614,8 +615,15 @@ function pfRender(){
     return;
   }
   if(PF_WIDE.matches){
+    // On a computer the profile scrolls on its own, wherever the list is (Tim,
+    // Dec 3 2026: it wouldn't scroll until the list had been scrolled to its
+    // end). A redraw of the same person and tab keeps their place.
+    const was = root.querySelector('.pf-right');
+    const key = `${pfOpen}|${pfTab}`;
+    const keep = was && was.dataset.pfKey === key ? was.scrollTop : 0;
     root.innerHTML = `<div class="pf-wrap pf-split"><div class="pf-left">${top}${seg}${pfListHtml()}</div>
-      <div class="pf-right">${pfOpen ? pfProfileHtml() : '<p class="pf-note pf-pick">Pick someone to see their profile.</p>'}</div></div>`;
+      <div class="pf-right" data-pf-key="${pfH(key)}">${pfOpen ? pfProfileHtml() : '<p class="pf-note pf-pick">Pick someone to see their profile.</p>'}</div></div>`;
+    if(keep) root.querySelector('.pf-right').scrollTop = keep;
   } else {
     root.innerHTML = `<div class="pf-wrap">${pfOpen ? pfProfileHtml() : `${top}${seg}${pfListHtml()}`}</div>`;
   }
