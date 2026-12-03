@@ -77,7 +77,7 @@ class Deferred(unittest.TestCase):
 
     def test_levelset_and_google_wait(self):
         page = read('cfa-buda-ops-hub-complete.html')
-        # Levelset's own board is on PEA Scores for directors now, its link from the server (Dec 2 2026).
+        # Levelset's own board is on PEA Scores now, its link from the server (Dec 2 2026).
         self.assertNotIn('levelset.io/public', page)
         self.assertIn("panel.querySelectorAll('iframe[data-src]').forEach(f => { if(!f.src) f.src = f.dataset.src; });", read('static', 'js', 'navigation.js'))
         # Google's script only once a sign-in screen shows (Manage's PIN screen or the sign-in sheet).

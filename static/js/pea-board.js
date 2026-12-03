@@ -39,7 +39,7 @@ let pscQuery = '';
 let pscOpenPos = '';       // the position whose people are open
 let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
 
-// Team Leads and up, like Huddle and the Safe Count (navigation.js, bottom-nav.js can()).
+// Everyone signed in by name or a manager PIN (navigation.js, bottom-nav.js can()).
 function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }   // everyone signed in (Tim, Dec 2 2026)
 
 function pscEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
