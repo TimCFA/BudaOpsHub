@@ -94,3 +94,28 @@
 /* Where the hub's own board starts, under Levelset's. */
 .psc-ours{margin:0 4px 8px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
 .psc-ours .es{display:block;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-secondary);}
+
+/* Compare (Tim, Dec 3 2026): pick positions, each one's trend, everyone ranked. */
+.psc-tools .psc-seg button{padding:6px 4px;}
+.psc-picks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+.psc-pick{min-height:40px;padding:6px 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.psc-pick .es{font-weight:500;color:var(--text-secondary);}
+.psc-pick.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.psc-pick.is-on .es{color:inherit;opacity:.8;}
+.psc-compare .psc-card{margin-bottom:12px;}
+.psc-sec-k{padding:14px 14px 4px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
+.psc-sec-k .es{display:block;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-secondary);}
+.psc-trend{padding:10px 14px 12px;border-top:1px solid var(--inset-line);}
+.psc-sec-k + .psc-trend{border-top:0;}
+.psc-trend-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;}
+.psc-spark{display:block;width:100%;height:64px;margin:6px 0 4px;border-radius:10px;background:var(--inset-faint);}
+.psc-spark path{fill:none;stroke:var(--cfa-navy);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.psc-spark circle{fill:var(--cfa-navy);}
+.psc-spark-goal{stroke:var(--good);stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;}
+.psc-rank-list{list-style:none;margin:0;padding:0;}
+.psc-rank-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--inset-line);}
+.psc-sec-k + .psc-rank-list .psc-rank-row:first-child{border-top:0;}
+.psc-rank-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--inset-strong);color:var(--cfa-navy);font:800 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;}
+.psc-rank-row .psc-pos-avg{flex:none;}
+.psc-chip.is-none{background:var(--inset-faint);border-color:var(--inset-line);color:var(--text-tertiary);}
+.psc-rank-foot{margin:0;padding:10px 14px 14px;}

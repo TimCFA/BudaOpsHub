@@ -421,8 +421,14 @@ open from the start, with the hub's own board under it (Tim, Dec 3 2026);
 it has its own slot so a tap below never reloads it, and Hide folds it,
 its link sent by the server (`levelsetUrl`) and never in the page's source;
 it moved here from Scoreboard → TX, which now only points to this page. Front / Kitchen /
-Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
-the glossary. A Team Lead's and a director's Right Now card has one line
+Leaders & 3H, People, Positions or Compare; the kitchen's side carries
+Spanish from the glossary. Compare (Tim, Dec 3 2026: "selecting certain
+positions, analyzing PEA data"; he picked rank and trend): tap positions
+(remembered per side on the device, `cfaBudaPeaPicks`), see each one's
+average PEA by week over 13 weeks (`trend` on each position from
+`pea_board.board`, every rating that week, not the latest five) with the
+Crushing It line, and everyone rated on them ranked (rated on every picked
+position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
 (`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in
 new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or

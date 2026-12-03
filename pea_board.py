@@ -34,6 +34,12 @@ _SIDE_OF_GROUP = {'foh': 'foh', 'boh': 'boh', 'lead': 'more', 'new': 'more'}
 _ORDER = [p for _, ps in POSITION_GROUPS for p in ps]
 _GROUP_OF = {p: g for g, ps in POSITION_GROUPS for p in ps}
 WEEK_DAYS = 7
+TREND_WEEKS = 13      # the 90 days Levelset's share link gives, by week
+
+
+def _monday(iso):
+    d = date.fromisoformat(iso[:10])
+    return d - timedelta(days=d.weekday())
 
 
 def side_of(position, area=''):
@@ -63,6 +69,11 @@ def board(ratings, full, today=None):
     hidden = set() if full else {w for w, (_, role) in latest_role.items() if pea_mine.LEADER_ROLE.search(role)}
 
     cells = {}            # (side, person, position) -> [(at, overall)]
+    # Analyze (Tim, Dec 3 2026: "selecting certain positions, analyzing PEA
+    # data"): every rating a position got, by the store's week (Monday on).
+    this_monday = today - timedelta(days=today.weekday())
+    first_monday = this_monday - timedelta(weeks=TREND_WEEKS - 1)
+    by_week = {}          # (side, position) -> {monday: [overall]}
     week = dict.fromkeys(SIDES, 0)
     total = dict.fromkeys(SIDES, 0)
     for r in rows:
@@ -71,6 +82,12 @@ def board(ratings, full, today=None):
         side = side_of(r['position'], r.get('area'))
         cells.setdefault((side, r['employee'], r['position']), []).append((r['at'], float(r['overall'])))
         total[side] += 1
+        try:
+            monday = _monday(r['at'])
+        except ValueError:
+            monday = None
+        if monday and first_monday <= monday <= this_monday:
+            by_week.setdefault((side, r['position']), {}).setdefault(monday, []).append(float(r['overall']))
         if r['at'][:10] >= week_from:
             week[side] += 1
 
@@ -104,8 +121,15 @@ def board(ratings, full, today=None):
             for p in here:
                 tally[p['tier']] += 1
             avg = sum(p['avg'] for p in here) / len(here)
+            weeks = by_week.get((side, pos), {})
+            trend = []
+            for i in range(TREND_WEEKS):
+                monday = first_monday + timedelta(weeks=i)
+                got = weeks.get(monday, [])
+                trend.append({'from': monday.isoformat(), 'n': len(got),
+                              'avg': round(sum(got) / len(got), 2) if got else None})
             position_rows.append({'position': pos, 'avg': round(avg, 2), 'tier': pea_mine.tier_for(avg)[0],
-                                  'counts': tally, 'people': here})
+                                  'counts': tally, 'people': here, 'trend': trend})
         out[side] = {'people': person_rows, 'positions': position_rows, 'counts': counts,
                      'ratings': total[side], 'week': week[side]}
     return {'sides': out, 'full': bool(full)}
