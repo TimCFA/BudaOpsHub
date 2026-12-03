@@ -76,7 +76,11 @@ rest of the hub does (`launchShowTab`), so it and the top row never disagree. Th
 bottom toolbar (Tim, Dec 2 2026: Chrome for iPhone's covered it on scroll):
 the viewport tag carries `viewport-fit=cover` so the safe-area insets are
 real, and `--vv-gap` (kbSync in state-and-utils.js) lifts it by whatever the
-visual viewport leaves hidden below; keep both. Anything else pinned to the
+visual viewport leaves hidden below; keep both. Neither reached Chrome for
+iPhone, whose toolbar tells the page nothing (Dec 3 2026, Tim's phone after
+#356), so a line in the page's head marks Chrome on an iPhone (`crios-phone`,
+not a home-screen app) and the bar takes `--browser-bar` (46px, upright only)
+more room at its foot. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The
 header has no clock and is one row where it fits; on a phone the badge and
