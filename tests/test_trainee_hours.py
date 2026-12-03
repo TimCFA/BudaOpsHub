@@ -223,6 +223,29 @@ class TrainingPlan(unittest.TestCase):
         self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)
         self.assertEqual(out['plan']['positions'], TH.TRAINING_PLAN)
 
+    def test_a_week_counts_the_shifts_they_were_scheduled_for(self):
+        # Tim, Dec 2 2026: "utilize the hotschedules roster to better determine
+        # the number of shifts they should work ... If they're ever marked as a
+        # call-in ... or if they aren't put on a set up".
+        today = '2026-12-03'                                   # Day 3 of Week 1
+        prof = {'a': {'name': 'Ana Ruiz', 'hireDate': '2026-12-01'}}
+        shift = [{'name': 'Ana Ruiz', 'start': '10:30a', 'end': '1:00p'}]
+        set_ups = {k(LUNCH, 'OMD', day='2026-12-01'): 'Ana Ruiz',
+                   k(LUNCH, 'OMD', day='2026-12-02'): 'Ben Cole'}    # Dec 2: Ana on the schedule, no spot
+        rosters = {'foh': {'2026-12-01': shift, '2026-12-02': shift, today: shift,
+                           '2026-12-05': shift, '2026-12-09': shift}}   # Dec 9 is Week 2
+        off = [{'date': '2026-12-04', 'name': 'ana ruiz', 'reason': 'callin'},
+               {'date': '2026-12-06', 'name': 'Ana Ruiz', 'reason': 'swap'},        # not held against her
+               {'date': '2026-12-07', 'name': 'Ben Cole', 'reason': 'noshow'}]      # someone else
+        wk1, wk2 = TH.report(prof, set_ups, rosters, {}, {}, today, off=off)['people'][0]['plan'][:2]
+        self.assertEqual((wk1['shifts'], wk1['notPlaced'], wk1['toCome']), (1, 1, 2))   # today and Dec 5
+        self.assertEqual(wk1['missed'], [['called in', 1]])
+        self.assertEqual(wk1['scheduled'], 5)                  # 2 worked + 1 called in + 2 to come
+        self.assertEqual((wk2['scheduled'], wk2['toCome']), (1, 1))
+        # Without the Off the roster records the board still draws.
+        self.assertEqual(TH.report(prof, set_ups, rosters, {}, {}, today)['people'][0]['plan'][0]['scheduled'], 4)
+        self.assertIn("app.extensions.get('roster_off_store')", read('app.py'))
+
     def test_pea_mine_gives_one_persons_ratings_oldest_first(self):
         pea = {'peaRatings': {'names': ['Ana Ruiz', 'Gus Hale'], 'positions': ['OMD', 'Host'],
                               'rows': [['2026-11-09T10:00', 0, 1, 0, 1, 0, 0, 0, 0, 0, 2.5],

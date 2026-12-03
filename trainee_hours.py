@@ -387,7 +387,13 @@ def week_pea(ratings, pos, start, end_day):
     return {'score': round(score, 2), 'tier': key, 'label': label, 'day': day}
 
 
-def week_plan(side, day_no, days, positions, start=None, ratings=None):
+# Off the roster reasons that mean a scheduled shift wasn't worked (roster_off_api
+# ATTENDANCE). A swap or a mistake was never their shift to work.
+MISSED_REASONS = {'callin': 'called in', 'noshow': 'no call, no show',
+                  'senthome': 'sent home', 'leftearly': 'left early'}
+
+
+def week_plan(side, day_no, days, positions, start=None, ratings=None, off=None, coming=None):
     """The six weeks for one new hire: [{week, position, status, shifts,
     minutes, elsewhere, pea}]. status: done (the week ended, the position
     worked in it), behind (the week ended without it), now, next. shifts and
@@ -395,8 +401,16 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
     week on other positions, [[position, shifts]] most first (Tim, Dec 2 2026:
     a new hire who worked Host in their OMD week showed only "0 shifts", which
     read as not having worked); pea where they stood on it at the end of the
-    week (week_pea)."""
+    week (week_pea).
+
+    The shifts they were scheduled for that week (Tim, Dec 2 2026: "utilize
+    the hotschedules roster to better determine the number of shifts they
+    should work"): scheduled = days they worked + days they came off the
+    roster as a call-in, no-show, sent home or left early (off: [(date,
+    reason)]) + days still to come on the roster (coming: [date], today on).
+    notPlaced counts days worked with no spot on Set Ups."""
     out = []
+    worked_dates = {d.get('date') for d in days}
     for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
         first, last = 7 * i + 1, 7 * i + 7
         on = [x['minutes'] for d in days if first <= d['day'] <= last
@@ -411,6 +425,18 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
                        if x['side'] == side and x['position'] not in (pos, NOT_PLACED)}:
                 other[p_] = other.get(p_, 0) + 1
         elsewhere = sorted(([k, v] for k, v in other.items()), key=lambda kv: (-kv[1], kv[0]))
+        worked = sum(1 for d in days if first <= d['day'] <= last)
+        not_placed = sum(1 for d in days if first <= d['day'] <= last
+                         and all(x['position'] == NOT_PLACED for x in d['positions']))
+        lo = hi = None
+        if start is not None:
+            lo, hi = (start + timedelta(days=first - 1)).isoformat(), (start + timedelta(days=last - 1)).isoformat()
+        missed, seen = {}, set()
+        for date, reason in off or ():
+            if lo and lo <= date <= hi and reason in MISSED_REASONS and date not in worked_dates and date not in seen:
+                seen.add(date)
+                missed[reason] = missed.get(reason, 0) + 1
+        to_come = len({c for c in coming or () if lo and lo <= c <= hi and c not in seen and c not in worked_dates})
         if day_no > last:
             status = 'done' if shifts else 'behind'
         elif day_no >= first:
@@ -421,7 +447,10 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
         if start is not None and status != 'next':
             pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
         out.append({'week': i + 1, 'position': pos, 'status': status, 'shifts': shifts,
-                    'minutes': sum(on), 'elsewhere': elsewhere, 'pea': pea})
+                    'minutes': sum(on), 'elsewhere': elsewhere, 'pea': pea,
+                    'scheduled': worked + sum(missed.values()) + to_come,
+                    'missed': [[MISSED_REASONS[k], missed[k]] for k in MISSED_REASONS if k in missed],
+                    'notPlaced': not_placed, 'toCome': to_come})
     return out
 
 
@@ -445,10 +474,11 @@ def schedule_trainees(rosters):
     return first
 
 
-def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
+def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
-    the hire date."""
+    the hire date. off: Off the roster records (roster_off_api.fold), for the
+    shifts they were scheduled for and didn't work."""
     try:
         t = datetime.strptime(today, '%Y-%m-%d').date()
     except (TypeError, ValueError):
@@ -508,7 +538,12 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None):
         placed = [x for x in positions if x['position'] != NOT_PLACED]
         side = side_of(placed, name, rosters)
         ratings = ratings_of(name) if ratings_of else None
-        weeks = week_plan(side, day_no, days, placed, hired, ratings)
+        mine_off = [(str(r.get('date') or ''), r.get('reason')) for r in off or ()
+                    if isinstance(r, dict) and _same(r.get('name'), name)]
+        coming = sorted({str(d) for s_ in ('foh', 'boh') for d, entries in ((rosters or {}).get(s_) or {}).items()
+                         if str(d) >= today and any(isinstance(e, dict) and _same(e.get('name'), name)
+                                                    for e in entries or [])})
+        weeks = week_plan(side, day_no, days, placed, hired, ratings, mine_off, coming)
         people.append({
             'side': side,
             'week': min(PLAN_WEEKS + 1, (day_no - 1) // 7 + 1),   # 7 = past the plan

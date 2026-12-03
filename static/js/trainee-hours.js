@@ -128,14 +128,40 @@ function thElsewhere(w){
   const n = e.reduce((s, x) => s + x[1], 0);
   return `<small class="th-off">+${n} ${thEsc(e.length === 1 ? thShort(e[0][0]) : 'other')}</small>`;
 }
-function thCellLabel(w){
-  if(w.status === 'done') return `${w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`}<small>${thShifts(w.shifts)}</small>${thElsewhere(w)}`;
-  if(w.status === 'behind') return `<b>0</b><small>shifts</small>${thElsewhere(w)}`;
-  if(w.status === 'now') return `<b>${w.shifts}</b><small>${w.shifts === 1 ? 'shift' : 'shifts'}</small>${w.pea ? thPea(w.pea) : ''}${thElsewhere(w)}`;
+// "1 of 3": shifts on the week's position out of the shifts they were
+// scheduled for that week (Tim, Dec 2 2026: use the HotSchedules roster; a
+// call-in or no spot on Set Ups explains a short week). The roster only holds
+// two weeks, so a week with nothing scheduled says only what they worked.
+const thOf = w => w.scheduled > w.shifts ? `of ${w.scheduled}` : (w.shifts === 1 ? 'shift' : 'shifts');
+const TH_MISSED_SHORT = {'called in': 'call-in', 'no call, no show': 'no-show', 'sent home': 'sent home', 'left early': 'left early'};
+// The one reason that fits under a cell: a call-in or no-show first, then
+// shifts on another position, then shifts with no spot on Set Ups.
+function thWhy(w){
+  const m = w.missed || [];
+  if(m.length){
+    const n = m.reduce((s, x) => s + x[1], 0);
+    return `<small class="th-off">${n} ${thEsc(m.length === 1 ? TH_MISSED_SHORT[m[0][0]] || m[0][0] : 'missed')}</small>`;
+  }
+  if((w.elsewhere || []).length) return thElsewhere(w);
+  if(w.notPlaced) return `<small class="th-off">${w.notPlaced} no spot</small>`;
   return '';
 }
-const thElsewhereLine = w => (w.elsewhere || []).length
-  ? ` · also ${w.elsewhere.map(x => `${x[0]} ${x[1]}`).join(', ')}` : '';
+function thCellLabel(w){
+  if(w.status === 'done') return `${w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`}<small>${w.shifts} ${thOf(w)}</small>${thWhy(w)}`;
+  if(w.status === 'behind') return `<b>0</b><small>${w.scheduled ? `of ${w.scheduled}` : 'none sched.'}</small>${thWhy(w)}`;
+  if(w.status === 'now') return `<b>${w.shifts}</b><small>${thOf(w)}</small>${w.pea ? thPea(w.pea) : ''}${thWhy(w)}`;
+  return w.scheduled ? `<small class="th-sched"><b>${w.scheduled}</b>sched.</small>` : '';
+}
+// Everything behind the count, for the card and for a screen reader.
+function thWeekDetail(w){
+  const bits = [];
+  if(w.scheduled) bits.push(`${thPlural(w.scheduled, 'shift')} scheduled`);
+  (w.elsewhere || []).forEach(x => bits.push(`${x[1]} on ${x[0]}`));
+  (w.missed || []).forEach(x => bits.push(`${x[1]} ${x[0]}`));
+  if(w.notPlaced) bits.push(`${w.notPlaced} not on Set Ups`);
+  if(w.toCome) bits.push(`${w.toCome} still to come`);
+  return bits.join(' · ');
+}
 
 function thBoardHtml(people, plan){
   return ['foh', 'boh'].map(side => {
@@ -145,7 +171,7 @@ function thBoardHtml(people, plan){
     const head = (plan.positions[side] || []).map((pos, i) => `<th scope="col"><small>Wk ${i + 1}</small>${thEsc(thShort(pos))}</th>`).join('');
     const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" class="${p.behind ? 'is-behind' : ''}">
         <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > plan.weeks ? ' · plan done' : ''}</small></th>
-        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thEsc(thElsewhereLine(w))}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
+        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thWeekDetail(w) ? `, ${thEsc(thWeekDetail(w))}` : ''}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
       </tr>`).join('');
     const behind = mine.filter(p => p.behind).length;
     return `<section class="th-board">
@@ -161,8 +187,9 @@ function thPlanHtml(p){
     <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}">
       <span class="th-plan-wk">Wk ${w.week}</span>
       <span class="th-plan-pos">${thEsc(w.position)}</span>
-      <span class="th-plan-st">${TH_STATUS[w.status]}${w.status === 'next' ? '' : `<small>${thShifts(w.shifts)}${w.minutes ? ` · ${thHours(w.minutes)}` : ''}${thEsc(thElsewhereLine(w))}</small>`}</span>
+      <span class="th-plan-st">${TH_STATUS[w.status]}${w.status === 'next' ? '' : `<small>${thShifts(w.shifts)}${w.minutes ? ` · ${thHours(w.minutes)}` : ''}</small>`}</span>
       <span class="th-plan-pea">${w.pea ? `${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small>` : (w.status === 'next' ? '' : '<small>No PEA</small>')}</span>
+      ${thWeekDetail(w) ? `<span class="th-plan-why">${thEsc(thWeekDetail(w))}</span>` : ''}
     </li>`).join('')}</ol></div>`;
 }
 
@@ -222,7 +249,7 @@ function thRender(){
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
         <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before). Someone “In training” on the schedule with no hire date starts from their first shift.</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
-        <p>The plan: one position a week from Day 1, the same order for everyone, 3H Week alongside Week 1. Each week is a calendar week from Day 1, and then they move on to the next position. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. The PEA under a week is their last one on that position by the end of that week.</p>
+        <p>The plan: one position a week from Day 1, the same order for everyone, 3H Week alongside Week 1. Each week is a calendar week from Day 1, and then they move on to the next position. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }

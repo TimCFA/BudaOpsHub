@@ -2460,8 +2460,18 @@ def new_hire_hours():
         return jsonify({'error': 'Not read, try again.'}), 503
     set_ups, rosters, history = _trainee_hours_live()
     pea = (_read_sections() or {}).get('pea')
+    # Call-ins and no-shows from Off the roster, for the shifts they were
+    # scheduled for (roster_off_api.py); the board still draws without them.
+    off = []
+    store = app.extensions.get('roster_off_store')
+    if store is not None:
+        try:
+            store.ensure()
+            off = list(roster_off_api.fold(store.events.values()).values())
+        except roster_off_api.Unavailable:
+            pass
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
-                               ratings_of=lambda name: pea_mine.ratings_for(pea, name))
+                               ratings_of=lambda name: pea_mine.ratings_for(pea, name), off=off)
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'

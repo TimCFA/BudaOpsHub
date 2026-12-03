@@ -541,7 +541,13 @@ of an hour requirement"): a week that ended is done with at least one shift
 on its position, missed (red) with none; the running week is ink, later weeks
 pale. Shifts that week on other positions show under it ("+1 Host",
 `elsewhere`) but don't count toward it (Tim, Dec 2 2026: a new hire who
-worked Host in their OMD week read as "0 shifts"). Under each week is their last PEA on that position by the end of that
+worked Host in their OMD week read as "0 shifts"). A week reads "1 of 3": shifts on
+its position out of the shifts they were scheduled for that week (Tim, Dec 2
+2026: "utilize the hotschedules roster"): days worked, days they came off
+the roster as a call-in, no-show, sent home or left early (Off the roster,
+`roster_off_api.fold`; a swap or a mistake isn't counted), and days still to
+come on the roster. A shift with no Set Ups spot is scheduled but not on the
+position; the card spells out each gap (`thWeekDetail`). Under each week is their last PEA on that position by the end of that
 week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
 saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
 Their side is where most of their hours are. A missed week sorts first; a row opens the
