@@ -60,6 +60,18 @@ class BottomNav(unittest.TestCase):
         # Set Ups' Coach tools live on the game plan card: no second bar (Nov 30 2026).
         self.assertNotIn('.su-toolbar', self.css)
 
+    def test_the_bar_clears_chrome_for_iphones_toolbar(self):
+        # Chrome for iPhone's bottom toolbar floats over the page and reports nothing
+        # (Dec 3 2026: Tim's phone after #356), so the page knows it by name.
+        self.assertIn('viewport-fit=cover', self.page)
+        self.assertIn("/CriOS\\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone", self.page)
+        self.assertIn("document.documentElement.classList.add('crios-phone')", self.page)
+        self.assertIn('html.crios-phone{--browser-bar:46px;}', self.css)
+        self.assertIn('@media (hover:none) and (pointer:coarse) and (orientation:portrait){', self.css)
+        touch = touch_block(self.css)
+        self.assertIn('var(--browser-bar,0px));}', touch)   # in --bnav-h, so what sits above the bar moves too
+        self.assertIn('calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px))', touch)
+
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))
         self.assertIn('.ps-nav{position:static;', touch)

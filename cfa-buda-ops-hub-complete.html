@@ -5,6 +5,11 @@
 <!-- viewport-fit=cover (Dec 2 2026): without it iPhone browsers report every safe-area inset as 0, so the bottom tab bar
      and the sheets never made room for Chrome for iPhone's bottom toolbar (Ask Gemini, New Tab, All Tabs) and it covered the bar. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- Chrome for iPhone (Dec 3 2026): its bottom toolbar floats over the page and tells the page nothing (no safe-area
+     inset, no visual viewport change), so viewport-fit=cover and --vv-gap didn't lift the tab bar on Tim's phone.
+     Known by name instead: theme-cfa.css ("Bottom tab bar") gives the bar room for the toolbar on .crios-phone.
+     Not a home-screen app, which has no Chrome toolbar. -->
+<script>(function(){try{var u=navigator.userAgent||'';if(/CriOS\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone)document.documentElement.classList.add('crios-phone');}catch(e){}})();</script>
 <title>CFA Buda — Ops Hub</title>
 <!-- The saved data is asked for first thing, so it downloads while the page's scripts load (storage.js loadState uses this answer). -->
 <script>window.stateEarlyLoad=(function(){try{var t=Date.now();return fetch('/api/state/load',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){var g=Date.now();return r.ok?r.json().then(function(j){return {reply:j,sentAt:t,gotAt:g};}):null;}).catch(function(){return null;});}catch(e){return null;}})();</script>
