@@ -1,6 +1,7 @@
 // ===== THE NAME MENU (Tim, Oct 30 2026; short since Dec 3 2026) =====
 // Tapping your name at the top opens this: who you're signed in as, your
-// level, and four ways on: My profile, Edit Home, Sign out, Not you? Switch.
+// level, and three ways on: My profile, Edit Home, Sign out (Tim, Dec 3 2026:
+// "Not you? Switch" only opened a sheet that offered Sign out again).
 // Tim, Dec 3 2026: "i dont want people to see that everytime they click on
 // their name. It should be very minimal information listed when you click
 // on your name." Everything that was on the long Me page (your week, PEA,
@@ -130,7 +131,7 @@ function mpDraw(){
         ${row('data-mp-profile', 'My profile')}
         ${editHome ? row('data-mp-home', 'Edit Home') : ''}
       </div>
-      <div class="mp-foot"><button type="button" class="btn btn-ghost" data-mp-signout>Sign out${mpEs('Sign out')}</button><button type="button" class="mp-link" data-mp-switch>Not you? Switch${mpEs('Not you? Switch')}</button></div>
+      <div class="mp-foot"><button type="button" class="btn btn-ghost" data-mp-signout>Sign out${mpEs('Sign out')}</button></div>
     </div>`;
 }
 
@@ -141,6 +142,5 @@ function mpClick(e){
   if(t.closest('[data-mp-profile]')){ mpClose(); if(typeof pfOpenMine === 'function') pfOpenMine(); return; }
   if(t.closest('[data-mp-signout]')){ mpClose(); if(typeof acSignOut === 'function') acSignOut(); return; }
   if(t.closest('[data-mp-home]')){ mpClose(); heOpen(); return; }
-  if(t.closest('[data-mp-switch]')){ mpClose(); if(typeof siOpen === 'function') siOpen(); }
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && mpShown) mpClose(); });

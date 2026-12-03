@@ -127,6 +127,8 @@ class Page(unittest.TestCase):
         mp = read('static', 'js', 'me-page.js')
         draw = mp[mp.index('function mpDraw(){'):mp.index('// ----- taps -----')]
         self.assertEqual(re.findall(r"row\('data-mp-(\w+)'", draw), ['profile', 'home'])
+        self.assertIn('data-mp-signout', draw)
+        self.assertNotIn('data-mp-switch', mp)   # Tim, Dec 3 2026: it did what Sign out does
         for gone in ('fetch(', 'pea', 'pto', 'permit', 'goals', 'badge'):
             self.assertNotIn(gone, draw.lower())
 
