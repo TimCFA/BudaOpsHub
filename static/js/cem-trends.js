@@ -1,7 +1,7 @@
 // ===== CEM TRENDS =====
 // Ported from a standalone React artifact Tim built (Buda CEM Scoreboard). Reimplemented as
 // plain JS/DOM template rendering to match this app's pattern (no React/JSX/build step
-// anywhere else here — see trainer-trial.js) and persisted through this app's real
+// anywhere else here — see trials.js) and persisted through this app's real
 // Firebase-backed saveState()/loadState(). cemEntries is the one master copy
 // of CEM (TIM-46): every import — here or through Manage → Uploads —
 // also points the Guest Obsession scoreboard at the latest month logged

@@ -98,6 +98,10 @@ NEXT_LEVEL = {
     'executive':     {'target': 'cert_executive', 'how': 'certify', 'pathway': 'Executive Certified in Pathway', 'trial': 'Executive trial, no timeframe'},
 }
 
+# Profiles: what a Team Lead may open, and what of it they see.
+TEAM_ONLY_ROLES = ('member', 'trainer')
+LEAD_FIELDS = ('name', 'role', 'level', 'levelLabel', 'year', 'own', 'hireDate', 'pea', 'next')
+
 MAX_RECEIPT = 1_400_000                    # characters of a data: URL (the page shrinks photos to well under)
 RECEIPT_RE = re.compile(r'^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$')
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -189,14 +193,16 @@ def _public(r):
     return {k: r.get(k) for k in ('id', 'name', 'amount', 'date', 'note', 'status', 'at', 'decidedBy', 'decidedAt', 'decisionNote', 'hasReceipt')}
 
 
-def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, profile_of=None, pea_of=None, orders_of=None):
+def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, profile_of=None, pea_of=None, orders_of=None,
+             leader=None, profiles_all=None):
     """`access()` is a director or the Admin Team; `me()` the signed-in
     person ({name, role}) or None; `people()` the PIN list and the Directors
     list ({name, role}); `key_of(name)` a Firebase-safe key for a name;
     `today()` the store's date (YYYY-MM-DD); `is_owner()` the account owner.
     For the Me page: `profile_of(key)` the Our Team profile (hire date,
     birthday, permit), `pea_of(name)` their PEA scores (pea_mine.py),
-    `orders_of(name)` their uniform orders."""
+    `orders_of(name)` their uniform orders. For Profiles: `leader()` a Team
+    Lead or up, `profiles_all()` every Our Team profile by key."""
 
     def no_store(resp):
         resp.headers['Cache-Control'] = 'no-store'
@@ -421,6 +427,62 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
             raise Refused('Whose page?')
         p = me()
         return no_store(jsonify(page_for(name, '', bool(p and _name(p.get('name')).lower() == name.lower()))))
+
+    # ----- Profiles (Tim, Dec 3 2026: Our Team becomes Profiles) -----
+    # A list of the team and one profile per person. Directors and the Admin
+    # Team see everyone and everything (page_for). A Team Lead sees Team
+    # Members and Trainers only, and of them only what Growth needs: level,
+    # time with us, PEA and the next-level steps; never a birthday, permit,
+    # PTO, uniform credit, orders or career goals (Tim: "yes team leads can
+    # see that", Overview and Growth). Everyone else: nothing.
+    def scope():
+        if access():
+            return 'all'
+        if leader and leader():
+            return 'team'
+        return None
+
+    def in_scope(p, sc):
+        return sc == 'all' or (p.get('role') in TEAM_ONLY_ROLES and not p.get('director'))
+
+    @app.route('/api/profiles')
+    def profiles_list():
+        sc = scope()
+        if not sc:
+            raise Refused('Team Leads and up.', 403)
+        levels, _, _, _ = read_all()
+        profs = (profiles_all() if profiles_all else None) or {}
+        profs = profs if isinstance(profs, dict) else {}
+        out = []
+        for p in everyone(levels):
+            if not in_scope(p, sc):
+                continue
+            prof = profs.get(p['key']) if isinstance(profs.get(p['key']), dict) else {}
+            out.append({'name': p['name'], 'role': p['role'], 'level': p['level'], 'levelLabel': LEVEL_LABEL.get(p['level'], ''),
+                        'director': p['director'], 'hireDate': prof.get('hireDate') or ''})
+        out.sort(key=lambda x: x['name'].lower())
+        return no_store(jsonify({'scope': sc, 'people': out, 'levels': [{'id': k, 'label': v} for k, v in LEVELS]}))
+
+    @app.route('/api/profiles/person')
+    def profiles_person():
+        sc = scope()
+        if not sc:
+            raise Refused('Team Leads and up.', 403)
+        name = _name(request.args.get('name'))
+        if not name:
+            raise Refused('Whose profile?')
+        p = me()
+        own = bool(p and _name(p.get('name')).lower() == name.lower())
+        if sc == 'all':
+            return no_store(jsonify(dict(page_for(name, '', own), scope='all')))
+        levels, _, _, _ = read_all()
+        who = next((x for x in everyone(levels) if x['key'] == key_of(name)), None)
+        if not who or not in_scope(who, sc):
+            raise Refused('Team Leads see Team Members’ and Trainers’ profiles.', 403)
+        full = page_for(who['name'], who['role'], own)
+        out = {k: full.get(k) for k in LEAD_FIELDS}
+        out.update(canEdit=False, scope='team')
+        return no_store(jsonify(out))
 
     @app.route('/api/me/goals', methods=['POST'])
     def my_goals():

@@ -271,7 +271,7 @@ class Page(unittest.TestCase):
         self.assertLess(page.index('<script src="/static/js/headcount.js" defer></script>'), page.index('<script src="/static/js/team-extras.js" defer></script>'))
         hc = read('static', 'js', 'headcount.js')
         self.assertIn("${typeof apPanelHtml === 'function' ? apPanelHtml() : ''}", hc)
-        self.assertIn("${hcProfile && !hcProfile.isNew && typeof apProfileHtml === 'function' ? apProfileHtml(hcProfile) : ''}", hc)
+        self.assertIn("${typeof apProfileHtml === 'function' ? apProfileHtml({name: d.name}) : ''}", read('static', 'js', 'profiles.js'))   # a profile's Record tab
         self.assertIn("if(v.name && typeof apRightNowRows === 'function') card.rows = card.rows.concat(apRightNowRows()", read('static', 'js', 'right-now.js'))
         forms = read('static', 'js', 'forms.js')
         self.assertIn("const FM_CREDIT_CARD = {id: 'uniform_credit'", forms)

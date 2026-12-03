@@ -39,6 +39,7 @@
     badge: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
     talent: '<path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8M12 17v4"/>',
     newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
+    trials: '<path d="M4 21V4M4 4h11l-1.5 3.5L15 11H4"/><path d="M17 14l2 2 3-4"/>',
     pea: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
@@ -69,10 +70,11 @@
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
-    headcount: {label: 'Our Team', es: 'Equipo', group: 'talent', find: 'people pto levels uniform credit headcount'},
+    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list'},
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
+    trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off'},
     pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
     scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard'},
@@ -125,8 +127,10 @@
       case 'huddle': case 'safecount': return lead();
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
-      case 'headcount': case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
+      case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
+      case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();
+      case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;
@@ -156,7 +160,7 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
-    // A Talent page (New Hires, PEA Scores, Our Team, TX) lights Talent when it's on the bar.
+    // A Talent page (New Hires, PEA Scores, Profiles, TX) lights Talent when it's on the bar.
     if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
@@ -248,10 +252,10 @@
   // ----- Talent (/talent; Tim, Dec 2 2026) -----
   // "An entire category dedicated to it": every talent tool the person can
   // open, one row each with what it's for. Most are pages (their PAGES group
-  // is 'talent'); three are parts of other pages, opened right where they
-  // are: the training guides (TX), Trainers and Team Leads in trial
-  // (Scoreboard → TX) and Look back (Set Ups' roster), plus the Me page's
-  // badges. Tim picked "Everything listed", Dec 2 2026.
+  // is 'talent', Trials among them since Dec 3 2026); two are parts of
+  // other pages, opened right where they are: the training guides (TX) and
+  // Look back (Set Ups' roster), plus the Me page's badges. Tim picked
+  // "Everything listed", Dec 2 2026.
   const named = () => typeof siIdentity !== 'undefined' && !!(siIdentity && siIdentity.name);
   const leadUp = () => !(typeof scHidden === 'function' && scHidden());
   const scrollTo = id => setTimeout(() => { const el = document.getElementById(id); if(el) el.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }, 60);
@@ -260,14 +264,12 @@
     {key: 'pea', about: 'Live PEA scores from Levelset'},
     {key: 'training', label: 'Training guides', icon: 'forms', about: 'What good looks like at every FOH and BOH position',
       shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }},
-    {key: 'trials', label: 'Trainers and Team Leads in trial', icon: 'lx', about: 'Where each one is on their way to certified',
-      shown: () => typeof launchManager !== 'undefined' && !!launchManager && can('scoreboard'),
-      open: () => { go('scoreboard'); if(typeof sbShowPanel === 'function') sbShowPanel('tx'); scrollTo('trainerTrialRoot'); }},
+    {key: 'trials', about: 'Trainers and Team Leads on their way to certified'},
     {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',
       shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()},
-    {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, and the team’s this week',
-      shown: () => leadUp() && named() && typeof mpOpenMine === 'function', open: () => mpOpenMine()},
-    {key: 'headcount', about: 'Hire dates, permits, levels and PTO'},
+    {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, on your profile',
+      shown: () => leadUp() && named() && typeof pfOpenMine === 'function', open: () => pfOpenMine('growth-badges')},
+    {key: 'headcount', about: 'Everyone on the team, and a deep dive on each'},
     {key: 'tx', about: 'Celebrations, next roles and talent events'}
   ];
   const talentShown = t => t.open ? t.shown() : can(t.key);

@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/pea-board.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
+<link rel="stylesheet" href="/static/css/trials.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -120,10 +121,10 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>
       <!-- Forms (forms.js; Tim, Oct 21 2026): everyone fills them out; Submissions for directors, managers and the Admin Team. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="formsView" data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>
-      <!-- Our Team (headcount, departures, profiles and food handler permits): directors, the manager PIN and the Admin Team (headcount.js hcSyncTab). -->
-      <button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Our Team <span class="sub"><i>Equipo</i></span></button>
+      <!-- Profiles (Our Team until Dec 3 2026; profiles.js): the team's list and a profile for each, Team Leads and up (body.pf-lead, headcount.js hcSyncTab). Everyone else opens their own from the name menu. -->
+      <button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles <span class="sub"><i>Perfiles</i></span></button>
       <!-- Talent (Tim, Dec 2 2026): the talent pages in one place (bottom-nav.js renderTalent); shows to whoever can open one of them (body.talent-off hides it). -->
-      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires">Talent <span class="sub"><i>Talento</i></span></button>
+      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires trials">Talent <span class="sub"><i>Talento</i></span></button>
       <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="manageView" data-view="manage">Manage <span class="sub"><i>Gestionar</i></span></button>
     </div>
@@ -267,48 +268,6 @@
       <div class="sub" id="wtModalProgress"></div>
       <div id="wtModalList" style="max-height:400px;overflow-y:auto;margin:16px 0;"></div>
       <button id="wtModalClose" class="btn btn-ghost">Close</button>
-    </div>
-  </div>
-
-  <!-- Add Trainer Trial Modal -->
-  <div class="overlay" id="ttAddModal">
-    <div class="sheet">
-      <h2>New Trainer Trial</h2>
-      <div class="field">
-        <label>Trainee Name</label>
-        <input type="text" id="ttAddName" placeholder="e.g. Jordan Ramirez" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <div class="field">
-        <label>Coaching Leader</label>
-        <input type="text" id="ttAddCoach" placeholder="e.g. Casey" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <div class="field">
-        <label>Trial Start Date</label>
-        <input type="date" id="ttAddStart" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <button id="btnTTConfirmAdd" class="btn btn-primary">Start Trial</button>
-      <button id="btnTTCancelAdd" class="btn btn-ghost">Cancel</button>
-    </div>
-  </div>
-
-  <!-- Add Team Lead Trial Modal -->
-  <div class="overlay" id="tlAddModal">
-    <div class="sheet">
-      <h2>New Team Lead Trial</h2>
-      <div class="field">
-        <label>Trainee Name</label>
-        <input type="text" id="tlAddName" placeholder="e.g. Jordan Ramirez" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <div class="field">
-        <label>Coaching Leader</label>
-        <input type="text" id="tlAddCoach" placeholder="e.g. Casey" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <div class="field">
-        <label>Trial Start Date</label>
-        <input type="date" id="tlAddStart" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:'Inter';">
-      </div>
-      <button id="btnTLConfirmAdd" class="btn btn-primary">Start Trial</button>
-      <button id="btnTLCancelAdd" class="btn btn-ghost">Cancel</button>
     </div>
   </div>
 
@@ -514,6 +473,11 @@
   <!-- New Hires: hours at each position in the first 60 days (trainee_hours.py, /api/newhires/hours, static/js/trainee-hours.js); filled when the view opens (navigation.js thActivate). -->
   <div class="view" id="newhiresView">
     <div class="th-page" id="newhiresRoot"></div>
+  </div>
+
+  <!-- Trials: Trainer and Team Lead trials from the playbooks (trials_api.py, /api/trials, static/js/trials.js); filled when the view opens (navigation.js trActivate). -->
+  <div class="view" id="trialsView">
+    <div class="tr-page" id="trialsRoot"></div>
   </div>
 
   <!-- PEA Scores: the live PEA scoreboard (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
@@ -855,13 +819,8 @@
       <!-- Levelset's own board moved to PEA Scores, for everyone signed in (Tim, Dec 2 2026): its share code is never in this page. -->
       <button type="button" class="gx-cem-link" data-launch-go="pea" style="margin:0 0 14px;">PEA scores and Levelset's own board are on the PEA Scores page: open PEA Scores</button>
 
-      <div class="standup-card">
-        <div id="trainerTrialRoot"></div>
-      </div>
-
-      <div class="standup-card">
-        <div id="teamLeadTrialRoot"></div>
-      </div>
+      <!-- The Trainer and Team Lead trials moved to their own page, Talent → Trials (trials.js; Tim, Dec 3 2026). -->
+      <button type="button" class="gx-cem-link" data-launch-go="trials" style="margin:0 0 14px;">Trainers and Team Leads in trial are on the Trials page: open Trials</button>
 
       <div style="margin-top:28px;margin-bottom:24px;">
         <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">Talent Development Dashboard</p>
@@ -965,8 +924,9 @@
     </div>
   </div>
 
-  <!-- Our Team: headcount and departures (headcount.js, TIM-81). Directors
-       and the Admin Team only; opened from the Right Now card. -->
+  <!-- Profiles (profiles.js; Our Team until Dec 3 2026): drawn in
+       #headcountRoot so Our Team's forms (headcount.js, team-extras.js) keep
+       working in its Team view and on a profile's Record tab. -->
   <div class="view" id="headcountView">
     <div class="hc-page" id="headcountRoot"></div>
   </div>
@@ -1330,8 +1290,6 @@
 <script src="/static/js/operational-intelligence.js" defer></script>
 <script src="/static/js/weekly-roster-import.js" defer></script>
 <script src="/static/js/roster-off.js" defer></script>
-<script src="/static/js/trainer-trial.js" defer></script>
-<script src="/static/js/team-lead-trial.js" defer></script>
 <script src="/static/js/prep-board.js" defer></script>
 <script src="/static/js/prep-times.js" defer></script>
 <script src="/static/js/cem-trends.js" defer></script>
@@ -1353,6 +1311,7 @@
 <script src="/static/js/headcount.js" defer></script>
 <script src="/static/js/team-extras.js" defer></script>
 <script src="/static/js/me-page.js" defer></script>
+<script src="/static/js/profiles.js" defer></script>
 <script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>
 <script src="/static/js/leaders.js" defer></script>
@@ -1370,6 +1329,7 @@
 <script src="/static/js/huddle.js" defer></script>
 <script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/trainee-hours.js" defer></script>
+<script src="/static/js/trials.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
 </body>
