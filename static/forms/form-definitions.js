@@ -93,7 +93,10 @@
           { id: 'supply_note', type: 'textarea', label: 'Anything else we should know?', label_es: '¿Algo más que debamos saber?' },
           { id: 'supply_photo', type: 'photo', max: 2, label: 'Photo', label_es: 'Foto',
             help: 'A picture of the label or box helps us order the right thing.', help_es: 'Una foto de la etiqueta o caja nos ayuda a pedir lo correcto.' }
-        ] }
+        ] },
+        // Tim, Dec 3 2026: a quote, invoice or manual can come in with the request.
+        { id: 'docs', type: 'file', max: 3, label: 'Quote, invoice or manual', label_es: 'Cotización, factura o manual',
+          help: 'PDF, photo, Word or Excel, up to 4 MB each.', help_es: 'PDF, foto, Word o Excel, hasta 4 MB cada uno.' }
       ]
     },
 
@@ -283,7 +286,7 @@
           { v: 'other', l: 'Something else', l_es: 'Otra cosa' }] },
         { id: 'question', type: 'textarea', label: 'What can we help with?', label_es: '¿En qué te podemos ayudar?', required: true },
         { id: 'attachment', type: 'file', label: 'Attach a document', label_es: 'Adjuntar un documento',
-          help: 'Photo or PDF, if it helps explain.', help_es: 'Foto o PDF, si ayuda a explicar.' }
+          help: 'Photo, PDF, Word or Excel, if it helps explain.', help_es: 'Foto, PDF, Word o Excel, si ayuda a explicar.' }
       ]
     },
 
@@ -558,7 +561,7 @@
         { id: 'hire_date', type: 'date', label: 'Hire date', required: true },
         { id: 'term_date', type: 'date', label: 'Last day', required: true },
         { id: 'term_type', type: 'choice', label: 'Type', required: true, options: [{ v: 'voluntary', l: 'Voluntary' }, { v: 'involuntary', l: 'Involuntary' }] },
-        { id: 'doc', type: 'file', max: 3, label: 'Related documents', help: 'Resignation, write-ups, separation notice (photo or PDF).' },
+        { id: 'doc', type: 'file', max: 3, label: 'Related documents', help: 'Resignation, write-ups, separation notice (photo, PDF, Word or Excel).' },
         { id: 'checklist', type: 'multi', style: 'checks', label: 'Checklist', sections: [
           { label: 'Paperwork', items: [
             { v: 'term_doc', l: 'Separation document completed' },

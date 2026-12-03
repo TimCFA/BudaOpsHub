@@ -815,6 +815,10 @@ function rnCardFor(v, day){
   const card = rnCardForRole(v, day);
   // My level, PTO and uniform credit, and the Admin Team's requests to review
   // (team-extras.js; Tim, Oct 28 2026). Only the signed-in person's own.
+  // Someone in a Trainer or Team Lead trial: one line, where they are and
+  // what's next, a tap to their trial (trials.js; Tim, Dec 3 2026).
+  const trial = card.team && typeof trHomeRow === 'function' ? trHomeRow(v, card.side === 'boh') : null;
+  if(trial) card.rows.push(trial);
   if(v.name && typeof apRightNowRows === 'function') card.rows = card.rows.concat(apRightNowRows().map(r => (card.fold && r.go === 'credit' ? {...r, more: true} : r)));
   // The day's events: quiet lines after the person's own, above the way to
   // sign in on a signed-out card. Not on a new hire's card.
@@ -1120,7 +1124,7 @@ function rnBadgeRow(card){
 // default. Each line's section comes from where it taps through to
 // (rnItemOf); a line that fits none always shows.
 const RN_LAYOUTS = {
-  team: ['spots', 'shift', 'leading', 'zone', 'tickets', 'pea', 'badge', 'cal'],
+  team: ['spots', 'shift', 'leading', 'zone', 'tickets', 'trial', 'pea', 'badge', 'cal'],
   lead: ['openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'roster', 'badge', 'cal'],
   admin: ['roster', 'review', 'credit', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
@@ -1129,7 +1133,7 @@ const RN_LAYOUTS = {
 // What the sheet calls each one (the kitchen's Spanish is in the glossary).
 const RN_ITEM_LABELS = {
   spots: 'Your spots', shift: 'Your shift', leading: 'Who’s leading the shift', zone: 'Your zone reset',
-  tickets: 'Your tickets', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
+  tickets: 'Your tickets', trial: 'Your trial', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
   week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review', credit: 'Uniform credit',
   peascores: 'PEA scores', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
@@ -1181,6 +1185,7 @@ function rnItemOf(r, card){
   if(g === 'week') return 'week';
   if(/^myweek:/.test(g)) return 'shift';
   if(/^(my)?zone:/.test(g)) return 'zone';      // myzone: a team member's own, opened over Home
+  if(g === 'trial') return 'trial';               // the person's own trial (trials.js)
   if(g === 'pea') return 'peascores';           // the PEA scoreboard's line (pea-board.js)
   if(/^newhires(:|$)/.test(g)) return 'newhires';   // the new hires on today (new-hires.js)
   if(/^breaks:/.test(g)) return 'breaks';
@@ -1472,12 +1477,13 @@ function rnGo(g){
   else if(what === 'foodsafety'){ launchShowTab('foodsafety'); window.scrollTo({top: 0}); }
   else if(what === 'prepboard'){ launchShowTab('prepboard'); window.scrollTo({top: 0}); }
   else if(what === 'pea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
+  else if(what === 'trial'){ launchShowTab('trials'); window.scrollTo({top: 0}); }
   else if(what === 'newhires'){
     // Their hours at each position for those who can open the page; today's Set Ups otherwise.
     if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
     else rnOpenSetups(rest === 'boh' ? 'boh' : 'foh', today, '');
   }
-  else if(what === 'mine' && typeof mpOpenMine === 'function') mpOpenMine();
+  else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
   else if(what === 'credit' && typeof apOpenCredit === 'function') apOpenCredit();
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }
   else if(what === 'week' && typeof dwShow === 'function') dwShow();

@@ -13,6 +13,10 @@ to the one person who owns it, and moves by what each side does:
   return          delegator   sends it back to redo, saying what's missing
   edit / reassign / cancel    delegator
   comment         either
+  delete          a director or the manager PIN: the ticket leaves every
+                  list and everyone's numbers, whatever step it was at (Tim,
+                  Dec 3 2026: old test tickets he couldn't get rid of). The
+                  events stay in Firebase; fold just drops the ticket.
 
 A ticket is never stored as such: it's folded from its events (fold below,
 the same rules as static/js/pass-engine.js; tests/test_pass.py runs both on
@@ -57,8 +61,9 @@ AREAS = ('Hospitality & Service', 'Stewardship', 'Drive-Thru', 'Catering & Conne
 OPEN = ('delegated', 'negotiating', 'accepted', 'in_progress', 'blocked', 'submitted')
 WORKING = ('accepted', 'in_progress', 'blocked')
 EVENT_TYPES = ('created', 'backbrief', 'counter', 'counter_accept', 'counter_reject', 'checkin', 'submit',
-               'verify', 'return', 'edit', 'reassign', 'cancel', 'comment')
+               'verify', 'return', 'edit', 'reassign', 'cancel', 'comment', 'delete')
 DELEGATES = ('director', 'manager', 'admin', 'lead')     # hub roles that hand work off
+DELETERS = ('director', 'manager')                       # may delete any ticket
 ROSTER_EDITORS = ('director', 'manager', 'admin')
 DEFAULT_WIP = 4
 MAX_PHOTO = 600_000         # characters of a data: URL (the page shrinks photos to ~450k)
@@ -164,6 +169,8 @@ def apply(t, e):
         return True
     if typ == 'comment':
         return bool(d.get('text'))
+    if typ == 'delete':
+        return True                         # who may is the server's to say (DELETERS); fold drops the ticket
     return False
 
 
@@ -174,6 +181,8 @@ def fold(events):
     for e in sorted(events, key=lambda x: x['id']):
         if e.get('type') == 'created':
             tasks[e['taskId']] = _new_task(e)
+        elif e.get('type') == 'delete':
+            tasks.pop(e.get('taskId'), None)
         elif e.get('taskId') in tasks:
             apply(tasks[e['taskId']], e)
     return tasks
@@ -407,7 +416,7 @@ def _clean(typ, d, people_ids, me, now):
         if owner not in people_ids:
             raise Refused('Pick who owns it now.')
         return {'owner': owner}
-    if typ == 'cancel':
+    if typ in ('cancel', 'delete'):
         return {'reason': _text(d.get('reason'), 400)}
     if typ == 'comment':
         out = {'text': _text(d.get('text'), 600)}
@@ -478,7 +487,8 @@ def register(app, me, people, ref):
             ppl = [{k: x[k] for k in ('id', 'name', 'role')} for x in ppl]
         return jsonify({'serverTime': now_ms(), 'full': newer is None, 'cursor': store.cursor(),
                         'me': {'id': p['id'], 'name': p['name'], 'role': p['role'],
-                               'canDelegate': lead, 'canEditRoster': p['role'] in ROSTER_EDITORS},
+                               'canDelegate': lead, 'canEditRoster': p['role'] in ROSTER_EDITORS,
+                               'canDelete': p['role'] in DELETERS},
                         'people': ppl, 'events': visible(p, events)})
 
     @app.route('/api/pass/count')
@@ -509,7 +519,8 @@ def register(app, me, people, ref):
                 if p['role'] not in DELEGATES:
                     raise Refused('Team Leads and Directors hand work off.', 403)
                 data['clarity'] = clarity(data, now)
-                data['number'] = max([t['number'] or 0 for t in tasks.values()] or [0]) + 1
+                data['number'] = max([(e.get('data') or {}).get('number') or 0 for e in store.events.values()
+                                      if e.get('type') == 'created'] or [0]) + 1     # a deleted ticket's number isn't reused
                 data['ownerName'] = ppl[data['owner']]['name']
                 task_id = None
             else:
@@ -521,6 +532,11 @@ def register(app, me, people, ref):
                     raise Refused('That ticket isn’t here any more.', 404)
                 if typ == 'reassign':
                     data['ownerName'] = ppl[data['owner']]['name']
+                if typ == 'delete':
+                    if p['role'] not in DELETERS:
+                        raise Refused('Only a director can delete a ticket.', 403)
+                    t = tasks[task_id]          # what it was, kept on the record
+                    data.update(number=t['number'], title=t['title'], status=t['status'])
             at, eid = store.next_id()
             ev = {'id': eid, 'at': at, 'type': typ, 'by': p['id'], 'byName': p['name'],
                   'taskId': task_id or 't' + eid, 'data': data}

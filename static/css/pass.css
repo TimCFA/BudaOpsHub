@@ -239,6 +239,10 @@ html[data-theme="dark"] .ps-linkish{color:var(--ink-navy,#7FC1E1);}
 .ps-panel{margin:14px 0;padding:14px 16px;border:1px solid var(--ps-line);border-radius:16px;background:var(--ps-card);}
 .ps-panel h4{margin:0 0 4px;font-family:var(--ps-display);font-weight:700;font-size:21px;}
 .ps-panel p{margin:0 0 8px;font-size:14px;color:var(--ps-muted);}
+/* Delete (Tim, Dec 3 2026): a quiet red link under the panels, then a red-edged panel that asks again */
+.ps-linkish.ps-del-link,html[data-theme="dark"] .ps-linkish.ps-del-link{display:block;margin:6px 0 2px;color:var(--bad-ink);}
+.ps-panel.ps-del{border-color:var(--bad-line);background:var(--ps-red-soft);}
+.ps-panel.ps-del p{color:var(--bad-ink);}
 .ps-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
 .ps-seg button{padding:10px 6px;border:1px solid var(--ps-line);border-radius:10px;background:var(--ps-ground);font-weight:700;font-size:14px;}
 .ps-seg button[aria-pressed="true"].g{background:var(--ps-ok);border-color:var(--ps-ok);color:#fff;}

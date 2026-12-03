@@ -46,6 +46,10 @@ Object.entries(STATE_SECTIONS).forEach(([name, keys]) => keys.forEach(k => { STA
 // (stateBase, a separate copy — never the live objects), the same as a string
 // (savedSections, for a quick "anything changed?"), and its version tag
 // ('?' when unknown, e.g. the server couldn't be reached at load).
+// The old trial trackers' saved keys (Trials moved to trials_api.py, Dec 3
+// 2026): still loaded and saved as they are, so nothing on the server
+// changes; the server carried their trials over to the new page once.
+let trainerTrainees = [], trainerProgress = {}, teamLeadTrainees = [], teamLeadProgress = {};
 let stateBase = {};
 let savedSections = {};
 let stateVersions = {};

@@ -308,8 +308,9 @@ class HeadcountTest(unittest.TestCase):
     def test_page_wiring(self):
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('<div class="view" id="headcountView">', page)
-        # A tab of its own for those who can open it (Tim, Oct 21 2026: no clean way to the permit dates).
-        self.assertIn('<button type="button" class="tab hc-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Our Team', page)
+        # A tab of its own for those who can open it (Tim, Oct 21 2026: no clean way to the permit dates);
+        # Profiles since Dec 3 2026, for Team Leads and up.
+        self.assertIn('<button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles', page)
         js = read('static', 'js', 'headcount.js')
         self.assertIn("document.body.classList.toggle('hc-allowed', ok);", js)
         # Loaded ahead when the tab shows; dropped at sign-out (Oct 22 2026).
@@ -318,9 +319,10 @@ class HeadcountTest(unittest.TestCase):
         self.assertIn("hcData = hcAllowed() ? data : null;", js)
         self.assertIn("if(typeof hcSyncTab === 'function') hcSyncTab();", read('static', 'js', 'fohoe-and-safecount.js'))
         self.assertIn('body:not(.hc-allowed) .hc-only{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
+        self.assertIn('body:not(.pf-lead) .pf-only{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
         self.assertIn('<script src="/static/js/headcount.js" defer></script>', page)
         nav = read('static', 'js', 'navigation.js')
-        self.assertIn("if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)
+        self.assertIn("if(view === 'headcount' && !(typeof pfAllowed === 'function' && pfAllowed())) view = 'home';", nav)
         self.assertRegex(read('static', 'js', 'launch-mode.js'), r"const LAUNCH_VIEWS = \[[^\]]*'headcount'")
         js = read('static', 'js', 'headcount.js')
         self.assertIn("return typeof acUser !== 'undefined' && !!acUser && acUser.role === 'admin';", js)
@@ -355,9 +357,9 @@ class TeamNames(HeadcountTest):
         self.assertIn("if(!known) entry.offList = true;", js)
         hc = read('static', 'js', 'headcount.js')
         self.assertIn("p.source !== 'manual' && !names.has(hcKey(p.name))", hc)                # Our Team skips them
-        # PIN on file: folded, under the profiles, not first.
-        order = hc[hc.index('function renderHeadcountView'):]
-        self.assertLess(order.index('${hcTeamHtml()}'), order.index('${hcPinCardHtml()}'))
+        # PIN on file: folded, on Profiles → Team after what needs explaining.
+        order = hc[hc.index('function hcTeamPageHtml'):]
+        self.assertLess(order.index('${hcLeavingHtml(s)}'), order.index('${hcPinCardHtml()}'))
         self.assertIn('<details class="hc-card hc-pins', hc)
 
 
@@ -458,7 +460,7 @@ class DepartedEverywhere(FixedDayTest):
                         ('weekly-roster-import.js', "teamHasLeft(p.name, dateISO)"),
                         ('headcount.js', "const off = typeof launchManager !== 'undefined' && launchManager ? hcTakeOffSchedule(f.name, f.lastDay)"),
                         ('headcount.js', "teamLeftSet(data.departed);"),
-                        ('headcount.js', "const team = ((hcData && hcData.team) || []).filter(t => !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)));")]:   # Our Team's own list (Tim, Oct 30 2026)
+                        ('profiles.js', "const list = ((pfList && pfList.people) || []).filter(p => !(typeof teamHasLeft === 'function' && teamHasLeft(p.name)));")]:   # Profiles' list (Our Team's, Tim, Oct 30 2026)
             self.assertIn(line, read('static', 'js', f), f)
 
 
@@ -604,7 +606,7 @@ class RowIcons(unittest.TestCase):
             "vm.runInContext(js.slice(js.indexOf('function hcAddDays'),js.indexOf('function hcTypeLabel'))+"
             "js.slice(js.indexOf('const HC_PERMIT_SOON_DAYS'),js.indexOf('const HC_ROLE_LABELS'))+"
             "js.slice(js.indexOf('// expired | soon'),js.indexOf('function hcAge'))+"
-            "js.slice(js.indexOf('// The icons on a person'),js.indexOf('function hcTeamHtml')),c);"
+            "js.slice(js.indexOf('// The icons on a person'),js.indexOf('// inProfile: on a profile')),c);"
             "process.stdout.write(JSON.stringify(vm.runInContext('hcMarks('+process.argv[2]+')',c).map(m=>m[1]+' '+m[2])));")
         out = subprocess.run(['node', '-e', runner, os.path.join(ROOT, 'static', 'js', 'headcount.js'), json.dumps(profile)],
                              capture_output=True, text=True, check=True).stdout
@@ -622,7 +624,7 @@ class RowIcons(unittest.TestCase):
     def test_no_permit_list_at_first_glance(self):
         js = read('static', 'js', 'headcount.js')
         self.assertNotIn('Food handler permits', js)
-        self.assertIn("${hcMarks(p || {name}).map(hcMarkIcon).join('')}</button>", js)
+        self.assertIn("const marks = pfFull() && typeof hcMarks === 'function' ? hcMarks(prof || {name: p.name}) : [];", read('static', 'js', 'profiles.js'))   # one tag a row on Profiles
 
 
 if __name__ == '__main__':

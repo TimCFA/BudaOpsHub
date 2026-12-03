@@ -12,12 +12,15 @@ function activateView(view){
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).
   if(view === 'knownumbers' && typeof knPageShown === 'function' && !knPageShown()) view = 'prepboard';
-  // Our Team: directors and the Admin Team (headcount.js).
-  if(view === 'headcount' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  // Profiles (Our Team until Dec 3 2026): everyone signed in by name sees their
+  // own, Team Leads and up the list (profiles.js pfAllowed).
+  if(view === 'headcount' && !(typeof pfAllowed === 'function' && pfAllowed())) view = 'home';
   // Talent: whoever can open one of its pages (bottom-nav.js can()).
   if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
   if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  // Trials: Team Leads and up, and the person in one (trials.js trShown).
+  if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
   // PEA Scores: everyone signed in, never a signed-out device (pea-board.js).
@@ -42,7 +45,7 @@ function activateView(view){
     // The simplified site has the Waste panel only (launch-mode.js).
     if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');
     renderScoreboardView(); renderOperationalIntelligence(); renderCustomScoreboards();
-    renderGXScoreboard(); renderTXScoreboard(); renderTrainerTrial(); renderTeamLeadTrial(); renderLXScoreboard();
+    renderGXScoreboard(); renderTXScoreboard(); renderLXScoreboard();
   }
   if(view === 'tx') renderTXScoreboard();
   if(view === 'lx') renderLXScoreboard();
@@ -57,9 +60,13 @@ function activateView(view){
   if(view === 'huddle' && typeof hdActivate === 'function') hdActivate();   // huddle.js
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(view === 'newhires' && typeof thActivate === 'function') thActivate();   // trainee-hours.js
+  if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
-  if(view === 'headcount'){ renderHeadcountView(); hcLoad(true); if(typeof apLoad === 'function' && hcAllowed()) apLoad(); }   // team-extras.js: levels, PTO, uniform credit
+  if(view === 'headcount'){   // Profiles (profiles.js); Our Team's data for directors and the Admin Team (team-extras.js: levels, PTO, uniform credit)
+    if(typeof pfActivate === 'function') pfActivate(); else renderHeadcountView();
+    if(hcAllowed()){ hcLoad(true); if(typeof apLoad === 'function') apLoad(); }
+  }
   if(view === 'forms' && typeof renderForms === 'function') renderForms();
   if(view === 'roles' && typeof renderRoles === 'function') renderRoles();
   if(view === 'manage' && typeof refreshManage === 'function'){

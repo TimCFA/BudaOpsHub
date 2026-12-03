@@ -164,9 +164,14 @@ class Page(unittest.TestCase):
         su = read('static', 'js', 'state-and-utils.js')
         self.assertIn("siIdentity && siIdentity.name && typeof mpOpenMine === 'function') mpOpenMine();", su)   # the name at the top
         self.assertIn('data-si-me', read('static', 'js', 'sign-in.js'))
-        self.assertIn('data-mp-open-for="${escapeHtml(p.name)}">Open their page', read('static', 'js', 'headcount.js'))
+        # Dec 3 2026 (Tim: "very minimal information listed when you click on
+        # your name"): the name opens a short menu; the page is your profile.
         js = read('static', 'js', 'me-page.js')
-        self.assertIn("function mpOthersAllowed(){ return typeof hcAllowed === 'function' && hcAllowed(); }", js)   # directors and the Admin Team open others'
+        self.assertIn("if(t.closest('[data-mp-profile]')){ mpClose(); if(typeof pfOpenMine === 'function') pfOpenMine(); return; }", js)
+        for gone in ('mpWeekHtml', 'mpStuffHtml', 'mpNextHtml', "'/api/me/page'", 'mpOpenFor'):
+            self.assertNotIn(gone, js)
+        self.assertIn('<script src="/static/js/me-page.js" defer></script>\n<script src="/static/js/profiles.js" defer></script>', page)
+        self.assertIn("pfGet(mine ? '/api/me/page' : `/api/profiles/person?name=${encodeURIComponent(name)}`)", read('static', 'js', 'profiles.js'))
         self.assertIsNone(re.search('[\U0001F300-\U0001FAFF☀-➿]', js))
         for sel in ('.mp-sheet{', '.mp-sheet:not(.is-boh) .es{display:none;}', '.mp-steps li.is-done{'):
             self.assertIn(sel, read('static', 'css', 'theme-cfa.css'))
@@ -178,20 +183,22 @@ class Page(unittest.TestCase):
         te = read('static', 'js', 'team-extras.js')
         self.assertNotIn('apMineSheet', te)
         self.assertNotIn("kind: 'mine'", te)
-        self.assertIn("if(typeof mpOpenMine === 'function') mpOpenMine();", te)
+        self.assertIn("if(typeof pfOpenMine === 'function') pfOpenMine();", te)
         rn = read('static', 'js', 'right-now.js')
-        self.assertIn("else if(what === 'mine' && typeof mpOpenMine === 'function') mpOpenMine();", rn)
+        self.assertIn("else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');", rn)
         self.assertNotIn('apOpenMine', rn)
         for f in ('right-now.js', 'sign-in.js', 'zone-reset.js', 'state-and-utils.js', 'pass.js', 'team-schedule.js'):
             js = read('static', 'js', f)
             self.assertNotRegex(js, r"(?i)pto[^\n]*<", f"PTO drawn in {f}")
-        self.assertIn("if(d.pto && d.pto.allowance && !d.pto.off) items.push(`<li><b>PTO ", read('static', 'js', 'me-page.js'))
+        self.assertIn("if(d.pto && d.pto.allowance && !d.pto.off){", read('static', 'js', 'profiles.js'))   # your own profile's "My stuff"
+        self.assertNotIn('d.pto', read('static', 'js', 'me-page.js'))
 
     def test_the_persons_words_are_escaped_and_nothing_is_contact_info(self):
-        js = read('static', 'js', 'me-page.js')
-        for field in ('d.name', 'goals', 'it.label', 'p.position', 'd.levelLabel'):
+        js = read('static', 'js', 'profiles.js')
+        for field in ('d.name', 'goals', 'it.label', 'p.position', 'd.levelLabel', 'p.name'):
             for m in re.finditer(r'\$\{([^{}]*\b' + re.escape(field) + r"\b(?!')[^{}]*)\}", js):   # the value, not a phrase ('Career goals')
-                self.assertTrue('mpH(' in m.group(1) or '? ' in m.group(1) or re.search(r'\w+Html\(', m.group(1)), m.group(0))   # a renderer escapes inside
+                self.assertTrue('pfH(' in m.group(1) or '? ' in m.group(1) or re.search(r'\w+Html\(', m.group(1)), m.group(0))   # a renderer escapes inside
+        js = js + read('static', 'js', 'me-page.js')
         code = re.sub(r'^\s*//.*$', '', js, flags=re.M).lower()                    # the code, not its comments
         for word in ('phone', 'email', 'address', 'emergency'):
             self.assertNotRegex(code, r'\b' + word + r'\b')

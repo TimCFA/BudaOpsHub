@@ -1,7 +1,7 @@
 // ===== PREP BOARD =====
 // Ported from a standalone artifact Tim built (cold-side prep station: salads, wraps,
 // fruit cups, parfaits). Same bucket-mapping/build-to math as the original, reimplemented
-// as plain JS/DOM template rendering to match this app's pattern (see trainer-trial.js),
+// as plain JS/DOM template rendering to match this app's pattern (see trials.js),
 // and persisted through this app's real Firebase-backed saveState()/loadState() instead of
 // the artifact's own window.claude db. Scope stays cold-side-only for this pass — see TIM-10.
 

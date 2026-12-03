@@ -263,7 +263,12 @@ The Tasks tab is the Pass (`pass_api.py`, `static/js/pass-engine.js`,
 Pass" design): a leader hands a ticket to one owner with what done looks
 like, why it matters, a due time, an authority level (1-5) and check-ins; the
 owner says it back (or asks for another time), checks in, turns it in with
-proof; the leader verifies it (meets / elite) or sends it back. My tickets /
+proof; the leader verifies it (meets / elite) or sends it back. A director or
+the manager PIN can delete any ticket, at any step (Tim, Dec 3 2026: old
+test tickets; "Delete this ticket" at the foot of the ticket, asked twice):
+a `delete` event, kept with the ticket's number and title, that `fold` drops
+the ticket on (numbers are never reused). The one who handed it off still
+has Cancel ticket, now in plain sight under Manage. My tickets /
 Waiting on / Rail / Team (directors). Tickets are folded from events, one
 Firebase record each under `pass/events/<id>` (photos apart under
 `pass/photos/`), never a saved-state section, so it never touches
@@ -276,6 +281,28 @@ Spanish is a per-device EN / ES switch on the tab (not a BOH side): its
 phrases live in the glossary's Tasks section and go through `T` / `TL` / `V`
 / `TT` in pass.js. Tests: `tests/test_pass.py` (rules, API) and
 `tests/test_pass_tab.py` (wiring, look, every phrase in the glossary).
+
+## Forms attachments
+
+A ticket in the Forms inbox (a submission, read by those `_can_read` lets
+in) takes files at any time after it came in (Tim, Dec 3 2026: "pdfs,
+invoices, and anything else ... permanently kept and stored for long term
+record keeping"): PDF, photos, Word, Excel, CSV or text, up to 10 MB each,
+40 a ticket, told by their first bytes, never their name. The bytes go to
+Firebase under `forms/attach/<att id>` in chunks, read back and checked by
+SHA-256 before the ticket lists them under its own `attachments`; never
+Render's disk (a deploy wipes it), never a saved-state section. A phone
+photo over 2 MB is saved at 2400 px; documents are kept as they are. Nothing
+is ever erased: a director (only) can remove a file, which asks why first and
+only sets it aside (`removed`: who, when, why; listed under Removed, opened
+by directors only) until a director puts it back (Tim, Dec 3 2026: "a
+director should be able to remove a file but it should have a fail safe").
+A step that changes a ticket updates only its own keys so files stay.
+Opening one goes through the ticket's own check, so a sensitive form's files
+stay with directors. A form's own file questions take the same kinds (PDF,
+photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
+Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
+Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
 ## Timers
 
@@ -415,12 +442,20 @@ server `_signed_in_by_name`), never a signed-out device. The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
 `/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);
-the hub's board names no rater or note. Under it is Levelset's own board
-(raters and notes included; Tim, Dec 2 2026: "Thats fine"), shown on a tap,
+the hub's board names no rater or note. Levelset's own board (raters and notes
+included; Tim, Dec 2 2026: "Thats fine") is the first thing on the page,
+open from the start, with the hub's own board under it (Tim, Dec 3 2026);
+it has its own slot so a tap below never reloads it, and Hide folds it,
 its link sent by the server (`levelsetUrl`) and never in the page's source;
 it moved here from Scoreboard → TX, which now only points to this page. Front / Kitchen /
-Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
-the glossary. A Team Lead's and a director's Right Now card has one line
+Leaders & 3H, People, Positions or Compare; the kitchen's side carries
+Spanish from the glossary. Compare (Tim, Dec 3 2026: "selecting certain
+positions, analyzing PEA data"; he picked rank and trend): tap positions
+(remembered per side on the device, `cfaBudaPeaPicks`), see each one's
+average PEA by week over 13 weeks (`trend` on each position from
+`pea_board.board`, every rating that week, not the latest five) with the
+Crushing It line, and everyone rated on them ranked (rated on every picked
+position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
 (`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in
 new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or
@@ -517,10 +552,40 @@ to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
 in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
 `talent` that the person can open (`can()`), and shows only to someone who
 can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
-guides (TX's), Trainers and Team Leads in trial (Scoreboard → TX), Attendance
+guides (TX's), Trials (its own page since Dec 3 2026), Attendance
 (Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
+
+## Trials
+
+The Trainer and Team Lead trial trackers, rebuilt from scratch (Tim, Dec 3
+2026: "an antiquated ui and structure... start completely over"; he picked
+"Build it as mocked up"): one page, `/talent/trials` under Talent
+(`trials_api.py`, `static/js/trials.js`, `static/css/trials.css`). A trial
+is the playbook's items in its weeks (Trainer: 30 days, four weeks; Team
+Lead: 90 days, six two-week blocks), each signed off by a leader who
+watched it on the PEA scale (Not yet / On the rise / Crushing it) with a
+line on what they saw; On the rise or better signs it off, Not yet needs a
+note and keeps it open. A week that ended with items open is "behind"; the
+last six days ask for a decision: certify, extend two weeks, or not yet
+(a reason unless certified). The board puts what needs someone first; the
+person's page shows this week, the trial's numbers the hub already keeps
+(PEAs given, huddles, handoffs as Lead Captain; app.py `_trials_numbers`),
+the weeks, the sit-downs and the decision. Team Leads and up see every
+trial and sign off, never their own; directors and the manager PIN start,
+change the coach, decide and take one away; the person sees their own, can
+say "I'm ready" and gets a "Your trial" line on Home (`trHomeRow`, section
+`trial`). Nobody else sees it (`trShown`). The rules live on the server
+only. Events under `trials/events/<id>` in Firebase, one record each, never
+a saved-state section, so it never touches `/api/state/sync`. The old
+trackers' saved keys (`trainerTrainees`, `trainerProgress`,
+`teamLeadTrainees`, `teamLeadProgress` in `people`) are left as they are,
+still loaded and saved; their trials were carried over once as events with
+fixed ids (`legacy_events`, `trials/imported` marks it done). The items are
+the old trackers' playbook items, word for word, until Tim's playbooks are
+checked against them. English only (FOH leaders), but the Home line carries
+its Spanish. Tests: `tests/test_trials.py`.
 
 ## New Hires
 

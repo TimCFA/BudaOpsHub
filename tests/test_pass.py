@@ -155,6 +155,15 @@ class Rules(unittest.TestCase):
             for k in ('late', 'checkinDue', 'unheard'):
                 self.assertEqual(js[tid]['d'][k], d[k], (tid, k))
 
+    def test_a_deleted_ticket_is_gone_on_both_sides(self):
+        """Tim, Dec 3 2026: a director deletes old test tickets, at any step."""
+        evs = history() + [ev(16, T0 + 11 * H, 'delete', 'boss', task='t1'),
+                           ev(17, T0 + 12 * H, 'comment', 'ana', task='t1', text='late note')]
+        self.assertEqual(list(P.fold(evs)), ['t2'])
+        script = ("const E = require(%s); process.stdout.write(JSON.stringify(Object.keys(E.fold(%s))));"
+                  ) % (json.dumps(os.path.join(ROOT, 'static', 'js', 'pass-engine.js')), json.dumps(evs))
+        self.assertEqual(json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout), ['t2'])
+
     def test_the_same_levels_check_ins_and_areas(self):
         eng = read('static', 'js', 'pass-engine.js')
         self.assertEqual(re.findall(r'n: (\d), name: "([^"]+)"', eng), [(str(k), v) for k, v in P.LEVELS.items()])
@@ -256,6 +265,30 @@ class Api(unittest.TestCase):
         self.assertEqual(self.delegate(self.ben, due=int(time.time() * 1000) - H).status_code, 400)
         self.assertEqual(self.delegate(self.ben, title='  ').status_code, 400)
         self.assertEqual(self.send('nonsense').status_code, 400)
+
+    def test_only_a_director_deletes_a_ticket(self):
+        self.as_('Ana Ruiz', 'lead')
+        tid = self.delegate(self.ben).get_json()['taskId']
+        self.assertFalse(self.c.get('/api/pass/state').get_json()['me']['canDelete'])
+        self.assertEqual(self.send('delete', tid).status_code, 403)                        # not even the one who sent it
+        self.as_('Ben Cole', 'member')
+        self.assertEqual(self.send('delete', tid).status_code, 403)
+        self.assertEqual(self.send('backbrief', tid, summary='Every shelf dated').status_code, 200)
+        self.as_('Dee Lopez', 'director')
+        self.assertTrue(self.c.get('/api/pass/state').get_json()['me']['canDelete'])
+        r = self.send('delete', tid, reason='test ticket')
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual((r.get_json()['data']['title'], r.get_json()['data']['number'], r.get_json()['data']['status']),
+                         ('Reorganize dry storage', 1, 'accepted'))                          # what it was, on the record
+        self.assertEqual(self.send('delete', tid).status_code, 404)                        # already gone
+        self.assertEqual(self.send('comment', tid, text='x').status_code, 404)
+        self.as_('Ben Cole', 'member')
+        self.assertEqual(self.c.get('/api/pass/state').get_json()['events'], [])
+        self.assertEqual(self.c.get('/api/pass/count').get_json()['count'], 0)
+        self.as_(manager=True)                                                             # the manager PIN may too
+        tid2 = self.delegate(self.ben).get_json()['taskId']
+        self.assertEqual(self.send('delete', tid2).status_code, 200)
+        self.assertEqual(self.delegate(self.ben).get_json()['data']['number'], 3)       # a deleted ticket's number isn't reused
 
     def test_members_see_only_their_own_tickets(self):
         self.as_('Ana Ruiz', 'lead')

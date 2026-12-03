@@ -64,6 +64,56 @@ async function apPost(path, body, ok){
 }
 function apPerson(name){ return ((apData && apData.people) || []).find(p => hcKey(p.name) === hcKey(name)) || null; }
 
+// ----- Export the team list (Tim, Dec 3 2026: "export our list of employees
+// with the job level included") -----
+// One row a person on the PIN list or the Directors list, as Our Team has
+// them, less anyone who has left: their name, their level (the one set on
+// their profile, else the one their hub role means: team_extras.level_of),
+// whether a level was set, their hub role, hire date and time with us. A
+// CSV, so it opens in Sheets, Excel or Numbers. Directors and the Admin
+// Team only: the button is on Our Team and /api/team/extras refuses anyone
+// else. Nothing private beyond what Our Team shows: no birthday, PIN, PTO,
+// points or notes.
+const AP_EXPORT_HEAD = ['Name', 'Job level', 'Level set in Our Team', 'Hub role', 'Hire date', 'Time with us'];
+function apExportRows(people, profiles, hasLeft, since){
+  const hire = {};
+  (profiles || []).forEach(p => { if(p && p.name) hire[hcKey(p.name)] = p.hireDate || ''; });
+  const roles = typeof HC_ROLE_LABELS !== 'undefined' ? HC_ROLE_LABELS : {};
+  const rows = (people || []).filter(p => p && p.name && !(hasLeft && hasLeft(p.name)))
+    .map(p => {
+      const h = hire[hcKey(p.name)] || '';
+      return [p.name, apLevelLabel(p.level) || '', p.levelSet ? 'Yes' : 'No', roles[p.role] || '', h, h && since ? since(h) : ''];
+    })
+    .sort((a, b) => a[0].localeCompare(b[0], 'en', {sensitivity: 'base'}));
+  return [AP_EXPORT_HEAD, ...rows];
+}
+// A cell a spreadsheet won't run as a formula (a name typed "=…" or "+…").
+function apCsvCell(v){
+  let s = String(v === null || v === undefined ? '' : v);
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+// The byte-order mark tells Excel it's UTF-8 (accents in names).
+function apCsv(rows){ return '﻿' + rows.map(r => r.map(apCsvCell).join(',')).join('\r\n') + '\r\n'; }
+async function apExportTeam(){
+  if(!hcAllowed()){ showToast('Directors and the Admin Team only.'); return; }
+  if(!apData){
+    try { apData = await apCall('/api/team/extras'); }
+    catch(e){ showToast(e.message); return; }
+  }
+  const rows = apExportRows(apData.people, hcData && hcData.profiles,
+    typeof teamHasLeft === 'function' ? teamHasLeft : null, typeof hcYearsMonths === 'function' ? hcYearsMonths : null);
+  const n = rows.length - 1;
+  if(!n){ showToast('Nobody on the team list yet'); return; }
+  const blob = new Blob([apCsv(rows)], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cfa-buda-team-list-${today}.csv`;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  showToast(`Team list downloaded · ${n} ${n === 1 ? 'person' : 'people'}`);
+}
+
 // The profile's sections, under the profile form.
 function apProfileHtml(profile){
   if(!apData){ apEnsure(); return '<section class="ap-sec"><p class="hc-note">Loading level, points and PTO…</p></section>'; }
@@ -180,6 +230,7 @@ function apMineLoad(force){
     apMine = d && d.name ? d : null;
     const home = document.getElementById('homeView');
     if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
+    if(typeof mpShown !== 'undefined' && mpShown && typeof mpDraw === 'function') mpDraw();   // the name menu's level
     if(had !== apCreditShown() && typeof renderForms === 'function' && document.getElementById('formsView') && document.getElementById('formsView').classList.contains('active')) renderForms();
   }).catch(() => {});
 }
@@ -271,7 +322,7 @@ document.addEventListener('submit', async e => {
       showToast('Sent to the admin team');
       apSheet = null;
       if(typeof renderRightNow === 'function') renderRightNow();
-      if(typeof mpOpenMine === 'function') mpOpenMine();      // back to my page, the request now on it
+      if(typeof pfOpenMine === 'function') pfOpenMine();      // back to my profile, the request now on it
     } catch(err){ showToast(err.message); }
     finally { apBusy = false; apDraw(); }
   }
