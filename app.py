@@ -2461,6 +2461,34 @@ def _trainee_hours_upkeep(today):
         kept[day] = rows
     return sorted(todo)
 
+def _new_hire_peas(pea):
+    """(pea_of, source) for New Hires: each new hire's PEAs, from Levelset
+    itself when it answers (the PEA Scores page's read, kept 90 seconds), so
+    a shift's PEA shows without anyone syncing; else the last sync saved in
+    the 'pea' section. A name is matched the hub's one way
+    (pea_mine.match_name: a link made in Name Matching, the same name, else
+    one loose match and only one), so a PEA never lands on the wrong person
+    (the Nov 24 2026 mix-up). Tim, Dec 3 2026: "verify if a pea was
+    completed for their corresponding shifts"."""
+    pea = pea if isinstance(pea, dict) else {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    token = levelset_sync.configured_token()
+    live = _pea_board_ratings(token)[0] if token else None
+    if live is not None:
+        names = sorted({r['employee'] for r in live if r.get('employee')})
+        def pea_of(name):
+            who = pea_mine.match_name(name, names, aliases)
+            got = sorted((r['at'], r['position'], r['overall'], r.get('leader') or '')
+                         for r in live if who and r.get('employee') == who)
+            return {'name': who, 'ratings': got}
+        return pea_of, 'levelset'
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    names = [n for n in (ratings.get('names') or []) if isinstance(n, str)]
+    def saved_of(name):
+        who = pea_mine.match_name(name, names, aliases)
+        return {'name': who, 'ratings': pea_mine.ratings_for(pea, name, with_rater=True) if who else []}
+    return saved_of, ('saved' if names else None)
+
 @app.route('/api/newhires/hours')
 def new_hire_hours():
     """Each new hire in their first 60 days: hours at each position so far."""
@@ -2488,8 +2516,9 @@ def new_hire_hours():
             off = list(roster_off_api.fold(store.events.values()).values())
         except roster_off_api.Unavailable:
             pass
+    pea_of, pea_source = _new_hire_peas(pea)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
-                               ratings_of=lambda name: pea_mine.ratings_for(pea, name), off=off, plans=plans)
+                               off=off, plans=plans, pea_of=pea_of, pea_source=pea_source)
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'

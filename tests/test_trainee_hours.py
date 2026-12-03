@@ -321,6 +321,108 @@ class TrainingPlan(unittest.TestCase):
         self.assertEqual((jo['day'], jo['noHireDate']), (32, False))
 
 
+class PeaEachShift(unittest.TestCase):
+    """A PEA for every shift (Tim, Dec 3 2026: "verify if a pea was completed
+    for their corresponding shifts and track which days are missing PEA
+    submissions"). Names are made up."""
+    TODAY = '2026-12-04'
+
+    def setup(self):
+        prof = {'m': {'name': 'Mara Ortiz', 'hireDate': '2026-12-01'}}
+        set_ups = {k(LUNCH, 'OMD', day='2026-12-01'): 'Mara Ortiz',
+                   k(LUNCH, 'Host 1', day='2026-12-02'): 'Mara Ortiz',
+                   k(CLOSE, 'Drinks 1', day='2026-12-03'): 'Mara Ortiz',
+                   k(LUNCH, 'Host 1', day=self.TODAY): 'Mara Ortiz'}
+        shift = lambda a, b: [{'name': 'Mara Ortiz', 'start': a, 'end': b}]
+        rosters = {'foh': {'2026-12-01': shift('10:30a', '1:00p'), '2026-12-02': shift('10:30a', '1:00p'),
+                           '2026-12-03': shift('8:00p', '10:30p'), self.TODAY: shift('10:30a', '1:00p')}}
+        return prof, set_ups, rosters
+
+    def test_a_shift_day_has_its_pea_when_one_is_dated_that_day(self):
+        prof, set_ups, rosters = self.setup()
+        ratings = [('2026-12-01T12:15', 'OMD', 1.8, 'Rae Lund'),
+                   ('2026-12-04T00:40', 'Drinks 1/3', 2.0, 'Kit Moss'),    # the close the night before
+                   ('2026-12-04T11:00', 'Host', 2.2, 'Rae Lund')]          # today: not over yet
+        seen = []
+        def pea_of(name):
+            seen.append(name)
+            return {'name': 'Mara Ortiz', 'ratings': ratings}
+        out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY, pea_of=pea_of, pea_source='levelset')
+        mara = out['people'][0]
+        self.assertEqual(seen, ['Mara Ortiz'])
+        self.assertEqual(out['peaSource'], 'levelset')
+        self.assertEqual([(x['day'], x['date'], x['worked'], [p['position'] for p in x['peas']]) for x in mara['peaShifts']],
+                         [(3, '2026-12-03', ['Drinks 1/3'], ['Drinks 1/3']),
+                          (2, '2026-12-02', ['Host'], []),
+                          (1, '2026-12-01', ['OMD'], ['OMD'])])
+        self.assertEqual(mara['peaShifts'][2]['peas'][0], {'position': 'OMD', 'by': 'Rae Lund', 'at': '12:15'})
+        self.assertEqual(mara['peaMissing'], 1)
+        self.assertEqual(mara['plan'][0]['pea']['score'], 1.8)      # the plan's PEA reads the same ratings
+
+    def test_any_position_counts_and_a_rating_before_4am_is_the_night_before(self):
+        self.assertEqual(TH.pea_day('2026-12-04T03:59'), '2026-12-03')
+        self.assertEqual(TH.pea_day('2026-12-04T04:00'), '2026-12-04')
+        self.assertEqual(TH.pea_day('2026-12-04'), '2026-12-04')
+        self.assertIsNone(TH.pea_day('soon'))
+        days = [{'day': 1, 'date': '2026-12-01', 'positions': [{'position': 'OMD', 'side': 'foh'}]}]
+        got = TH.pea_shifts(days, [('2026-12-01T15:00', 'Host', 2.0)])       # no rater on an old row
+        self.assertEqual(got[0]['peas'], [{'position': 'Host', 'by': '', 'at': '15:00'}])
+
+    def test_no_levelset_name_shows_every_shift_without_one(self):
+        prof, set_ups, rosters = self.setup()
+        out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY,
+                        pea_of=lambda n: {'name': None, 'ratings': []}, pea_source='saved')
+        mara = out['people'][0]
+        self.assertEqual((mara['peaMissing'], mara['peaName'], out['peaSource']), (3, None, 'saved'))
+
+    def test_without_pea_of_nothing_is_claimed(self):
+        prof, set_ups, rosters = self.setup()
+        out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY)
+        self.assertNotIn('peaShifts', out['people'][0])
+        self.assertIsNone(out['peaSource'])
+
+    def test_pea_mine_gives_the_rater_when_asked(self):
+        pea = {'peaRatings': {'names': ['Ana Ruiz', 'Gus Hale'], 'positions': ['OMD'],
+                              'rows': [['2026-11-03T10:00', 0, 0, 1, 0, 0, 0, 0, 0, 0, 2.0]]}}
+        self.assertEqual(appmod.pea_mine.ratings_for(pea, 'Ana Ruiz', with_rater=True),
+                         [('2026-11-03T10:00', 'OMD', 2.0, 'Gus Hale')])
+
+    def test_the_server_reads_levelset_and_matches_one_person_only(self):
+        live = [{'at': '2026-12-01T12:00', 'employee': 'Mara Ortiz', 'leader': 'Rae Lund', 'position': 'OMD', 'overall': 2.0},
+                {'at': '2026-12-01T12:00', 'employee': 'Mara Ortiz-Vega', 'leader': 'Rae Lund', 'position': 'Host', 'overall': 2.0},
+                {'at': '2026-12-02T12:00', 'employee': 'Lena Brooks', 'leader': 'Mara Ortiz', 'position': 'OMD', 'overall': 3.0}]
+        with mock.patch.object(appmod.levelset_sync, 'configured_token', return_value='t'), \
+             mock.patch.object(appmod, '_pea_board_ratings', return_value=(live, 0, None)):
+            pea_of, source = appmod._new_hire_peas({})
+        self.assertEqual(source, 'levelset')
+        # The exact name wins over a close one; a PEA Mara gave is never hers.
+        self.assertEqual(pea_of('Mara Ortiz'), {'name': 'Mara Ortiz', 'ratings': [('2026-12-01T12:00', 'OMD', 2.0, 'Rae Lund')]})
+        # Two close matches and no exact one: nobody, rather than a guess.
+        self.assertEqual(pea_of('Mara O'), {'name': None, 'ratings': []})
+        # A link made in Name Matching wins.
+        with mock.patch.object(appmod.levelset_sync, 'configured_token', return_value='t'), \
+             mock.patch.object(appmod, '_pea_board_ratings', return_value=(live, 0, None)):
+            pea_of, _ = appmod._new_hire_peas({'peaNameAliases': {'mara o': 'Mara Ortiz-Vega'}})
+        self.assertEqual(pea_of('Mara O')['name'], 'Mara Ortiz-Vega')
+
+    def test_levelset_down_falls_back_to_the_last_sync(self):
+        pea = {'peaRatings': {'names': ['Mara Ortiz', 'Rae Lund'], 'positions': ['OMD'],
+                              'rows': [['2026-12-01T12:00', 0, 0, 1, 0, 0, 0, 0, 0, 0, 2.0]]}}
+        with mock.patch.object(appmod.levelset_sync, 'configured_token', return_value='t'), \
+             mock.patch.object(appmod, '_pea_board_ratings', return_value=(None, 0, 'down')):
+            pea_of, source = appmod._new_hire_peas(pea)
+            self.assertEqual(source, 'saved')
+            self.assertEqual(pea_of('Mara Ortiz')['ratings'], [('2026-12-01T12:00', 'OMD', 2.0, 'Rae Lund')])
+            self.assertEqual(appmod._new_hire_peas({})[1], None)
+
+    def test_the_page_draws_it(self):
+        js = read('static', 'js', 'trainee-hours.js')
+        for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'without a PEA', 'Name Matching', "peaSource === 'saved'"):
+            self.assertIn(bit, js)
+        pf = read('static', 'js', 'profiles.js')
+        self.assertIn('pfFull() ? pfNewHirePeaHtml(d)', pf)
+
+
 class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['TESTING'] = True
