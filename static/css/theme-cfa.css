@@ -3862,7 +3862,7 @@ body.hub-warming .hdr-home{pointer-events:auto;}
 .pf-wrap{padding-bottom:24px;}
 .pf-split{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:22px;align-items:start;}
 .hc-page.pf-page:has(.pf-split){max-width:1240px;}
-.pf-split .pf-right{position:sticky;top:12px;min-width:0;}
+.pf-split .pf-right{position:sticky;top:12px;min-width:0;max-height:calc(100vh - 24px - var(--bnav-h, 0px));overflow-y:auto;overscroll-behavior:contain;padding:0 4px 16px;margin:0 -4px;scrollbar-gutter:stable;}   /* its own scroll (Tim, Dec 3 2026) */
 .pf-top{margin:4px 0 10px;}
 .pf-title{margin:0;font-family:var(--font-display);font-size:clamp(28px,6vw,38px);font-weight:700;line-height:1.05;}
 .pf-sub{margin:4px 0 0;font-size:14px;color:var(--text-secondary);}
