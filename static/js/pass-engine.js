@@ -73,6 +73,8 @@
         t.status = "cancelled"; t.closedAt = e.at; t.cancelReason = d.reason || ""; return true;
       case "comment":
         return !!d.text;
+      case "delete":
+        return true;   // who may is the server's to say (directors, the manager PIN); fold drops the ticket
     }
     return false;
   }
@@ -94,6 +96,7 @@
         };
         continue;
       }
+      if (e.type === "delete") { delete tasks[e.taskId]; continue; }   // Tim, Dec 3 2026: off every list
       const t = tasks[e.taskId];
       if (!t) continue;
       const ok = apply(t, e);
