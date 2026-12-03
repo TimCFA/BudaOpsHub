@@ -238,8 +238,17 @@ if(window.visualViewport){
     const h = window.innerHeight;
     if(h < small) small = h;
     const whole = h - small > 50;     // Chrome has handed the page the whole screen
-    const v = whole && up;
+    // At the very top Chrome always brings its toolbars back above the page.
+    const v = whole && up && window.scrollY > 0;
     if(v !== over){ over = v; root.classList.toggle('crios-bar-over', v); }
+  }
+  // Chrome sends no resize when it hands the screen back at the top (Tim's
+  // phone, Dec 2 2026: innerHeight 665 at rest, room still on, a white strip
+  // above Chrome's toolbar), so look again once the scroll has settled.
+  let settle = [];
+  function later(){
+    settle.forEach(clearTimeout);
+    settle = [120, 400, 900].map(ms => setTimeout(draw, ms));
   }
   window.addEventListener('scroll', () => {
     // Inside the page's own range: the bounce past either end (iPhone's
@@ -255,8 +264,10 @@ if(window.visualViewport){
       else if(anchor - y > STEP){ up = true; anchor = y; }
     }
     draw();
+    later();
   }, {passive: true});
   window.addEventListener('resize', draw);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', draw);
   window.addEventListener('orientationchange', () => { small = Infinity; setTimeout(() => { small = window.innerHeight; draw(); }, 400); });
 })();
 // ?bardebug on the address: what the page can see of the browser's bars, live
