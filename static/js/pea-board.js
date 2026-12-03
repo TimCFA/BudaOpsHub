@@ -8,8 +8,8 @@
 // is as fresh as Levelset and never waits on a manager's sync; nothing is
 // kept on the phone but what's on screen. Everyone sees every score, leaders'
 // included (Tim, Dec 1 2026: "Everything Levelset shows"). The hub's own
-// board names no rater; Levelset's own board under it does, with notes (Tim
-// said that's fine, Dec 2 2026).
+// board names no rater; Levelset's own board does, with notes (Tim said
+// that's fine, Dec 2 2026), and comes first on the page (Dec 3 2026).
 //
 // In Home's language: a navy banner for the one number (the share of scores
 // Crushing It), big-number tiles for the three tiers, then People (each
@@ -34,10 +34,18 @@ let pscData = null;        // the board, as /api/pea/board sent it
 let pscAt = 0;             // when it came (ms)
 let pscLoading = false;
 let pscError = '';
-let pscMode = 'people';    // 'people' | 'positions'
+let pscMode = 'people';    // 'people' | 'positions' | 'compare'
 let pscQuery = '';
 let pscOpenPos = '';       // the position whose people are open
 let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
+
+// Compare (Tim, Dec 3 2026: "selecting certain positions, analyzing PEA
+// data"; he picked "rank and trend"): the positions picked on each side,
+// remembered on the device.
+const PSC_PICKS_KEY = 'cfaBudaPeaPicks';
+let pscPicks = (() => { try{ const v = JSON.parse(localStorage.getItem(PSC_PICKS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; }catch(e){ return {}; } })();
+const PSC_CRUSHING = 2.75, PSC_RISE = 1.75;   // pea_mine.TIERS
+function pscTierOf(avg){ return avg >= PSC_CRUSHING ? 'crushing' : avg >= PSC_RISE ? 'rise' : 'notyet'; }
 
 // Everyone signed in by name or a manager PIN (navigation.js, bottom-nav.js can()).
 function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }   // everyone signed in (Tim, Dec 2 2026)
@@ -103,8 +111,11 @@ function pscHomeRow(boh){
 }
 
 // Levelset's own board (Dec 2 2026): the server sends its link to whoever can
-// open this page, never in the page's source. Opens here on a tap, or in Levelset.
-let pscLevelsetOpen = false;
+// open this page, never in the page's source. It is the first thing on the
+// page and open from the start (Tim, Dec 3 2026: "the Levelset embedded
+// attachment is the first thing that you see, and then our formatted way of
+// organizing it is lower on the page"); Hide folds it for this visit.
+let pscLevelsetOpen = true;
 function pscLevelsetHtml(url){
   const u = pscEsc(url);
   return `<section class="psc-card psc-ls">
@@ -113,6 +124,16 @@ function pscLevelsetHtml(url){
       ${pscLevelsetOpen ? `<iframe class="psc-ls-frame" src="${u}" title="Levelset Positional Excellence Scores" allowfullscreen></iframe>` : ''}
       <a class="psc-ls-link" href="${u}" target="_blank" rel="noopener noreferrer">Open in Levelset</a>
     </section>`;
+}
+// The board sits in its own slot, drawn again only when its link or Show /
+// Hide changes (or on Refresh), so a tap on a side, People / Positions or a
+// position never reloads Levelset inside it.
+let pscLevelsetDrawn = '';
+function pscLevelsetSlot(slot, d){
+  const key = d && d.levelsetUrl ? `${d.levelsetUrl}|${pscLevelsetOpen}` : '';
+  if(slot.dataset.drawn === key && pscLevelsetDrawn === key) return;
+  slot.innerHTML = d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : '';
+  slot.dataset.drawn = pscLevelsetDrawn = key;
 }
 
 // The page opened (navigation.js).
@@ -158,6 +179,82 @@ function pscPositionsHtml(side){
   }).join('')}</ul>`;
 }
 
+// ----- Compare: pick positions, rank everyone on them, and each one's trend -----
+function pscPicked(side){
+  const have = new Set(side.positions.map(p => p.position));
+  return (Array.isArray(pscPicks[pscSide]) ? pscPicks[pscSide] : []).filter(p => have.has(p));
+}
+
+// A position's average PEA by week, last 13 weeks (pea_board.TREND_WEEKS): a
+// navy line on Home's track, a dashed green line where Crushing It starts.
+function pscSpark(trend){
+  const W = 260, H = 64, pad = 6, n = trend.length;
+  const x = i => pad + i * (W - pad * 2) / Math.max(1, n - 1);
+  const y = v => H - pad - (Math.max(1, Math.min(3, v)) - 1) / 2 * (H - pad * 2);
+  let path = '', dots = '', on = false;
+  trend.forEach((w, i) => {
+    if(w.avg == null){ on = false; return; }
+    path += `${on ? 'L' : 'M'}${x(i).toFixed(1)} ${y(w.avg).toFixed(1)} `;
+    dots += `<circle cx="${x(i).toFixed(1)}" cy="${y(w.avg).toFixed(1)}" r="3"><title>Week of ${pscEsc(pscDate(w.from))}: ${w.avg.toFixed(2)} (${w.n} PEA${w.n === 1 ? '' : 's'})</title></circle>`;
+    on = true;
+  });
+  return `<svg class="psc-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Average PEA by week">
+      <line class="psc-spark-goal" x1="${pad}" x2="${W - pad}" y1="${y(PSC_CRUSHING).toFixed(1)}" y2="${y(PSC_CRUSHING).toFixed(1)}"/>
+      ${path ? `<path d="${path.trim()}"/>` : ''}${dots}
+    </svg>`;
+}
+
+function pscCompareHtml(side){
+  const picked = pscPicked(side);
+  const chips = `<div class="psc-picks" role="group" aria-label="Positions">${side.positions.map(p => {
+    const on = picked.includes(p.position);
+    const es = pscSide === 'boh' && typeof esPlace === 'function' && esPlace(p.position) ? ` <span class="es" lang="es">${pscEsc(esPlace(p.position))}</span>` : '';
+    return `<button type="button" class="psc-pick${on ? ' is-on' : ''}" data-psc-pick="${pscEsc(p.position)}" aria-pressed="${on}">${pscEsc(p.position)}${es}</button>`;
+  }).join('')}</div>`;
+  if(!side.positions.length) return '<section class="psc-card"><p class="psc-none">No positions rated here in the last 90 days.</p></section>';
+  if(!picked.length){
+    return `${chips}<section class="psc-card"><p class="psc-none">Pick one or more positions to rank everyone on them and see how each has trended.${pscL('Pick positions to compare')}</p></section>`;
+  }
+  const rows = side.positions.filter(p => picked.includes(p.position));
+  const trends = `<section class="psc-card psc-trends">
+      <div class="psc-sec-k">Average PEA by week, last 13 weeks${pscL('Average PEA by week')}</div>
+      ${rows.map(p => {
+        const t = p.trend || [], got = t.filter(w => w.avg != null);
+        const peas = t.reduce((a, w) => a + w.n, 0);
+        // Its last three rated weeks against its first three, so one odd week
+        // doesn't swing it (weighted by the PEAs in them).
+        const k = Math.min(3, Math.floor(got.length / 2));
+        const mean = ws => ws.reduce((a, w) => a + w.avg * w.n, 0) / ws.reduce((a, w) => a + w.n, 0);
+        const move = k ? mean(got.slice(-k)) - mean(got.slice(0, k)) : 0;
+        const dir = !k ? 'Too few weeks to tell' : Math.abs(move) < 0.05 ? 'Steady' : move > 0 ? `Up ${move.toFixed(2)}` : `Down ${Math.abs(move).toFixed(2)}`;
+        return `<div class="psc-trend">
+          <div class="psc-trend-top"><span class="psc-pos-name">${pscEsc(p.position)}</span><span class="psc-pos-avg is-${p.tier}">${p.avg.toFixed(2)}</span></div>
+          ${pscSpark(t)}
+          <div class="psc-pos-sub">${peas} PEA${peas === 1 ? '' : 's'} in 13 weeks · ${dir}${k ? ' from its first weeks to its latest' : ''}${pscL('N PEAs in 13 weeks', peas)}</div>
+        </div>`;
+      }).join('')}
+    </section>`;
+  // Everyone rated on any picked position, ranked by their average across them
+  // (each position's score is their latest five, as everywhere in the hub).
+  const people = side.people.map(person => {
+    const cells = picked.map(pos => person.positions.find(c => c.position === pos) || null);
+    const got = cells.filter(Boolean);
+    if(!got.length) return null;
+    return {name: person.name, cells, got: got.length, avg: got.reduce((a, c) => a + c.avg, 0) / got.length};
+  }).filter(Boolean).sort((a, b) => b.got - a.got || b.avg - a.avg || a.name.localeCompare(b.name));
+  const rank = `<section class="psc-card psc-rank">
+      <div class="psc-sec-k">Ranked on ${picked.length === 1 ? pscEsc(picked[0]) : `${picked.length} positions`}${pscL('Ranked')}</div>
+      <ol class="psc-rank-list">${people.map((r, i) => `<li class="psc-rank-row">
+        <span class="psc-rank-n">${i + 1}</span>
+        <div class="psc-who"><div class="psc-name">${pscEsc(r.name)}</div>
+          ${picked.length > 1 ? `<div class="psc-chips">${r.cells.map((c, j) => c ? pscChip(c) : `<span class="psc-chip is-none"><span>${pscEsc(picked[j])}</span><b>—</b></span>`).join('')}</div>` : `<div class="psc-meta">Last rated ${pscEsc(pscDate(r.cells[0].last))}</div>`}</div>
+        <span class="psc-pos-avg is-${pscTierOf(Math.round(r.avg * 100) / 100)}">${r.avg.toFixed(2)}</span>
+      </li>`).join('')}</ol>
+      ${picked.length > 1 ? `<p class="psc-foot psc-rank-foot">Rated on every picked position first, then by their average across them.${pscL('Rank foot')}</p>` : ''}
+    </section>`;
+  return chips + trends + rank;
+}
+
 function pscRender(){
   const root = document.getElementById('peaRoot');
   if(!root) return;
@@ -187,20 +284,29 @@ function pscRender(){
         <div class="psc-seg" role="tablist" aria-label="Show">
           <button type="button" role="tab" data-psc-mode="people" aria-selected="${pscMode === 'people'}" class="${pscMode === 'people' ? 'is-on' : ''}">People${pscL('People')}</button>
           <button type="button" role="tab" data-psc-mode="positions" aria-selected="${pscMode === 'positions'}" class="${pscMode === 'positions' ? 'is-on' : ''}">Positions${pscL('Positions')}</button>
+          <button type="button" role="tab" data-psc-mode="compare" aria-selected="${pscMode === 'compare'}" class="${pscMode === 'compare' ? 'is-on' : ''}">Compare${pscL('Compare')}</button>
         </div>
         ${pscMode === 'people' ? `<label class="psc-search"><input type="search" id="pscSearch" placeholder="Find a person" aria-label="Find a person" autocomplete="off" value="${pscEsc(pscQuery)}"></label>` : ''}
       </div>
-      <section class="psc-card" id="pscList">${pscMode === 'people' ? pscPeopleHtml(side) : pscPositionsHtml(side)}</section>`;
+      ${pscMode === 'compare' ? `<div class="psc-compare">${pscCompareHtml(side)}</div>` : `<section class="psc-card" id="pscList">${pscMode === 'people' ? pscPeopleHtml(side) : pscPositionsHtml(side)}</section>`}`;
   }
   const foot = d
     ? `${d.stale ? 'Levelset didn’t answer just now: showing' : 'Live from Levelset,'} ${pscEsc(pscClock(d.fetchedAt))} · last ${d.windowDays || 90} days · latest 5 ratings per position`
     : '';
-  root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
-      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>
+  // Title, then Levelset's own board, then the hub's own (Tim, Dec 3 2026).
+  let head = root.querySelector(':scope > .psc-head-slot'), ls = root.querySelector(':scope > .psc-ls-slot'), main = root.querySelector(':scope > .psc-main');
+  if(!head || !ls || !main){
+    root.innerHTML = '<div class="psc-head-slot"></div><div class="psc-ls-slot"></div><div class="psc-main"></div>';
+    head = root.children[0]; ls = root.children[1]; main = root.children[2];
+    pscLevelsetDrawn = '';
+  }
+  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
+      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>`;
+  pscLevelsetSlot(ls, d);
+  main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}
     <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
     ${body}
-    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}
-    ${d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : ''}`;
+    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}`;
 }
 
 document.addEventListener('click', e => {
@@ -216,8 +322,16 @@ document.addEventListener('click', e => {
   if(mode){ pscMode = mode.dataset.pscMode; return pscRender(); }
   const pos = e.target.closest('[data-psc-pos]');
   if(pos){ pscOpenPos = pscOpenPos === pos.dataset.pscPos ? '' : pos.dataset.pscPos; return pscRender(); }
+  const pick = e.target.closest('[data-psc-pick]');
+  if(pick){
+    const cur = Array.isArray(pscPicks[pscSide]) ? pscPicks[pscSide] : [];
+    const p = pick.dataset.pscPick;
+    pscPicks[pscSide] = cur.includes(p) ? cur.filter(x => x !== p) : cur.concat(p);
+    try{ localStorage.setItem(PSC_PICKS_KEY, JSON.stringify(pscPicks)); }catch(err){ /* this visit only */ }
+    return pscRender();
+  }
   if(e.target.closest('[data-psc-levelset]')){ pscLevelsetOpen = !pscLevelsetOpen; return pscRender(); }
-  if(e.target.closest('[data-psc-refresh]')) pscLoad(true);
+  if(e.target.closest('[data-psc-refresh]')){ pscLevelsetDrawn = ''; pscLoad(true); }
 });
 document.addEventListener('input', e => {
   if(e.target.id !== 'pscSearch') return;

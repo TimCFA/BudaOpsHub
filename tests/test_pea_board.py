@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
 import levelset_sync  # noqa: E402
 import pea_board  # noqa: E402
+import pea_mine  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def read(*p):
@@ -79,6 +80,17 @@ class Board(unittest.TestCase):
                          [('Trainer', {'crushing': 0, 'rise': 1, 'notyet': 0})])
         # PEAs in the last seven days (Nov 25 to Dec 1).
         self.assertEqual((s['foh']['week'], s['boh']['week'], s['more']['week']), (1, 2, 1))
+
+    def test_a_positions_trend_by_week(self):
+        # Compare (Tim, Dec 3 2026): every rating a position got, by the
+        # store's week, the last 13 weeks, oldest first; a week with none is None.
+        t = pea_board.board(RATINGS, full=True, today=TODAY)['sides']['foh']['positions'][0]
+        self.assertEqual(t['position'], 'iPOS')
+        self.assertEqual(len(t['trend']), pea_board.TREND_WEEKS)
+        self.assertEqual(t['trend'][-1]['from'], '2026-11-30')
+        got = [(w['from'], w['avg'], w['n']) for w in t['trend'] if w['n']]
+        self.assertEqual(got, [('2026-11-02', 2.0, 1), ('2026-11-09', 3.0, 1), ('2026-11-16', 3.0, 1)])
+        self.assertIsNone(t['trend'][0]['avg'])
 
     def test_the_latest_five_only(self):
         rows = [r(f'2026-11-{d:02d}T10:00', 'Ana Ruiz', 'Team Member', 'Host', v) for d, v in
@@ -211,6 +223,24 @@ class Wiring(unittest.TestCase):
         self.assertIn('data-launch-go="pea"', tx[:tx.index('data-launch-go="trials"')])
         self.assertNotIn('levelset.io/public', page)
         self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
+
+    def test_levelset_first_and_open(self):
+        # Tim, Dec 3 2026: Levelset's board is the first thing on the page,
+        # open from the start, and the hub's own board is under it. It has its
+        # own slot, so a tap below never reloads it.
+        js = read('static', 'js', 'pea-board.js')
+        self.assertIn('let pscLevelsetOpen = true;', js)
+        render = js[js.index('function pscRender()'):]
+        self.assertLess(render.index('.psc-head-slot'), render.index('.psc-ls-slot'))
+        self.assertLess(render.index('.psc-ls-slot'), render.index('.psc-main'))
+        self.assertIn('if(slot.dataset.drawn === key && pscLevelsetDrawn === key) return;', js)
+
+    def test_compare_picks_rank_and_trend(self):
+        js = read('static', 'js', 'pea-board.js')
+        self.assertIn('data-psc-mode="compare"', js)
+        self.assertIn("localStorage.setItem(PSC_PICKS_KEY, JSON.stringify(pscPicks))", js)
+        self.assertIn('const PSC_CRUSHING = 2.75, PSC_RISE = 1.75;', js)
+        self.assertEqual([t[2] for t in pea_mine.TIERS], [2.75, 1.75, 0])
 
     def test_home_line_for_leaders(self):
         rn = read('static', 'js', 'right-now.js')
