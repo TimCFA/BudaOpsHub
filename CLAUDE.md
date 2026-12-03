@@ -60,8 +60,9 @@ Nov 23 2026, from the navigation mock-up): Team Members, Trainers and a
 signed-out phone get Home, Set Ups, Lists, Waste (their Tasks are in Hub,
 with a dot on Hub when one waits); Team Leads get Home, Set Ups, Lists,
 Tasks; directors, the Admin
-Team and the manager PIN get Home, Set Ups, Tasks, Our Team (Calendar if Our
-Team isn't theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
+Team and the manager PIN get Home, Set Ups, Tasks, Talent (Tim, Dec 2 2026:
+in place of Our Team, which stays in Hub and on Talent; Calendar if no Talent
+page is theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
 sheet: recent pages, a search ("Find a page"), every other page in five groups
 named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
@@ -71,7 +72,11 @@ has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
 says the same). A computer keeps the tab row at the top. It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
 tablet on its side still gets the bar. The bar opens pages the one way the
-rest of the hub does (`launchShowTab`), so it and the top row never disagree. Anything else pinned to the
+rest of the hub does (`launchShowTab`), so it and the top row never disagree. The bar stays clear of the browser's own
+bottom toolbar (Tim, Dec 2 2026: Chrome for iPhone's covered it on scroll):
+the viewport tag carries `viewport-fit=cover` so the safe-area insets are
+real, and `--vv-gap` (kbSync in state-and-utils.js) lifts it by whatever the
+visual viewport leaves hidden below; keep both. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The
 header has no clock and is one row where it fits; on a phone the badge and

@@ -8,7 +8,9 @@
 //   Team Member, Trainer, a signed-out phone: Home, Set Ups, Lists, Waste
 //     (Tim, Nov 23 2026: the team logs waste; their Tasks are in Hub)
 //   Team Lead:                                Home, Set Ups, Lists, Tasks
-//   Director, Admin Team, the manager PIN:    Home, Set Ups, Tasks, Our Team
+//   Director, Admin Team, the manager PIN:    Home, Set Ups, Tasks, Talent
+//     (Tim, Dec 2 2026: Talent in place of Our Team, which is in Hub and on
+//     the Talent page; Calendar for anyone who can open nothing in Talent)
 //   A signed-out kitchen iPad (Right Now on Back): Home, Set Ups, Prep, Waste
 //     (Home stays: it is the kitchen's own Right Now card; Food Safety is in Hub)
 // then Hub. Hub (/hub) is a page, not a sheet: what you opened lately, a
@@ -110,7 +112,7 @@
   }
   function barFor(who){
     if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
-    if(who === 'director') return ['home', 'positions', 'tasks', typeof hcAllowed === 'function' && hcAllowed() ? 'headcount' : 'calendar'];
+    if(who === 'director') return ['home', 'positions', 'tasks', can('talent') ? 'talent' : 'calendar'];
     if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];
     return ['home', 'positions', 'zonereset', 'wastelog'];
   }
