@@ -631,6 +631,7 @@ PAGE_PATHS = (
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/schedule/build',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -3786,6 +3787,23 @@ def _trials_legacy():
 
 trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people)
+
+# ===== SCHEDULE BUILDER (Dec 3 2026) =====
+# The week's schedule built and published in the hub in place of HotSchedules
+# (schedule_api.py; the page is static/js/schedule-builder.js,
+# /schedule/build). Shifts, the rules and their changes live under sched/ in
+# Firebase, one record a shift, never a saved-state section. The rules read
+# birthdays and permit dates from Profiles and who has left from the turnover
+# log; nothing here writes the saved rosters (the page does, through the
+# roster import's own path).
+import schedule_api
+
+def _schedule_departed():
+    return _departed(db.reference(TURNOVER_PATH).get() or {}, _auth_lists().get('pins') or {})
+
+schedule_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today,
+                      people=_pass_people, profiles=lambda: db.reference(PROFILES_PATH).get(),
+                      departed=_schedule_departed)
 
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
 # What someone keeps on their Home and in what order (right-now.js rnPrefs,
