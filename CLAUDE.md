@@ -304,6 +304,23 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Waste by period
+
+The Scoreboard's Waste panel has one card for everyone, under Today's Waste
+(`static/js/waste-period.js`, `static/css/waste-period.css`; Tim, Dec 3 2026:
+"specify the day, week, month, trends, different views"): Day / Week / Month
+(weeks Monday to Sunday), ‹ the period › with the device's date picker on its
+name, the total against the period before (to the same point while it
+runs), Front and Kitchen, days under the daily limit, a bar trend (two
+weeks, 13 weeks, or each kept month; a tap opens that period), and one view
+at a time: Items, Categories, Dayparts, Days. A team device holds two days
+of entries, so it reads the kept 90 days from `/api/waste/rows` (a row per
+day, side, item and quarter hour; no initials, no ids); a manager's device
+uses its own log. The directors' Waste Summary (waste-dash.js) follows the
+same period and side; there is one date picker for waste. The kitchen's
+Spanish shows while the device's Waste side is Back. Tests:
+`tests/test_waste_period.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's
