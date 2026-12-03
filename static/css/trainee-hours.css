@@ -113,3 +113,5 @@
 .th-person.is-picked{animation:th-pick 1.2s ease-out;}
 @keyframes th-pick{0%{box-shadow:0 0 0 3px var(--text-primary);}100%{box-shadow:var(--card-shadow);}}
 @media (prefers-reduced-motion: reduce){.th-person.is-picked{animation:none;}}
+.th-cell .th-off{font-size:9.5px;font-weight:700;line-height:1.05;white-space:normal;color:var(--text-secondary);opacity:1;}
+.th-cell.is-behind .th-off{color:var(--bad-ink);}

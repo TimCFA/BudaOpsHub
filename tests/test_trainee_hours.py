@@ -183,6 +183,20 @@ class TrainingPlan(unittest.TestCase):
         # The week ends with the calendar: Day 8 starts Week 2 however little they worked.
         self.assertEqual([w['status'] for w in TH.week_plan('foh', 8, days[:2], [])][:2], ['done', 'now'])
 
+    def test_shifts_on_other_positions_show_but_dont_count(self):
+        # Tim, Dec 2 2026: a new hire who worked Host in their OMD week showed
+        # "0 shifts", which read as not having worked.
+        days = [{'day': 2, 'positions': [{'side': 'foh', 'position': 'Host', 'minutes': 180},
+                                         {'side': 'foh', 'position': '', 'minutes': 30}]},
+                {'day': 3, 'positions': [{'side': 'foh', 'position': 'Host', 'minutes': 60},
+                                         {'side': 'foh', 'position': 'iPOS', 'minutes': 60}]}]
+        wk = TH.week_plan('foh', 4, days, [])[0]
+        self.assertEqual((wk['status'], wk['shifts']), ('now', 0))
+        self.assertEqual(wk['elsewhere'], [['Host', 2], ['iPOS', 1]])    # "Not on Set Ups" left out
+        self.assertEqual(TH.week_plan('foh', 9, days, [])[0]['status'], 'behind')   # still not OMD
+        js = read('static', 'js', 'trainee-hours.js')
+        self.assertIn('function thElsewhere(w)', js)
+
     def test_the_pea_under_a_week_is_the_last_one_by_its_end(self):
         # Tim, Dec 2 2026: "where they ended up ... at the end of their week".
         start = TH.datetime(2026, 11, 2).date()

@@ -389,10 +389,13 @@ def week_pea(ratings, pos, start, end_day):
 
 def week_plan(side, day_no, days, positions, start=None, ratings=None):
     """The six weeks for one new hire: [{week, position, status, shifts,
-    minutes, pea}]. status: done (the week ended, the position worked in it),
-    behind (the week ended without it), now, next. shifts and minutes are
-    that position inside that week; pea where they stood on it at the end of
-    the week (week_pea)."""
+    minutes, elsewhere, pea}]. status: done (the week ended, the position
+    worked in it), behind (the week ended without it), now, next. shifts and
+    minutes are that position inside that week; elsewhere the shifts that
+    week on other positions, [[position, shifts]] most first (Tim, Dec 2 2026:
+    a new hire who worked Host in their OMD week showed only "0 shifts", which
+    read as not having worked); pea where they stood on it at the end of the
+    week (week_pea)."""
     out = []
     for i, pos in enumerate(TRAINING_PLAN.get(side) or []):
         first, last = 7 * i + 1, 7 * i + 7
@@ -400,6 +403,14 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
               for x in d['positions'] if x['side'] == side and x['position'] == pos]
         shifts = sum(1 for d in days if first <= d['day'] <= last
                      and any(x['side'] == side and x['position'] == pos for x in d['positions']))
+        other = {}
+        for d in days:
+            if not first <= d['day'] <= last:
+                continue
+            for p_ in {x['position'] for x in d['positions']
+                       if x['side'] == side and x['position'] not in (pos, NOT_PLACED)}:
+                other[p_] = other.get(p_, 0) + 1
+        elsewhere = sorted(([k, v] for k, v in other.items()), key=lambda kv: (-kv[1], kv[0]))
         if day_no > last:
             status = 'done' if shifts else 'behind'
         elif day_no >= first:
@@ -410,7 +421,7 @@ def week_plan(side, day_no, days, positions, start=None, ratings=None):
         if start is not None and status != 'next':
             pea = week_pea(ratings, pos, start, start + timedelta(days=last - 1))
         out.append({'week': i + 1, 'position': pos, 'status': status, 'shifts': shifts,
-                    'minutes': sum(on), 'pea': pea})
+                    'minutes': sum(on), 'elsewhere': elsewhere, 'pea': pea})
     return out
 
 
