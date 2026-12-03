@@ -116,7 +116,7 @@ function thDaysHtml(p){
     </li>`).join('')}</ol></details>`;
 }
 
-const TH_SHORT = {'Drinks 1/3': 'D 1/3', 'Drinks 2': 'D 2', 'Drinks': 'Drnk', 'Bagging': 'Bag', 'Primary': 'Prim', 'Secondary': 'Sec', 'Machines': 'Mach', 'Breader': 'Brdr', 'Strengthen weakest': 'Flex', 'Runner': 'Run'};
+const TH_SHORT = {'Drinks 1/3': 'D 1/3', 'Drinks 2': 'D 2', 'Drinks': 'Drinks', 'Bagging': 'Bag', 'Primary': 'Prim', 'Secondary': 'Sec', 'Machines': 'Mach', 'Breader': 'Brdr', 'Strengthen weakest': 'Flex', 'Runner': 'Run'};
 const TH_STATUS = {done: 'Done', now: 'This week', behind: 'Missed', next: 'Coming up'};
 const TH_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const thShort = pos => TH_SHORT[pos] || pos;
@@ -144,17 +144,27 @@ function thWhy(w){
   const m = w.missed || [];
   if(m.length){
     const n = m.reduce((s, x) => s + x[1], 0);
-    return `<small class="th-off">${n} ${thEsc(m.length === 1 ? TH_MISSED_SHORT[m[0][0]] || m[0][0] : 'missed')}</small>`;
+    return `${n} ${thEsc(m.length === 1 ? TH_MISSED_SHORT[m[0][0]] || m[0][0] : 'missed')}`;
   }
-  if((w.elsewhere || []).length) return thElsewhere(w);
-  if(w.notPlaced) return `<small class="th-off">${w.notPlaced} no spot</small>`;
+  const e = w.elsewhere || [];
+  if(e.length) return `+${e.reduce((s, x) => s + x[1], 0)} ${thEsc(e.length === 1 ? thShort(e[0][0]) : 'other')}`;
+  if(w.notPlaced) return `${w.notPlaced} no spot`;
   return '';
 }
+// Every cell is the same three lines, so the board reads as one grid (Tim,
+// Dec 2 2026: "sharp ... and uniform"): the week's position; one thing in
+// the middle (the PEA at the end of a finished week, else a tick; the shifts
+// so far this week; 0 on a missed week; the shifts scheduled ahead); one line
+// under it. Everything else is on the person's card.
+function thCellParts(w){
+  if(w.status === 'done') return [w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`, `${w.shifts} ${thOf(w)}`];
+  if(w.status === 'behind') return ['<b>0</b>', thWhy(w) || (w.scheduled ? `of ${w.scheduled}` : 'none sched.')];
+  if(w.status === 'now') return [`<b>${w.shifts}</b>`, thOf(w)];
+  return w.scheduled ? [`<b>${w.scheduled}</b>`, 'sched.'] : ['', ''];
+}
 function thCellLabel(w){
-  if(w.status === 'done') return `${w.pea ? thPea(w.pea) : `<span class="th-ok">${TH_CHECK}</span>`}<small>${w.shifts} ${thOf(w)}</small>${thWhy(w)}`;
-  if(w.status === 'behind') return `<b>0</b><small>${w.scheduled ? `of ${w.scheduled}` : 'none sched.'}</small>${thWhy(w)}`;
-  if(w.status === 'now') return `<b>${w.shifts}</b><small>${thOf(w)}</small>${w.pea ? thPea(w.pea) : ''}${thWhy(w)}`;
-  return w.scheduled ? `<small class="th-sched"><b>${w.scheduled}</b>sched.</small>` : '';
+  const [main, note] = thCellParts(w);
+  return `<span class="th-c"><span class="th-cpos">${thEsc(thShort(w.position))}</span><span class="th-cmain">${main}</span><span class="th-cnote">${note}</span></span>`;
 }
 // Everything behind the count, for the card and for a screen reader.
 function thWeekDetail(w){
@@ -176,7 +186,7 @@ function thBoardHtml(people, plan){
     const head = Array.from({length: cols}, (_, i) => `<th scope="col">Wk ${i + 1}</th>`).join('');
     const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" class="${p.behind ? 'is-behind' : ''}">
         <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > p.plan.length ? ' · plan done' : ''}</small></th>
-        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thWeekDetail(w) ? `, ${thEsc(thWeekDetail(w))}` : ''}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}"><span class="th-cpos">${thEsc(thShort(w.position))}</span>${thCellLabel(w)}</td>`).join('')}
+        ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thWeekDetail(w) ? `, ${thEsc(thWeekDetail(w))}` : ''}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
         ${'<td></td>'.repeat(cols - p.plan.length)}
       </tr>`).join('');
     const behind = mine.filter(p => p.behind).length;
