@@ -400,7 +400,7 @@ def week_pea(ratings, pos, start, end_day):
     hits = [r for r in ratings or () if r[1] in want and lo <= r[0][:10] <= hi]
     if not hits:
         return None
-    at, _, score = hits[-1]
+    at, score = hits[-1][0], hits[-1][2]
     rounded = math.floor(score * 100 + 0.5) / 100
     key, label, _ = next(t for t in PEA_TIERS if rounded >= t[2])
     day = (datetime.strptime(at[:10], '%Y-%m-%d').date() - start).days + 1
@@ -494,6 +494,54 @@ def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=No
     return out
 
 
+# ----- A PEA for every shift (Tim, Dec 3 2026: "verify if a pea was completed
+# for their corresponding shifts and track which days are missing PEA
+# submissions") -----
+#
+# The rule: a shift day has its PEA when Levelset holds a rating OF that new
+# hire (never one they gave) dated that day in store time. A close runs past
+# 10 PM, so a rating typed before PEA_LATE_HOUR the next morning counts for the
+# night before. Any position counts: the rating says which, beside what Set
+# Ups had them on. A shift day is a finished day they were on Set Ups or on
+# the schedule (the same days the hours count), never today, which isn't over.
+PEA_LATE_HOUR = 4
+
+
+def pea_day(at):
+    """The shift day a rating made at `at` ('2026-12-02T23:40') belongs to."""
+    try:
+        when = datetime.strptime(str(at)[:16], '%Y-%m-%dT%H:%M')
+    except ValueError:
+        try:
+            return datetime.strptime(str(at)[:10], '%Y-%m-%d').date().isoformat()
+        except ValueError:
+            return None
+    if when.hour < PEA_LATE_HOUR:
+        when -= timedelta(days=1)
+    return when.date().isoformat()
+
+
+def pea_shifts(days, ratings):
+    """Each shift day, newest first: {day, date, worked: [positions on Set
+    Ups], peas: [{position, by, at}]}. days: report's days (each with its
+    positions); ratings: [(at, position, overall, rater?)] of this person."""
+    by_day = {}
+    for r in ratings or ():
+        d = pea_day(r[0])
+        if d:
+            by_day.setdefault(d, []).append({'position': r[1], 'by': str(r[3]) if len(r) > 3 and r[3] else '',
+                                             'at': str(r[0])[11:16]})
+    out = []
+    for d in sorted(days, key=lambda x: x.get('date') or '', reverse=True):
+        worked = []
+        for x in d.get('positions') or ():
+            if x.get('position') != NOT_PLACED and x['position'] not in worked:
+                worked.append(x['position'])
+        peas = sorted(by_day.get(d['date']) or [], key=lambda x: x['at'])
+        out.append({'day': d['day'], 'date': d['date'], 'worked': worked, 'peas': peas})
+    return out
+
+
 def schedule_trainees(rosters):
     """{name: first day on the rosters} for everyone tagged In training on
     any day the rosters hold."""
@@ -514,12 +562,18 @@ def schedule_trainees(rosters):
     return first
 
 
-def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None, plans=None):
+def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None, plans=None,
+           pea_of=None, pea_source=None):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
     the hire date. off: Off the roster records (roster_off_api.fold), for the
     shifts they were scheduled for and didn't work. plans: each person's own
-    rotation ({key: {name, side, weeks}}, PLANS_PATH); else DEFAULT_PLAN."""
+    rotation ({key: {name, side, weeks}}, PLANS_PATH); else DEFAULT_PLAN.
+    pea_of(name) -> {name: their Levelset name or None, ratings: [(at,
+    position, overall, rater)]}, for the plan's PEAs and a PEA for every
+    shift; pea_source says where those came from ('levelset' live, 'saved'
+    the last sync, None not read). ratings_of(name) -> ratings is the older
+    form, for the plan's PEAs only."""
     try:
         t = datetime.strptime(today, '%Y-%m-%d').date()
     except (TypeError, ValueError):
@@ -584,7 +638,8 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
         if own:
             side = own['side']
         plan_weeks = clean_plan(side, own['weeks']) if own else DEFAULT_PLAN[side]
-        ratings = ratings_of(name) if ratings_of else None
+        found = pea_of(name) if pea_of else None
+        ratings = found['ratings'] if found else (ratings_of(name) if ratings_of else None)
         mine_off = [(str(r.get('date') or ''), r.get('reason')) for r in off or ()
                     if isinstance(r, dict) and _same(r.get('name'), name)]
         coming = sorted({str(d) for s_ in ('foh', 'boh') for d, entries in ((rosters or {}).get(s_) or {}).items()
@@ -615,6 +670,15 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
             'positions': placed,
             'days': list(reversed(days)),   # newest first
         })
+        if found is not None:
+            shifts = pea_shifts(days, found['ratings'])
+            people[-1].update({
+                'peaShifts': shifts,
+                'peaMissing': sum(1 for x in shifts if not x['peas']),
+                # Not in Levelset under this name: no PEA yet, or Levelset
+                # spells them differently (Manage -> Levelset -> Name Matching).
+                'peaName': found['name'],
+            })
     people.sort(key=lambda p: (p['day'], name_key(p['name'])))
 
     # On the schedule as "In training" but with no hire date to count from.
@@ -629,5 +693,6 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
     return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
+            'peaSource': pea_source if pea_of else None,
             'plan': {'weeks': PLAN_WEEKS, 'positions': DEFAULT_PLAN, 'max': MAX_WEEKS, 'weakest': WEAKEST,
                      'choices': {k: list(v) for k, v in PLAN_CHOICES.items()}}}

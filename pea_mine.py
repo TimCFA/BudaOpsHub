@@ -133,9 +133,10 @@ def scores_for(pea, roster_name):
     return {'name': who, 'positions': out}
 
 
-def ratings_for(pea, roster_name):
+def ratings_for(pea, roster_name, with_rater=False):
     """Every rating of one person: [(iso date-time, position, overall)],
-    oldest first. For the New Hires training plan (trainee_hours.py)."""
+    oldest first, and who gave it when with_rater. For New Hires
+    (trainee_hours.py)."""
     pea = pea if isinstance(pea, dict) else {}
     ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
     names = ratings.get('names') if isinstance(ratings.get('names'), list) else []
@@ -150,7 +151,11 @@ def ratings_for(pea, roster_name):
         try:
             if names[r[1]] != who:
                 continue
-            out.append((str(r[0]), positions[r[4]], float(r[10])))
+            row = (str(r[0]), positions[r[4]], float(r[10]))
+            if with_rater:
+                rater = names[r[3]] if isinstance(r[3], int) and 0 <= r[3] < len(names) else ''
+                row += (rater if isinstance(rater, str) else '',)
+            out.append(row)
         except (IndexError, TypeError, ValueError, KeyError):
             continue
     return sorted((x for x in out if x[1]), key=lambda x: x[0])

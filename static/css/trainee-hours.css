@@ -153,3 +153,23 @@
 /* Full position names need room: on a phone the board scrolls sideways
    and the names stay put on the left. */
 .th-grid tbody th,.th-grid thead .th-b-who{position:sticky;left:0;z-index:1;background:var(--cfa-white);}
+
+/* A PEA for every shift (Tim, Dec 3 2026): the share of shifts with one as
+   a count and a bar, the days without one in red first, the rest folded. */
+.th-grid tbody th small.th-b-nopea{color:var(--bad-ink);font-weight:700;}
+.th-grid tbody th small.th-b-pea{color:var(--good-ink);}
+.th-peas-sum{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:8px;row-gap:6px;margin:2px 0 6px;}
+.th-peas-sum b{font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.th-peas-sum > span:not(.th-track){font-size:13.5px;font-weight:600;color:var(--text-secondary);}
+.th-peas-sum em{font-style:normal;font-weight:800;color:var(--bad-ink);}
+.th-peas-sum .th-track{grid-column:1 / -1;}
+.th-peas-sum.is-good .th-track i{background:var(--good-ink);}
+.th-peas-sum.is-bad .th-track i{background:var(--cfa-navy);}
+.th-peas-note{margin:4px 0 6px;font-size:12.5px;line-height:1.4;color:var(--warn-ink);}
+.th-peas-list{list-style:none;margin:0;padding:0;}
+.th-peas-list li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:6px 0;border-top:1px solid var(--inset-line);font-size:13.5px;}
+.th-peas-list .th-day-v{display:flex;flex-direction:column;}
+.th-peas-list .th-day-v b{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--good-ink);}
+.th-peas-list.is-missing li{border-top-color:var(--bad-line);}
+.th-peas-list.is-missing .th-day-v b{color:var(--bad-ink);}
+.th-peas-had{margin-top:4px;}

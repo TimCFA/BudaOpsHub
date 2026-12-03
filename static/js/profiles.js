@@ -498,8 +498,27 @@ function pfNewHireHtml(d){
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">First 60 days</span><small>Day ${day}</small></div>
       <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${day} of ${PF_NEW_DAYS}</span><span class="pf-track"><i style="width:${Math.round(day / PF_NEW_DAYS * 100)}%"></i></span></span></div>
+      ${pfFull() ? pfNewHirePeaHtml(d) : ''}
       ${pfFull() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="newhires">Their plan and hours in New Hires</button></div>` : ''}
     </section>`;
+}
+// A PEA for every shift (Tim, Dec 3 2026), from what New Hires already reads
+// (trainee-hours.js thData, /api/newhires/hours; the same people may open
+// both): how many of their shifts have one, and the days that don't.
+let pfThAsked = false;   // asked once a page load; New Hires' Refresh asks again
+function pfNewHirePeaHtml(d){
+  if(typeof thData === 'undefined' || typeof thLoad !== 'function') return '';
+  if(!thData){
+    if(!thLoading && !pfThAsked){ pfThAsked = true; thLoad(false).then(() => { if(thData) pfRenderIfShown(); }); }
+    return '';
+  }
+  const p = (thData.people || []).find(x => pfSame(x.name, d.name));
+  if(!p || !Array.isArray(p.peaShifts) || !p.peaShifts.length) return '';
+  const total = p.peaShifts.length, miss = p.peaShifts.filter(x => !x.peas.length);
+  const days = miss.slice(0, 6).map(x => `Day ${x.day} (${typeof thDate === 'function' ? thDate(x.date) : x.date})`).join(', ');
+  return `<div class="pf-line"><span class="pf-ico${miss.length ? ' is-warn' : ''}">${pfSvg('check')}</span><span class="pf-grow"><span class="pf-k">PEA each shift</span>
+      <span class="pf-v">${total - miss.length} of ${total} shifts have one${miss.length ? ` · <b class="is-bad">${miss.length} without</b>` : ''}</span>
+      ${miss.length ? `<small class="pf-m">No PEA: ${pfH(days)}${miss.length > 6 ? ` and ${miss.length - 6} more` : ''}</small>` : ''}</span></div>`;
 }
 function pfBadgesHtml(){
   if(pfBadges === null) return `<section class="pf-card" id="pfBadges"><div class="pf-hd"><span class="pf-eyebrow">Badges${pfEs('Badges')}</span></div><p class="pf-note pf-pad">Loading…</p></section>`;

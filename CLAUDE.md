@@ -642,7 +642,17 @@ come on the roster. A shift with no Set Ups spot is scheduled but not on the
 position; the card spells out each gap (`thWeekDetail`). Under each week is their last PEA on that position by the end of that
 week (Tim: "so leaders dont just see a checkmark"; `week_pea`, from the
 saved ratings through `pea_mine.ratings_for`), tinted by Levelset's tier.
-Their side is where most of their hours are. A missed week sorts first; a row opens the
+Their side is where most of their hours are. A PEA for every shift (Tim,
+Dec 3 2026: "verify if a pea was completed for their corresponding shifts
+and track which days are missing PEA submissions"): each finished shift day
+(the days the hours count) has its PEA when Levelset holds a rating of that
+new hire dated that day, store time, one before 4 AM counting for the night
+before, any position (`pea_shifts`). The ratings are read from Levelset
+itself (app.py `_new_hire_peas`, the PEA Scores page's read), else the last
+sync, said on the page; names match only the hub's one way
+(`pea_mine.match_name`), never a guess. The board's row says how many
+shifts have none; the card lists those days in red; a director's Profiles
+Growth tab carries the count. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
