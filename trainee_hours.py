@@ -521,16 +521,27 @@ def pea_day(at):
     return when.date().isoformat()
 
 
-def pea_shifts(days, ratings):
+def pea_shifts(days, ratings, missed=()):
     """Each shift day, newest first: {day, date, worked: [positions on Set
-    Ups], peas: [{position, by, at}]}. days: report's days (each with its
-    positions); ratings: [(at, position, overall, rater?)] of this person."""
+    Ups], peas: [{position, by, at}], skip: '' or why it isn't counted}.
+    days: report's days (each with its positions); ratings: [(at, position,
+    overall, rater?)] of this person; missed: dates they came off the roster
+    as a call-in, no-show, sent home or left early.
+
+    A day only counts when Set Ups had them on a spot (Tim, Dec 3 2026: the
+    check said a new hire missed PEAs on two days he didn't work). A day that
+    was only on the HotSchedules roster, with no spot on Set Ups, is
+    'nospot': the schedule isn't proof they came in (the class's first
+    Monday was on the roster for all four, on Set Ups for none). A day they
+    came off the roster is 'off'. Either still counts if a PEA was given
+    that day: the PEA says they were there."""
     by_day = {}
     for r in ratings or ():
         d = pea_day(r[0])
         if d:
             by_day.setdefault(d, []).append({'position': r[1], 'by': str(r[3]) if len(r) > 3 and r[3] else '',
                                              'at': str(r[0])[11:16]})
+    missed = set(missed or ())
     out = []
     for d in sorted(days, key=lambda x: x.get('date') or '', reverse=True):
         worked = []
@@ -538,7 +549,8 @@ def pea_shifts(days, ratings):
             if x.get('position') != NOT_PLACED and x['position'] not in worked:
                 worked.append(x['position'])
         peas = sorted(by_day.get(d['date']) or [], key=lambda x: x['at'])
-        out.append({'day': d['day'], 'date': d['date'], 'worked': worked, 'peas': peas})
+        skip = '' if peas else ('off' if d['date'] in missed else '' if worked else 'nospot')
+        out.append({'day': d['day'], 'date': d['date'], 'worked': worked, 'peas': peas, 'skip': skip})
     return out
 
 
@@ -671,9 +683,13 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
             'days': list(reversed(days)),   # newest first
         })
         if found is not None:
-            shifts = pea_shifts(days, found['ratings'])
+            missed = {d for d, reason in mine_off if reason in MISSED_REASONS}
+            every = pea_shifts(days, found['ratings'], missed)
+            shifts = [x for x in every if not x['skip']]
             people[-1].update({
                 'peaShifts': shifts,
+                # Days not counted, said on the card so nothing is hidden.
+                'peaSkipped': [x for x in every if x['skip']],
                 'peaMissing': sum(1 for x in shifts if not x['peas']),
                 # Not in Levelset under this name: no PEA yet, or Levelset
                 # spells them differently (Manage -> Levelset -> Name Matching).

@@ -201,11 +201,19 @@ function thPeaWhen(x){
   const other = x.peas.some(e => !x.worked.includes(e.position));
   return [t, other ? `worked ${thWorked(x)}` : ''].filter(Boolean).join(' · ');
 }
+// Days not counted (Tim, Dec 3 2026: two days he didn't work read as
+// missing): on the schedule with no spot on Set Ups, or off the roster.
+const TH_SKIP = {nospot: 'on the schedule, no spot on Set Ups', off: 'came off the roster'};
+function thPeaSkippedHtml(p){
+  const s = p.peaSkipped || [];
+  if(!s.length) return '';
+  return `<p class="th-peas-skip">Not counted: ${s.map(x => `Day ${x.day} (${thEsc(thDate(x.date, true))}, ${TH_SKIP[x.skip] || x.skip})`).join('; ')}.</p>`;
+}
 function thPeaShiftsHtml(p){
   if(!thHasPeaCheck(p)) return '';
   const list = p.peaShifts, total = list.length;
   const head = '<div class="th-side-k">PEA each shift</div>';
-  if(!total) return `<div class="th-side th-peas">${head}<p class="th-none">No finished shifts yet.</p></div>`;
+  if(!total) return `<div class="th-side th-peas">${head}<p class="th-none">No finished shifts on Set Ups yet.</p>${thPeaSkippedHtml(p)}</div>`;
   const done = total - p.peaMissing;
   const missing = list.filter(x => !x.peas.length), had = list.filter(x => x.peas.length);
   const who = x => x.peas.map(e => `${thEsc(e.position)}${e.by ? ` · ${thEsc(e.by)}` : ''}`).join('; ');
@@ -216,6 +224,7 @@ function thPeaShiftsHtml(p){
     ${missing.length ? `<ol class="th-peas-list is-missing" aria-label="Shifts without a PEA">${missing.map(x => `<li>
         <span class="th-day-k">Day ${x.day}<small>${thEsc(thDate(x.date, true))}</small></span>
         <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))}</small></span></li>`).join('')}</ol>` : ''}
+    ${thPeaSkippedHtml(p)}
     ${had.length ? `<details class="th-days th-peas-had"><summary>${thPlural(had.length, 'shift')} with a PEA</summary><ol class="th-peas-list">${had.map(x => `<li>
         <span class="th-day-k">Day ${x.day}<small>${thEsc(thDate(x.date, true))}</small></span>
         <span class="th-day-v"><b>${TH_CHECK} ${who(x)}</b><small>${thEsc(thPeaWhen(x))}</small></span></li>`).join('')}</ol></details>` : ''}
@@ -366,7 +375,7 @@ function thRender(){
         <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before). Someone “In training” on the schedule with no hire date starts from their first shift.</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
         <p>The plan: one position a week, each new hire with their own rotation (Change plan on their card; until then the default order). Weeks are the store’s calendar weeks, Week 1 the one their Day 1 falls in, and then they move on to the next position. Drinks 1/3 and Drinks 2 are separate weeks; Strengthen weakest is the flex week, picked at the Week 5 touchpoint, and counts any shift until it’s picked. Behind on a position? Add it again to extend it a week. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
-        <p>A PEA each shift: a shift day has its PEA when Levelset has a rating of them dated that day (store time; one given before 4 AM counts for the close the night before), on any position. The PEAs are read from Levelset when the page loads. Only finished days count, so today’s shift shows tomorrow. Their name is matched to Levelset the way the rest of the hub matches it (a link made in Name Matching, the same name, or one close match), so a PEA is never put on the wrong person.</p>
+        <p>A PEA each shift: a shift is a finished day Set Ups had them on a spot (a day only on the schedule, or one they came off the roster as a call-in, no-show, sent home or left early, isn’t counted unless a PEA was given that day). It has its PEA when Levelset has a rating of them dated that day (store time; one given before 4 AM counts for the close the night before), on any position. The PEAs are read from Levelset when the page loads. Only finished days count, so today’s shift shows tomorrow. Their name is matched to Levelset the way the rest of the hub matches it (a link made in Name Matching, the same name, or one close match), so a PEA is never put on the wrong person.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }
