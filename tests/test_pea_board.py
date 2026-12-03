@@ -212,6 +212,17 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('levelset.io/public', page)
         self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 
+    def test_levelset_first_and_open(self):
+        # Tim, Dec 3 2026: Levelset's board is the first thing on the page,
+        # open from the start, and the hub's own board is under it. It has its
+        # own slot, so a tap below never reloads it.
+        js = read('static', 'js', 'pea-board.js')
+        self.assertIn('let pscLevelsetOpen = true;', js)
+        render = js[js.index('function pscRender()'):]
+        self.assertLess(render.index('.psc-head-slot'), render.index('.psc-ls-slot'))
+        self.assertLess(render.index('.psc-ls-slot'), render.index('.psc-main'))
+        self.assertIn('if(slot.dataset.drawn === key && pscLevelsetDrawn === key) return;', js)
+
     def test_home_line_for_leaders(self):
         rn = read('static', 'js', 'right-now.js')
         self.assertIn("const pea = typeof pscHomeRow === 'function'", rn)

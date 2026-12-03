@@ -870,6 +870,7 @@ const ES = {
   'PEA Scores': 'Puntajes PEA',
   'People': 'Personas',
   'Positions': 'Puestos',
+  'In the hub, by side and position': 'En el hub, por lado y puesto',
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,

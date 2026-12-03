@@ -82,10 +82,15 @@
 .psc-foot{margin:12px 4px 0;font-size:12.5px;line-height:1.45;color:var(--text-tertiary);}
 @media (min-width:860px){ .psc-people{display:grid;grid-template-columns:1fr 1fr;} .psc-person:nth-child(2){border-top:0;} }
 
-/* Levelset's own board: everyone who can open the page (Dec 2 2026). */
-.psc-ls{margin-top:14px;padding:14px;}
+/* Levelset's own board: everyone who can open the page (Dec 2 2026), first
+   on it and open from the start (Tim, Dec 3 2026). On a phone it takes most of
+   the screen but leaves a strip of the page to scroll by. */
+.psc-ls{margin:0 0 18px;padding:14px;}
 .psc-ls-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .psc-ls-k{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
 .psc-ls-title{font-size:16.5px;font-weight:700;color:var(--text-primary);}
-.psc-ls-frame{display:block;width:100%;height:600px;margin-top:12px;border:1px solid var(--inset-line);border-radius:12px;background:var(--cfa-white);}
+.psc-ls-frame{display:block;width:100%;height:min(640px,72vh);height:min(640px,72svh);margin-top:12px;border:1px solid var(--inset-line);border-radius:12px;background:var(--cfa-white);}
 .psc-ls-link{display:inline-block;margin-top:10px;font-size:13.5px;font-weight:700;color:var(--cfa-red);text-decoration:none;}
+/* Where the hub's own board starts, under Levelset's. */
+.psc-ours{margin:0 4px 8px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
+.psc-ours .es{display:block;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-secondary);}

@@ -8,8 +8,8 @@
 // is as fresh as Levelset and never waits on a manager's sync; nothing is
 // kept on the phone but what's on screen. Everyone sees every score, leaders'
 // included (Tim, Dec 1 2026: "Everything Levelset shows"). The hub's own
-// board names no rater; Levelset's own board under it does, with notes (Tim
-// said that's fine, Dec 2 2026).
+// board names no rater; Levelset's own board does, with notes (Tim said
+// that's fine, Dec 2 2026), and comes first on the page (Dec 3 2026).
 //
 // In Home's language: a navy banner for the one number (the share of scores
 // Crushing It), big-number tiles for the three tiers, then People (each
@@ -103,8 +103,11 @@ function pscHomeRow(boh){
 }
 
 // Levelset's own board (Dec 2 2026): the server sends its link to whoever can
-// open this page, never in the page's source. Opens here on a tap, or in Levelset.
-let pscLevelsetOpen = false;
+// open this page, never in the page's source. It is the first thing on the
+// page and open from the start (Tim, Dec 3 2026: "the Levelset embedded
+// attachment is the first thing that you see, and then our formatted way of
+// organizing it is lower on the page"); Hide folds it for this visit.
+let pscLevelsetOpen = true;
 function pscLevelsetHtml(url){
   const u = pscEsc(url);
   return `<section class="psc-card psc-ls">
@@ -113,6 +116,16 @@ function pscLevelsetHtml(url){
       ${pscLevelsetOpen ? `<iframe class="psc-ls-frame" src="${u}" title="Levelset Positional Excellence Scores" allowfullscreen></iframe>` : ''}
       <a class="psc-ls-link" href="${u}" target="_blank" rel="noopener noreferrer">Open in Levelset</a>
     </section>`;
+}
+// The board sits in its own slot, drawn again only when its link or Show /
+// Hide changes (or on Refresh), so a tap on a side, People / Positions or a
+// position never reloads Levelset inside it.
+let pscLevelsetDrawn = '';
+function pscLevelsetSlot(slot, d){
+  const key = d && d.levelsetUrl ? `${d.levelsetUrl}|${pscLevelsetOpen}` : '';
+  if(slot.dataset.drawn === key && pscLevelsetDrawn === key) return;
+  slot.innerHTML = d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : '';
+  slot.dataset.drawn = pscLevelsetDrawn = key;
 }
 
 // The page opened (navigation.js).
@@ -195,12 +208,20 @@ function pscRender(){
   const foot = d
     ? `${d.stale ? 'Levelset didn’t answer just now: showing' : 'Live from Levelset,'} ${pscEsc(pscClock(d.fetchedAt))} · last ${d.windowDays || 90} days · latest 5 ratings per position`
     : '';
-  root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
-      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>
+  // Title, then Levelset's own board, then the hub's own (Tim, Dec 3 2026).
+  let head = root.querySelector(':scope > .psc-head-slot'), ls = root.querySelector(':scope > .psc-ls-slot'), main = root.querySelector(':scope > .psc-main');
+  if(!head || !ls || !main){
+    root.innerHTML = '<div class="psc-head-slot"></div><div class="psc-ls-slot"></div><div class="psc-main"></div>';
+    head = root.children[0]; ls = root.children[1]; main = root.children[2];
+    pscLevelsetDrawn = '';
+  }
+  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
+      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>`;
+  pscLevelsetSlot(ls, d);
+  main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}
     <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
     ${body}
-    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}
-    ${d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : ''}`;
+    ${foot ? `<p class="psc-foot">${foot}</p>` : ''}`;
 }
 
 document.addEventListener('click', e => {
@@ -217,7 +238,7 @@ document.addEventListener('click', e => {
   const pos = e.target.closest('[data-psc-pos]');
   if(pos){ pscOpenPos = pscOpenPos === pos.dataset.pscPos ? '' : pos.dataset.pscPos; return pscRender(); }
   if(e.target.closest('[data-psc-levelset]')){ pscLevelsetOpen = !pscLevelsetOpen; return pscRender(); }
-  if(e.target.closest('[data-psc-refresh]')) pscLoad(true);
+  if(e.target.closest('[data-psc-refresh]')){ pscLevelsetDrawn = ''; pscLoad(true); }
 });
 document.addEventListener('input', e => {
   if(e.target.id !== 'pscSearch') return;

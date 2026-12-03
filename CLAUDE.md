@@ -415,8 +415,10 @@ server `_signed_in_by_name`), never a signed-out device. The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
 `/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);
-the hub's board names no rater or note. Under it is Levelset's own board
-(raters and notes included; Tim, Dec 2 2026: "Thats fine"), shown on a tap,
+the hub's board names no rater or note. Levelset's own board (raters and notes
+included; Tim, Dec 2 2026: "Thats fine") is the first thing on the page,
+open from the start, with the hub's own board under it (Tim, Dec 3 2026);
+it has its own slot so a tap below never reloads it, and Hide folds it,
 its link sent by the server (`levelsetUrl`) and never in the page's source;
 it moved here from Scoreboard → TX, which now only points to this page. Front / Kitchen /
 Leaders & 3H, People or Positions; the kitchen's side carries Spanish from
