@@ -80,7 +80,11 @@ visual viewport leaves hidden below; keep both. Neither reached Chrome for
 iPhone, whose toolbar tells the page nothing (Dec 3 2026, Tim's phone after
 #356), so a line in the page's head marks Chrome on an iPhone (`crios-phone`,
 not a home-screen app) and the bar takes `--browser-bar` (46px, upright only)
-more room at its foot. Anything else pinned to the
+more room at its foot, while Chrome's toolbar is up: it slides away as you
+scroll down and back on a scroll up, at the top and at the page's end, and
+`crios-bar-hidden` (state-and-utils.js) follows the scroll the same way (Tim:
+no white strip once the toolbar has gone). `?bardebug` on the address shows
+what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The
 header has no clock and is one row where it fits; on a phone the badge and

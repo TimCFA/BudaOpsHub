@@ -71,6 +71,11 @@ class BottomNav(unittest.TestCase):
         touch = touch_block(self.css)
         self.assertIn('var(--browser-bar,0px));}', touch)   # in --bnav-h, so what sits above the bar moves too
         self.assertIn('calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px))', touch)
+        # The room follows Chrome's toolbar: no white strip once it has slid away (Tim, Dec 2 2026).
+        self.assertIn('html.crios-phone.crios-bar-hidden{--browser-bar:0px;}', self.css)
+        utils = read('static', 'js', 'state-and-utils.js')
+        self.assertIn("root.classList.toggle('crios-bar-hidden', !v)", utils)
+        self.assertIn("if(y < 40 || atEnd){ set(true); anchor = y; return; }", utils)
 
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))

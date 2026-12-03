@@ -3615,6 +3615,9 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    only: on its side Chrome's toolbar is at the top. */
 @media (hover:none) and (pointer:coarse) and (orientation:portrait){
   html.crios-phone{--browser-bar:46px;}
+  /* Scrolled down, Chrome's toolbar slides away and so does the room (state-and-utils.js). */
+  html.crios-phone.crios-bar-hidden{--browser-bar:0px;}
+  html.crios-phone .bnav{transition:padding-bottom .2s ease;}
 }
 
 /* ===== Hub (bottom-nav.js; Tim, Nov 23 2026) =====
