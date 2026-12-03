@@ -66,16 +66,17 @@ class BottomNav(unittest.TestCase):
         self.assertIn('viewport-fit=cover', self.page)
         self.assertIn("/CriOS\\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone", self.page)
         self.assertIn("document.documentElement.classList.add('crios-phone')", self.page)
-        self.assertIn('html.crios-phone{--browser-bar:46px;}', self.css)
         self.assertIn('@media (hover:none) and (pointer:coarse) and (orientation:portrait){', self.css)
         touch = touch_block(self.css)
         self.assertIn('var(--browser-bar,0px));}', touch)   # in --bnav-h, so what sits above the bar moves too
         self.assertIn('calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px))', touch)
-        # The room follows Chrome's toolbar: no white strip once it has slid away (Tim, Dec 2 2026).
-        self.assertIn('html.crios-phone.crios-bar-hidden{--browser-bar:0px;}', self.css)
+        # Room only while Chrome's toolbar lies over the page (Tim's phone, ?bardebug, Dec 2 2026):
+        # the page has the whole screen and the last scroll was up; none at rest (no white strip).
+        self.assertIn('html.crios-phone.crios-bar-over{--browser-bar:46px;}', self.css)
+        self.assertNotIn('html.crios-phone{--browser-bar:46px;}', self.css)
         utils = read('static', 'js', 'state-and-utils.js')
-        self.assertIn("root.classList.toggle('crios-bar-hidden', !v)", utils)
-        self.assertIn("if(y < 40 || atEnd){ set(true); anchor = y; return; }", utils)
+        self.assertIn("const v = whole && up;", utils)
+        self.assertIn("root.classList.toggle('crios-bar-over', v)", utils)
 
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))
