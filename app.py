@@ -630,7 +630,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/team', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires',
+    '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
 )
 
 @app.route('/')
@@ -3713,6 +3713,43 @@ def team_badges():
         return _badges_reply({'error': 'Couldn’t load badges.'}, 503)
     recent.sort(key=lambda r: -r['at'])
     return _badges_reply({'recent': recent[:40], 'quarterLabel': badges.quarter_label(badges.quarter_of(_badges_today()))})
+
+# ===== TRIALS (Dec 3 2026) =====
+# Trainer and Team Lead trials, rebuilt from the playbooks (trials_api.py; the
+# page is static/js/trials.js, /talent/trials). Events under trials/ in
+# Firebase, one record each; the old trackers' trials in the saved `people`
+# section are carried over once and those keys are left as they are. The
+# numbers on a trial are read from what the badges already read (Levelset
+# PEAs, the list tally, huddles), never typed in.
+import trials_api
+
+TRIAL_PEA_GOAL = 80             # the Trainer Playbook's quarterly PEAs (p.20)
+
+def _trials_numbers(v):
+    idx = _badges_index()
+    ls = idx.levelset_name(v['name'])
+    gave = idx.gave.get(ls, []) if ls else []
+    who = badges.key(v['name'])
+    today = _badges_today()
+    if v['kind'] == 'trainer':
+        start, end = badges.quarter_bounds(badges.quarter_of(today))
+        q = [g for g in gave if start <= g[0] < end]
+        label = badges.quarter_label(badges.quarter_of(today))
+        return [{'n': len(q), 'of': TRIAL_PEA_GOAL, 'label': f'PEAs given in {label}', 'src': 'Levelset'},
+                {'n': len({w for _, w in q}), 'of': 0, 'label': f'People rated in {label}', 'src': 'Levelset'}]
+    since = v['start']
+    return [{'n': len([g for g in gave if g[0] >= since]), 'of': 0, 'label': 'PEAs given in the trial', 'src': 'Levelset'},
+            {'n': len([d for d in idx.huddles.get(who, []) if d >= since]), 'of': 0, 'label': 'Huddles set and closed', 'src': 'Huddle'},
+            {'n': len([d for d in idx.handoffs.get(who, []) if d >= since]), 'of': 0, 'label': 'Handoffs finished as Lead Captain', 'src': 'Zone Resets'}]
+
+def _trials_legacy():
+    sections = _read_sections()
+    if sections is None:                        # not read yet: carry over next time, never as empty
+        raise RuntimeError('saved state not read')
+    return sections.get('people') or {}
+
+trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legacy=_trials_legacy,
+                    today=_badges_today, numbers=_trials_numbers, people=_pass_people)
 
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
 # What someone keeps on their Home and in what order (right-now.js rnPrefs,
