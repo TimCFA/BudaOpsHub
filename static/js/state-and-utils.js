@@ -242,7 +242,11 @@ if(window.visualViewport){
     if(v !== over){ over = v; root.classList.toggle('crios-bar-over', v); }
   }
   window.addEventListener('scroll', () => {
-    const y = Math.max(0, window.scrollY);
+    // Inside the page's own range: the bounce past either end (iPhone's
+    // rubber band) isn't a scroll up (Tim's phone, Dec 2 2026: the strip came
+    // back at the foot of Home, toolbar hidden).
+    const end = Math.max(0, root.scrollHeight - window.innerHeight);
+    const y = Math.min(end, Math.max(0, window.scrollY));
     if(up){
       if(y < anchor) anchor = y;
       else if(y - anchor > STEP){ up = false; anchor = y; }
