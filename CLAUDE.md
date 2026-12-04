@@ -117,9 +117,19 @@ keep the Hub's order. Uploads opens with its one drop box, which knows the
 store's clock-in PIN report (`looks_like_pin_report` in reports_parser.py,
 a "Name, PIN, Role" CSV in data-uploads.js) and hands it to the Clock-in PIN
 report card under it (`acTakePinFile`, accounts.js), the owner's only as
-before; Settings → Accounts keeps the Google accounts. A file the hub never
-reads (Word, Numbers, HEIC...) is named for what it is (`duNotAReport`).
-Tests: `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
+before. A file the hub never reads (Word, Numbers, HEIC...) is named for
+what it is (`duNotAReport`). From the audit Tim approved (Dec 3 2026: "go
+with your instincts"): every report in Uploads is one line until tapped
+open (`duMiniHtml`; one waiting on a choice stays open), and Today's card
+no longer lists them again; Team and sign-in (the `directors` section)
+holds the team list, the Google directors (Accounts) and Require sign-in;
+the full backup sits under Health and backup; Settings is launch mode and
+this device; the new hire's lines are "New hire Home card" under People;
+Levelset shows one "No PEA ratings yet" card until there are ratings
+(`.pea-needs-data`); Guest Obsession shows what the uploads filled as tiles
+and folds the form behind "Edit the figures" (open when nothing is
+uploaded); each card's intro is `.mg-intro`. Tests:
+`tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
 ## Page links

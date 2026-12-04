@@ -54,7 +54,7 @@ class PinReportInUploads(unittest.TestCase):
     def test_the_pin_card_is_in_uploads_not_settings(self):
         self.assertIn('id="pinListRoot"', section('uploads'))
         self.assertNotIn('pinListRoot', section('settings'))
-        self.assertIn('id="accountsRoot"', section('settings'))   # Google accounts stay
+        self.assertIn('id="accountsRoot"', section('directors'))   # Google accounts: Team and sign-in
         # The PIN form is drawn into the Uploads card, not into Accounts.
         self.assertIn("pinRoot.innerHTML = acPinCardHtml(A)", AC)
         self.assertIn('id="acPinForm"', js_fn(AC, 'acPinCardHtml'))
@@ -120,9 +120,52 @@ class WrongFiles(unittest.TestCase):
         self.assertIn('Couldn’t tell which report this PDF is.', DU)
         self.assertNotIn('Didn’t recognize this file. Expected a CEM', DU)
 
+    def test_a_report_that_needs_an_upload_is_one_line(self):
+        # Audit, Dec 3 2026: every report is one line until it's tapped open;
+        # one waiting on a choice stays open.
+        fn = js_fn(DU, 'duMiniHtml')
+        got = run_node("""const DU_ICON = {check: 'C', clock: 'K', alert: 'A'};
+          const DU_STATUS = {fresh: {label: 'Up to date'}, due: {label: 'Due'}, overdue: {label: 'Overdue'}};
+          const escapeHtml = s => String(s);
+          const duDueText = () => '';
+          """ + fn + """;
+          console.log(JSON.stringify(duMiniHtml({key: 'sos', name: 'Speed of service'}, {status: 'overdue', cover: 'Through Nov 30'})));""")
+        self.assertIn('class="du-mini is-overdue" data-du-open="sos"', got)
+        self.assertIn('Overdue · Through Nov 30', got)
+        render = js_fn(DU, 'renderDataUploads')
+        self.assertIn('r.pending || duOpenRows.has(r.src.key) ? duRowHtml(r.src, r.st, !r.pending) : duMiniHtml(r.src, r.st)', render)
+
     def test_the_drop_box_comes_first(self):
         render = js_fn(DU, 'renderDataUploads')
         self.assertLess(render.index('data-du-drop'), render.index('duTodayHtml('))
+
+
+class AuditLayout(unittest.TestCase):
+    """The rest of the audit Tim approved (Dec 3 2026)."""
+    def test_sections_where_the_audit_put_them(self):
+        self.assertIn('id="signInRoot"', section('directors'))
+        self.assertIn('id="accountsRoot"', section('directors'))
+        self.assertIn('id="btnExportBackup"', section('health'))
+        self.assertNotIn('btnExportBackup', section('settings'))
+        people = MANAGE[MANAGE.index('<h3 class="hub-h">People</h3>'):]
+        people = people[:people.index('</section>')]
+        self.assertIn('data-manage-go="home"', people)
+
+    def test_levelset_one_empty_card(self):
+        self.assertIn('id="peaEmptyCard" hidden', section('levelset'))
+        self.assertEqual(section('levelset').count('standup-card pea-needs-data'), 5)
+        js = read('static', 'js', 'pea-ratings.js')
+        self.assertIn("document.querySelectorAll('#manageContent .pea-needs-data').forEach(c => { c.hidden = empty; });", js)
+
+    def test_guest_obsession_folds_behind_edit(self):
+        js = read('static', 'js', 'management-views.js')
+        self.assertIn('<details class="gx-m-edit" data-gx-edit>', js)
+        self.assertIn("fold.open = gxEditOpen === null ? !n : gxEditOpen;", js)
+        tx = js[js.index("const eventsListEl"):js.index('// ===== SAVING ONLY WHAT CHANGED')]
+        self.assertNotIn('style=', tx)      # TX rows in the theme's classes
+
+    def test_one_intro_style(self):
+        self.assertNotRegex(MANAGE, r'<p style="font-size:1[12]px;color:var\(--text-secondary\);margin:0 0')
 
 
 if __name__ == '__main__':

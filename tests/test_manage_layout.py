@@ -38,7 +38,7 @@ class Chips(unittest.TestCase):
             nav = f.read()
         pages = set(re.findall(r"label: '([^']+)'", nav))
         labels = re.findall(r'<span class="mg-lb">([^<]+)</span>', MANAGE)
-        for own in ('Team list', 'Levelset', 'Guest Obsession, TX and LX', 'Uploads', 'Settings', 'Health'):
+        for own in ('Team and sign-in', 'New hire Home card', 'Levelset', 'Guest Obsession, TX and LX', 'Uploads', 'Settings', 'Health and backup'):
             labels.remove(own)
         self.assertTrue(set(labels) <= pages, set(labels) - pages)
 
@@ -87,7 +87,9 @@ class OneHomePerKindOfData(unittest.TestCase):
     def test_each_setting_under_the_tab_it_changes(self):
         section = lambda key: MANAGE[MANAGE.index(f'data-manage-tab="{key}"'):].split('</section>')[0]
         for key, inside in (('home', ['homeManageList']), ('waste', ['targetInput', 'wasteExportManageRoot', 'prodList']),
-                            ('settings', ['launchModeToggle', 'btnExportBackup']), ('forecast', ['knFromForecast'])):
+                            ('settings', ['launchModeToggle', 'timersBeepToggle']), ('forecast', ['knFromForecast']),
+                            # Manage audit, Dec 3 2026: sign-in with the team, the backup with Health.
+                            ('directors', ['teamListRoot', 'accountsRoot', 'signInRoot']), ('health', ['hubHealthRoot', 'btnExportBackup'])):
             for i in inside:
                 self.assertIn(f'id="{i}"', section(key), (key, i))
         self.assertNotIn('targetInput', section('settings'))
