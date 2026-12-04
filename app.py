@@ -4020,7 +4020,7 @@ def _schedule_departed():
     return _departed(db.reference(TURNOVER_PATH).get() or {}, _auth_lists().get('pins') or {})
 
 schedule_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today,
-                      people=_pass_people, profiles=lambda: db.reference(PROFILES_PATH).get(),
+                      people=_pass_people, profiles=_profiles_all,
                       departed=_schedule_departed)
 
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
