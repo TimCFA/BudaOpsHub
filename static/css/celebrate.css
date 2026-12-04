@@ -1,0 +1,37 @@
+/* Celebrate (celebrate.js; Tim, Dec 3-4 2026). The page is drawn with the
+   Trials page's tr- pieces (trials.css: banner, cards, rows, sheet, buttons);
+   this adds a celebration's row. Home's language: red is "needs someone"
+   (went by unmarked, today's Celebrate), navy sums up, green is done, ink is
+   selected. Line icons only. */
+#celebrateRoot{max-width:760px;}
+.cel-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);}
+.tr-eyebrow + .cel-row{border-top:0;}
+.cel-row.is-past{opacity:.55;}
+.cel-row.is-today{background:var(--inset);box-shadow:inset 3px 0 0 var(--cfa-red);}
+.cel-when{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;line-height:1;}
+.cel-dow{font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tertiary);}
+.cel-when b{font-family:var(--font-display);font-weight:700;font-size:24px;margin-top:3px;color:var(--text-primary);}
+.cel-kind{font-weight:700;color:var(--cfa-navy);white-space:nowrap;}
+.cel-kind svg{vertical-align:-2px;margin-right:3px;}
+.cel-how-line{font-size:13px;color:var(--good-ink);margin-top:2px;line-height:1.35;}
+.cel-kind.is-bday{color:var(--cfa-red);}
+.cel-now{color:var(--cfa-red);}
+.cel-act{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 12px;border:0;border-radius:11px;background:var(--inset-strong);color:var(--cfa-navy);font:700 13.5px var(--font-ui);white-space:nowrap;cursor:pointer;}
+.cel-act.is-red{background:var(--cfa-red);color:#fff;}
+.cel-act.is-done{background:var(--good-fill);color:var(--good-ink);}
+.cel-act:focus-visible,.cel-give:focus-visible,.cel-shout-x:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.cel-give{margin-left:auto;min-height:32px;padding:0 4px;border:0;background:none;color:var(--cfa-red);font:700 14px var(--font-ui);letter-spacing:0;text-transform:none;cursor:pointer;}
+.cel-shout{padding:12px 16px;border-top:1px solid var(--border);}
+.tr-eyebrow + .cel-shout{border-top:0;}
+.cel-shout-top{display:flex;align-items:center;gap:12px;}
+.cel-shout-text{margin:8px 0 0;font-size:15px;line-height:1.45;color:var(--text-primary);}
+.cel-shout-x{margin-top:4px;padding:4px 0;border:0;background:none;color:var(--text-tertiary);font:600 12.5px var(--font-ui);cursor:pointer;}
+.cel-det{padding:10px 16px;border-top:1px solid var(--border);font-size:14px;}
+.tr-eyebrow + .cel-det{border-top:0;}
+.cel-det summary{cursor:pointer;color:var(--text-primary);}
+.cel-det p{margin:8px 0 0;color:var(--text-secondary);line-height:1.5;}
+.cel-missing .tr-pad .tr-btn{margin-top:4px;}
+.cel-lead{margin:0 2px 10px;}
+.tr-dec.is-3{flex-direction:row;}
+.tr-dec.is-3 .tr-dec-b{flex:1;align-items:center;text-align:center;}
+.cel-how{display:grid;grid-template-columns:1fr 1fr;}

@@ -21,6 +21,8 @@ function activateView(view){
   if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
   // Trials: Team Leads and up, and the person in one (trials.js trShown).
   if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
+  // Celebrate: everyone signed in, never a signed-out device (celebrate.js).
+  if(view === 'celebrate' && !(typeof celShown === 'function' && celShown())) view = 'home';
   // Schedule Builder: directors, the manager PIN and the Admin Team (schedule-builder.js sdShown).
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
@@ -63,6 +65,8 @@ function activateView(view){
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(view === 'newhires' && typeof thActivate === 'function') thActivate();   // trainee-hours.js
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
+  if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
+  if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();

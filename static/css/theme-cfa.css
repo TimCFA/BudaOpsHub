@@ -1301,14 +1301,31 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .pos-option.more-option{justify-content:center;font-weight:700;color:var(--cfa-navy);}
 .pos-option-hint{font-size:13px;}
 
-/* TX Scoreboard's rows in Manage stay inside a phone's screen (Dec 3 2026:
-   a name, a date and a role side by side pushed the page to 520px wide). */
-#txEventsManageList > div, #txTrialManageList > div, #txCelebManageList > div { flex-wrap: wrap; }
-#txCertManageList > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px !important; }
-#txCertManageList > div > input[type="date"] { grid-column: 1 / 3; }
-#txEventsManageList input, #txTrialManageList input, #txCertManageList input, #txCelebManageList input,
-#txCertManageList select, #txCelebManageList select { min-width: 0; max-width: 100%; }
-#txEventsManageList input[type="text"], #txTrialManageList input[type="text"], #txCelebManageList input[placeholder="Name"] { flex: 1 1 140px !important; }
+/* Every Manage card: the title, then one line on what it is (audit, Dec 3
+   2026; each card had typed its own grey 12px line). */
+#manageContent .standup-card h3{margin:0 0 6px;}
+.mg-intro{font-size:13px;line-height:1.45;color:var(--text-secondary);margin:0 0 14px;max-width:68ch;}
+.mg-intro b{color:var(--text-primary);}
+
+/* TX Scoreboard's rows in Manage (audit, Dec 3 2026): the Hub's inputs, a
+   line X to remove, and they wrap on a phone (they pushed it to 520px). */
+.mv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);}
+.mv-in{min-width:0;max-width:100%;height:38px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:14px;}
+.mv-in.mv-grow{flex:1 1 150px;}
+.mv-in.mv-mmdd{width:72px;}
+.mv-row .dir-x{margin-left:auto;}
+/* Guest Obsession in Manage: what the uploads filled, as tiles, and the
+   form folded behind "Edit the figures" (audit, Dec 3 2026). */
+.gx-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 12px;}
+.gx-tile{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--inset);}
+.gx-tile span{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--eyebrow);}
+.gx-tile b{font-family:var(--font-display);font-size:22px;line-height:1.1;color:var(--text-primary);}
+.gx-tile small{font-size:11px;color:var(--text-secondary);}
+.gx-m-edit > summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);font-weight:700;font-size:14px;color:var(--text-primary);}
+.gx-m-edit > summary::-webkit-details-marker{display:none;}
+.gx-m-edit > summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--text-tertiary);border-bottom:2px solid var(--text-tertiary);transform:rotate(45deg);}
+.gx-m-edit[open] > summary{margin-bottom:12px;}
+.gx-m-edit[open] > summary::after{transform:rotate(-135deg);}
 
 /* Manage in the Hub's language (Tim, Nov 24 2026; manage-and-import.js): the
    Hub's title, its small-caps group labels and its white rows with a pale blue
@@ -1954,6 +1971,12 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .hdr-reload:active{background:var(--cfa-soft);}
 html.is-standalone .hdr-reload{display:inline-flex;}
 html.is-standalone .clock{display:none;}
+/* The home screen app (Tim, Dec 3 2026: "Bad", his phone pulled down at the top
+   of Home, the page and the tab bar sliding down with it): no rubber-band
+   bounce at either end, so the bar stays at the foot of the screen. There's
+   no browser toolbar there either, so nothing lifts the bar (--vv-gap). */
+html.is-standalone, html.is-standalone body{overscroll-behavior-y:none;}
+html.is-standalone{--vv-gap:0px !important;}
 
 /* The team's waste scoreboard (launch-mode.js LAUNCH_WASTE): the Waste panel's
    waste cards only; the other panels' tabs and the non-waste cards hide. */
@@ -3038,6 +3061,9 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .du-mini:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .du-mini-dot{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--ok-soft);color:var(--good-ink);}
 .du-mini-dot svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}
+.du-mini.is-overdue .du-mini-dot{background:var(--bad-fill);color:var(--bad-ink);}
+.du-mini.is-due .du-mini-dot{background:var(--warn-fill);color:var(--warn-ink);}
+.du-list .du-mini{margin-bottom:6px;}
 .du-mini b{flex:0 1 auto;font-size:13px;font-weight:700;}
 .du-mini span:last-child{flex:1;min-width:0;font-size:12px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;}
 @media (max-width:520px){ .du-mini{flex-wrap:wrap;} .du-mini b{flex:1 1 0;} .du-mini span:last-child{flex-basis:100%;text-align:left;white-space:normal;padding-left:32px;} }

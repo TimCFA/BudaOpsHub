@@ -1453,12 +1453,18 @@ function duRowHtml(src, st, foldable){
       </details>
     </li>`;
 }
-// An up-to-date report, folded to one line; tap to open it in full.
+// A report folded to one line; tap to open it in full. Up-to-date ones
+// since Oct 2026; the ones that need an upload too since Dec 3 2026 (Tim
+// liked the audit's "one line a report": Uploads ran 6,000px on a phone,
+// every overdue report a full card under a list that named them again).
 function duMiniHtml(src, st){
-  return `<li><button type="button" class="du-mini" data-du-open="${src.key}" aria-expanded="false">
-    <span class="du-mini-dot" aria-hidden="true">${DU_ICON.check}</span>
+  const s = st.status || 'fresh';
+  const icon = s === 'fresh' ? DU_ICON.check : s === 'due' ? DU_ICON.clock : DU_ICON.alert;
+  const say = s === 'fresh' ? '' : `${(DU_STATUS[s] || {}).label || ''} · `;
+  return `<li><button type="button" class="du-mini is-${s}" data-du-open="${src.key}" aria-expanded="false">
+    <span class="du-mini-dot" aria-hidden="true">${icon}</span>
     <b>${escapeHtml(src.name)}</b>
-    <span>${escapeHtml(st.dueDate ? `${duDueText(st).replace(/^./, c => c.toUpperCase())} · ${st.cover}` : st.cover)}</span>
+    <span>${escapeHtml(say + (st.dueDate ? `${duDueText(st).replace(/^./, c => c.toUpperCase())} · ${st.cover}` : st.cover))}</span>
   </button></li>`;
 }
 
@@ -1512,7 +1518,6 @@ function duTodayHtml(rows, counts, lastText){
           <span class="du-today-name">${escapeHtml(r.src.name)}</span>
           <small>${escapeHtml(note(r))}</small>
         </button></li>`;
-  const todo = items.filter(r => !r.done).sort((a, b) => (a.st.status === 'overdue' ? 0 : 1) - (b.st.status === 'overdue' ? 0 : 1));
   // Done ones fold away under a toggle, the most recent upload first.
   const done = items.filter(r => r.done).sort((a, b) => b.at - a.at);
   const doneList = done.length ? `<details class="du-today-fold" ${duTodayDoneOpen ? 'open' : ''}><summary>${left ? `${done.length} done today` : `${total} uploaded today`}</summary><ul class="du-today-list">${done.map(item).join('')}</ul></details>` : '';
@@ -1522,10 +1527,9 @@ function duTodayHtml(rows, counts, lastText){
         <span class="du-today-ring" style="--p:${pct}" aria-hidden="true">${left ? `<b>${total - left}/${total}</b>` : DU_ICON_CHEER}</span>
         <div class="du-today-t">
           <h3>${left ? 'Today’s uploads' : 'All caught up!'}</h3>
-          <p>${left ? `${left} to go${total - left ? `, ${total - left} done` : ''}. Drop them in the box above and each one ticks off. Tap a report to go to its card.` : escapeHtml(duCaughtUpLine(today))}</p>
+          <p>${left ? `${left} to go${total - left ? `, ${total - left} done` : ''}. Drop them in the box above and each one ticks off; each is listed below.` : escapeHtml(duCaughtUpLine(today))}</p>
         </div>
       </div>
-      ${todo.length ? `<ul class="du-today-list">${todo.map(item).join('')}</ul>` : ''}
       ${doneList}
       <div class="du-today-foot">
         ${counts.overdue ? `<span class="du-pill is-overdue">${counts.overdue} overdue</span>` : ''}${counts.due ? `<span class="du-pill is-due">${counts.due} due</span>` : ''}<span class="du-pill is-fresh">${counts.fresh} current</span>
@@ -1562,7 +1566,7 @@ function renderDataUploads(){
     ${duResultsHtml()}
     ${duTodayHtml(rows, {overdue, due, fresh}, lastText)}
     ${duInsightsHtml(now)}
-    ${needs.length ? `<h4 class="du-section-h">Needs an upload</h4><ul class="du-list">${needs.map(r => duRowHtml(r.src, r.st)).join('')}</ul>` : ''}
+    ${needs.length ? `<h4 class="du-section-h">Needs an upload</h4><ul class="du-list">${needs.map(r => r.pending || duOpenRows.has(r.src.key) ? duRowHtml(r.src, r.st, !r.pending) : duMiniHtml(r.src, r.st)).join('')}</ul>` : ''}
     ${current.length ? `<details class="du-done" ${duDoneOpen ? 'open' : ''}>
       <summary class="du-section-h">${current.length} up to date <span>· most recent upload first</span></summary>
       <ul class="du-list is-current">${current.map(r => duShowAll || duOpenRows.has(r.src.key) ? duRowHtml(r.src, r.st, true) : duMiniHtml(r.src, r.st)).join('')}</ul>

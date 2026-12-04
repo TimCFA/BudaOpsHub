@@ -515,6 +515,11 @@ function renderPeaManage(){
   if(!statusLine) return;
   statusLine.textContent = peaStatusText();
   document.getElementById('btnPeaClear').style.display = peaRatings.rows.length ? '' : 'none';
+  // No ratings: one card says so, not four empty ones (Manage audit, Dec 3 2026).
+  const empty = !peaRatings.rows.length;
+  const emptyCard = document.getElementById('peaEmptyCard');
+  if(emptyCard) emptyCard.hidden = !empty;
+  document.querySelectorAll('#manageContent .pea-needs-data').forEach(c => { c.hidden = empty; });
 
   if(typeof renderAllGreenTracker === 'function') renderAllGreenTracker();
   renderPeaNameMatching();
@@ -541,6 +546,7 @@ function renderPeaManage(){
 }
 
 document.getElementById('btnPeaClear').addEventListener('click', peaClearAll);
+document.addEventListener('click', e => { if(e.target.closest && e.target.closest('[data-pea-empty-sync]')) peaLevelsetSync(false); });
 document.getElementById('peaStrengthRoot').addEventListener('click', e=>{
   const view = e.target.closest('[data-pea-view]');
   if(view){ peaMapView = view.dataset.peaView; renderPeaManage(); return; }

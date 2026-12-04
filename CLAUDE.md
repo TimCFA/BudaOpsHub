@@ -85,7 +85,7 @@ card on an iPhone browser says how to add Ops Hub to the Home Screen
 (`static/js/install-tip.js`, "Add to Home Screen tip" in theme-cfa.css; Got
 it hides it for good on that phone; never in the app itself). Opened from
 there it runs full screen (manifest.json, display standalone) with no browser
-bars, and the header's reload button stands in for pull-to-reload. Don't
+bars and no rubber-band bounce (`overscroll-behavior-y:none` on `is-standalone`; Tim, Dec 3 2026: a pull at the top dragged the bar up the screen), and the header's reload button stands in for pull-to-reload. Don't
 bring back browser-specific room for the bar. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
@@ -117,15 +117,25 @@ keep the Hub's order. Uploads opens with its one drop box, which knows the
 store's clock-in PIN report (`looks_like_pin_report` in reports_parser.py,
 a "Name, PIN, Role" CSV in data-uploads.js) and hands it to the Clock-in PIN
 report card under it (`acTakePinFile`, accounts.js), the owner's only as
-before; Settings → Accounts keeps the Google accounts. A file the hub never
-reads (Word, Numbers, HEIC...) is named for what it is (`duNotAReport`).
+before. A file the hub never reads (Word, Numbers, HEIC...) is named for
+what it is (`duNotAReport`).
 A sheet of birthdays or hire dates (`duLooksLikeTeamDates`) opens in Profiles'
 own import (Team → Import birthdays and hire dates; `hcReadSheet`), for
 directors and the Admin Team only, which shows every change before it saves
 (Tim, Dec 3 2026). A birthday with no year, or one too recent to be right
 (Excel makes "5/4" this year's), is named on that check, never saved
-(permit_sheet.py).
-Tests: `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
+(permit_sheet.py). From the audit Tim approved (Dec 3 2026: "go
+with your instincts"): every report in Uploads is one line until tapped
+open (`duMiniHtml`; one waiting on a choice stays open), and Today's card
+no longer lists them again; Team and sign-in (the `directors` section)
+holds the team list, the Google directors (Accounts) and Require sign-in;
+the full backup sits under Health and backup; Settings is launch mode and
+this device; the new hire's lines are "New hire Home card" under People;
+Levelset shows one "No PEA ratings yet" card until there are ratings
+(`.pea-needs-data`); Guest Obsession shows what the uploads filled as tiles
+and folds the form behind "Edit the figures" (open when nothing is
+uploaded); each card's intro is `.mg-intro`. Tests:
+`tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
 ## Page links
@@ -140,7 +150,9 @@ redirect, a redraw, a sign-in moving someone on) replaces the address, so
 back never lands somewhere the person didn't choose. An address opens its
 page once every script has run; one that needs a sign-in (Directors, Huddle,
 Know the Numbers) opens once the sign-in is known, unless the person has
-moved on. Every file the page loads is referenced from the root (`/static/…`,
+moved on; so does one the simplified site hides until a manager session is
+known (`held` in page-links.js; Dec 4 2026: /experience/tx opened Set Ups
+for a director). Every file the page loads is referenced from the root (`/static/…`,
 `${API_BASE}/api/…`) so it works at any address; keep it that way.
 
 ## Home
@@ -587,10 +599,91 @@ to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
 in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
 `talent` that the person can open (`can()`), and shows only to someone who
 can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
-guides (TX's), Trials (its own page since Dec 3 2026), Attendance
+Guides (its own page since Dec 3 2026, see Training Guides), Trials (its own
+page since Dec 3 2026), Attendance
 (Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
+
+## Training Guides
+
+A page a position (`/talent/guides`, under Talent; `static/js/position-guides.js`,
+`static/css/position-guides.css`; Tim, Dec 3 2026). Tim sent the store's
+Positional Excellence Cards and Training Guides as pictures (94 pages, 44
+MB) to replace the hub's training resources, but "I dont want to add
+everything in those files yet"; he picked "OMD and Primary as a sample". Typed, never pictures. The list is
+the positions by side (the kitchen first for someone on the kitchen's
+floor); a tap opens one (`/talent/guides#omd`, a step back undoes). A
+position is its card over its guide: the role description on navy, the
+five steps with the card's line each (a tap opens what the Training Guide
+says under that step, from `training-guides.js`, the guides the hub already
+had), "You are winning when" (green ticks) and "Ask for boost when" (red).
+A position with no card yet shows its guide alone, steps open. `PG_CARDS`
+is the store's card word for word, as printed: only OMD and Primary until
+Tim has seen them; don't add the other twelve, or reword a card, without
+him. A card's five steps must be its guide's five steps (the tests check).
+Everyone can open it, a signed-out device too (the guides were on TX, which
+the team's site never showed). The kitchen's positions carry Spanish under
+the English: the card's from the store's own Spanish card (`es`), the
+guide's from `training-guides.js`, labels from the glossary; front of house
+stays English only. The old accordion at the foot of TX is still there
+until Tim approves the look.
+
+Made more useful and better looking the same night (Tim, Dec 3 2026: "see
+if we can elevate the aesthetic or functionality"). "Find in the guides"
+at the top of the list searches every line of every card and guide
+(`pgIndex`, `pgSearch`: two letters at least, capitals and accents don't
+count, the kitchen's Spanish too, a position by its name first, the lines
+that say the words together before the rest); a result opens its position
+at its own step. Typing redraws what is under the box, never the box
+(`pgRenderList`). Someone signed in by name who is on Set Ups today gets
+"Your position today" over the list (`pgToday`: their spots as positions,
+the way the PEAs read a spot, `PG_OF_POSITION`; a zone or Lead Captain has
+no guide), one tap to its guide. The kitchen's pages have Both / English /
+Español (`pgLang`, kept on the device as `cfaBudaGuideLang`; Both is the
+start and the hub's convention, Español shows the Spanish as the page's
+own text); the front has no switch. A position's foot has the positions
+before and after it on its side. The look: the role's first sentence in
+big type on the navy banner, the five steps as a path (numbers joined by
+a line), "You are winning when" on a washed green card and "Ask for boost
+when" on a washed red one, a line under each position in the list (its
+card's first sentence, else its five steps) and a "Card" pill on the ones
+that have one; the cards rise in when the page or a position opens, never
+on a tap inside it, only for those who haven't asked for less motion. The
+hub draws the open page again when saved data comes in (`stateRerender`):
+`pgActivate(opened)` then keeps the steps that are open and what is typed.
+
+Not yet here: the leader role guides, the videos behind the pages' QR
+codes, a link from a new hire's Home. Tests:
+`tests/test_position_guides.py`.
+
+## Celebrate
+
+Birthdays, work anniversaries and shout-outs (Tim, Dec 3 2026: he is
+"partially taking over on things like birthday celebrations, anniversary
+celebrations, team acknowledgements"): its own page, `/celebrate` (People in
+Hub, a row in the computer's Experience menu, and TX points to it;
+`celebrate_api.py`, `static/js/celebrate.js`, `static/css/celebrate.css`,
+which borrows trials.css's `tr-` pieces). Nobody types a celebration in:
+they come from the birthday and hire date in Profiles, for the people on the
+team today (`_pass_people`: the PIN list and the directors), matched by name
+the hub's one way (`match_profiles`: the exact name, then the one spelling
+rule only where it points one way). Everyone signed in by name or the
+manager PIN sees this month's, the name and the day only, never a year or an
+age (Tim, Dec 4 2026, "Everyone signed in, day only"); never a signed-out
+device. The planners (`_turnover_access`: a director, the manager PIN, the
+Admin Team, who already see birthdays in Profiles) get Coming up: the last
+week and the next three, the age someone turns, what went by unmarked in
+red, a Celebrate button that keeps how (card, treat, huddle, gift, something
+else with a note), and who has no birthday or hire date on file. Team Leads
+and up give shout-outs naming a value (Hospitality, Hustle, Humility);
+everyone signed in reads them; the giver or a planner takes one down. Events
+under `celebrate/events/<id>` in Firebase, one record each, never a
+saved-state section. TX's old typed-in celebrations (`txData.celebrations`,
+the build's sample data) are no longer shown; the saved key is left as it
+is. TX, GX and LX themselves stay as they are for now (Tim, Dec 4 2026:
+more content and graphics later). English only. Tests:
+`tests/test_celebrate.py`.
 
 ## Trials
 

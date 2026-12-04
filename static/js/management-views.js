@@ -173,16 +173,23 @@ function gxMarkCemFields(){
     'the coaching lists'
   ].filter(Boolean);
   const summary = typeof rpGxSummaryHtml === 'function' ? rpGxSummaryHtml() : '';
+  list.insertAdjacentHTML('afterbegin', gxTilesHtml());
   list.insertAdjacentHTML('afterbegin', `<div class="gx-source-note">
-    ${src ? `<b>Automatic from CEM — ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (shaded) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (shaded) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
+    ${src ? `<b>Automatic from CEM — ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (the tiles below) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (the tiles below) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
     ${summary}
     <br>Still typed in: ${typed.join(', ')}.
   </div>`);
+  return n;
 }
 
+// The figures form folds behind Edit (Manage audit, Dec 3 2026: about 4,000px
+// on a phone, most of it filled by the uploads); what the uploads filled shows
+// as tiles above it (gxTilesHtml). With nothing uploaded yet it starts open.
+let gxEditOpen = null;   // null: the default; true / false once someone taps
 function renderGXManage(){
   const gxManageList = document.getElementById('gxManageList');
-  gxManageList.innerHTML = `
+  gxManageList.innerHTML = `<details class="gx-m-edit" data-gx-edit>
+    <summary>Edit the figures</summary>
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">WIG: $12M Revenue</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
@@ -292,8 +299,27 @@ function renderGXManage(){
         <input type="text" id="gx-team-attentive" value="${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
       </div>
     </div>
-  `;
-  gxMarkCemFields();
+  </details>`;
+  const n = gxMarkCemFields();
+  const fold = gxManageList.querySelector('[data-gx-edit]');
+  if(fold){
+    fold.open = gxEditOpen === null ? !n : gxEditOpen;
+    fold.addEventListener('toggle', () => { gxEditOpen = fold.open; });
+  }
+}
+// The upload-filled figures as tiles: the label, the value, and its Top 5%.
+function gxTilesHtml(){
+  const list = document.getElementById('gxManageList');
+  if(!list) return '';
+  const tiles = [];
+  list.querySelectorAll('input.gx-auto').forEach(el => {
+    if(/-top5$/.test(el.id)) return;
+    const label = (el.previousElementSibling && el.previousElementSibling.textContent || '').trim();
+    const top = document.getElementById(el.id + '-top5');
+    if(!el.value) return;
+    tiles.push(`<div class="gx-tile"><span>${escapeHtml(label)}</span><b>${escapeHtml(el.value)}</b>${top && top.value ? `<small>Top 5% ${escapeHtml(top.value)}</small>` : ''}</div>`);
+  });
+  return tiles.length ? `<div class="gx-tiles" aria-label="From the uploads">${tiles.join('')}</div>` : '';
 }
 
 function renderTXManage(){
@@ -326,45 +352,45 @@ function renderTXManage(){
 
   const eventsListEl = document.getElementById('txEventsManageList');
   eventsListEl.innerHTML = txData.events.map((evt, i) => `
-    <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:center;">
-      <input type="text" value="${escapeHtml(evt.name)}" placeholder="Event name" style="flex:1;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.events[${i}].name=this.value;">
-      <input type="date" value="${escapeHtml(evt.date)}" style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.events[${i}].date=this.value;">
-      <button onclick="txData.events.splice(${i},1);renderTXManage();txAutosave();" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+    <div class="mv-row">
+      <input type="text" value="${escapeHtml(evt.name)}" placeholder="Event name" class="mv-in mv-grow" onchange="txData.events[${i}].name=this.value;">
+      <input type="date" value="${escapeHtml(evt.date)}" class="mv-in" onchange="txData.events[${i}].date=this.value;">
+      <button type="button" class="dir-x" aria-label="Remove" onclick="txData.events.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
     </div>
   `).join('');
 
   const trialListEl = document.getElementById('txTrialManageList');
   trialListEl.innerHTML = txData.trialTrainers.map((trainer, i) => `
-    <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:center;">
-      <input type="text" value="${escapeHtml(trainer.name)}" placeholder="Trainer name" style="flex:1;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.trialTrainers[${i}].name=this.value;">
-      <input type="date" value="${escapeHtml(trainer.startDate)}" style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.trialTrainers[${i}].startDate=this.value;">
-      <button onclick="txData.trialTrainers.splice(${i},1);renderTXManage();txAutosave();" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+    <div class="mv-row">
+      <input type="text" value="${escapeHtml(trainer.name)}" placeholder="Trainer name" class="mv-in mv-grow" onchange="txData.trialTrainers[${i}].name=this.value;">
+      <input type="date" value="${escapeHtml(trainer.startDate)}" class="mv-in" onchange="txData.trialTrainers[${i}].startDate=this.value;">
+      <button type="button" class="dir-x" aria-label="Remove" onclick="txData.trialTrainers.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
     </div>
   `).join('');
 
   const certListEl = document.getElementById('txCertManageList');
   certListEl.innerHTML = txData.certCompetitive.map((cert, i) => `
-    <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;align-items:center;">
-      <input type="text" value="${escapeHtml(cert.name)}" placeholder="Name" style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.certCompetitive[${i}].name=this.value;">
-      <select style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.certCompetitive[${i}].level=this.value;">
+    <div class="mv-row">
+      <input type="text" value="${escapeHtml(cert.name)}" placeholder="Name" class="mv-in" onchange="txData.certCompetitive[${i}].name=this.value;">
+      <select class="mv-in" onchange="txData.certCompetitive[${i}].level=this.value;">
         <option ${cert.level==='Trainer'?'selected':''}>Trainer</option>
         <option ${cert.level==='Team Leader'?'selected':''}>Team Leader</option>
       </select>
-      <input type="date" value="${escapeHtml(cert.targetDate)}" style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.certCompetitive[${i}].targetDate=this.value;">
-      <button onclick="txData.certCompetitive.splice(${i},1);renderTXManage();txAutosave();" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+      <input type="date" value="${escapeHtml(cert.targetDate)}" class="mv-in" onchange="txData.certCompetitive[${i}].targetDate=this.value;">
+      <button type="button" class="dir-x" aria-label="Remove" onclick="txData.certCompetitive.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
     </div>
   `).join('');
 
   const celebListEl = document.getElementById('txCelebManageList');
   celebListEl.innerHTML = txData.celebrations.map((celeb, i) => `
-    <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:center;">
-      <input type="text" value="${escapeHtml(celeb.name)}" placeholder="Name" style="flex:1;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.celebrations[${i}].name=this.value;">
-      <input type="text" value="${escapeHtml(celeb.date)}" placeholder="MM-DD" style="width:60px;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.celebrations[${i}].date=this.value;">
-      <select style="padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;" onchange="txData.celebrations[${i}].type=this.value;">
+    <div class="mv-row">
+      <input type="text" value="${escapeHtml(celeb.name)}" placeholder="Name" class="mv-in mv-grow" onchange="txData.celebrations[${i}].name=this.value;">
+      <input type="text" value="${escapeHtml(celeb.date)}" placeholder="MM-DD" class="mv-in mv-mmdd" onchange="txData.celebrations[${i}].date=this.value;">
+      <select class="mv-in" onchange="txData.celebrations[${i}].type=this.value;">
         <option value="birthday" ${String(celeb.type).toLowerCase()==='birthday'?'selected':''}>Birthday</option>
         <option value="anniversary" ${String(celeb.type).toLowerCase()==='anniversary'?'selected':''}>Anniversary</option>
       </select>
-      <button onclick="txData.celebrations.splice(${i},1);renderTXManage();txAutosave();" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+      <button type="button" class="dir-x" aria-label="Remove" onclick="txData.celebrations.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
     </div>
   `).join('');
 }

@@ -258,14 +258,17 @@ window.openPosModal = function(key, pos, daypart, note){
   // Only the LAST name in a split assignment counts as "still working" this
   // position — the first name has handed off and becomes eligible for a
   // different position again (e.g. John hands Drinks 1 to Bill at 11:30,
-  // John is now free to be assigned to OMD 1).
+  // John is now free to be assigned to OMD 1). Unless the hand-off was
+  // their shift ending: they've gone home, so they stay off the list
+  // (suHeldBy; Tim, Dec 4 2026).
   const daypartPrefix = currentPosSection + '||' + dayName + '||' + daypart + '||';
+  const heldTiming = dpIndex !== -1 ? suDaypartTiming(currentPosSection, dayName, dpIndex) : null;
   const takenElsewhere = new Set();
   Object.keys(posAssignments).forEach(k=>{
     // The Lead Captain also works a spot, so that key doesn't count.
     if(k !== key && k.startsWith(daypartPrefix) && posAssignments[k] && !k.endsWith('||' + SU_LEAD_CAPTAIN)){
-      const names = posAssignments[k].split('/').map(n => n.trim());
-      takenElsewhere.add(names[names.length - 1]);
+      const names = posAssignments[k].split('/').map(n => n.trim()).filter(Boolean);
+      suHeldBy(heldTiming, names).forEach(n => takenElsewhere.add(n));
     }
   });
   eligible = eligible.filter(p => !takenElsewhere.has(p.name));
