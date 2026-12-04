@@ -206,6 +206,20 @@ RULES = (
      'about': 'A Team Leader on each side while anyone is on it, from the open through cleanup.',
      'vals': (_v('open', 'From', 'time', 5 * 60 + 30), _v('close', 'Until', 'time', 22 * 60 + 30),
               _v('lateClose', 'Friday and Saturday', 'time', 23 * 60 + 30))},
+    {'id': 'floor_foh', 'group': 'The floor', 'label': 'People on the floor: Front', 'level': 'look', 'on': True,
+     'about': 'The fewest people the Front needs, every 15 minutes of the day. The Truck is not counted. The close is the one under Shift shapes.',
+     'vals': (_v('open', '5:30a to 6:00a', 'count', 2), _v('six', '6:00a to 7:00a', 'count', 4), _v('seven', '7:00a to 8:00a', 'count', 6),
+              _v('morning', '8:00a to 10:30a', 'count', 7), _v('morningLate', '8:00a to 10:30a, Friday and Saturday', 'count', 8),
+              _v('build', '10:30a to 12:00p', 'count', 7), _v('lunch', '12:00p to 1:00p', 'count', 15), _v('afternoon', '1:00p to 5:00p', 'count', 10),
+              _v('dinner', '5:00p to 8:00p', 'count', 15), _v('dinnerFri', '5:00p to 8:00p, Friday', 'count', 16),
+              _v('night', '8:00p to close', 'count', 10), _v('cleanup', 'Cleanup', 'count', 6),
+              _v('trainees', 'In training, counted at most', 'count', 2))},
+    {'id': 'floor_boh', 'group': 'The floor', 'label': 'People on the floor: Kitchen', 'level': 'look', 'on': True,
+     'about': 'The fewest people the Kitchen needs, every 15 minutes of the day, and the most it holds.',
+     'vals': (_v('open', '5:30a to 6:00a', 'count', 3), _v('six', '6:00a to 7:00a', 'count', 5), _v('day', '7:00a to close', 'count', 7),
+              _v('lunch', '11:30a to 1:30p', 'count', 8), _v('dinner', '5:00p to 8:00p', 'count', 8),
+              _v('satMorning', '8:00a to 1:00p, Saturday', 'count', 9), _v('cleanup', 'Cleanup', 'count', 6),
+              _v('most', 'Never more than', 'count', 10), _v('trainees', 'In training, counted at most', 'count', 2))},
     {'id': 'truck', 'group': 'The floor', 'label': 'Truck', 'level': 'look', 'on': True,
      'about': 'Every open day has a Truck shift.', 'vals': ()},
     {'id': 'store_hours', 'group': 'The floor', 'label': 'Store hours', 'level': 'look', 'on': True,
@@ -240,7 +254,7 @@ def clean_val(spec, raw):
         if not 0 <= raw <= LATEST_END or int(raw) != raw:
             raise Refused('That time isn’t one the hub can read.')
         return int(raw)
-    top = 120 if typ == 'minutes' else 7 if typ == 'count' else 80
+    top = 120 if typ == 'minutes' else 60 if typ == 'count' else 80
     if not 0 <= raw <= top or (typ == 'count' and int(raw) != raw):
         raise Refused(f'Between 0 and {top}.')
     return int(raw) if int(raw) == raw else round(float(raw), 2)
@@ -413,6 +427,64 @@ class Team:
         return self._memo[k]
 
 
+# ----- The floors -----
+FLOOR_FROM = 5 * 60 + 30           # the first slot the floors count
+SLOT = 15
+
+
+def floor_need(side, v, weekday, t, close, cleanup):
+    """The fewest people a side needs in the 15 minutes from `t` (the store's
+    own floors, Dec 2026: the numbers are the rule's, the windows are here)."""
+    if t >= close:
+        return v['cleanup'] if t < close + cleanup else 0
+    if t < 6 * 60:
+        return v['open']
+    if t < 7 * 60:
+        return v['six']
+    if side == 'foh':
+        if t < 8 * 60:
+            return v['seven']
+        if t < 10 * 60 + 30:
+            return v['morningLate'] if weekday in (4, 5) else v['morning']
+        if t < 12 * 60:
+            return v['build']
+        if t < 13 * 60:
+            return v['lunch']
+        if t < 17 * 60:
+            return v['afternoon']
+        if t < 20 * 60:
+            return v['dinnerFri'] if weekday == 4 else v['dinner']
+        return v['night']
+    need = v['day']
+    if 11 * 60 + 30 <= t < 13 * 60 + 30:
+        need = max(need, v['lunch'])
+    if 17 * 60 <= t < 20 * 60:
+        need = max(need, v['dinner'])
+    if weekday == 5 and 8 * 60 <= t < 13 * 60:
+        need = max(need, v['satMorning'])
+    return need
+
+
+def floor_gaps(on_side, v, weekday, close, cleanup, side):
+    """Where a side's day sits under its floor, and over its most:
+    ([[from, to, on, needed]], [[from, to, on, most]]), stretches of 15-minute
+    slots with the same count. A person is one body however many shifts
+    overlap; people in training count up to the rule's number."""
+    short, over = [], []
+    for t in range(FLOOR_FROM, close + cleanup, SLOT):
+        here = [s for s in on_side if s['start'] <= t and s['end'] >= t + SLOT]
+        staff = len({key(s['name']) for s in here if not s.get('training')})
+        new = len({key(s['name']) for s in here if s.get('training')})
+        n, need = staff + min(new, v['trainees']), floor_need(side, v, weekday, t, close, cleanup)
+        for out, limit, off in ((short, need, n < need), (over, v.get('most'), 'most' in v and t < close and n > v['most'])):
+            if off:
+                if out and out[-1][1] == t and out[-1][2:] == [n, limit]:
+                    out[-1][1] = t + SLOT
+                else:
+                    out.append([t, t + SLOT, n, limit])
+    return short, over
+
+
 # ----- The rules check -----
 
 def check(shifts, monday, rules, team):
@@ -421,6 +493,7 @@ def check(shifts, monday, rules, team):
     A side with no leader also carries `gaps`, the stretches as minutes."""
     days = week_days(monday)
     on = {r['id']: {v['k']: v['v'] for v in r['vals']} for r in rules if r['on']}
+    every_rule = {r['id']: {v['k']: v['v'] for v in r['vals']} for r in rules}
     label = {r['id']: r['label'] for r in rules}
     level = {r['id']: r['level'] for r in rules}
     flags = []
@@ -627,6 +700,29 @@ def check(shifts, monday, rules, team):
                     text = ' and '.join(f'from {clock(a)} to {clock(b)}' for a, b in gaps)
                     flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Leader on {text}.", side=side, tag='No leader',
                          gaps=[list(g) for g in gaps])
+    closing = dict({v['k']: v['v'] for v in RULE_OF['close_out']['vals']}, **every_rule.get('close_out', {}))
+    for side in FLOOR:
+        rule = f'floor_{side}'
+        if rule not in on:
+            continue
+        for d in days:
+            on_side = [s for s in by_day[d] if s['side'] == side]
+            if not on_side:
+                continue                                    # a side nobody is on yet isn't a floor to miss
+            close = closing['lateClose' if dates[d].weekday() in (4, 5) else 'close']
+            short, over = floor_gaps(on_side, on[rule], dates[d].weekday(), close, closing['cleanup'], side)
+            if not short and not over:
+                continue
+            said = lambda rows: '; '.join(f'{clock(a)}–{clock(b)} {n} of {need}' for a, b, n, need in rows[:6]) + \
+                (f'; and {len(rows) - 6} more' if len(rows) > 6 else '')
+            missing = sum((b - a) * (need - n) for a, b, n, need in short)
+            parts = []
+            if short:
+                parts.append(f"Short by {missing / 60:g} person-hours: {said(short)}.")
+            if over:
+                parts.append(f"More than {on[rule]['most']:g} on: {'; '.join(f'{clock(a)}–{clock(b)} {n}' for a, b, n, _ in over[:6])}.")
+            flag(rule, '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", ' '.join(parts), side=side,
+                 tag=f'{hours_text(missing)} short' if short else f"Over {on[rule]['most']:g}", short=short, over=over, missing=missing)
     if 'truck' in on:
         for d in days:
             if by_day[d] and not any(s['side'] == 'truck' for s in by_day[d]):

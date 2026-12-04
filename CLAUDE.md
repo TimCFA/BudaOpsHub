@@ -693,7 +693,7 @@ The rules are a list Tim can see and change (`RULES`: minors; hours in the
 week, days in the week, long and short shift, close then open, break, double
 booked; the shapes of a floor shift: split, short morning, leaving in the
 lunch rush, late clock-in, out at close or after cleanup; leader on the
-floor, truck, store hours, permit; someone who has left, not on the team
+floor, people on the floor (Front and Kitchen), truck, store hours, permit; someone who has left, not on the team
 list), each with a switch, a level (must fix / worth a look / good to know)
 and its numbers. Where the store's own weekly build states a law the
 starting number is the store's (Tim, Dec 3 2026, the build files he sent:
@@ -701,8 +701,10 @@ flag over 45 paid hours, five days, 9.5 hours a shift and 10 with the Truck
 first, 3 hours at least, 9 hours between a close and an open, nobody off
 between 11:30a and 1:00p or in after 5:00p, close 10:00p and 11:00p Friday
 and Saturday with 30 minutes of cleanup, a Team Leader on each side from
-5:30a through cleanup); the rest are the build's assumptions until Tim sets
-his own. Run over that build's finished week the check finds what its own
+5:30a through cleanup, and the fewest people each side needs every 15
+minutes of the day: `floor_need`, the numbers the rule's, the windows in
+the code; the Truck isn't counted and people in training count up to two);
+the rest are the build's assumptions until Tim sets his own. Run over that build's finished week the check finds what its own
 audit lists as exceptions and nothing else; keep it that way. Hours in the
 week counts paid hours, each shift's unpaid break taken off (the store's
 9.5-hour shifts are 9 hours paid); every other number is scheduled hours.

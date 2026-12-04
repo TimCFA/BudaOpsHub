@@ -214,6 +214,43 @@ class Rules(unittest.TestCase):
         self.assertEqual(late(3), 'No Team Leader on from 10:00p to 10:30p.')
         self.assertEqual(late(4), 'No Team Leader on from 10:00p to 11:30p.')
 
+    def test_the_floors_are_the_stores_own_by_the_quarter_hour(self):
+        v = lambda side: {x['k']: x['v'] for x in SB.RULE_OF[f'floor_{side}']['vals']}
+        need = lambda side, wd, t: SB.floor_need(side, v(side), wd, h(t), h(23 if wd in (4, 5) else 22), 30)
+        self.assertEqual([need('foh', 0, t) for t in (5.5, 6, 7, 8, 10.5, 12, 13, 17, 20, 22, 22.5)], [2, 4, 6, 7, 7, 15, 10, 15, 10, 6, 0])
+        # Friday and Saturday mornings take one more, Friday's dinner one more again, and the close is an hour later
+        self.assertEqual((need('foh', 4, 8), need('foh', 5, 8), need('foh', 4, 17), need('foh', 5, 17), need('foh', 4, 22.5), need('foh', 4, 23)), (8, 8, 16, 15, 10, 6))
+        self.assertEqual([need('boh', 0, t) for t in (5.5, 6, 7, 11.5, 13.5, 17, 20, 22)], [3, 5, 7, 8, 7, 8, 7, 6])
+        self.assertEqual((need('boh', 5, 8), need('boh', 5, 13)), (9, 8))
+
+    def kitchen(self, late=None, training=0):
+        """A Monday kitchen that meets every floor: 3 from 5:30a, 5 from 6:00a, 7 from 7:00a, an 8th for lunch and dinner."""
+        crew = [sh(f'open{i}', f'Opener {i}', 0, 5.5, 15, side='boh') for i in range(3)] + [sh(f'six{i}', f'Six {i}', 0, 6, 15, side='boh') for i in range(2)]
+        crew += [sh('seven0', 'Seven 0', 0, 7, 15, side='boh'), sh('seven1', 'Seven 1', 0, late or 7, 15, side='boh'), sh('mid', 'Mid', 0, 11.5, 20, side='boh')]
+        return crew + [sh(f'close{i}', f'Closer {i}', 0, 15, 22.5, side='boh', training=i < training) for i in range(7)]
+
+    def test_a_side_under_its_floor(self):
+        self.assertEqual(of(flags(self.kitchen()), 'floor_boh'), [])
+        found = of(flags(self.kitchen(late=8.5)), 'floor_boh')
+        self.assertEqual([(f['level'], f['date'], f['side'], f['tag'], f['text']) for f in found],
+                         [('look', DAYS[0], 'boh', '1.5 h short', 'Short by 1.5 person-hours: 7:00a–8:30a 6 of 7.')])
+        self.assertEqual((found[0]['short'], found[0]['missing']), ([[420, 510, 6, 7]], 90))
+        # a side nobody is on yet isn't a floor to miss, and each side has its own switch
+        self.assertEqual(of(flags(self.kitchen(late=8.5)), 'floor_foh'), [])
+        self.assertEqual(of(flags(self.kitchen(late=8.5), stored={'floor_boh': {'on': False}}), 'floor_boh'), [])
+        self.assertEqual(of(flags(self.kitchen(late=8.5), stored={'floor_boh': {'vals': {'day': 6}}}), 'floor_boh'), [])
+        # one person is one body, however many shifts overlap
+        twice = self.kitchen(late=8.5) + [sh('again', 'Opener 0', 0, 7, 9, side='boh')]
+        self.assertEqual(len(of(flags(twice), 'floor_boh')), 1)
+
+    def test_people_in_training_count_up_to_two_and_the_kitchen_holds_ten(self):
+        found = of(flags(self.kitchen(training=3)), 'floor_boh')
+        self.assertEqual(found[0]['text'], 'Short by 5 person-hours: 5:00p–8:00p 7 of 8; 8:00p–10:00p 6 of 7.')
+        self.assertEqual(of(flags(self.kitchen(training=2)), 'floor_boh'), [])
+        packed = self.kitchen() + [sh(f'extra{i}', f'Extra {i}', 0, 12, 15, side='boh') for i in range(3)]
+        over = of(flags(packed), 'floor_boh')
+        self.assertEqual((over[0]['tag'], over[0]['text']), ('Over 10', 'More than 10 on: 12:00p–3:00p 11.'))
+
     def test_a_day_with_shifts_and_no_truck(self):
         # on from the start: the store's own roster has a Truck shift every open day (Dec 3 2026)
         found = of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14)]), 'truck')
@@ -507,6 +544,13 @@ class Api(unittest.TestCase):
 class Wiring(unittest.TestCase):
     """The page's place in the hub: its address, its name, who it shows to, and
     the one road a published week takes into Set Ups."""
+
+    def test_the_day_view_marks_an_hour_under_its_floor(self):
+        js = read('static', 'js', 'schedule-builder.js')
+        cover = js[js.index('function sdCover('):js.index('function sdSpark(')]
+        self.assertIn("f.rule.startsWith('floor_')", cover)          # the server's own gaps, never counted again on the page
+        self.assertIn('f.short', cover)
+        self.assertIn("v.type === 'count'", js)                       # a whole number has its own input
 
     def test_the_page_has_one_address_in_both_lists(self):
         self.assertIn("builder: '/schedule/build'", read('static', 'js', 'page-links.js'))

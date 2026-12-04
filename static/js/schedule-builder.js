@@ -242,14 +242,18 @@ function sdTag(s, other){
   if(sdSide === 'other') return SD_SIDE_LABEL[s.side];
   return s.leader ? 'Team Leader' : s.training ? 'In training' : '';
 }
-// People on by the hour: [{hour, n, low}]; low marks an hour with no Team Leader (the rules' own gaps).
+// People on by the hour: [{hour, n, low}]; low marks an hour with no Team Leader or under the
+// side's floor (the rules' own gaps). An hour under its floor shows the fewest it has on.
 function sdCover(iso, tab){
   const shifts = sdDayShifts(iso, tab);
-  const gaps = (sdData.flags || []).filter(f => f.rule === 'leader' && f.date === iso && f.side === (tab || sdSide)).flatMap(f => f.gaps || []);
+  const mine = (sdData.flags || []).filter(f => f.date === iso && f.side === (tab || sdSide));
+  const gaps = mine.filter(f => f.rule === 'leader').flatMap(f => f.gaps || []);
+  const short = mine.filter(f => f.rule.startsWith('floor_')).flatMap(f => f.short || []);
   const out = [];
   for(let h = SD_FIRST_HOUR; h < SD_LAST_HOUR; h++){
-    const a = h * 60, b = a + 60;
-    out.push({hour: h, n: shifts.filter(s => s.start < b && s.end > a).length, low: gaps.some(g => g[0] < b && g[1] > a)});
+    const a = h * 60, b = a + 60, under = short.filter(g => g[0] < b && g[1] > a);
+    out.push({hour: h, n: under.length ? Math.min(...under.map(g => g[2])) : shifts.filter(s => s.start < b && s.end > a).length,
+      low: under.length > 0 || gaps.some(g => g[0] < b && g[1] > a)});
   }
   return out;
 }
@@ -613,7 +617,7 @@ function sdValRead(){
     return {ok: true, value: min, text: sdClock(min)};
   }
   const n = Number(text);
-  const top = v.type === 'minutes' ? 120 : v.type === 'count' ? 7 : 80;
+  const top = v.type === 'minutes' ? 120 : v.type === 'count' ? 60 : 80;
   if(!isFinite(n) || n < 0 || n > top || (v.type === 'count' && n % 1)) return {ok: false, bad: true, text: v.type === 'count' ? `A whole number up to ${top}.` : `Between 0 and ${top}.`};
   return {ok: true, value: n, text: sdValText(v, n)};
 }
