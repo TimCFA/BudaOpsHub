@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="/static/css/waste-period.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/trials.css">
+<link rel="stylesheet" href="/static/css/position-guides.css">
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
@@ -121,7 +122,7 @@
       <!-- Profiles (Our Team until Dec 3 2026; profiles.js): the team's list and a profile for each, Team Leads and up (body.pf-lead, headcount.js hcSyncTab). Everyone else opens their own from the name menu. -->
       <button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles <span class="sub"><i>Perfiles</i></span></button>
       <!-- Talent (Tim, Dec 2 2026): the talent pages in one place (bottom-nav.js renderTalent); shows to whoever can open one of them (body.talent-off hides it). -->
-      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires trials">Talent <span class="sub"><i>Talento</i></span></button>
+      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires trials guides">Talent <span class="sub"><i>Talento</i></span></button>
       <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="manageView" data-view="manage">Manage <span class="sub"><i>Gestionar</i></span></button>
     </div>
@@ -475,6 +476,11 @@
   <!-- Trials: Trainer and Team Lead trials from the playbooks (trials_api.py, /api/trials, static/js/trials.js); filled when the view opens (navigation.js trActivate). -->
   <div class="view" id="trialsView">
     <div class="tr-page" id="trialsRoot"></div>
+  </div>
+
+  <!-- Training Guides: a page a position, its Positional Excellence Card over its Training Guide (static/js/position-guides.js; Tim, Dec 3 2026); drawn when the view opens (navigation.js pgActivate). -->
+  <div class="view" id="guidesView">
+    <div class="pg-page" id="guidesRoot"></div>
   </div>
 
   <!-- PEA Scores: the live PEA scoreboard (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
@@ -1345,6 +1351,7 @@
 <script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/trainee-hours.js" defer></script>
 <script src="/static/js/trials.js" defer></script>
+<script src="/static/js/position-guides.js" defer></script>
 <script src="/static/js/schedule-import.js" defer></script>
 <script src="/static/js/schedule-builder.js" defer></script>
 <script src="/static/js/schedule-requests.js" defer></script>

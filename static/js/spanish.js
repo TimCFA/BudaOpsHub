@@ -999,6 +999,28 @@ const ES = {
   'Tap Share at the bottom of Safari, then Add to Home Screen.': 'Toca Compartir abajo en Safari y luego Agregar a inicio.',
   'Got it': 'Entendido',
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,
+  // ----- Training Guides (static/js/position-guides.js; the kitchen's positions) -----
+  // The card's own words are the store's Spanish card (PG_CARDS.es); these
+  // are the page's labels, the card's where it has one.
+  'Card and guide': 'Tarjeta y guía',
+  'Guide': 'Guía',
+  'Positional Excellence Card': 'Tarjeta de Excelencia Posicional',
+  'Training Guide': 'Guía de Entrenamiento',
+  'Role description': 'Descripción del rol',
+  'The five steps': 'Los cinco pasos',
+  'From the Training Guide': 'De la Guía de Entrenamiento',
+  'You are winning when': 'Estás ganando cuando',
+  'Ask for boost when': 'Pide refuerzo cuando',
+  'Open all': 'Abrir todo',
+  'Close all': 'Cerrar todo',
+  'Your position today': 'Tu posición hoy',
+  'Your positions today': 'Tus posiciones hoy',
+  'Open the guide': 'Abrir la guía',
+  'Find in the guides': 'Buscar en las guías',
+  'Found': 'Encontrado',
+  'Nothing in the guides says': 'Nada en las guías dice',
+  'Previous': 'Anterior',
+  'Next': 'Siguiente',
 };
 
 // Words of the BOH stations (zone-reset.js bohPositions), lower case. A spot

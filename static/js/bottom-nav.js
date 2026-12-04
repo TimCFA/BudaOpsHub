@@ -42,6 +42,7 @@
     newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
     trials: '<path d="M4 21V4M4 4h11l-1.5 3.5L15 11H4"/><path d="M17 14l2 2 3-4"/>',
     pea: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
+    guides: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13M9 8h6M9 12h4"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     manage: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
@@ -77,6 +78,7 @@
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off'},
+    guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer'},
     pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
     scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard'},
@@ -255,18 +257,17 @@
   // ----- Talent (/talent; Tim, Dec 2 2026) -----
   // "An entire category dedicated to it": every talent tool the person can
   // open, one row each with what it's for. Most are pages (their PAGES group
-  // is 'talent', Trials among them since Dec 3 2026); two are parts of
-  // other pages, opened right where they are: the training guides (TX) and
-  // Look back (Set Ups' roster), plus the Me page's badges. Tim picked
-  // "Everything listed", Dec 2 2026.
+  // is 'talent', Trials and the Training Guides among them since Dec 3
+  // 2026: the guides were a part of TX until they got a page a position,
+  // position-guides.js); the rest are parts of other pages, opened right
+  // where they are: Look back (Set Ups' roster) and the Me page's badges.
+  // Tim picked "Everything listed", Dec 2 2026.
   const named = () => typeof siIdentity !== 'undefined' && !!(siIdentity && siIdentity.name);
   const leadUp = () => !(typeof scHidden === 'function' && scHidden());
-  const scrollTo = id => setTimeout(() => { const el = document.getElementById(id); if(el) el.scrollIntoView({block: 'start'}); window.scrollBy(0, -12); }, 60);
   const TALENT = [
     {key: 'newhires', about: 'Hours at each position in their first 60 days'},
     {key: 'pea', about: 'Live PEA scores from Levelset'},
-    {key: 'training', label: 'Training guides', icon: 'forms', about: 'What good looks like at every FOH and BOH position',
-      shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }},
+    {key: 'guides', about: 'What good looks like at every position: its card and its guide'},
     {key: 'trials', about: 'Trainers and Team Leads on their way to certified'},
     {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',
       shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()},

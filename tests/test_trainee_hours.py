@@ -523,7 +523,8 @@ class Page(unittest.TestCase):
         self.assertIn("talent: '/talent',", pl)
         self.assertIn("newhires: '/talent/newhires',", pl)
         # "Everything listed" (Tim, Dec 2 2026): each opens where it lives, for whoever may open it.
-        for line in ("{key: 'training', label: 'Training guides'", "shown: () => can('tx'), open: () => { go('tx'); scrollTo('fohTrainingGuidesContainer'); }}",
+        # The training guides got a page of their own, a page a position (position-guides.js; Dec 3 2026).
+        for line in ("{key: 'guides', about: 'What good looks like at every position: its card and its guide'}",
                      "{key: 'trials', about: 'Trainers and Team Leads on their way to certified'}",
                      "trials: {label: 'Trials', es: 'Pruebas', group: 'talent'",
                      "shown: () => leadUp() && typeof roLogOpen === 'function', open: () => roLogOpen()}",
@@ -532,7 +533,7 @@ class Page(unittest.TestCase):
             self.assertIn(line, bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)
-        self.assertIn('data-view="talent" data-views="newhires trials"', html)
+        self.assertIn('data-view="talent" data-views="newhires trials guides"', html)
 
     def test_no_hire_dates_and_no_new_colours(self):
         js = read('static', 'js', 'trainee-hours.js')

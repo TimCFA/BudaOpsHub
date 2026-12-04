@@ -748,6 +748,7 @@ PAGE_PATHS = (
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/talent/guides',
     '/schedule/build',
 )
 
