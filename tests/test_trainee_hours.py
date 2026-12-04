@@ -232,16 +232,45 @@ class TrainingPlan(unittest.TestCase):
 
     def test_report_carries_the_plan_and_the_side(self):
         today = '2026-12-02'
-        prof = {'b': {'name': 'Bo Lin', 'hireDate': '2026-11-20'}}     # a Friday: Week 1 is Nov 16-22
+        prof = {'b': {'name': 'Bo Lin', 'hireDate': '2026-11-20'}}     # a Friday, but no shift until Nov 30
         set_ups = {k(LUNCH, 'Primary', side='boh', day='2026-11-30'): 'Bo Lin'}
         rosters = {'boh': {'2026-11-30': [{'name': 'Bo Lin', 'start': '10:30a', 'end': '2:00p'}]}}
         ratings = {'Bo Lin': [('2026-11-21T12:00', 'Primary', 1.5)]}
         out = TH.report(prof, set_ups, rosters, {}, {}, today, ratings_of=lambda n: ratings.get(n, []))
         bo = out['people'][0]
-        self.assertEqual((bo['side'], bo['week'], bo['behind'], bo['ownPlan']), ('boh', 3, 2, False))
-        self.assertEqual(bo['plan'][0]['position'], 'Primary')
-        self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)
+        # Week 1 is the week of the first shift (Nov 30), not the hire date's.
+        self.assertEqual((bo['side'], bo['week'], bo['behind'], bo['ownPlan']), ('boh', 1, 0, False))
+        self.assertEqual((bo['plan'][0]['position'], bo['plan'][0]['from'], bo['plan'][0]['shifts']),
+                         ('Primary', '2026-11-30', 1))
+        self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)               # a PEA from before still counts
+        self.assertEqual(bo['plan'][0]['pea']['day'], 2)                    # by Day 1, the hire date
         self.assertEqual(out['plan']['positions'], TH.DEFAULT_PLAN)
+
+    def test_week_one_is_the_week_of_the_first_shift(self):
+        # Dec 4 2026: the December class was hired Tue Nov 24 (orientation, no
+        # shifts) and first worked Mon Nov 30. Week 1 counted from Nov 23 came
+        # up empty and missed, and Dec 1-4 was judged against Week 2's position
+        # while each of them worked Week 1's (Whitney on OMD).
+        today = '2026-12-04'
+        prof = {'w': {'name': 'Whitney Hendrix', 'hireDate': '2026-11-24'}}
+        days = ['2026-12-01', '2026-12-02']
+        set_ups = {k(LUNCH, 'OMD 2', day=d): 'Whitney Hendrix' for d in days}
+        rosters = {'foh': {d: [{'name': 'Whitney Hendrix', 'start': '10:30a', 'end': '1:00p'}]
+                           for d in ['2026-11-30'] + days + ['2026-12-04']}}
+        plans = {'w': {'name': 'Whitney Hendrix', 'side': 'foh', 'weeks': self.WHITNEY}}
+        w = TH.report(prof, set_ups, rosters, {}, {}, today, plans=plans)['people'][0]
+        self.assertEqual(w['day'], 11)                                       # Day 1 is still the hire date
+        self.assertEqual((w['week'], w['behind']), (1, 0))
+        wk1 = w['plan'][0]
+        self.assertEqual((wk1['position'], wk1['from'], wk1['status'], wk1['shifts']), ('OMD', '2026-11-30', 'now', 2))
+        ahead = TH.plans_ahead([w], today)[0]['weeks'][0]                   # Set Ups says the same
+        self.assertEqual((ahead['position'], ahead['from']), ('OMD', '2026-11-30'))
+        # Nothing on the schedule yet: Week 1 is the hire date's week.
+        self.assertEqual(TH.plan_start(TH.datetime(2026, 11, 24).date(), [], [], []).isoformat(), '2026-11-24')
+        # A shift swap off the roster isn't a shift; a call-in is.
+        hired = TH.datetime(2026, 11, 24).date()
+        self.assertEqual(TH.plan_start(hired, [], ['2026-12-07'], [('2026-11-25', 'swap')]).isoformat(), '2026-12-07')
+        self.assertEqual(TH.plan_start(hired, [], ['2026-12-07'], [('2026-11-25', 'callin')]).isoformat(), '2026-11-25')
 
     def test_a_persons_own_plan_wins(self):
         # The New Hire Journey page: Alexander H. starts on Host.
