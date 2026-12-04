@@ -13,6 +13,8 @@
 //    its PDFs first), summed into Know the Numbers' four dayparts and kept
 //    with the weekly daypart files (daypartWeeks, key q:<Monday>), where
 //    Know the Numbers' actual sales and productivity come from (kaFill).
+//    Its quarter hours themselves go to the Schedule Builder (Dec 4 2026):
+//    how a forecast day's sales fall through the day (snKeepQuarter).
 
 const AN_MATCH_DOLLARS = 1;        // a 15-minute file's total within $1 of the day's sales (Daily Detail rounds to the dollar)
 const AN_MATCH_DAYS = 120;
@@ -122,10 +124,13 @@ async function anFileQuarter(file, text, day, filedDays){
   const filled = kaFill();
   duRecord('dayparts', {file: file.name, summary: `${fcShort(iso)} · 15-minute sales`, periodEnd: iso});
   await saveState();
+  // The same file feeds the Schedule Builder for those who build the schedule: its quarter hours, catering
+  // left out, are how a forecast day is spread (schedule-numbers.js). Quiet when it can't.
+  const kept = typeof snKeepQuarter === 'function' ? await snKeepQuarter(iso, text, file.name) : false;
   fcRerender();
   if(document.getElementById('numbersContent') && typeof renderNumbersContent === 'function') renderNumbersContent();
   const parts = Object.entries(dps).map(([k, v]) => `${k} ${fcMoney(v)}`).join(' · ');
-  return `${new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}: ${parts} → Know the Numbers${kaFillText(filled) ? ` (${kaFillText(filled)})` : ' (already had these actuals)'}${addedSales ? ` · ${fcMoney(q.total)} day’s sales → Forecast` : ''}`;
+  return `${new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}: ${parts} → Know the Numbers${kaFillText(filled) ? ` (${kaFillText(filled)})` : ' (already had these actuals)'}${addedSales ? ` · ${fcMoney(q.total)} day’s sales → Forecast` : ''}${kept ? ' · its 15 minutes → Schedule Builder' : ''}`;
 }
 
 // ----- Productivity, Labor Cost and Sales Curve dashboards (Tim, Oct 22 2026) -----

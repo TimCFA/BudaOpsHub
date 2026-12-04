@@ -859,9 +859,9 @@ schedule again. Nobody uploads a published week a second time
 in Manage (Tim, Dec 4 2026): the roster row in Uploads reads the rosters
 themselves, so a published week counts, and for those who build the
 schedule it says so, opens the builder (`duBuilds` in data-uploads.js) and
-names the builder as where the roster last came from. Later phases, each its own change: building from the
-numbers, Set Ups from the schedule, notifications (phase 2, the team's
-requests, is the next section). English only (leadership). Tests:
+names the builder as where the roster last came from. Later phases, each its own change: the automatic
+draft built from the numbers, Set Ups from the schedule, notifications (phase 2, the team's
+requests, and phase 3's first part, the numbers, are the next two sections). English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
 reader in node).
 
@@ -925,6 +925,73 @@ keyed by their own English (`sqBoth`); the approvers' screen is English.
 Not built yet: a line on Home for approvers, bringing in the HotSchedules
 availability report, part-day time off, notifications. Tests:
 `tests/test_schedule_requests.py`.
+
+## The numbers
+
+Phase 3 of the scheduler, part 1 (Tim, Dec 4 2026: "Build the numbers
+first"; `schedule_numbers.py`, `static/js/schedule-numbers.js`, prefix `sn`,
+its look under "The numbers" in schedule-builder.css): what a week is
+forecast to sell, how those sales fall through each day, the people that
+calls for every 15 minutes and the productivity the schedule comes to,
+beside the schedule itself. The automatic draft (the hub laying the week
+out) is part 2 and is not built: no Build button, no kept shifts, no "could
+not fill"; don't add them without Tim.
+
+A day's sales are the Forecast page's own (`fcNumbersPlan`, forecast.js),
+never a second forecast. The check runs on the server, which has no sales,
+so a builder's page that holds them sends each day still to come when its
+figure is a dollar or more off what the week holds (`snSync`; a device with
+no sales sends nothing), kept under `sched/weeks/<monday>/numbers` with last
+year's same day. A day that has passed keeps the figure it was built on. A
+figure typed over one on the numbers screen is for that week only (`hand`);
+the Forecast page keeps its own. A day's shape is the store's 15-minute
+sales export, the files Manage → Uploads already takes for Know the Numbers
+(`anFileQuarter`): once a file's day is known its quarter hours, catering
+left out, also go to `sched/sales15/days/<date>` for those who build the
+schedule (`snKeepQuarter`, quiet when it can't), or are added on the numbers
+screen, where a file whose total matches no day asks which day. A day is
+spread on the average of the last four of its weekday on file
+(`shape_of`); no file for a weekday, no shape, and nothing is made up. Days
+are kept twelve weeks. Never a saved-state section; the server reads the
+days once and after that only their stamp (`Shapes`), so keep it that way.
+
+Two rules on the builder's list carry the numbers Tim can change (group
+"The numbers"). Productivity (`prod`, worth a look): forecast sales over
+the paid hours on the schedule (each shift's unpaid break off, the Break
+rule's) plus the hours set aside for senior leaders, a sixth of them a day;
+goal $98, floor $92, 160 senior hours a week to start (the store's build
+says 160 to 180). A day under the floor is flagged with how many hours over
+it is; between the floor and the goal is amber on the page, never a flag.
+People for the sales (`sales_need`, good to know): every 15 minutes a side
+needs the fewest the floor rules allow (`floor_need`), or more where sales
+call for it, one more person for each $375 of sales an hour on Front and
+$700 in the Kitchen (never more than the Kitchen holds); where the schedule
+meets the floor but not that, the day and side are listed with the
+person-hours short. Under the floor is the floor rule's own flag. Those two
+starting numbers sit just over the busiest quarter hour of the store's
+Dec 14 build ($369 and $692 a person), so on that build the rule flags
+nothing, and Productivity flags the same two days its own audit lists;
+keep that true of the starting numbers. The hub takes the break off a shift
+of six hours; the store's build only off one longer than six, so the hub's
+week runs a few paid half hours lighter. What the rules flag goes through
+`schedule_api.check` (`numbers=`), so publishing asks about them like any
+other rule.
+
+On the page: `/schedule/build#numbers` (the Numbers button) is sales by day
+(the figure, last year, the curve, the dayparts), people needed every 15
+minutes for a side and day, how the last four weeks went (forecast against
+the sales on file, planned against actual productivity, only what the hub
+holds), what it reads and what is missing, the goal's three numbers, and
+the days of 15-minute sales on file (a day can be taken off). On the
+builder a week with a forecast shows it and its productivity in the tiles
+(`snTilesHtml`), each day's sales and productivity under its name
+(`snGridHead`), and a day on Front or Kitchen opens on people on against
+people needed every 15 minutes, red under the fewest the rules allow and
+amber short of what sales call for, with its sales and its productivity by
+daypart (`snDayTop`; Know the Numbers' four dayparts, `DAYPARTS` must match
+huddle_api.py's). A week with no forecast is drawn exactly as before.
+English only. Tests: `tests/test_schedule_numbers.py` (the reader and what
+a page sends run in node).
 
 ## Database downloads
 
