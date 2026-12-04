@@ -459,7 +459,7 @@ class PlanOnSetUps(unittest.TestCase):
             body = client.get('/api/setups/newhires').get_json()
         ana = next(p for p in body['plan'] if p['name'] == 'Ana Ruiz')
         self.assertEqual(ana['side'], 'foh')
-        self.assertEqual([(w['week'], w['position'], w['from']) for w in ana['weeks']], [(2, 'OMD', '2026-11-30')])    # hired Thu Nov 26: week 1 began Nov 23 and is over
+        self.assertEqual([(w['week'], w['position'], w['from']) for w in ana['weeks']], [(1, 'Host', '2026-11-30'), (2, 'OMD', '2026-12-07')])    # hired Thu Nov 26, first shift Tue Dec 1: Week 1 is Dec 1's week (plan_start)
         self.assertNotIn('2026-11-26', json.dumps(body))      # never the hire date
         with mock.patch.object(appmod.db, 'reference', return_value=ref), \
              mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'), \
