@@ -969,16 +969,16 @@
       <nav class="mg-index" id="manageTabs" aria-label="Manage sections">
         <section class="hub-grp"><h3 class="hub-h">Admin</h3>
           <button type="button" class="mg-row" id="manageTab-uploads" data-manage-go="uploads" data-mg-ic="uploads"><span class="mg-lb">Uploads</span><span class="mg-sub" id="mgUploadsSub">Every report the hub runs on</span></button>
-          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">Home</span><span class="mg-sub">What a new hire reads before a shift</span></button>
-          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode, sign-in, this device, backup</span></button>
-          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health</span><span class="mg-sub">Saves, speed and what gets opened</span></button>
+          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode and this device</span></button>
+          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health and backup</span><span class="mg-sub">Saves, speed, downloads and the full backup</span></button>
         </section>
         <section class="hub-grp"><h3 class="hub-h">Run the shift</h3>
           <button type="button" class="mg-row" id="manageTab-waste" data-manage-go="waste" data-mg-ic="wastelog"><span class="mg-lb">Waste</span><span class="mg-sub">Daily limit, export and items</span></button>
           <button type="button" class="mg-row" id="manageTab-calendar" data-manage-go="calendar" data-mg-ic="calendar"><span class="mg-lb">Calendar</span><span class="mg-sub">Store events</span></button>
         </section>
         <section class="hub-grp"><h3 class="hub-h">People</h3>
-          <button type="button" class="mg-row" id="manageTab-directors" data-manage-go="directors" data-mg-ic="roles"><span class="mg-lb">Team list</span><span class="mg-sub">Everyone&rsquo;s role and the director PIN</span></button>
+          <button type="button" class="mg-row" id="manageTab-directors" data-manage-go="directors" data-mg-ic="roles"><span class="mg-lb">Team and sign-in</span><span class="mg-sub">Roles, who signs in and how, shared devices</span></button>
+          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">New hire Home card</span><span class="mg-sub">What a new hire reads before a shift</span></button>
           <button type="button" class="mg-row" id="manageTab-levelset" data-manage-go="levelset" data-mg-ic="tx"><span class="mg-lb">Levelset</span><span class="mg-sub">PEA goals, coverage and name matching</span></button>
           <button type="button" class="mg-row" id="manageTab-forms" data-manage-go="forms" data-mg-ic="forms"><span class="mg-lb">Forms</span><span class="mg-sub">Your own forms and the uniform items</span></button>
         </section>
@@ -995,8 +995,8 @@
       <section class="manage-group" data-manage-tab="home" aria-labelledby="manageTab-home">
         <div class="manage-group-body">
 <div class="standup-card">
-            <h3>Home page</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">What a new hire reads on Home before a shift. The vision, mission, values and the monthly leadership wins are kept here too, for a page of their own later; Home doesn&rsquo;t show them now.</p>
+            <h3>New hire Home card</h3>
+            <p class="mg-intro">What a new hire reads on Home before a shift. The vision, mission, values and the monthly leadership wins are kept here too, for a page of their own later; Home doesn&rsquo;t show them now.</p>
             <div id="homeManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
@@ -1008,7 +1008,7 @@
         <div class="manage-group-body">
 <div class="standup-card">
             <h3>Daily waste limit</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Dollars a day for the whole store. The Waste meter turns amber at 75% and red over it.</p>
+            <p class="mg-intro">Dollars a day for the whole store. The Waste meter turns amber at 75% and red over it.</p>
             <div style="display:flex;gap:8px;">
               <input type="number" id="targetInput" value="100" min="1" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:var(--radius);">
             </div>
@@ -1016,13 +1016,13 @@
           </div>
 <div class="standup-card">
             <h3>Waste Export</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Today, last week, the month or any days, as a CSV or a PDF (the same as Export on the Waste page). Nothing is cleared: the log keeps the last 90 days on its own, and exporting a whole month saves its summary for month-over-month comparisons.</p>
+            <p class="mg-intro">Today, last week, the month or any days, as a CSV or a PDF (the same as Export on the Waste page). Nothing is cleared: the log keeps the last 90 days on its own, and exporting a whole month saves its summary for month-over-month comparisons.</p>
             <div id="wasteExportManageRoot"></div>
             <div id="monthCloseStatus" style="font-size:11px;color:var(--text-secondary);margin-top:8px;"></div>
           </div>
 <div class="standup-card">
             <h3>Waste items</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">What shows on the Waste tracker, with each item's cost per unit, an optional daily ceiling (the tile flags it when today's count reaches it), tile color and Spanish name. Tap an item to edit it. An item with waste history is hidden, not deleted, so its history stays.</p>
+            <p class="mg-intro">What shows on the Waste tracker, with each item's cost per unit, an optional daily ceiling (the tile flags it when today's count reaches it), tile color and Spanish name. Tap an item to edit it. An item with waste history is hidden, not deleted, so its history stays.</p>
             <div id="prodList"></div>
           </div>
         </div>
@@ -1033,25 +1033,25 @@
         <div class="manage-group-body">
 <div class="standup-card">
             <h3>Guest Obsession Scoreboard</h3>
-            <p style="font-size:11px;color:var(--text-secondary);margin:0 0 12px;">The shaded figures come from the CEM and Analytics Hub uploads in <b>Uploads</b>; only the rest is typed in here.</p>
+            <p class="mg-intro">The tiles come from the CEM and Analytics Hub uploads in <b>Uploads</b>; Edit the figures for the rest.</p>
 
             <div id="gxManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
 <div class="standup-card">
             <h3>TX Scoreboard</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Monthly: events, trainers in trial, certification, celebrations.</p>
+            <p class="mg-intro">Monthly: events, trainers in trial, certification, celebrations.</p>
             <div id="txManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
 <div class="standup-card">
             <h3>EOI Submissions <span class="sub"><i>Expresiones de Interés</i></span></h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Team members interested in their next role</p>
+            <p class="mg-intro">Team members interested in their next role</p>
             <div id="eoiSubmissionsContainer"></div>
           </div>
 <div class="standup-card">
             <h3>LX Scoreboard</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Weekly. Tap a pillar to edit it.</p>
+            <p class="mg-intro">Weekly. Tap a pillar to edit it.</p>
             <div id="pillarsManageList" style="margin-bottom:20px;"></div>
             <h4 class="mg-h4">Business Metrics</h4>
             <div id="metricsManageList" style="margin-bottom:16px;"></div>
@@ -1065,7 +1065,7 @@
         <div class="manage-group-body">
 <div class="standup-card">
             <h3>Custom Scoreboards & Trackers</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Scoreboards, dashboards or trackers of your own, shown under Scoreboard.</p>
+            <p class="mg-intro">Scoreboards, dashboards or trackers of your own, shown under Scoreboard.</p>
             <div id="scoreboardManageList" style="margin-bottom:16px;"></div>
             <button id="btnAddScoreboardItem" class="btn btn-secondary" style="margin-bottom:12px;">+ Add Scoreboard</button>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
@@ -1078,7 +1078,7 @@
         <div class="manage-group-body">
 <div class="standup-card">
             <h3>Know the Numbers</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Tap a day to type its actual sales and productivity. Saves as you go.</p>
+            <p class="mg-intro">Tap a day to type its actual sales and productivity. Saves as you go.</p>
             <div class="kn-upload">
               <button type="button" id="knFromForecast" class="btn btn-ghost full-only">See the forecast split</button>
               <p class="kn-help">Projected sales and productivity goals come from the Forecast or the numbers file in <b>Uploads</b>; special events from the Events calendar.</p>
@@ -1094,7 +1094,7 @@
 
           <div class="standup-card">
             <h3>Store events</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Promos, samples, outreach, family nights, heads-ups, the month's goals and Pre-Checklist. They show on the Calendar tab and on the Set Ups daypart they fall in.</p>
+            <p class="mg-intro">Promos, samples, outreach, family nights, heads-ups, the month's goals and Pre-Checklist. They show on the Calendar tab and on the Set Ups daypart they fall in.</p>
             <div id="eventsImportRoot"></div>
             <div id="eventsManageRoot"></div>
           </div>
@@ -1112,7 +1112,7 @@
           <!-- The uniform order form's items (uniform-orders.js); the form is in Forms since Oct 23 2026 -->
           <div class="standup-card">
             <h3>Uniform items</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">What the uniform order form offers (Forms → Uniform order), with each item's price, colors and sizes. A change here never alters an order already placed.</p>
+            <p class="mg-intro">What the uniform order form offers (Forms → Uniform order), with each item's price, colors and sizes. A change here never alters an order already placed.</p>
             <div id="uniformCatalogRoot"></div>
           </div>
         </div>
@@ -1123,9 +1123,19 @@
         <div class="manage-group-body">
           <div class="standup-card">
             <h3>Team list</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Everyone at Buda in one list: the directors, and everyone on the clock-in PIN list with their role. A role here is what they see when they sign in; a Team Lead's focus shows on their leader card. Saves as you go.</p>
+            <p class="mg-intro">Everyone at Buda in one list: the directors, and everyone on the clock-in PIN list with their role. A role here is what they see when they sign in; a Team Lead's focus shows on their leader card. Saves as you go.</p>
             <div id="teamListRoot"></div>
             <div id="directorPinRoot" class="tp-dpin-root"></div>
+          </div>
+          <div class="standup-card" id="accountsCard" style="display:none;">
+            <h3>Accounts</h3>
+            <p class="mg-intro">Which Google accounts sign in as directors. The team&rsquo;s clock-in PINs are in Uploads, under Clock-in PIN report. Only the hub&rsquo;s owner sees this.</p>
+            <div id="accountsRoot"></div>
+          </div>
+          <div class="standup-card" id="signInCard" style="display:none;">
+            <h3>Require sign-in</h3>
+            <p class="mg-intro">Who can change things: with this on, every change needs a clock-in PIN, a director's Google sign-in, or a shared store device, and the hub writes who did it (sign-in.js).</p>
+            <div id="signInRoot"></div>
           </div>
         </div>
       </section>
@@ -1135,13 +1145,21 @@
         <div class="manage-group-body">
           <div class="standup-card">
             <h3>PEA goals</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">PEAs the team and each leader aim for every quarter, and which PEA types count. Saves as you go.</p>
+            <p class="mg-intro">PEAs the team and each leader aim for every quarter, and which PEA types count. Saves as you go.</p>
             <div id="peaGoalsRoot"></div>
           </div>
 
-          <div class="standup-card">
+          <!-- Until there are ratings, one card says so instead of four empty
+               ones (audit, Dec 3 2026; renderPeaManage toggles .pea-needs-data). -->
+          <div class="standup-card" id="peaEmptyCard" hidden>
+            <h3>No PEA ratings yet</h3>
+            <p class="mg-intro">The All-Green Tracker, Coverage Check, Position Strength Map and name matching fill in once Levelset&rsquo;s ratings are in. Sync pulls the last 90 days; a Levelset PDF dropped in Uploads works too.</p>
+            <button type="button" class="btn btn-primary" data-pea-empty-sync style="width:auto;">Sync from Levelset</button>
+          </div>
+
+          <div class="standup-card pea-needs-data">
             <h3>Saved PEA Ratings</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 4px;">Upload Levelset PEA PDFs in <b>Uploads</b>. Overlapping date ranges are fine — ratings already saved are skipped.</p>
+            <p class="mg-intro">Upload Levelset PEA PDFs in <b>Uploads</b>. Overlapping date ranges are fine — ratings already saved are skipped.</p>
             <div id="peaUploadStatus" style="font-size:12px;color:var(--text-primary);margin-top:8px;"></div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;">
               <div id="peaDataStatus" style="font-size:11px;color:var(--text-secondary);"></div>
@@ -1149,22 +1167,22 @@
             </div>
           </div>
 
-          <div class="standup-card">
+          <div class="standup-card pea-needs-data">
             <h3>All-Green Tracker</h3>
             <div id="allGreenRoot"></div>
           </div>
 
-          <div class="standup-card">
+          <div class="standup-card pea-needs-data">
             <h3>Coverage Check</h3>
             <div id="peaCoverageRoot"></div>
           </div>
 
-          <div class="standup-card">
+          <div class="standup-card pea-needs-data">
             <h3>Position Strength Map</h3>
             <div id="peaStrengthRoot"></div>
           </div>
 
-          <div class="standup-card">
+          <div class="standup-card pea-needs-data">
             <h3>Name Matching (HotSchedules ↔ Levelset)</h3>
             <div id="peaNameMatchRoot"></div>
           </div>
@@ -1177,7 +1195,7 @@
 
           <div class="standup-card">
             <h3>Uploads</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Every report the hub runs on: what’s current, what’s due, and what each one feeds. Only what’s read out of a file is kept, never the file.</p>
+            <p class="mg-intro">Every report the hub runs on: what’s current, what’s due, and what each one feeds. Only what’s read out of a file is kept, never the file.</p>
             <div id="dataUploadsRoot"></div>
           </div>
           <!-- The team's clock-in PINs, the owner's only (accounts.js). Here with
@@ -1186,7 +1204,7 @@
                above, the PIN report opens here to check. -->
           <div class="standup-card" id="pinListCard" style="display:none;">
             <h3>Clock-in PIN report</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">The team&rsquo;s clock-in PINs and each person&rsquo;s role. Drop the store&rsquo;s PIN report in the box above, or pick it here. Only the hub&rsquo;s owner sees this.</p>
+            <p class="mg-intro">The team&rsquo;s clock-in PINs and each person&rsquo;s role. Drop the store&rsquo;s PIN report in the box above, or pick it here. Only the hub&rsquo;s owner sees this.</p>
             <div id="pinListRoot"></div>
           </div>
         </div>
@@ -1199,34 +1217,17 @@
             <h3>Launch mode</h3>
             <label class="launch-setting">
               <input type="checkbox" id="launchModeToggle" checked>
-              <span><b>On</b> — team devices see only Home, Set Ups, Waste and Lists.</span>
+              <span><b>On</b> — team devices see the everyday pages; Know the Numbers, the Forecast and CEM Insights stay on directors&rsquo; devices.</span>
             </label>
-            <details class="mv-more"><summary>What this means</summary><p>While the team is getting started, a device without the manager PIN sees Home, Set Ups, Waste and Lists (Zone Resets first, then Huddle, Timers, Food Safety, Safe Count and the Prep Board as pills). Devices signed in here see every tab. Turn it off and everyone sees everything.</p></details>
-          </div>
-<div class="standup-card" id="signInCard" style="display:none;">
-            <h3>Require sign-in</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Who can change things: with this on, every change needs a clock-in PIN, a director's Google sign-in, or a shared store device, and the hub writes who did it (sign-in.js).</p>
-            <div id="signInRoot"></div>
-          </div>
-<div class="standup-card" id="accountsCard" style="display:none;">
-            <h3>Accounts</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Which Google accounts sign in as directors. The team&rsquo;s clock-in PINs are in Uploads, under Clock-in PIN report. Only the hub&rsquo;s owner sees this.</p>
-            <div id="accountsRoot"></div>
+            <details class="mv-more"><summary>What this means</summary><p>A team device gets its role&rsquo;s bottom bar and Hub as usual, with the Prep Board under Lists. Know the Numbers, the Forecast and CEM Insights stay on devices signed in to Manage. Turn it off and those show on every device too (what each role may open still applies).</p></details>
           </div>
 <div class="standup-card">
             <h3>This device</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Settings that live on this iPad or phone only (timers.js). The counter iPad wants the beep; a phone in a pocket doesn’t.</p>
+            <p class="mg-intro">Settings that live on this iPad or phone only (timers.js). The counter iPad wants the beep; a phone in a pocket doesn’t.</p>
             <label class="launch-setting">
               <input type="checkbox" id="timersBeepToggle" checked>
               <span><b>Timers beep</b> — this device beeps when a timer goes overdue.</span>
             </label>
-          </div>
-<div class="standup-card">
-            <h3>Full Backup</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Downloads everything the hub has saved, straight from the server, as one file you keep: rosters, set ups, breaks, numbers and actuals, checklists, waste, prep, PEA, safe counts, trainees, EOI and the forecast. Keep it somewhere private: it has team names and the store's numbers.</p>
-            <button id="btnExportBackup" class="btn btn-primary">Download Full Backup</button>
-            <div id="fullBackupStatus" style="font-size:11px;color:var(--text-secondary);margin-top:8px;"></div>
-            <div id="setupHistoryStatus" style="font-size:11px;color:var(--text-secondary);margin-top:4px;"></div>
           </div>
         </div>
       </section>
@@ -1236,8 +1237,15 @@
         <div class="manage-group-body">
           <div class="standup-card hh-card">
             <h3>Hub Health</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Is the hub doing its job? Saves that landed or were refused, how fast it opens on the team’s phones, and which tabs get opened. Counted with no names, from the day this went live.</p>
+            <p class="mg-intro">Is the hub doing its job? Saves that landed or were refused, how fast it opens on the team’s phones, and which tabs get opened. Counted with no names, from the day this went live.</p>
             <div id="hubHealthRoot"><p class="dir-empty">Loading…</p></div>
+          </div>
+          <div class="standup-card">
+            <h3>Full Backup</h3>
+            <p class="mg-intro">Downloads everything the hub has saved, straight from the server, as one file you keep: rosters, set ups, breaks, numbers and actuals, checklists, waste, prep, PEA, safe counts, trainees, EOI and the forecast. Keep it somewhere private: it has team names and the store's numbers.</p>
+            <button id="btnExportBackup" class="btn btn-primary">Download Full Backup</button>
+            <div id="fullBackupStatus" style="font-size:11px;color:var(--text-secondary);margin-top:8px;"></div>
+            <div id="setupHistoryStatus" style="font-size:11px;color:var(--text-secondary);margin-top:4px;"></div>
           </div>
         </div>
       </section>

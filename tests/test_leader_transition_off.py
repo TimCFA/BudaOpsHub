@@ -54,7 +54,7 @@ class OffTheHub(unittest.TestCase):
         page = read('cfa-buda-ops-hub-complete.html')
         for gone in ('id="leaderTransitionCard"', 'id="fohLeaderTransitionChecklist"', 'Lista de Transición', 'data-launch-page'):
             self.assertNotIn(gone, page)
-        self.assertIn('Lists (Zone Resets first, then Huddle, Timers, Food Safety, Safe Count and the Prep Board as pills)', page)   # Manage says what's there
+        self.assertIn('with the Prep Board under Lists', page)   # Manage says what's there (rewritten Dec 3 2026)
 
     def test_its_code_and_styles_are_gone(self):
         js = read('static', 'js', 'fohoe-and-safecount.js') + read('static', 'js', 'zone-reset.js') + launch_and_nav()

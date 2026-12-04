@@ -185,7 +185,7 @@ async function acGoogleCallback(resp){
   }
 }
 
-// ----- Manage → Settings → Accounts (owner only) -----
+// ----- Manage → Team and sign-in → Accounts (owner only; in Settings until Dec 3 2026) -----
 // The team's PINs are their own card in Uploads since Dec 3 2026 (Tim: the
 // PIN report was buried here "when its just a file upload"); this card
 // keeps the Google accounts. Both are the owner's only.

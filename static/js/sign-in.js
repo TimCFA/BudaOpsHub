@@ -186,7 +186,7 @@ function siGateLocal(){
   if(!siQuiet) siOpen(siWhy(blocked));
 }
 
-// ----- Manage → Settings -----
+// ----- Manage → Team and sign-in (in Settings until Dec 3 2026) -----
 function siRenderSettings(){
   const root = document.getElementById('signInRoot');
   if(!root) return;
