@@ -34,6 +34,11 @@ _SIDE_OF_GROUP = {'foh': 'foh', 'boh': 'boh', 'lead': 'more', 'new': 'more'}
 _ORDER = [p for _, ps in POSITION_GROUPS for p in ps]
 _GROUP_OF = {p: g for g, ps in POSITION_GROUPS for p in ps}
 WEEK_DAYS = 7
+# Home's number (Tim, Dec 3 2026: "PEAs completed per day will be our
+# metric"): PEAs given this month so far, over the days the store has been
+# open this month, today included. Closed Sundays (timers_api DEFAULT_CONFIG
+# 'closedDays'); a PEA dated on a closed day still counts.
+CLOSED_DAYS = (6,)
 TREND_WEEKS = 13      # the 90 days Levelset's share link gives, by week
 
 
@@ -51,6 +56,12 @@ def side_of(position, area=''):
 
 def _pos_key(position):
     return (_ORDER.index(position), '') if position in _ORDER else (len(_ORDER), position.lower())
+
+
+def open_days(first, today, closed=CLOSED_DAYS):
+    """Days the store opens from first to today, both included."""
+    return sum(1 for i in range((today - first).days + 1)
+               if (first + timedelta(days=i)).weekday() not in closed)
 
 
 def board(ratings, full, today=None):
@@ -75,6 +86,8 @@ def board(ratings, full, today=None):
     first_monday = this_monday - timedelta(weeks=TREND_WEEKS - 1)
     by_week = {}          # (side, position) -> {monday: [overall]}
     week = dict.fromkeys(SIDES, 0)
+    month_from = today.replace(day=1).isoformat()
+    month = dict.fromkeys(SIDES, 0)
     total = dict.fromkeys(SIDES, 0)
     for r in rows:
         if r['employee'] in hidden:
@@ -90,6 +103,8 @@ def board(ratings, full, today=None):
             by_week.setdefault((side, r['position']), {}).setdefault(monday, []).append(float(r['overall']))
         if r['at'][:10] >= week_from:
             week[side] += 1
+        if month_from <= r['at'][:10] <= today.isoformat():
+            month[side] += 1
 
     out = {}
     for side in SIDES:
@@ -131,5 +146,9 @@ def board(ratings, full, today=None):
             position_rows.append({'position': pos, 'avg': round(avg, 2), 'tier': pea_mine.tier_for(avg)[0],
                                   'counts': tally, 'people': here, 'trend': trend})
         out[side] = {'people': person_rows, 'positions': position_rows, 'counts': counts,
-                     'ratings': total[side], 'week': week[side]}
-    return {'sides': out, 'full': bool(full)}
+                     'ratings': total[side], 'week': week[side], 'month': month[side]}
+    days = open_days(today.replace(day=1), today)
+    given = sum(month.values())
+    return {'sides': out, 'full': bool(full),
+            'month': {'from': month_from, 'given': given, 'days': days,
+                      'perDay': round(given / days, 1) if days else None}}

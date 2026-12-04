@@ -908,6 +908,7 @@ const ES = {
   'Ranked': 'En orden',
   'Rank foot': 'Primero quienes tienen calificación en todos los puestos elegidos, luego por su promedio.',
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
+  'PEAs a day this month, N given in D days': (n, d) => `PEAs al día este mes · ${n} en ${d} ${d === 1 ? 'día' : 'días'} abiertos`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
   // The Add to Home Screen tip (install-tip.js).
   'Add Ops Hub to your Home Screen': 'Agrega Ops Hub a tu pantalla de inicio',

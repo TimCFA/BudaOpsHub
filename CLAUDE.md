@@ -481,7 +481,11 @@ average PEA by week over 13 weeks (`trend` on each position from
 `pea_board.board`, every rating that week, not the latest five) with the
 Crushing It line, and everyone rated on them ranked (rated on every picked
 position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
-(`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in
+(`pscHomeRow`) that opens it: PEAs given per day this month (Tim, Dec 3
+2026: "PEAs completed per day will be our metric"; it replaced the share
+Crushing It, which stays on the page), every PEA dated this month over the
+days the store has been open this month, today included, closed Sundays
+(`pea_board.board` 'month'). Beside it, "New hires on today" (`nhHomeRow` in
 new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or
 tagged In training, with their day number; it opens New Hires for those who

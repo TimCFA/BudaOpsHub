@@ -115,7 +115,7 @@ class Card(unittest.TestCase):
         leaders get a PEA scores line (go 'pea'). Both stay switchable."""
         got = run({'op': """c => { const card = {team: true};
             return [rnItemOf({go: 'myzone:Dinner to Late Night (7:00pm - 8:00pm)|Restrooms', text: 'your zone: Restrooms'}, card),
-                    rnItemOf({go: 'pea', text: 'PEA scores Crushing It · 3 PEAs given this week'}, {team: false}),
+                    rnItemOf({go: 'pea', text: 'PEAs a day this month · 13 given in 3 days open'}, {team: false}),
                     RN_LAYOUTS.lead.includes('peascores'), RN_LAYOUTS.director.indexOf('peascores') < RN_LAYOUTS.director.indexOf('more')]; }"""})[0]
         self.assertEqual(got, ['zone', 'peascores', True, True])
 
