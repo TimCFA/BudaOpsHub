@@ -178,6 +178,36 @@ class HotSchedules(unittest.TestCase):
         self.assertTrue(by[('Kai Mercer', 0)]['training'])
         self.assertEqual([(u['name'], u['why']) for u in out['unread']], [('Sofia Marin', 'off the floor, left out')])
 
+    def test_the_roster_file_the_store_builds_reads_whole(self):
+        # The shape of the file Tim sent (Dec 3 2026): quoted cells, a Phone column, a Sunday of
+        # dashes, Meal and Break columns, and a second row for someone with two shifts in a day.
+        cols = ['Shift', 'Schedule', 'Job', 'Meal', 'Break']
+        head = ['Employee', 'Phone'] + [f'{d} {k}' for d in ('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat') for k in cols]
+        off = ['-'] * 5
+
+        def row(name, **days):
+            cells = [name, '']
+            for d in ('sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'):
+                cells += list(days[d]) + ['-', '-'] if d in days else off
+            return cells
+        rows = [head,
+                row('Leo Park', mon=('5:30 AM - 8:30 AM', 'Other', 'Truck'), tue=('8:30 AM - 3:30 PM', 'Leadership', 'FOH - Team Leader')),
+                row('Leo Park', mon=('8:30 AM - 3:30 PM', 'Leadership', 'BOH - Team Leader')),
+                row('Eli Tucker', mon=('1:00 PM - 10:30 PM', 'Back of House', 'BOH General'), sat=('2:00 PM - 11:30 PM', 'Back of House', 'BOH General')),
+                row('Maya Bennett', fri=('4:00 PM - 11:30 PM', 'Front of House', 'FOH General')),
+                row('Kai Mercer', tue=('5:00 PM - 8:00 PM', 'Training', 'In Training'))]
+        text = '\n'.join(','.join(f'"{c}"' for c in r) for r in rows) + '\n'
+        out = sheet(text=text)
+        self.assertEqual((out['layout'], out['unread'], out['error']), ('hotschedules', [], ''))
+        self.assertEqual(sorted(got(out)), sorted([
+            ('Leo Park', 0, 330, 510, 'truck'), ('Leo Park', 0, 510, 930, 'boh'), ('Leo Park', 1, 510, 930, 'foh'),
+            ('Eli Tucker', 0, 780, 1350, 'boh'), ('Eli Tucker', 5, 840, 1410, 'boh'),
+            ('Maya Bennett', 4, 960, 1410, 'foh'), ('Kai Mercer', 1, 1020, 1200, None)]))
+        by = {(s['name'], s['day'], s['side']): s for s in out['shifts']}
+        self.assertTrue(by[('Leo Park', 0, 'boh')]['leader'] and by[('Leo Park', 1, 'foh')]['leader'])
+        self.assertFalse(by[('Leo Park', 0, 'truck')]['leader'])
+        self.assertTrue(by[('Kai Mercer', 1, None)]['training'])           # no side in the file: the builder asks
+
 
 class NotASchedule(unittest.TestCase):
     def test_a_file_with_no_days_says_what_the_hub_reads(self):

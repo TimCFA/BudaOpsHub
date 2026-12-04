@@ -123,11 +123,16 @@ class Rules(unittest.TestCase):
         self.assertEqual(of(flags([sh('aaaaaa', 'Jonah Reyes', 4, 6, 10), sh('bbbbbb', 'Jonah Reyes', 4, 10, 14)]), 'double'), [])
 
     def test_overtime_and_the_heads_up_before_it(self):
-        week = [sh(f'aaaaa{i}', 'Leo Park', i, 6, 14.5) for i in range(5)]              # 42.5 h
+        week = [sh(f'aaaaa{i}', 'Leo Park', i, 6, 15) for i in range(5)]                # 45 h on the schedule, 42.5 worked
         over = of(flags(week), 'overtime')[0]
         self.assertEqual((over['level'], over['tag']), ('look', 'Overtime'))
-        self.assertIn('42.5 h scheduled, 2.5 h over 40', over['text'])
-        near = of(flags(week[:4] + [sh('aaaaa9', 'Leo Park', 4, 6, 10.5)]), 'overtime')[0]   # 38.5 h
+        self.assertIn('42.5 h after breaks, 2.5 h over 40', over['text'])
+        # with the Break rule off there is no break to take away
+        self.assertIn('45 h scheduled, 5 h over 40', of(flags(week, stored={'break': {'on': False}}), 'overtime')[0]['text'])
+        # five 8.5 h days are 40 h worked: a heads-up, not overtime
+        even = of(flags([sh(f'aaaaa{i}', 'Leo Park', i, 6, 14.5) for i in range(5)]), 'overtime')[0]
+        self.assertEqual((even['level'], even['text']), ('note', '40 h after breaks, close to 40.'))
+        near = of(flags(week[:4] + [sh('aaaaa9', 'Leo Park', 4, 6, 10.5)]), 'overtime')[0]   # 34 h and a short day: 38.5 h
         self.assertEqual((near['level'], near['tag']), ('note', 'Near overtime'))
         self.assertEqual(of(flags(week[:4]), 'overtime'), [])
         # two shifts that overlap aren't counted twice
@@ -161,12 +166,11 @@ class Rules(unittest.TestCase):
         self.assertEqual(of(flags(day + [sh('dddddd', 'Jonah Reyes', 3, 14, 16, leader=True)]), 'leader'), [])
 
     def test_a_day_with_shifts_and_no_truck(self):
-        # off until Tim says the truck comes every day
-        self.assertEqual(of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14)]), 'truck'), [])
-        on = {'truck': {'on': True}}
-        found = of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14)], stored=on), 'truck')
+        # on from the start: the store's own roster has a Truck shift every open day (Dec 3 2026)
+        found = of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14)]), 'truck')
         self.assertEqual([f['date'] for f in found], [DAYS[2]])
-        self.assertEqual(of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14), sh('bbbbbb', 'Leo Park', 2, 6, 9, side='truck')], stored=on), 'truck'), [])
+        self.assertEqual(of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14), sh('bbbbbb', 'Leo Park', 2, 6, 9, side='truck')]), 'truck'), [])
+        self.assertEqual(of(flags([sh('aaaaaa', 'Ana Ruiz', 2, 6, 14)], stored={'truck': {'on': False}}), 'truck'), [])
 
     def test_someone_who_left_and_a_name_nobody_knows(self):
         found = flags([sh('aaaaaa', 'Noah Kim', 1, 6, 14), sh('bbbbbb', 'Noah Kim', 3, 6, 14), sh('cccccc', 'Zed Unknown', 1, 6, 14)],
@@ -230,7 +234,7 @@ class Rules(unittest.TestCase):
         self.assertEqual({s for x in found if x['rule'].startswith('minor') for s in x['shifts']}, {'aaaaaa'})
 
     def test_a_rule_switched_off_or_changed_is_what_the_check_uses(self):
-        week = [sh(f'aaaaa{i}', 'Leo Park', i, 6, 14.5) for i in range(5)]
+        week = [sh(f'aaaaa{i}', 'Leo Park', i, 6, 15) for i in range(5)]
         self.assertEqual(of(flags(week, stored={'overtime': {'on': False}}), 'overtime'), [])
         self.assertEqual(of(flags(week, stored={'overtime': {'vals': {'over': 45, 'near': 44}}}), 'overtime'), [])
 

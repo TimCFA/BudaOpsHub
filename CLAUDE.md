@@ -681,7 +681,10 @@ rule change under `sched/rulesLog`, remembered name matches under
 Bring in a schedule reads a spreadsheet or a paste (`sdiRead`): a row a
 person and a column a day ("6a-2p", "6-10 / 2-6", "OFF"; a row that only says
 FOH or Kitchen heads the people under it; "Leo Park (TL)" is a Team Leader),
-a row a shift, or the HotSchedules Weekly Roster export. Nothing is kept
+a row a shift, or the HotSchedules Weekly Roster export, which is the shape
+of the roster file the store builds with Claude today (Tim's sample, Dec 3
+2026: it read whole, 262 shifts; someone "In Training" has no side in it, so
+the builder asks). Nothing is kept
 until the builder has seen what was read: names that need matching (picked
 once, remembered), people the sheet gives no side, and every cell it could
 not read, listed by row, never guessed ("5p-close" is not a time).
@@ -691,6 +694,8 @@ shift, close then open, break, double booked, leader on the floor, truck,
 store hours, permit, someone who has left, not on the team list), each with
 a switch, a level (must fix / worth a look / good to know) and its numbers;
 the starting numbers are the build's assumptions until Tim sets his own.
+Overtime counts hours worked, each day's unpaid break taken off (the store's
+9.5-hour shifts are 9 hours worked); every other number is scheduled hours.
 The check runs on the server only (`check`); ages and permit dates come
 from Profiles and leave the server only as a flag's words. Must-fix does not
 block publishing: the sheet says what is still open and asks.

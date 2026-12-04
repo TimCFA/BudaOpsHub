@@ -165,7 +165,7 @@ RULES = (
      'about': 'No limit by law in Texas. Switch on for a store limit.',
      'vals': (_v('latest', 'Off by', 'time', 22 * 60),)},
     {'id': 'overtime', 'group': 'Hours', 'label': 'Overtime', 'level': 'look', 'on': True,
-     'about': 'Hours scheduled in the week, Monday to Saturday.',
+     'about': 'Hours in the week, Monday to Saturday, after each day’s unpaid break (the Break rule).',
      'vals': (_v('over', 'Over', 'hours', 40), _v('near', 'Heads-up from', 'hours', 38))},
     {'id': 'long_shift', 'group': 'Hours', 'label': 'Long shift', 'level': 'look', 'on': True, 'about': '',
      'vals': (_v('hours', 'Longer than', 'hours', 10),)},
@@ -173,15 +173,15 @@ RULES = (
      'about': 'Time off between one day’s last shift and the next day’s first.',
      'vals': (_v('hours', 'At least', 'hours', 10),)},
     {'id': 'break', 'group': 'Hours', 'label': 'Break', 'level': 'note', 'on': True,
-     'about': 'A note on the shift. Set Ups places the break on the day. Hours here are scheduled hours, break included.',
+     'about': 'A note on the shift. Set Ups places the break on the day. Overtime counts hours after it; every other number here is scheduled hours, break included.',
      'vals': (_v('from', 'Shifts from', 'hours', 6), _v('minutes', 'Unpaid break', 'minutes', 30))},
     {'id': 'double', 'group': 'Hours', 'label': 'Double booked', 'level': 'fix', 'on': True,
      'about': 'Two shifts for one person that overlap.', 'vals': ()},
     {'id': 'leader', 'group': 'The floor', 'label': 'Leader on the floor', 'level': 'look', 'on': True,
      'about': 'Every open hour has a Team Leader on each side.',
      'vals': (_v('open', 'From', 'time', 6 * 60), _v('close', 'Until', 'time', 22 * 60))},
-    {'id': 'truck', 'group': 'The floor', 'label': 'Truck', 'level': 'look', 'on': False,
-     'about': 'Every open day has a Truck shift. Switch on if the truck comes every day.', 'vals': ()},
+    {'id': 'truck', 'group': 'The floor', 'label': 'Truck', 'level': 'look', 'on': True,
+     'about': 'Every open day has a Truck shift.', 'vals': ()},
     {'id': 'store_hours', 'group': 'The floor', 'label': 'Store hours', 'level': 'look', 'on': True,
      'about': 'A shift that starts too early or ends too late.',
      'vals': (_v('earliest', 'Not before', 'time', 5 * 60), _v('latest', 'Not after', 'time', 23 * 60 + 30),
@@ -424,13 +424,16 @@ def check(shifts, monday, rules, team):
                          sorted({x['id'] for pair in clash for x in pair}), 'Overlaps')
 
         if 'overtime' in on:
+            # Hours worked, so a day's unpaid break comes off first (Dec 3 2026: the store's
+            # 9.5 h shifts are 9 h worked, and every one of them read as half an hour of overtime).
             over, near = on['overtime']['over'] * 60, on['overtime']['near'] * 60
-            if week_min > over:
-                flag('overtime', name, '', f"{name} · the week",
-                     f"{hours_text(week_min)} scheduled, {hours_text(week_min - over)} over {on['overtime']['over']:g}.", tag='Overtime')
-            elif week_min >= near and near <= over:
-                flag('overtime', name, '', f"{name} · the week", f"{hours_text(week_min)} scheduled, close to {on['overtime']['over']:g}.",
-                     tag='Near overtime', lvl='note')
+            brk = on.get('break')
+            worked = week_min - sum(brk['minutes'] for d in p['days'] if minutes_of(p['days'][d]) >= brk['from'] * 60) if brk else week_min
+            said = f"{hours_text(worked)} after breaks" if brk else f"{hours_text(worked)} scheduled"
+            if worked > over:
+                flag('overtime', name, '', f"{name} · the week", f"{said}, {hours_text(worked - over)} over {on['overtime']['over']:g}.", tag='Overtime')
+            elif worked >= near and near <= over:
+                flag('overtime', name, '', f"{name} · the week", f"{said}, close to {on['overtime']['over']:g}.", tag='Near overtime', lvl='note')
 
         if 'long_shift' in on:
             cap = on['long_shift']['hours'] * 60
