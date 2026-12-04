@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="/static/css/waste-period.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/trials.css">
+<link rel="stylesheet" href="/static/css/schedule-builder.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -114,8 +115,8 @@
 
       <button type="button" class="tab full-only" role="tab" aria-selected="false" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub"><i>Tableros</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
-      <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule">Schedule <span class="sub"><i>Horario</i></span></button>
+      <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). The Schedule Builder (schedule-builder.js) is under it for those who build it. -->
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule" data-views="builder">Schedule <span class="sub"><i>Horario</i></span></button>
       <!-- PEA Scores (pea-board.js; Tim, Dec 1 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEA Scores <span class="sub"><i>PEA</i></span></button>
       <!-- Tasks: The Pass (pass_api.py, static/js/pass.js): tickets handed from a leader to one owner, said back, checked in, turned in and verified. The count is what's waiting on whoever is signed in. -->
@@ -852,6 +853,11 @@
     <div class="ts-page" id="scheduleRoot"></div>
   </div>
 
+  <!-- Schedule Builder: the week's schedule built, checked against the rules and published in the hub (schedule_api.py, /api/schedule, static/js/schedule-builder.js); filled when the view opens (navigation.js sdActivate). -->
+  <div class="view" id="builderView">
+    <div class="sd-page" id="builderRoot"></div>
+  </div>
+
   <!-- Know the Numbers (kn-page.js): each daypart's productivity goal and what it takes, for Team Leads and up. In Tools. -->
   <div class="view" id="knownumbersView">
     <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
@@ -1335,6 +1341,8 @@
 <script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/trainee-hours.js" defer></script>
 <script src="/static/js/trials.js" defer></script>
+<script src="/static/js/schedule-import.js" defer></script>
+<script src="/static/js/schedule-builder.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
 </body>

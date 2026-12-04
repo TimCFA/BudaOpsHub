@@ -676,6 +676,73 @@ person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
 
+## Schedule Builder
+
+The hub's own schedule, in place of HotSchedules (Tim, Dec 3 2026: "replace
+pretty much"; his one complaint was typing Casey's finished spreadsheet into
+HotSchedules by hand). Phase 1 of the plan (the phases, Tim's answers and
+what he hasn't decided are in project memory, `scheduler`): a page at
+`/schedule/build` (`schedule_api.py`, `static/js/schedule-builder.js`,
+`static/js/schedule-import.js`, `static/css/schedule-builder.css`; prefix
+`sd`, the reader's `sdi`), under People in Hub and as a row on the team's
+Schedule page, for those who see hire dates and birthdays (`sdShown` is
+`hcAllowed`; server `BUILDERS`: a director, the manager PIN, the Admin Team).
+A week (Monday to Saturday) is a draft until it is published; a change after
+that is a draft again ("3 changes since it was published") and the team keeps
+seeing the published one. Shifts live one record each under
+`sched/weeks/<monday>/draft|live/<id>`, the rules under `sched/rules`, every
+rule change under `sched/rulesLog`, remembered name matches under
+`sched/names`: never a saved-state section, so it never touches
+`/api/state/sync`. A save sends only the shifts that changed.
+
+Bring in a schedule reads a spreadsheet or a paste (`sdiRead`): a row a
+person and a column a day ("6a-2p", "6-10 / 2-6", "OFF"; a row that only says
+FOH or Kitchen heads the people under it; "Leo Park (TL)" is a Team Leader),
+a row a shift, or the HotSchedules Weekly Roster export, which is the shape
+of the roster file the store builds with Claude today (Tim's sample, Dec 3
+2026: it read whole, 262 shifts; someone "In Training" has no side in it, so
+the builder asks). Nothing is kept
+until the builder has seen what was read: names that need matching (picked
+once, remembered), people the sheet gives no side, and every cell it could
+not read, listed by row, never guessed ("5p-close" is not a time).
+
+The rules are a list Tim can see and change (`RULES`: minors; hours in the
+week, days in the week, long and short shift, close then open, break, double
+booked; the shapes of a floor shift: split, short morning, leaving in the
+lunch rush, late clock-in, out at close or after cleanup; leader on the
+floor, people on the floor (Front and Kitchen), truck, store hours, permit; someone who has left, not on the team
+list), each with a switch, a level (must fix / worth a look / good to know)
+and its numbers. Where the store's own weekly build states a law the
+starting number is the store's (Tim, Dec 3 2026, the build files he sent:
+flag over 45 paid hours, five days, 9.5 hours a shift and 10 with the Truck
+first, 3 hours at least, 9 hours between a close and an open, nobody off
+between 11:30a and 1:00p or in after 5:00p, close 10:00p and 11:00p Friday
+and Saturday with 30 minutes of cleanup, a Team Leader on each side from
+5:30a through cleanup, and the fewest people each side needs every 15
+minutes of the day: `floor_need`, the numbers the rule's, the windows in
+the code; the Truck isn't counted and people in training count up to two);
+the rest are the build's assumptions until Tim sets his own. Run over that build's finished week the check finds what its own
+audit lists as exceptions and nothing else; keep it that way. Hours in the
+week counts paid hours, each shift's unpaid break taken off (the store's
+9.5-hour shifts are 9 hours paid); every other number is scheduled hours.
+The check runs on the server only (`check`); ages and permit dates come
+from Profiles and leave the server only as a flag's words. Must-fix does not
+block publishing: the sheet says what is still open and asks.
+
+Publishing puts the week into Set Ups the one way the HotSchedules import
+does: the page hands each day still to come to `wriApplyDay`
+(weekly-roster-import.js; the server's `roster_days` shapes it) and saves,
+so the rosters, the team's Schedule page, New Hires and the PEA-per-shift
+check all read it as they always have. A day that has passed is never
+rewritten. A HotSchedules import after that still overwrites those days;
+the builder then says Set Ups is out of step and offers to send the
+schedule again. Later phases, each its own change: the team's requests
+(release, pick up, time off, availability, approved by a director, the Admin
+Team or the operator), building from the numbers, Set Ups from the schedule,
+notifications. English only (leadership). Tests:
+`tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
+reader in node).
+
 ## Deploying
 
 Merging to `main` deploys to Render and restarts the server for about a

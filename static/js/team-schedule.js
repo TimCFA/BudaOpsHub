@@ -349,7 +349,9 @@ function renderTeamSchedule(){
   const weeks = `<div class="ts-weeks" role="tablist">${offsets.map(o => { const n = tsWeekName(o);
       return `<button type="button" class="ts-week${tsOffset === o ? ' active' : ''}" role="tab" aria-selected="${tsOffset === o}" data-ts-week="${o}">${escapeHtml(n.en)}${esSpan(n.es)}</button>`; }).join('')}
     </div>`;
-  const head = `<div class="ts-head"><h2>Schedule${esLine('Schedule')}</h2><p>${escapeHtml(range)}</p>${weeks}</div>`;
+  // Those who build the schedule get the way in to the Schedule Builder (schedule-builder.js); nobody else sees it.
+  const build = typeof sdScheduleRow === 'function' ? sdScheduleRow() : '';
+  const head = `<div class="ts-head"><h2>Schedule${esLine('Schedule')}</h2><p>${escapeHtml(range)}</p>${weeks}</div>${build}`;
   if(!people.length){
     root.innerHTML = head + '<section class="ts-card"><p class="ts-none">This week’s schedule isn’t in the hub yet. It comes in from HotSchedules.</p></section>';
     return;

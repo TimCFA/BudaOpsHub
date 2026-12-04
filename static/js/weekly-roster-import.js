@@ -259,6 +259,37 @@ function mergeImportedDayRoster(existingList, importedList){
   return [...manual, ...importedFiltered];
 }
 
+// One day's schedule as the rosters will hold it: {foh, boh, truck, admin}
+// from {foh, boh, truck, admin} as the schedule gives it. The HotSchedules
+// import and the hub's own schedule (schedule-builder.js) both come through
+// here, so a hand-added person, someone who has left and someone taken off
+// the day are kept the same way whichever the schedule came from.
+function wriDayRosters(dateISO, day){
+  // Someone logged as left stays off after their last day (the schedule can lag).
+  const stay = list => (list || []).filter(p => !(p && p.name && typeof teamHasLeft === 'function' && teamHasLeft(p.name, dateISO)));
+  // And someone taken off that day's roster (called in, sent home...) stays off.
+  const kept = side => list => stay(list).filter(p => !(p && p.name && typeof roKeptOff === 'function' && roKeptOff(dateISO, side, p.name)));
+  const hours = list => stay(list).map(t => ({name: t.name, start: t.start, end: t.end}));
+  return {
+    foh: mergeImportedDayRoster(fohRoster[dateISO], kept('foh')(day.foh)),
+    boh: mergeImportedDayRoster(bohRoster[dateISO], kept('boh')(day.boh)),
+    truck: hours(day.truck),     // who has the Truck shift: the schedule's, replacing the day's (truck.js)
+    admin: hours(day.admin)      // Administrative shifts: the directors' time, for the Directors page
+  };
+}
+// Puts that day into the rosters Set Ups reads. The caller saves.
+function wriApplyDay(dateISO, day){
+  // Keep the day's posted schedule before it's replaced (shift changes).
+  rosterNotePosted(dateISO, 'foh', fohRoster[dateISO]);
+  rosterNotePosted(dateISO, 'boh', bohRoster[dateISO]);
+  const now = wriDayRosters(dateISO, day);
+  fohRoster[dateISO] = now.foh;
+  bohRoster[dateISO] = now.boh;
+  if(now.truck.length) truckShifts[dateISO] = now.truck; else delete truckShifts[dateISO];
+  if(now.admin.length) adminShifts[dateISO] = now.admin; else delete adminShifts[dateISO];
+  touchLastUpdated(dateISO);
+}
+
 let weeklyImportPendingFile = null;   // file name, for the Data Uploads log
 
 function createWeeklyImportPreviewModal(){
@@ -410,24 +441,8 @@ async function confirmWeeklyImport(){
   HS_DAY_ORDER.forEach(hsDay=>{
     const wd = weekDays.find(d => d.weekday === HS_DAY_TO_WEEKDAY[hsDay]);
     if(!wd) return;
-    const dateISO = wd.date;
     const dayData = weeklyImportParsed[hsDay];
-    // Keep the day's posted schedule before it's replaced (shift changes).
-    rosterNotePosted(dateISO, 'foh', fohRoster[dateISO]);
-    rosterNotePosted(dateISO, 'boh', bohRoster[dateISO]);
-    // Someone logged as left stays off after their last day (the schedule can lag).
-    const stay = list => (list || []).filter(p => !(p && p.name && typeof teamHasLeft === 'function' && teamHasLeft(p.name, dateISO)));
-    // And someone taken off that day's roster (called in, sent home...) stays off.
-    const kept = side => list => stay(list).filter(p => !(p && p.name && typeof roKeptOff === 'function' && roKeptOff(dateISO, side, p.name)));
-    fohRoster[dateISO] = mergeImportedDayRoster(fohRoster[dateISO], kept('foh')(dayData.foh));
-    bohRoster[dateISO] = mergeImportedDayRoster(bohRoster[dateISO], kept('boh')(dayData.boh));
-    // Who has the Truck shift: the schedule's, replacing the day's (truck.js).
-    const truck = stay(weeklyImportTruck[hsDay]);
-    if(truck.length) truckShifts[dateISO] = truck.map(t => ({name: t.name, start: t.start, end: t.end})); else delete truckShifts[dateISO];
-    // Administrative shifts: the directors' time, for the Directors page.
-    const admin = stay(weeklyImportAdmin[hsDay]);
-    if(admin.length) adminShifts[dateISO] = admin.map(t => ({name: t.name, start: t.start, end: t.end})); else delete adminShifts[dateISO];
-    touchLastUpdated(dateISO);
+    wriApplyDay(wd.date, {foh: dayData.foh, boh: dayData.boh, truck: weeklyImportTruck[hsDay], admin: weeklyImportAdmin[hsDay]});
   });
   rosterPrunePosted();
   const changesNow = changeCount();
