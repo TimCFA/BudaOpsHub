@@ -855,7 +855,11 @@ so the rosters, the team's Schedule page, New Hires and the PEA-per-shift
 check all read it as they always have. A day that has passed is never
 rewritten. A HotSchedules import after that still overwrites those days;
 the builder then says Set Ups is out of step and offers to send the
-schedule again. Later phases, each its own change: building from the
+schedule again. Nobody uploads a published week a second time
+in Manage (Tim, Dec 4 2026): the roster row in Uploads reads the rosters
+themselves, so a published week counts, and for those who build the
+schedule it says so, opens the builder (`duBuilds` in data-uploads.js) and
+names the builder as where the roster last came from. Later phases, each its own change: building from the
 numbers, Set Ups from the schedule, notifications (phase 2, the team's
 requests, is the next section). English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
