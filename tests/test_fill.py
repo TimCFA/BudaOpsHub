@@ -78,11 +78,13 @@ class FillRules(unittest.TestCase):
 
     def test_during_service_it_plans_from_now(self):
         crew = [p('Tara Lead', end='4:00 PM', role='Team Lead'), p('Tess Trainer', end='4:00 PM', role='Trainer'),
-                p('Ana Diaz'), p('Ben Carter', end='12:00 PM'), p('Faith Kim'), p('Gabe Ortiz', start='12:30 PM', end='5:00 PM')]
+                p('Ana Diaz'), p('Ben Carter', end='12:00 PM'), p('Faith Kim'), p('Gabe Ortiz', start='11:45 AM', end='5:00 PM'),
+                p('Hana Patel', start='12:30 PM', end='5:00 PM')]
         live, before = run({'now': '2026-11-30T12:15:00', 'dp': LUNCH, 'people': crew},
                            {'now': '2026-11-30T09:00:00', 'dp': LUNCH, 'people': crew})
         names = ' '.join(x['name'] for x in live['proposals'])
         self.assertNotIn('Ben Carter', names)                    # gone at noon
+        self.assertNotIn('Hana Patel', names)                    # in Lunch only its last half hour (Tim, Dec 4 2026)
         self.assertIn('Gabe Ortiz', names)
         gabe = next(x for x in live['proposals'] if 'Gabe' in x['name'])
         self.assertEqual(gabe['name'], 'Gabe Ortiz')             # no handoff from someone already gone

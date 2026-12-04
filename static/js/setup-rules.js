@@ -42,11 +42,15 @@ function suShiftBlocks(entry){
 
 // Who is on during this daypart and when: {people, pairs, arrivals, leavers,
 // effective, window}. `effective` counts a handoff pair as one spot.
+// Someone in the daypart for under an hour (rosterBrief) isn't counted or
+// filled in, unless they're one half of a hand-off (Carlos in at 4:30 to
+// take Drinks 1 from Dominique); they're kept apart in `brief` so a spot
+// they're placed on still says when they leave (Tim, Dec 4 2026).
 function suDaypartTiming(section, date, dpIndex){
   const dayparts = suDaypartsFor(section);
   const {startMin, endMin} = daypartTimeWindow(dayparts, dpIndex);
   const isLast = dpIndex === dayparts.length - 1;
-  const people = [];
+  let people = [];
   suRosterFor(section, date).forEach(entry=>{
     const blocks = suShiftBlocks(entry);
     const inside = blocks.filter(([s, e]) => s < endMin && e > startMin);
@@ -62,6 +66,7 @@ function suDaypartTiming(section, date, dpIndex){
     const staysOn = blocks.some(([s, e]) => s <= after && e > after);
     const shiftEnd = Math.max(...inside.map(b => b[1]));
     people.push({
+      short: rosterBrief(entry, startMin, endMin),
       name: entry.name, from, to,
       arrives: from > startMin + SU_EDGE_MIN ? from : null,
       leaves,
@@ -80,8 +85,10 @@ function suDaypartTiming(section, date, dpIndex){
     used.add(out.name);
     pairs.push({out: out.name, in: cand.name, at: out.leaves, arrives: cand.arrives, gap: Math.max(0, cand.arrives - out.leaves)});
   });
+  const brief = people.filter(p => p.short && !used.has(p.name));
+  people = people.filter(p => !brief.includes(p));
   return {
-    people, pairs,
+    people, pairs, brief,
     arrivals: people.filter(p => p.arrives !== null && !used.has(p.name)),
     leavers: people.filter(p => p.leaves !== null && !used.has(p.name)),
     effective: people.length - pairs.length,
@@ -91,7 +98,7 @@ function suDaypartTiming(section, date, dpIndex){
 
 function suTimingFor(timing, name){
   const k = String(name).trim().toLowerCase();
-  return timing.people.find(p => p.name.trim().toLowerCase() === k) || null;
+  return timing.people.find(p => p.name.trim().toLowerCase() === k) || (timing.brief || []).find(p => p.name.trim().toLowerCase() === k) || null;
 }
 
 function suPairFor(timing, a, b){

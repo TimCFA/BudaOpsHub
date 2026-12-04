@@ -165,7 +165,24 @@ function availableForDaypart(dayName, dpIndex, dayparts, side){
   const roster = (side || currentPosSection) === 'foh' ? fohRoster : bohRoster;
   const dayRoster = roster[dayName] || [];
   const {startMin, endMin} = daypartTimeWindow(dayparts, dpIndex);
-  return dayRoster.filter(p => rosterOverlaps(p, startMin, endMin));
+  return dayRoster.filter(p => rosterOverlaps(p, startMin, endMin) && !rosterBrief(p, startMin, endMin));
+}
+
+// In a daypart for under an hour (leaving Mid at 2:30, arriving at 4:30):
+// not someone to place there (Tim, Dec 4 2026: "if they work less than an
+// hour than we don't need to include them"). In a daypart of an hour or
+// less (Transition), under half of it. They still show under "also on
+// today's roster" in the picker, so a leader can place them.
+const ROSTER_BRIEF_MIN = 60;
+function rosterBrief(p, startMin, endMin){
+  const mins = (p.blocks && p.blocks.length ? p.blocks : [p]).reduce((sum, b)=>{
+    const s = parseShiftTimeToMinutes(b.start);
+    let e = parseShiftTimeToMinutes(b.end);
+    if(s === null || e === null) return sum + (endMin - startMin);
+    if(e <= s) e += 1440;
+    return sum + Math.max(0, Math.min(e, endMin) - Math.max(s, startMin));
+  }, 0);
+  return mins < Math.min(ROSTER_BRIEF_MIN, (endMin - startMin) / 2);
 }
 
 // Everyone holding a position in this daypart, including both names of a
@@ -249,7 +266,7 @@ window.openPosModal = function(key, pos, daypart, note){
   let eligible = dayRoster;
   if(dpIndex !== -1){
     const {startMin, endMin} = daypartTimeWindow(dayparts, dpIndex);
-    eligible = dayRoster.filter(p => rosterOverlaps(p, startMin, endMin));
+    eligible = dayRoster.filter(p => rosterOverlaps(p, startMin, endMin) && !rosterBrief(p, startMin, endMin));
   }
   
   // Exclusive assignment: exclude anyone already placed in a DIFFERENT position
