@@ -87,13 +87,16 @@ function tsMe(people){
 }
 
 // A person's week, a day a row: their shifts (and which side), or Off.
-function tsWeekRows(days, key){
+// `own` is the signed-in person's own week: a shift there can be released
+// (schedule-requests.js sqDayExtra says what the row adds, once requests are on).
+function tsWeekRows(days, key, own){
   return days.map(d => {
     const mine = tsShifts(d.iso).filter(s => s.key === key).sort((a, b) => tsStartOf(a) - tsStartOf(b));
     const isToday = d.iso === today;
-    return `<li class="ts-day${mine.length ? '' : ' is-off'}${isToday ? ' is-today' : ''}">
+    const x = own && mine.length && typeof sqDayExtra === 'function' ? sqDayExtra(d.iso) : null;
+    return `<li class="ts-day${mine.length ? '' : ' is-off'}${isToday ? ' is-today' : ''}${x ? x.cls : ''}">
       <span class="ts-day-name">${d.short}<small>${escapeHtml(d.date)}</small></span>
-      <span class="ts-day-shifts">${mine.length ? mine.map(s => `<b>${(s.blocks || [s]).map(b => escapeHtml(`${b.start}–${b.end}`)).join('<br>')}</b><em>${TS_SIDE_LABEL[s.side]}</em>`).join('<br>') : `Off${esSpan(esText('Off'))}`}</span>
+      <span class="ts-day-shifts">${mine.length ? mine.map(s => `<b>${(s.blocks || [s]).map(b => escapeHtml(`${b.start}–${b.end}`)).join('<br>')}</b><em>${TS_SIDE_LABEL[s.side]}</em>`).join('<br>') : `Off${esSpan(esText('Off'))}`}${x ? x.note : ''}</span>${x ? x.act : ''}
     </li>`;
   }).join('');
 }
@@ -109,7 +112,7 @@ function tsMyWeekHtml(days, me){
       <div><h3>${escapeHtml(me.person.name)}</h3><p>${tsWeekTotals(days, me.person.key).text}</p></div>
       ${me.signedIn ? '' : `<button type="button" class="ld-link" data-ts-clear>Not you?${esSpan(esText('Not you?'))}</button>`}
     </div>
-    <ul class="ts-days">${tsWeekRows(days, me.person.key)}</ul>
+    <ul class="ts-days">${tsWeekRows(days, me.person.key, me.signedIn)}</ul>
   </section>`;
 }
 
@@ -350,10 +353,14 @@ function renderTeamSchedule(){
       return `<button type="button" class="ts-week${tsOffset === o ? ' active' : ''}" role="tab" aria-selected="${tsOffset === o}" data-ts-week="${o}">${escapeHtml(n.en)}${esSpan(n.es)}</button>`; }).join('')}
     </div>`;
   // Those who build the schedule get the way in to the Schedule Builder (schedule-builder.js); nobody else sees it.
-  const build = typeof sdScheduleRow === 'function' ? sdScheduleRow() : '';
+  const build = (typeof sdScheduleRow === 'function' ? sdScheduleRow() : '') + (typeof sqScheduleRow === 'function' ? sqScheduleRow() : '');
+  // The team's requests (schedule-requests.js): releasing and picking up shifts, time off and availability,
+  // for someone signed in by name once a director has switched them on. Asked for here, drawn when it comes.
+  if(typeof sqTeamSync === 'function') sqTeamSync();
+  const asks = typeof sqTeamHtml === 'function' ? sqTeamHtml() : '';
   const head = `<div class="ts-head"><h2>Schedule${esLine('Schedule')}</h2><p>${escapeHtml(range)}</p>${weeks}</div>${build}`;
   if(!people.length){
-    root.innerHTML = head + '<section class="ts-card"><p class="ts-none">This week’s schedule isn’t in the hub yet. It comes in from HotSchedules.</p></section>';
+    root.innerHTML = head + '<section class="ts-card"><p class="ts-none">This week’s schedule isn’t in the hub yet.</p></section>' + asks;
     return;
   }
   const mineKey = me && people.some(p => p.key === me.person.key) ? me.person.key : null;
@@ -361,8 +368,8 @@ function renderTeamSchedule(){
   // with no office shift): no week of their own, and the box looks people up.
   const signedIn = typeof rnViewer === 'function' && rnViewer().role !== 'none';
   const mine = me && mineKey ? tsMyWeekHtml(days, me) : me ? `<section class="ts-card ts-mine"><div class="ts-card-head"><div><h3>${escapeHtml(me.person.name)}</h3><p>No shifts this week</p></div></div></section>` : signedIn ? '' : tsFindHtml(people);
-  root.innerHTML = head + mine + (me || signedIn ? tsFindHtml(people, true) : '') + tsWhoHtml(days, mineKey && me ? me.person.name : '')
-    + '<p class="ts-foot">From the HotSchedules schedule. If a shift looks wrong, check with a leader.</p>';
+  root.innerHTML = head + mine + asks + (me || signedIn ? tsFindHtml(people, true) : '') + tsWhoHtml(days, mineKey && me ? me.person.name : '')
+    + '<p class="ts-foot">If a shift looks wrong, check with a leader.</p>';
 }
 
 document.addEventListener('click', e => {

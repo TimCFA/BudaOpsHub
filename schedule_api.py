@@ -21,6 +21,7 @@ Storage, never a saved-state section, so it never touches /api/state/sync:
   sched/rulesLog/<id>                     every change to a rule: who, when, from, to
   sched/names/<key>                       a spreadsheet's spelling matched to a person, once
   sched/log/<id>                          each publish
+  sched/requests/...                      the team's requests (schedule_requests.py)
 A change writes only the shifts it names, so two people building the same
 week never write over each other's shifts.
 
@@ -72,6 +73,9 @@ WEEKS_AHEAD = 16
 LOG_SHOWN = 30
 ID_RE = re.compile(r'^[a-z0-9]{6,24}$')
 LEVELS = ('fix', 'look', 'note')
+DAY_KEYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat')         # a person's availability, a day of the week each
+AVAIL_OPEN = 5 * 60              # "from the open": a start this early is no limit
+AVAIL_CLOSE = 23 * 60 + 30       # "to the close": an end this late is no limit
 
 
 class Unavailable(Exception):
@@ -232,6 +236,14 @@ RULES = (
      'about': 'No shift after a person’s last day.', 'vals': ()},
     {'id': 'team', 'group': 'The team', 'label': 'Not on the team list', 'level': 'look', 'on': True,
      'about': 'A name the hub does not know. Check the spelling.', 'vals': ()},
+    # The team's requests (schedule_requests.py): what was approved in the hub is checked like any other rule.
+    {'id': 'timeoff', 'group': 'Requests', 'label': 'Scheduled on approved time off', 'level': 'fix', 'on': True,
+     'about': 'A shift on a day the person has time off that was approved in the hub.', 'vals': ()},
+    {'id': 'avail', 'group': 'Requests', 'label': 'Outside their availability', 'level': 'look', 'on': True,
+     'about': 'A shift outside the hours a person gave as their availability, once it is approved in the hub.', 'vals': ()},
+    {'id': 'notice', 'group': 'Requests', 'label': 'Time off notice', 'level': 'note', 'on': True,
+     'about': 'A request for time off with less notice than this is marked for whoever answers it. It is never refused.',
+     'vals': (_v('days', 'Days ahead, at least', 'count', 14),)},
 )
 RULE_OF = {r['id']: r for r in RULES}
 
@@ -386,6 +398,29 @@ def minutes_of(shifts):
     return sum(b - a for a, b in _union((s['start'], s['end']) for s in shifts))
 
 
+def paid_minutes(shifts, brk):
+    """One person's hours in a week as Hours in the week counts them: a
+    stretch two shifts share counted once, and each shift's unpaid break
+    off (`brk` is the Break rule's numbers, None while it is switched off)."""
+    by_day = {}
+    for s in shifts:
+        by_day.setdefault(s['date'], []).append(s)
+    total = sum(minutes_of(ss) for ss in by_day.values())
+    return total - sum(brk['minutes'] for s in shifts if s['end'] - s['start'] >= brk['from'] * 60) if brk else total
+
+
+def avail_words(d):
+    """A day of someone's availability in a flag's words."""
+    if not isinstance(d, dict) or d.get('kind') == 'any':
+        return 'any time'
+    if d.get('kind') == 'none':
+        return 'not available'
+    a, b = d.get('from') or 0, d.get('to') or LATEST_END
+    if a <= AVAIL_OPEN:
+        return f'until {clock(b)}'
+    return f'from {clock(a)}' if b >= AVAIL_CLOSE else f'{clock(a)} to {clock(b)}'
+
+
 # ----- The team as the rules see it -----
 
 class Team:
@@ -420,7 +455,7 @@ class Team:
             prof = self._find(name, {pk: rec['name'] for pk, rec in self.profiles.items()})
             gone = self._find(name, {lk: lk for lk in self.left})
             rec = self.profiles.get(prof) or {}
-            self._memo[k] = {'known': bool(on_team), 'role': self.role.get(on_team, ''),
+            self._memo[k] = {'known': bool(on_team), 'key': on_team or k, 'role': self.role.get(on_team, ''),
                              'birthday': rec.get('birthday') or '', 'permit': rec.get('permitExpires') or '',
                              'left': gone is not None and bool(self.left.get(gone) or not on_team),
                              'lastDay': self.left.get(gone, '') if gone is not None else ''}
@@ -487,10 +522,13 @@ def floor_gaps(on_side, v, weekday, close, cleanup, side):
 
 # ----- The rules check -----
 
-def check(shifts, monday, rules, team):
+def check(shifts, monday, rules, team, asks=None):
     """What the rules flag in a week's shifts: [{id, rule, label, level, name,
     date, side, shifts: [ids], tag, title, text}], what must be fixed first.
-    A side with no leader also carries `gaps`, the stretches as minutes."""
+    A side with no leader also carries `gaps`, the stretches as minutes.
+    `asks` is what the team asked for and had approved (schedule_requests.py):
+    {'off': {team name's key: [(first day, last day)]}, 'avail': {key: {mon: {kind, from, to}}}}."""
+    asks = asks or {}
     days = week_days(monday)
     on = {r['id']: {v['k']: v['v'] for v in r['vals']} for r in rules if r['on']}
     every_rule = {r['id']: {v['k']: v['v'] for v in r['vals']} for r in rules}
@@ -514,7 +552,6 @@ def check(shifts, monday, rules, team):
         name, first = p['name'], p['name'].split(' ')[0]
         info = team.info(name)
         every = [s for d in days for s in p['days'].get(d, [])]
-        week_min = sum(minutes_of(p['days'][d]) for d in p['days'])
 
         if 'double' in on:
             for d, ss in p['days'].items():
@@ -534,7 +571,7 @@ def check(shifts, monday, rules, team):
             # 9.5 h shifts are 9 h paid, and every one of them read as half an hour over).
             over, near = on['overtime']['over'] * 60, on['overtime']['near'] * 60
             brk = on.get('break')
-            worked = week_min - sum(brk['minutes'] for s in every if s['end'] - s['start'] >= brk['from'] * 60) if brk else week_min
+            worked = paid_minutes(every, brk)
             said = f"{hours_text(worked)} after breaks" if brk else f"{hours_text(worked)} scheduled"
             if worked > over:
                 flag('overtime', name, '', f"{name} · the week", f"{said}, {hours_text(worked - over)} over {on['overtime']['over']:g}.",
@@ -623,6 +660,25 @@ def check(shifts, monday, rules, team):
         elif 'team' in on and team.names and not info['known'] and every:      # an unread team list flags nobody
             flag('team', name, '', f"{name} · the week", 'Not on the team list. Check the spelling, or add them to the team first.',
                  [s['id'] for s in every], 'Not on the team')
+
+        if 'timeoff' in on:
+            for a, b in (asks.get('off') or {}).get(info['key'], ()):
+                for d, ss in p['days'].items():
+                    if a <= d <= b:
+                        flag('timeoff', name, d, f"{name} · {day_name(d)} {span(ss[0])}",
+                             f"{first} has approved time off {_short(a)}{'' if a == b else ' to ' + _short(b)}.", [s['id'] for s in ss], 'Time off')
+        if 'avail' in on:
+            mine = (asks.get('avail') or {}).get(info['key'])
+            for d, ss in p['days'].items() if mine else ():
+                day = mine.get(DAY_KEYS[dates[d].weekday()])
+                if not isinstance(day, dict) or day.get('kind') == 'any':
+                    continue
+                lo, hi = (day.get('from') or 0, day.get('to') or LATEST_END) if day.get('kind') == 'part' else (0, 0)
+                lo, hi = (0 if lo <= AVAIL_OPEN else lo), (LATEST_END if hi >= AVAIL_CLOSE else hi)
+                out = [s for s in ss if s['side'] != 'office' and (s['start'] < lo or s['end'] > hi)]
+                if out:
+                    flag('avail', name, d, f"{name} · {day_name(d)} {span(out[0])}",
+                         f"{first}’s availability on {_date.fromisoformat(d).strftime('%A')}s: {avail_words(day)}.", [s['id'] for s in out], 'Availability')
 
         if 'permit' in on and info['permit']:
             after = [s for s in every if s['date'] > info['permit']]
@@ -822,16 +878,26 @@ class Store:
             raise Unavailable()
 
     def week(self, monday, force=False):
+        """A week's draft, live copy and meta. Once it is in memory a look
+        every SYNC_SECONDS reads only its meta, and the whole week again only
+        when that says another server changed it (every change stamps it):
+        the team's Schedule page asks for four weeks at a time."""
         with self.lock:
-            if force or monday not in self.weeks or time.time() - self.read_at.get(monday, 0) > self.SYNC_SECONDS:
-                try:
-                    raw = self._get(f'weeks/{monday}')
-                except Unavailable:
-                    if monday not in self.weeks:
-                        raise
+            have = monday in self.weeks
+            if not force and have and time.time() - self.read_at.get(monday, 0) <= self.SYNC_SECONDS:
+                return self.weeks[monday]
+            mark = lambda m: tuple((m or {}).get(k) for k in ('changedAt', 'publishedAt')) if isinstance(m, dict) or m is None else None
+            try:
+                if have and not force and mark(self._get(f'weeks/{monday}/meta')) == mark(self.weeks[monday].get('meta')):
+                    self.read_at[monday] = time.time()
                     return self.weeks[monday]
-                self.weeks[monday] = raw if isinstance(raw, dict) else {}
-                self.read_at[monday] = time.time()
+                raw = self._get(f'weeks/{monday}')
+            except Unavailable:
+                if not have:
+                    raise
+                return self.weeks[monday]
+            self.weeks[monday] = raw if isinstance(raw, dict) else {}
+            self.read_at[monday] = time.time()
             return self.weeks[monday]
 
     def write(self, monday, updates):
@@ -891,6 +957,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
     store = Store(ref)
     app.extensions['schedule_store'] = store
     team_memo = {'at': 0, 'team': None}
+    hooks = {'asks': None, 'waiting': None}       # the team's requests, once schedule_requests.py is registered
 
     def who():
         p = me()
@@ -934,7 +1001,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
         rules = rules_now(small['rules'])
         team = the_team()
         shifts = sorted(draft.values(), key=_order)
-        flags = check(shifts, monday, rules, team)
+        flags = check(shifts, monday, rules, team, asked())
         diff = changes(draft, live) if meta.get('publishedAt') else []
         status = 'none' if not draft and not meta.get('publishedAt') else 'draft' if not meta.get('publishedAt') else 'changed' if diff else 'published'
         prior = (_date.fromisoformat(monday) - timedelta(days=7)).isoformat()
@@ -959,7 +1026,21 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
             'roster': {'days': roster_days(live.values(), days)} if meta.get('publishedAt') else None,
             'breakRule': {'from': brk['vals'][0]['v'], 'minutes': brk['vals'][1]['v']} if brk['on'] else None,
             'may': {'rules': p['role'] in RULE_OWNERS},
+            'requests': waiting(),
         }
+
+    def asked():
+        """Approved time off and availability, for the rules; nothing while they can't be read."""
+        try:
+            return hooks['asks']() if hooks['asks'] else None
+        except Unavailable:
+            return None
+
+    def waiting():
+        try:
+            return hooks['waiting']() if hooks['waiting'] else None
+        except Unavailable:
+            return None
 
     def stamp(p):
         return {'meta/changedAt': int(time.time() * 1000), 'meta/changedBy': p['name']}
@@ -1070,7 +1151,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
             draft = shifts_of(tree.get('draft'), days)
             if not draft:
                 raise Refused('There are no shifts in this week to publish.')
-            flags = check(list(draft.values()), monday, rules_now(store.rest()['rules']), the_team(force=True))
+            flags = check(list(draft.values()), monday, rules_now(store.rest()['rules']), the_team(force=True), asked())
             fix = sum(1 for f in flags if f['level'] == 'fix')
             if fix and b.get('anyway') is not True:
                 raise Refused(f"{fix} still to fix. Publish anyway?", 409)
@@ -1130,3 +1211,5 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
                     at, eid = store.next_id()
                     store.put(f'rulesLog/{eid}', dict(e, at=at, by=p['name'], rule=spec['id'], label=spec['label']))
             return jsonify(dict(rules_view(p), ok=True))
+
+    return {'store': store, 'hooks': hooks, 'team': the_team, 'body': body, 'stamp': stamp}

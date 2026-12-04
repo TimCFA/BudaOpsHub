@@ -4019,9 +4019,17 @@ import schedule_api
 def _schedule_departed():
     return _departed(db.reference(TURNOVER_PATH).get() or {}, _auth_lists().get('pins') or {})
 
-schedule_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today,
-                      people=_pass_people, profiles=_profiles_all,
-                      departed=_schedule_departed)
+_schedule = schedule_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today,
+                                  people=_pass_people, profiles=_profiles_all,
+                                  departed=_schedule_departed)
+
+# The team's requests (Tim, Dec 3 2026: phase 2 of the scheduler): releasing
+# and picking up shifts, time off and availability, answered by a director,
+# the Admin Team or the manager PIN (schedule_requests.py; the pages are
+# static/js/schedule-requests.js). Events under sched/requests/ in Firebase,
+# never a saved-state section. Off for the team until a director turns it on.
+import schedule_requests
+schedule_requests.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today, sched=_schedule)
 
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
 # What someone keeps on their Home and in what order (right-now.js rnPrefs,
