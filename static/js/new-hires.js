@@ -23,7 +23,8 @@ async function nhLoad(){
     if(!r.ok) return;
     const d = await r.json();
     const list = a => Array.isArray(a) ? a.filter(p => p && p.name && p.day > 0) : [];
-    nhRecent = {asOf: String(d.today || today), people: list(d.people), recent: list(d.recent)};
+    nhRecent = {asOf: String(d.today || today), people: list(d.people), recent: list(d.recent),
+                plan: Array.isArray(d.plan) ? d.plan.filter(p => p && p.name && Array.isArray(p.weeks)) : []};
     nhChanged();
   }catch(e){ /* no signal: the roster's tag still shows */ }
 }
@@ -55,6 +56,50 @@ function nhTagHtml(nh){
   const label = nh.day ? `New · Day ${nh.day}` : 'New';
   const es = nh.day ? esText('New · Day N', nh.day) : esText('New');
   return `<span class="su-row-new" title="${escapeHtml(nh.day ? `Day ${nh.day} of their first ${NH_DAYS}` : 'In training')}">${escapeHtml(label)}${esSpan(es, false)}</span>`;
+}
+
+// ===== THE TRAINING PLAN ON SET UPS (Tim, Dec 3 2026: "directors can plan
+// all new hires positions") =====
+// Each new hire's rotation is set on the New Hires page (trainee-hours.js,
+// one position a calendar week). A lead placing them sees that week's
+// position here: "Plan: OMD" beside their name in the picker (green when the
+// spot being filled is it), and on their row when they sit somewhere else.
+// On their planned position the row says nothing more. Nothing is placed or
+// moved by itself, and Fill is as it was. The flex week ("Strengthen
+// weakest") fits any spot. The list comes with nhRecent, in memory only.
+const NH_WEAKEST = 'Strengthen weakest';
+// {position, week, side} for `name` in the calendar week `date` falls in, else null.
+function nhPlanOn(name, date){
+  const p = nhRecent && (nhRecent.plan || []).find(x => nhSame(x.name, name) || nhSameLoose(x.name, name));
+  if(!p) return null;
+  const w = p.weeks.find(w => { const d = suDaysBetween(String(w.from), date); return d >= 0 && d <= 6; });
+  return w && w.position ? {position: String(w.position), week: w.week, side: p.side} : null;
+}
+// Our Team's name against the schedule's ("Alex Hart" / "Alexander Hart"), as trainee_hours._same.
+function nhSameLoose(a, b){
+  const x = nhLo(a).split(/\s+/).filter(Boolean), y = nhLo(b).split(/\s+/).filter(Boolean);
+  if(x.length < 2 || y.length < 2) return false;
+  const [s, l] = [x[0], y[0]].sort((m, n) => m.length - n.length);
+  if(!(s === l || (s.length >= 3 && l.startsWith(s)))) return false;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return long.slice(1).includes(short[short.length - 1]);
+}
+// Does `slot` on `section` count toward the plan's position?
+function nhPlanFits(plan, section, slot){
+  if(!plan) return true;
+  if(plan.position === NH_WEAKEST) return true;
+  if(plan.side !== section) return false;
+  return typeof peaPositionsForSlot === 'function' && peaPositionsForSlot(section, slot).includes(plan.position);
+}
+// where: 'row' (a filled spot: only when they're off their plan) or 'pick' (the picker: always).
+function nhPlanTagHtml(section, date, name, slot, where){
+  const plan = name ? nhPlanOn(name, date) : null;
+  if(!plan) return '';
+  const fits = nhPlanFits(plan, section, slot);
+  if(where === 'row' && fits) return '';
+  const cls = where === 'row' ? ' is-off' : fits ? ' is-fit' : '';
+  const title = `Training plan, week ${plan.week}: ${plan.position}`;
+  return `<span class="su-row-plan${cls}" title="${escapeHtml(title)}">Plan: ${escapeHtml(plan.position)}${esSpan(esText('Plan'), false)}</span>`;
 }
 
 // ===== HOME: THE NEW HIRES ON TODAY (Tim, Dec 2 2026: "a home page bubble
@@ -211,9 +256,9 @@ function nhTrainerRow(section, date, dpIndex, key, names){
   return {name: tr.name, at: at && at !== mine ? at : '', role: role || 'Trainer'};
 }
 // The trainee's line under their trainer's name.
-function nhTraineeLineHtml(trainee, nh){
+function nhTraineeLineHtml(trainee, nh, planTag){
   const short = typeof suDisplayName === 'function' ? suDisplayName(trainee) : trainee;
-  return `<span class="su-row-note is-trainee">${NH_ICON_PAIR}<span>${escapeHtml(short)}</span>${nhTagHtml(nh)}</span>`;
+  return `<span class="su-row-note is-trainee">${NH_ICON_PAIR}<span>${escapeHtml(short)}</span>${nhTagHtml(nh)}${planTag || ''}</span>`;
 }
 
 // On the spot's sheet, for a new hire: tap a trainer, and keep them for the 30 days.

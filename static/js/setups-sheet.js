@@ -119,9 +119,9 @@ function suSheetNameHtml(t, brk){
   // is the smaller line under it (new-hires.js; Tim, Dec 1 2026).
   if(t.trainer && t.newHire){
     const at = t.trainer.at ? `<span class="su-row-from">on ${escapeHtml(t.trainer.at)}${esSpan(esPlace(t.trainer.at))}</span>` : '';
-    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="${escapeHtml(t.trainer.role)}">${t.trainer.role === 'Team Lead' ? 'TL' : 'T'}</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire)}${note}${brkNote}${flag}`;
+    return `<span class="su-row-who is-trainer">${escapeHtml(suDisplayName(t.trainer.name))}<span class="su-row-role" title="${escapeHtml(t.trainer.role)}">${t.trainer.role === 'Team Lead' ? 'TL' : 'T'}</span>${at}</span>${nhTraineeLineHtml(t.names[0], t.newHire, t.planTag)}${note}${brkNote}${flag}`;
   }
-  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
+  return `<span class="su-row-who">${suTierDotHtml(t)}${escapeHtml(who)}${lead}${t.newHire ? nhTagHtml(t.newHire) : ''}${t.planTag || ''}${star}${score}</span>${t.pair || ''}${note}${brkNote}${flag}`;
 }
 
 // PEA in the position they're placed in, as a dot before the name: green
@@ -298,7 +298,7 @@ function suRowSheetHtml(section, date, dp, m, slot){
     const es = [when && `${esText('here')} ${when}`, role && esText(role)].filter(Boolean).join(' · ') || esText('on the roster');
     return `${escapeHtml(en)}${esSpan(es)}`;
   };
-  const tag = n => { const nh = typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, n) : null; return nh ? nhTagHtml(nh) : ''; };
+  const tag = n => { const nh = typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, n) : null; return (nh ? nhTagHtml(nh) : '') + (typeof nhPlanTagHtml === 'function' ? nhPlanTagHtml(section, date, n, t.slot, 'pick') : ''); };
   const first = t.names[0];
   const head = `<div class="sp-head">
       <span class="ro-initials" aria-hidden="true">${escapeHtml(ini(first))}</span>
