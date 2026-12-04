@@ -1,0 +1,129 @@
+"""Manage's one upload box (Tim, Dec 3 2026: "put the admin section at the top",
+and the PIN report "buried" in Settings → Accounts, refused when he dropped it
+in the main upload). Admin is first; the drop box is the first thing in
+Uploads; it knows the PIN report and hands it to its own card in Uploads,
+the owner's only; a file the hub never reads is named for what it is."""
+import json
+import os
+import re
+import subprocess
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def read(*p):
+    with open(os.path.join(ROOT, *p), encoding='utf-8') as f:
+        return f.read()
+
+
+PAGE = read('cfa-buda-ops-hub-complete.html')
+MANAGE = PAGE[PAGE.index('id="manageContent"'):PAGE.index('<script src=')]
+DU = read('static', 'js', 'data-uploads.js')
+AC = read('static', 'js', 'accounts.js')
+
+
+def section(key):
+    return MANAGE[MANAGE.index(f'data-manage-tab="{key}"'):].split('</section>')[0]
+
+
+def js_fn(src, name):
+    """The source of one top-level function."""
+    start = src.index(f'function {name}(')
+    end = src.index('\n}\n', start) + 3
+    return src[start:end]
+
+
+def run_node(code):
+    out = subprocess.run(['node', '-e', code], capture_output=True, text=True, timeout=30)
+    if out.returncode:
+        raise AssertionError(out.stderr)
+    return json.loads(out.stdout)
+
+
+class AdminFirst(unittest.TestCase):
+    def test_admin_group_is_first(self):
+        groups = re.findall(r'<h3 class="hub-h">([^<]+)</h3>', MANAGE)
+        self.assertEqual(groups[0], 'Admin')
+        first = MANAGE[MANAGE.index('<h3 class="hub-h">Admin</h3>'):]
+        first = first[:first.index('</section>')]
+        self.assertIn('data-manage-go="uploads"', first)
+
+
+class PinReportInUploads(unittest.TestCase):
+    def test_the_pin_card_is_in_uploads_not_settings(self):
+        self.assertIn('id="pinListRoot"', section('uploads'))
+        self.assertNotIn('pinListRoot', section('settings'))
+        self.assertIn('id="accountsRoot"', section('settings'))   # Google accounts stay
+        # The PIN form is drawn into the Uploads card, not into Accounts.
+        self.assertIn("pinRoot.innerHTML = acPinCardHtml(A)", AC)
+        self.assertIn('id="acPinForm"', js_fn(AC, 'acPinCardHtml'))
+        self.assertNotIn('acPinForm', js_fn(AC, 'acRenderSettings'))
+
+    def test_owner_only_still(self):
+        render = js_fn(AC, 'acRenderSettings')
+        self.assertIn("pinCard.style.display = acOwner ? '' : 'none'", render)
+        take = AC[AC.index('async function acTakePinFile('):]
+        take = take[:take.index('\n}\n')]
+        self.assertIn('if(!acOwner) throw', take)
+        self.assertIn('/api/accounts/pins/read', AC)   # the server's owner-only reader, unchanged
+
+    def test_the_drop_box_routes_a_pin_report(self):
+        self.assertIn("if(reports.some(r => r.kind === 'pinReport')) return {kind: 'pins', text: ''};",
+                      read('static', 'js', 'report-uploads.js'))
+        self.assertIn("report.kind === 'pins'", DU)
+        self.assertIn("if(duLooksLikePinList(text)) return 'pins';", DU)
+        self.assertIn("text = await acTakePinFile(job.file, job.text);", DU)
+        # A save from the card ticks the drop's line.
+        self.assertIn("duPinSaved(d.added)", AC)
+
+    def test_pin_list_csv_is_told_apart(self):
+        fn = js_fn(DU, 'duLooksLikePinList')
+        got = run_node(fn + ''';
+          console.log(JSON.stringify([
+            duLooksLikePinList("Name, PIN, Role\\nJordan Testcase, 123456, Team Member"),
+            duLooksLikePinList("Jordan Testcase, 123456, Team Member\\nRiley Sample, 234567, Trainer"),
+            duLooksLikePinList("Employee,Mon Shift,Tue Shift\\nJordan,7a-3p,"),
+            duLooksLikePinList("Date,Sales\\n2026-12-01,123456"),
+          ]));''')
+        self.assertEqual(got, [True, True, False, False])
+
+
+class ServerKnowsThePinReport(unittest.TestCase):
+    def test_looks_like_pin_report(self):
+        from reports_parser import looks_like_pin_report
+        self.assertTrue(looks_like_pin_report('Full Name Employee Group Clock-In PIN\nTestcase, Jordan Team Member 123456'))
+        self.assertTrue(looks_like_pin_report('Name PIN\nA 123456\nB 234567\nC 345678'))
+        self.assertFalse(looks_like_pin_report('Positional Excellence Ratings PIN 123456 234567 345678'))
+        self.assertFalse(looks_like_pin_report('Smart Shop visit 2026'))
+
+    def test_only_that_it_is_one(self):
+        src = read('reports_parser.py')
+        body = src[src.index('elif looks_like_pin_report('):]
+        body = body[:body.index('else:')]
+        self.assertIn("return {'kind': 'pinReport', 'file': name}", body)   # no names or PINs sent back
+
+
+class WrongFiles(unittest.TestCase):
+    def test_a_file_the_hub_never_reads_says_what_it_is(self):
+        fn = js_fn(DU, 'duNotAReport')
+        got = run_node(fn + ''';
+          console.log(JSON.stringify(["notes.docx", "Week.numbers", "IMG_1.HEIC", "a.pdf", "b.csv", "c.xlsx", "d.zip", "e.png", "f.exe"]
+            .map(name => duNotAReport({name}))));''')
+        self.assertIn('Word document', got[0])
+        self.assertIn('.numbers', got[1])
+        self.assertIn('photo', got[2])
+        self.assertEqual(got[3:8], ['', '', '', '', ''])
+        self.assertIn('.exe', got[8])
+
+    def test_an_unknown_pdf_is_not_blamed_on_levelset(self):
+        self.assertIn('Couldn’t tell which report this PDF is.', DU)
+        self.assertNotIn('Didn’t recognize this file. Expected a CEM', DU)
+
+    def test_the_drop_box_comes_first(self):
+        render = js_fn(DU, 'renderDataUploads')
+        self.assertLess(render.index('data-du-drop'), render.index('duTodayHtml('))
+
+
+if __name__ == '__main__':
+    unittest.main()

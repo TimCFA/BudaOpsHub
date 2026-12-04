@@ -5,11 +5,6 @@
 <!-- viewport-fit=cover (Dec 2 2026): without it iPhone browsers report every safe-area inset as 0, so the bottom tab bar
      and the sheets never made room for Chrome for iPhone's bottom toolbar (Ask Gemini, New Tab, All Tabs) and it covered the bar. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<!-- Chrome for iPhone (Dec 3 2026): its bottom toolbar floats over the page and tells the page nothing (no safe-area
-     inset, no visual viewport change), so viewport-fit=cover and --vv-gap didn't lift the tab bar on Tim's phone.
-     Known by name instead: theme-cfa.css ("Bottom tab bar") gives the bar room for the toolbar on .crios-phone.
-     Not a home-screen app, which has no Chrome toolbar. -->
-<script>(function(){try{var u=navigator.userAgent||'';if(/CriOS\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone)document.documentElement.classList.add('crios-phone');}catch(e){}})();</script>
 <title>CFA Buda — Ops Hub</title>
 <!-- The saved data is asked for first thing, so it downloads while the page's scripts load (storage.js loadState uses this answer). -->
 <script>window.stateEarlyLoad=(function(){try{var t=Date.now();return fetch('/api/state/load',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){var g=Date.now();return r.ok?r.json().then(function(j){return {reply:j,sentAt:t,gotAt:g};}):null;}).catch(function(){return null;});}catch(e){return null;}})();</script>
@@ -23,7 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F6F1E8">
+<meta name="theme-color" content="#E4EDF6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Zilla+Slab:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/main.css">
@@ -36,8 +31,10 @@
 <link rel="stylesheet" href="/static/css/huddle.css">
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/pea-board.css">
+<link rel="stylesheet" href="/static/css/waste-period.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/trials.css">
+<link rel="stylesheet" href="/static/css/schedule-builder.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -113,8 +110,8 @@
 
       <button type="button" class="tab full-only" role="tab" aria-selected="false" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub"><i>Tableros</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
-      <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule">Schedule <span class="sub"><i>Horario</i></span></button>
+      <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). The Schedule Builder (schedule-builder.js) is under it for those who build it. -->
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule" data-views="builder">Schedule <span class="sub"><i>Horario</i></span></button>
       <!-- PEA Scores (pea-board.js; Tim, Dec 1 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEA Scores <span class="sub"><i>PEA</i></span></button>
       <!-- Tasks: The Pass (pass_api.py, static/js/pass.js): tickets handed from a leader to one owner, said back, checked in, turned in and verified. The count is what's waiting on whoever is signed in. -->
@@ -696,6 +693,9 @@
       </div>
     </div>
 
+    <!-- Waste by period: Day / Week / Month, the trend and one view at a time (waste-period.js; Tim, Dec 3 2026). -->
+    <div id="wastePeriodRoot"></div>
+
     <div class="standup-card">
       <h3>Active Streaks</h3>
       <div class="sb-streak-grid" id="sbStreakGrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
@@ -848,6 +848,11 @@
     <div class="ts-page" id="scheduleRoot"></div>
   </div>
 
+  <!-- Schedule Builder: the week's schedule built, checked against the rules and published in the hub (schedule_api.py, /api/schedule, static/js/schedule-builder.js); filled when the view opens (navigation.js sdActivate). -->
+  <div class="view" id="builderView">
+    <div class="sd-page" id="builderRoot"></div>
+  </div>
+
   <!-- Know the Numbers (kn-page.js): each daypart's productivity goal and what it takes, for Team Leads and up. In Tools. -->
   <div class="view" id="knownumbersView">
     <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
@@ -956,6 +961,12 @@
            back; from 960px the list stays on the left. manage-and-import.js. -->
       <div class="mg-layout">
       <nav class="mg-index" id="manageTabs" aria-label="Manage sections">
+        <section class="hub-grp"><h3 class="hub-h">Admin</h3>
+          <button type="button" class="mg-row" id="manageTab-uploads" data-manage-go="uploads" data-mg-ic="uploads"><span class="mg-lb">Uploads</span><span class="mg-sub" id="mgUploadsSub">Every report the hub runs on</span></button>
+          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">Home</span><span class="mg-sub">What a new hire reads before a shift</span></button>
+          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode, sign-in, this device, backup</span></button>
+          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health</span><span class="mg-sub">Saves, speed and what gets opened</span></button>
+        </section>
         <section class="hub-grp"><h3 class="hub-h">Run the shift</h3>
           <button type="button" class="mg-row" id="manageTab-waste" data-manage-go="waste" data-mg-ic="wastelog"><span class="mg-lb">Waste</span><span class="mg-sub">Daily limit, export and items</span></button>
           <button type="button" class="mg-row" id="manageTab-calendar" data-manage-go="calendar" data-mg-ic="calendar"><span class="mg-lb">Calendar</span><span class="mg-sub">Store events</span></button>
@@ -969,12 +980,6 @@
           <button type="button" class="mg-row" id="manageTab-forecast" data-manage-go="forecast" data-mg-ic="knownumbers"><span class="mg-lb">Know the Numbers</span><span class="mg-sub">Each day&rsquo;s actual sales and productivity</span></button>
           <button type="button" class="mg-row" id="manageTab-experience" data-manage-go="experience" data-mg-ic="gx"><span class="mg-lb">Guest Obsession, TX and LX</span><span class="mg-sub">The scoreboards&rsquo; typed figures and EOIs</span></button>
           <button type="button" class="mg-row" id="manageTab-scoreboard" data-manage-go="scoreboard" data-mg-ic="scoreboard"><span class="mg-lb">Scoreboard</span><span class="mg-sub">Your own scoreboards and trackers</span></button>
-        </section>
-        <section class="hub-grp"><h3 class="hub-h">Admin</h3>
-          <button type="button" class="mg-row" id="manageTab-uploads" data-manage-go="uploads" data-mg-ic="uploads"><span class="mg-lb">Uploads</span><span class="mg-sub" id="mgUploadsSub">Every report the hub runs on</span></button>
-          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">Home</span><span class="mg-sub">What a new hire reads before a shift</span></button>
-          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode, sign-in, this device, backup</span></button>
-          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health</span><span class="mg-sub">Saves, speed and what gets opened</span></button>
         </section>
       </nav>
       <div class="mg-pane" id="managePane">
@@ -1169,6 +1174,15 @@
             <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Every report the hub runs on: what’s current, what’s due, and what each one feeds. Only what’s read out of a file is kept, never the file.</p>
             <div id="dataUploadsRoot"></div>
           </div>
+          <!-- The team's clock-in PINs, the owner's only (accounts.js). Here with
+               the other uploads since Dec 3 2026 (Tim: buried in Settings →
+               Accounts "when its just a file upload"); dropped in the box
+               above, the PIN report opens here to check. -->
+          <div class="standup-card" id="pinListCard" style="display:none;">
+            <h3>Clock-in PIN report</h3>
+            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">The team&rsquo;s clock-in PINs and each person&rsquo;s role. Drop the store&rsquo;s PIN report in the box above, or pick it here. Only the hub&rsquo;s owner sees this.</p>
+            <div id="pinListRoot"></div>
+          </div>
         </div>
       </section>
 
@@ -1190,7 +1204,7 @@
           </div>
 <div class="standup-card" id="accountsCard" style="display:none;">
             <h3>Accounts</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Who can sign in and as what: Google accounts for directors, and the team’s clock-in PINs with each person’s role. Only the hub’s owner sees this.</p>
+            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Which Google accounts sign in as directors. The team&rsquo;s clock-in PINs are in Uploads, under Clock-in PIN report. Only the hub&rsquo;s owner sees this.</p>
             <div id="accountsRoot"></div>
           </div>
 <div class="standup-card">
@@ -1279,6 +1293,7 @@
 <script src="/static/js/lx-quarters.js" defer></script>
 <script src="/static/js/waste-log.js" defer></script>
 <script src="/static/js/waste-dash.js" defer></script>
+<script src="/static/js/waste-period.js" defer></script>
 <script src="/static/js/waste-export.js" defer></script>
 <script src="/static/js/zone-page.js" defer></script>
 <script src="/static/js/fohoe-and-safecount.js" defer></script>
@@ -1330,7 +1345,10 @@
 <script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/trainee-hours.js" defer></script>
 <script src="/static/js/trials.js" defer></script>
+<script src="/static/js/schedule-import.js" defer></script>
+<script src="/static/js/schedule-builder.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
+<script src="/static/js/install-tip.js" defer></script>
 </body>
 </html>

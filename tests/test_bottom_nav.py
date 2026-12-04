@@ -60,25 +60,29 @@ class BottomNav(unittest.TestCase):
         # Set Ups' Coach tools live on the game plan card: no second bar (Nov 30 2026).
         self.assertNotIn('.su-toolbar', self.css)
 
-    def test_the_bar_clears_chrome_for_iphones_toolbar(self):
-        # Chrome for iPhone's bottom toolbar floats over the page and reports nothing
-        # (Dec 3 2026: Tim's phone after #356), so the page knows it by name.
+    def test_the_home_screen_app_instead_of_chrome_guesswork(self):
+        # Chrome for iPhone's toolbar floats over the page and tells it nothing; five
+        # rounds of guessing (#356-#361) left it covered or a white strip. Tim, Dec 3
+        # 2026, picked "Home screen app": no browser-specific room, a one-time tip.
         self.assertIn('viewport-fit=cover', self.page)
-        self.assertIn("/CriOS\\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone", self.page)
-        self.assertIn("document.documentElement.classList.add('crios-phone')", self.page)
-        self.assertIn('@media (hover:none) and (pointer:coarse) and (orientation:portrait){', self.css)
-        touch = touch_block(self.css)
-        self.assertIn('var(--browser-bar,0px));}', touch)   # in --bnav-h, so what sits above the bar moves too
-        self.assertIn('calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px))', touch)
-        # Room only while Chrome's toolbar lies over the page (Tim's phone, ?bardebug, Dec 2 2026):
-        # the page has the whole screen and the last scroll was up; none at rest (no white strip).
-        self.assertIn('html.crios-phone.crios-bar-over{--browser-bar:46px;}', self.css)
-        self.assertNotIn('html.crios-phone{--browser-bar:46px;}', self.css)
         utils = read('static', 'js', 'state-and-utils.js')
-        self.assertIn("const v = whole && up && window.scrollY > 0;", utils)
-        self.assertIn("settle = [120, 400, 900].map(ms => setTimeout(draw, ms));", utils)
-        self.assertIn("const y = Math.min(end, Math.max(0, window.scrollY));", utils)   # the bounce at the end isn't a scroll up
-        self.assertIn("root.classList.toggle('crios-bar-over', v)", utils)
+        for text in (self.page, self.css, utils):
+            self.assertNotIn('crios', text)
+            self.assertNotIn('--browser-bar', text)
+        touch = touch_block(self.css)
+        self.assertIn(':root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}', touch)
+        self.assertIn('<script src="/static/js/install-tip.js" defer></script>', self.page)
+        tip = read('static', 'js', 'install-tip.js')
+        self.assertIn("if(!/iPhone|iPod/.test(u)) return false;", tip)
+        self.assertIn("if(navigator.standalone === true) return false;", tip)
+        self.assertIn("(display-mode: standalone)", tip)
+        self.assertIn("localStorage.setItem(KEY", tip)
+        self.assertIn("setTimeout(itShow, 4000)", tip)   # after Home's first seconds
+        self.assertIn('.itip{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bnav-h));z-index:46;', self.css)
+        manifest = read('static', 'manifest.json')
+        self.assertIn('"display": "standalone"', manifest)
+        self.assertNotIn('F6F1E8', manifest)   # no tan (theme)
+        self.assertNotIn('content="#F6F1E8"', self.page)
 
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))

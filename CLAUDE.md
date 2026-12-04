@@ -77,16 +77,16 @@ bottom toolbar (Tim, Dec 2 2026: Chrome for iPhone's covered it on scroll):
 the viewport tag carries `viewport-fit=cover` so the safe-area insets are
 real, and `--vv-gap` (kbSync in state-and-utils.js) lifts it by whatever the
 visual viewport leaves hidden below; keep both. Neither reached Chrome for
-iPhone, whose toolbar tells the page nothing (Dec 3 2026, Tim's phone after
-#356), so a line in the page's head marks Chrome on an iPhone (`crios-phone`,
-not a home-screen app) and the bar takes `--browser-bar` (46px, upright only)
-more room at its foot only while Chrome's toolbar lies over the page
-(`crios-bar-over`, state-and-utils.js). Measured on Tim's phone with
-`?bardebug`: at rest the page stops above Chrome's toolbars (innerHeight 665
-of 852) and needs no room; scrolled, Chrome gives the page the whole screen
-(773), hides its toolbar on a scroll down and slides it back over the bar on a
-scroll up. So: room only when the page has the whole screen and the last
-scroll was up, never at the very top (Tim: no white strip). Chrome sends no resize when it hands the screen back, so the room is looked at again once a scroll settles. `?bardebug` on the address shows
+iPhone, whose toolbar floats over the page and tells it nothing (Dec 3 2026,
+Tim's phone after #356). Five rounds of guessing when it was there (#357 to
+#361) left the bar covered or a white strip, so Tim picked "Home screen app"
+(Dec 3 2026): the hub no longer guesses about any browser, and a one-time
+card on an iPhone browser says how to add Ops Hub to the Home Screen
+(`static/js/install-tip.js`, "Add to Home Screen tip" in theme-cfa.css; Got
+it hides it for good on that phone; never in the app itself). Opened from
+there it runs full screen (manifest.json, display standalone) with no browser
+bars, and the header's reload button stands in for pull-to-reload. Don't
+bring back browser-specific room for the bar. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The
@@ -111,7 +111,15 @@ is named everywhere (`PAGES`); Team list, Levelset, Guest Obsession, TX and
 LX, Uploads, Settings and Health are Manage's own. On a phone the list is the
 first screen and a tap opens one section (`/manage#waste`, a step back
 undoes); from 960px the list stays on the left, the open row in ink. The
-Uploads row says how many reports wait today. A breadcrumb in the hub's text
+Uploads row says how many reports wait today. Admin is the first group on
+Manage (Tim, Dec 3 2026: "put the admin section at the top"); the others
+keep the Hub's order. Uploads opens with its one drop box, which knows the
+store's clock-in PIN report (`looks_like_pin_report` in reports_parser.py,
+a "Name, PIN, Role" CSV in data-uploads.js) and hands it to the Clock-in PIN
+report card under it (`acTakePinFile`, accounts.js), the owner's only as
+before; Settings → Accounts keeps the Google accounts. A file the hub never
+reads (Word, Numbers, HEIC...) is named for what it is (`duNotAReport`).
+Tests: `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
 ## Page links
@@ -304,6 +312,23 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Waste by period
+
+The Scoreboard's Waste panel has one card for everyone, under Today's Waste
+(`static/js/waste-period.js`, `static/css/waste-period.css`; Tim, Dec 3 2026:
+"specify the day, week, month, trends, different views"): Day / Week / Month
+(weeks Monday to Sunday), ‹ the period › with the device's date picker on its
+name, the total against the period before (to the same point while it
+runs), Front and Kitchen, days under the daily limit, a bar trend (two
+weeks, 13 weeks, or each kept month; a tap opens that period), and one view
+at a time: Items, Categories, Dayparts, Days. A team device holds two days
+of entries, so it reads the kept 90 days from `/api/waste/rows` (a row per
+day, side, item and quarter hour; no initials, no ids); a manager's device
+uses its own log. The directors' Waste Summary (waste-dash.js) follows the
+same period and side; there is one date picker for waste. The kitchen's
+Spanish shows while the device's Waste side is Back. Tests:
+`tests/test_waste_period.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's
@@ -456,7 +481,11 @@ average PEA by week over 13 weeks (`trend` on each position from
 `pea_board.board`, every rating that week, not the latest five) with the
 Crushing It line, and everyone rated on them ranked (rated on every picked
 position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
-(`pscHomeRow`) that opens it. Beside it, "New hires on today" (`nhHomeRow` in
+(`pscHomeRow`) that opens it: PEAs given per day this month (Tim, Dec 3
+2026: "PEAs completed per day will be our metric"; it replaced the share
+Crushing It, which stays on the page), every PEA dated this month over the
+days the store has been open this month, today included, closed Sundays
+(`pea_board.board` 'month'). Beside it, "New hires on today" (`nhHomeRow` in
 new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or
 tagged In training, with their day number; it opens New Hires for those who
@@ -658,6 +687,95 @@ Growth tab carries the count. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
+
+The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
+can plan all new hires positions"; `plans_ahead`, sent with
+`/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside
+a new hire's name in the picker, green when the spot being filled is their
+week's position, and amber on their row only when they sit somewhere else.
+Names, weeks and positions only, in memory. Nothing is placed or moved by
+itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
+
+## Schedule Builder
+
+The hub's own schedule, in place of HotSchedules (Tim, Dec 3 2026: "replace
+pretty much"; his one complaint was typing Casey's finished spreadsheet into
+HotSchedules by hand). Phase 1 of the plan (the phases, Tim's answers and
+what he hasn't decided are in project memory, `scheduler`): a page at
+`/schedule/build` (`schedule_api.py`, `static/js/schedule-builder.js`,
+`static/js/schedule-import.js`, `static/css/schedule-builder.css`; prefix
+`sd`, the reader's `sdi`), under People in Hub and as a row on the team's
+Schedule page, for those who see hire dates and birthdays (`sdShown` is
+`hcAllowed`; server `BUILDERS`: a director, the manager PIN, the Admin Team).
+A week (Monday to Saturday) is a draft until it is published; a change after
+that is a draft again ("3 changes since it was published") and the team keeps
+seeing the published one. Shifts live one record each under
+`sched/weeks/<monday>/draft|live/<id>`, the rules under `sched/rules`, every
+rule change under `sched/rulesLog`, remembered name matches under
+`sched/names`: never a saved-state section, so it never touches
+`/api/state/sync`. A save sends only the shifts that changed.
+
+Bring in a schedule reads a spreadsheet or a paste (`sdiRead`): a row a
+person and a column a day ("6a-2p", "6-10 / 2-6", "OFF"; a row that only says
+FOH or Kitchen heads the people under it; "Leo Park (TL)" is a Team Leader),
+a row a shift, or the HotSchedules Weekly Roster export, which is the shape
+of the roster file the store builds with Claude today (Tim's sample, Dec 3
+2026: it read whole, 262 shifts; someone "In Training" has no side in it, so
+the builder asks). Nothing is kept
+until the builder has seen what was read: names that need matching (picked
+once, remembered), people the sheet gives no side, and every cell it could
+not read, listed by row, never guessed ("5p-close" is not a time).
+
+The rules are a list Tim can see and change (`RULES`: minors; hours in the
+week, days in the week, long and short shift, close then open, break, double
+booked; the shapes of a floor shift: split, short morning, leaving in the
+lunch rush, late clock-in, out at close or after cleanup; leader on the
+floor, people on the floor (Front and Kitchen), truck, store hours, permit; someone who has left, not on the team
+list), each with a switch, a level (must fix / worth a look / good to know)
+and its numbers. Where the store's own weekly build states a law the
+starting number is the store's (Tim, Dec 3 2026, the build files he sent:
+flag over 45 paid hours, five days, 9.5 hours a shift and 10 with the Truck
+first, 3 hours at least, 9 hours between a close and an open, nobody off
+between 11:30a and 1:00p or in after 5:00p, close 10:00p and 11:00p Friday
+and Saturday with 30 minutes of cleanup, a Team Leader on each side from
+5:30a through cleanup, and the fewest people each side needs every 15
+minutes of the day: `floor_need`, the numbers the rule's, the windows in
+the code; the Truck isn't counted and people in training count up to two);
+the rest are the build's assumptions until Tim sets his own. Run over that build's finished week the check finds what its own
+audit lists as exceptions and nothing else; keep it that way. Hours in the
+week counts paid hours, each shift's unpaid break taken off (the store's
+9.5-hour shifts are 9 hours paid); every other number is scheduled hours.
+The check runs on the server only (`check`); ages and permit dates come
+from Profiles and leave the server only as a flag's words. Must-fix does not
+block publishing: the sheet says what is still open and asks.
+
+Publishing puts the week into Set Ups the one way the HotSchedules import
+does: the page hands each day still to come to `wriApplyDay`
+(weekly-roster-import.js; the server's `roster_days` shapes it) and saves,
+so the rosters, the team's Schedule page, New Hires and the PEA-per-shift
+check all read it as they always have. A day that has passed is never
+rewritten. A HotSchedules import after that still overwrites those days;
+the builder then says Set Ups is out of step and offers to send the
+schedule again. Later phases, each its own change: the team's requests
+(release, pick up, time off, availability, approved by a director, the Admin
+Team or the operator), building from the numbers, Set Ups from the schedule,
+notifications. English only (leadership). Tests:
+`tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
+reader in node).
+
+## Database downloads
+
+Firebase bills what the database sends back (Dec 3 2026: 658 MB in three
+days for a 3.75 MB database, on the free plan's 10 GB a month). Saves are
+conditional writes sent with `print=silent` (`_set_if_unchanged_quiet` in
+app.py; the library's own one downloaded the whole section back on every
+save). Slow-moving reads are kept in memory: the PIN lists 5 minutes
+(`AUTH_CACHE_SECONDS`), the saved state re-read every 2 hours, Our Team
+profiles until saved here (`_profiles_all`); event stores read only what's
+new after their first read. Every database call is counted by path
+(`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
+("Database downloads"). Anything new that polls the database reads only
+what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
 
 ## Deploying
 

@@ -4,14 +4,14 @@
 //    owner listed). Google's button comes from its script, loaded only when
 //    the server says Google sign-in is set up (GOOGLE_CLIENT_ID).
 //  - A team member's 6-digit clock-in PIN, from the list the owner uploads
-//    in Manage → Settings → Accounts (name, PIN, role).
+//    in Manage → Uploads → Clock-in PIN report (name, PIN, role).
 // The server (app.py, ACCOUNTS) checks both and says who it is and their
 // role; the page shows the name and fills the initials badge from it.
 // MANAGE IS FOR DIRECTORS AND UP ONLY (Tim, Oct 18 2026): a store Google
 // account, or the manager and director PINs. A team PIN (Team Lead, Trainer
 // or Team Member) signs the person in by name and never opens Manage; they
 // stay on the team view until the store's close.
-// Manage → Settings → Accounts is the owner's (Tim): the Google accounts
+// Manage → Settings → Accounts and Uploads' PIN card are the owner's (Tim): the Google accounts
 // list, and the team PIN list (names and roles only; PINs are never shown).
 
 let acUser = null;          // {name, role, via} from the server, or null
@@ -186,13 +186,19 @@ async function acGoogleCallback(resp){
 }
 
 // ----- Manage → Settings → Accounts (owner only) -----
+// The team's PINs are their own card in Uploads since Dec 3 2026 (Tim: the
+// PIN report was buried here "when its just a file upload"); this card
+// keeps the Google accounts. Both are the owner's only.
 function acRenderSettings(){
   const root = document.getElementById('accountsRoot'), card = document.getElementById('accountsCard');
+  const pinRoot = document.getElementById('pinListRoot'), pinCard = document.getElementById('pinListCard');
   if(!root || !card) return;
   card.style.display = acOwner ? '' : 'none';
+  if(pinCard) pinCard.style.display = acOwner ? '' : 'none';
   if(!acOwner) return;
-  if(!acAccounts){ root.innerHTML = '<p class="dir-empty">Loading…</p>'; acLoadAccounts(); return; }
+  if(!acAccounts){ root.innerHTML = '<p class="dir-empty">Loading…</p>'; if(pinRoot) pinRoot.innerHTML = '<p class="dir-empty">Loading…</p>'; acLoadAccounts(); return; }
   const A = acAccounts;
+  if(pinRoot) pinRoot.innerHTML = acPinCardHtml(A);
   root.innerHTML = `
     <h4>Sign in with Google</h4>
     <p class="dir-note">${A.googleReady ? 'On.' : '<b>Not set up yet:</b> set GOOGLE_CLIENT_ID on the server.'} Anyone at ${A.directorDomains.map(d => `<b>@${escapeHtml(d)}</b>`).join(', ') || 'no domain'} signs in as a director. Owner${A.owners.length === 1 ? '' : 's'}: ${A.owners.map(escapeHtml).join(', ') || 'none set (ACCOUNT_OWNER_EMAILS)'}.</p>
@@ -202,9 +208,11 @@ function acRenderSettings(){
       <input type="email" id="acGEmail" placeholder="email@example.com" required maxlength="120" autocomplete="off">
       <input type="text" id="acGName" placeholder="Name (optional)" maxlength="80" autocomplete="off">
       <button type="submit" class="btn btn-primary dir-btn">Add a director</button>
-    </form>
-    <h4>Team clock-in PINs</h4>
-    <p class="dir-note">A team member types their 6-digit clock-in PIN on the PIN screen and the hub knows who they are and their role. Pick the store’s PIN report (PDF), or paste the list or pick a CSV: one person a line, <b>Name, PIN, Role</b> (Team Member, Trainer, Team Lead or Admin Team). A clock-in PIN never opens Manage, whatever the role. Only names and roles are kept here; the PINs themselves are never stored or shown.</p>
+    </form>`;
+}
+function acPinCardHtml(A){
+  return `
+    <p class="dir-note">A team member types their 6-digit PIN on the PIN screen and the hub knows who they are; it never opens Manage. Only names and roles are kept, never the PINs. A list works too, pasted or as a CSV: one person a line, <b>Name, PIN, Role</b>.</p>
     ${A.pins.length ? `<details class="tp-log"><summary>${A.pins.length} on the list</summary><ul class="ev-m-list">${A.pins.map(p => `<li class="ev-m-row"><div class="ev-m-main"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(acRoleLabel(p.role))}</small></div><button type="button" class="dir-x" data-ac-pin-del="${escapeHtml(p.name)}" aria-label="Remove ${escapeHtml(p.name)}">${UO_X_ICON}</button></li>`).join('')}</ul></details>` : '<p class="dir-empty">No team PINs yet.</p>'}
     <form class="ac-form ac-pins" id="acPinForm">
       <textarea id="acPinText" rows="4" placeholder="Jordan Testcase, 123456, Team Member&#10;Riley Sample, 234567, Trainer" spellcheck="false"></textarea>
@@ -259,7 +267,9 @@ function acPinLeaderRoles(rows){
   return rows.map(r => !r.roleFromReport && listed.has(dirKey(r.name)) ? {...r, role: 'Team Lead', why: 'on the Leaders list'} : {...r, why: r.roleFromReport ? '' : 'no role in the report'});
 }
 
-async function acReadPinReport(file){
+// Reads the PIN report into the card's check, or throws. Returns how many
+// people were read.
+async function acLoadPinReport(file){
   acPinBusy = true; acRenderSettings();
   try{
     const fd = new FormData();
@@ -271,12 +281,32 @@ async function acReadPinReport(file){
     acPinRows = acPinLeaderRoles(d.rows);
     acPinUnread = d.unread || [];
     acPinFromPdf = true;
-  }catch(err){
-    showToast(err.message);
+    return acPinRows.length;
   }finally{
     acPinBusy = false;
     acRenderSettings();
   }
+}
+async function acReadPinReport(file){
+  try{ await acLoadPinReport(file); }catch(err){ showToast(err.message); }
+}
+// From Uploads' drop box (data-uploads.js): the PIN report, or a "Name, PIN,
+// Role" list, put in the card's check, which is then shown. The owner's only:
+// anyone else is told whose it is. Returns the line for the drop's results.
+async function acTakePinFile(file, text){
+  if(!acOwner) throw new Error('This is the team’s clock-in PIN report. Only the hub’s owner can upload it: sign in with the owner’s Google account, then drop it here again.');
+  let n;
+  if(/\.pdf$/i.test(file.name) || file.type === 'application/pdf') n = await acLoadPinReport(file);
+  else {
+    acPinRows = acParsePinList(text != null ? text : await file.text());
+    acPinFromPdf = false; acPinUnread = [];
+    if(!acPinRows.length){ acPinRows = null; acRenderSettings(); throw new Error('No names with a 6-digit PIN in this list.'); }
+    n = acPinRows.length;
+    acRenderSettings();
+  }
+  const card = document.getElementById('pinListCard');
+  if(card && card.scrollIntoView) setTimeout(() => card.scrollIntoView({behavior: 'smooth', block: 'start'}), 50);
+  return `${n} ${n === 1 ? 'person' : 'people'} read. Check the names and roles under Clock-in PIN report below, then Save PINs. Nothing is saved until then.`;
 }
 
 // "Name, PIN, Role" lines (a header line is skipped) → rows.
@@ -301,7 +331,7 @@ document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t) return;
   if(t.closest('[data-ac-signout]')){ acSignOut(); return; }
-  if(!t.closest('#accountsRoot')) return;
+  if(!t.closest('#accountsRoot, #pinListRoot')) return;
   const g = t.closest('[data-ac-google-del]');
   if(g){
     if(!confirm(`Remove ${g.dataset.acGoogleDel} from the list?`)) return;
@@ -368,6 +398,7 @@ document.addEventListener('submit', async e => {
     const m = document.getElementById('acPinMsg');
     if(m) m.textContent = `${d.added} saved${d.skipped.length ? ` · ${d.skipped.length} skipped: ${d.skipped.slice(0, 5).join('; ')}${d.skipped.length > 5 ? '…' : ''}` : ''}`;
     showToast(`${d.added} team PIN${d.added === 1 ? '' : 's'} saved`);
+    if(typeof duPinSaved === 'function') duPinSaved(d.added);   // the drop's result line says so
   }catch(err){
     const m = document.getElementById('acPinMsg');
     if(m) m.textContent = `Not saved: ${err.message}`;

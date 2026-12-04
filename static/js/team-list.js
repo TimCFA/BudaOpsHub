@@ -108,7 +108,7 @@ function renderTeamList(){
   root.innerHTML = `
     ${tlError ? `<p class="tl-error" role="alert">${escapeHtml(tlError)}</p>` : ''}
     ${loaded ? '' : '<p class="dir-empty">Loading the PIN list…</p>'}
-    ${loaded && !rows.some(r => r.kind === 'pin') ? '<p class="dir-empty">No clock-in PIN list yet: upload the store’s PIN report in Manage → Settings → Accounts and everyone shows here.</p>' : ''}
+    ${loaded && !rows.some(r => r.kind === 'pin') ? '<p class="dir-empty">No clock-in PIN list yet: drop the store’s PIN report in Manage → Uploads and everyone shows here.</p>' : ''}
     ${banner}
     <div class="tl-tools">
       <input type="search" class="tl-search" placeholder="Find someone" value="${escapeHtml(tlSearch)}" data-tl-search aria-label="Find someone">
@@ -116,7 +116,7 @@ function renderTeamList(){
     </div>
     <ul class="tl-list">${shown.map(({r, n}) => tlRowHtml(r, n)).join('') || '<li class="dir-empty">Nobody matches.</li>'}</ul>
     <button type="button" class="btn btn-ghost dir-btn" data-tl-add-director>+ Add a director</button>
-    <p class="tl-hint">New team members come from the PIN report (Settings → Accounts). Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
+    <p class="tl-hint">New team members come from the PIN report (Manage → Uploads). Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
     <p class="mv-saved" data-mv-saved>Saves as you go</p>`;
 }
 function tlRowFor(key){

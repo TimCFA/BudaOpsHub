@@ -472,6 +472,7 @@ class Store:
     """Every event in memory, read once from Firebase and written through;
     another server's events are picked up every SYNC_SECONDS."""
     SYNC_SECONDS = 60
+    OVERLAP_MS = 10 * 60 * 1000         # how far back each sync looks for another server's events
 
     def __init__(self, ref):
         self.ref = ref
@@ -485,8 +486,17 @@ class Store:
         if self.loaded and not force and time.time() - self.synced < self.SYNC_SECONDS:
             return
         with self.lock:
+            if self.loaded and not force and time.time() - self.synced < self.SYNC_SECONDS:
+                return
             try:
-                raw = self.ref(f'{ROOT}/events').get()
+                ref = self.ref(f'{ROOT}/events')
+                if self.loaded and hasattr(ref, 'order_by_key'):
+                    # Only what's new since the last read (Dec 3 2026: every
+                    # minute this read the whole list again, a database
+                    # download each time). Ids start with their time.
+                    raw = ref.order_by_key().start_at(f'{max(0, self.last_at - self.OVERLAP_MS):013d}').get()
+                else:
+                    raw = ref.get()
             except Exception as e:
                 print(f'[TRIALS] not read: {type(e).__name__}')
                 if self.loaded:

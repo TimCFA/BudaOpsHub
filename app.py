@@ -18,6 +18,7 @@ from flask import Flask, Response, request, jsonify, send_file, session, redirec
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
+import firebase_admin.exceptions
 from firebase_admin import credentials, db
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -213,7 +214,7 @@ _refresh_running = False           # a background re-read is under way
 _cache_read_at = 0.0               # time.monotonic() of the last full read
 _write_gen = 0                     # counts section writes
 _written_gen = {}                  # section name -> _write_gen of its last write
-CACHE_REFRESH_SECONDS = 30 * 60
+CACHE_REFRESH_SECONDS = 2 * 60 * 60   # was 30 min: each re-read is the whole of state/, ~1 MB (Dec 3 2026)
 BOOT_REFRESH_SECONDS = (60, 180, 600)
 _booted_at = time.monotonic()      # the first fill (a start); BOOT_REFRESH_SECONDS count from it
 _boot_refreshes_done = 0
@@ -406,6 +407,46 @@ def _dumps(value):
 # 2026). Now the losing write applies its changes to the stored copy instead.
 _etags = {}
 
+_quiet_said = set()
+
+def _set_if_unchanged_quiet(ref, etag, value):
+    """ref.set_if_unchanged without the copy of the section Firebase sends
+    back. The library's conditional write leaves out print=silent, so every
+    save downloaded the whole section it had just sent (Set Ups is ~130 KB,
+    saved hundreds of times a day): most of the hub's downloads (Dec 3 2026).
+    Same answer as set_if_unchanged: (written, stored value, new tag). A new
+    tag of None means Firebase sent none back; a refused write whose reply
+    carries no stored copy reads it. Fakes (tests, the shift simulator)
+    use their own set_if_unchanged."""
+    client = getattr(ref, '_client', None)
+    if not isinstance(ref, db.Reference) or client is None or 'refused' in _quiet_said:
+        return ref.set_if_unchanged(etag, value)
+    try:
+        resp = client.request('put', ref._add_suffix(), json=value, params='print=silent',
+                              headers={'if-match': etag, 'X-Firebase-ETag': 'true'})
+        new_etag = resp.headers.get('ETag')
+        said = 'with' if new_etag else 'without'
+        if said not in _quiet_said:
+            _quiet_said.add(said)
+            print(f'[STATE PATCH] quiet conditional write answered {said} a new tag')
+        return True, value, new_etag
+    except firebase_admin.exceptions.FailedPreconditionError as error:
+        resp = error.http_response
+        stored, tag = None, None
+        if resp is not None and resp.content and resp.headers.get('ETag'):
+            try:
+                stored, tag = resp.json(), resp.headers['ETag']
+            except ValueError:
+                stored, tag = None, None
+        if tag is None:
+            stored, tag = ref.get(etag=True)
+        return False, stored, tag
+    except firebase_admin.exceptions.InvalidArgumentError as error:
+        # Firebase won't take the two together: save as before, from now on.
+        _quiet_said.add('refused')
+        print(f'[STATE PATCH] quiet conditional write refused ({error}); using the plain one')
+        return ref.set_if_unchanged(etag, value)
+
 def _write_if_unchanged(ref, name, section_dict, ops):
     """Write section_dict unless another server changed the section since
     this one last wrote it; then apply ops to the stored copy and try again.
@@ -420,7 +461,11 @@ def _write_if_unchanged(ref, name, section_dict, ops):
         rebuilt = canon(fresh) != canon(section_dict)
         section_dict = fresh
     for _ in range(4):
-        ok, stored, new_etag = ref.set_if_unchanged(etag, _dumps(section_dict))
+        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, _dumps(section_dict))
+        if new_etag is None and ok:
+            # No tag came back: the next save reads one (as after a start).
+            _etags.pop(name, None)
+            return section_dict, rebuilt
         _etags[name] = new_etag
         if ok:
             return section_dict, rebuilt
@@ -535,6 +580,78 @@ if _cred_json:
 else:
     print('[STARTUP WARNING] FIREBASE_SERVICE_ACCOUNT_KEY is not set — Firebase reads/writes will fail.')
 
+# ===== DATABASE DOWNLOADS (Tim, Dec 3 2026) =====
+# Firebase bills what the database sends back: every read, and the copy of
+# the data a write gets back unless it asks for none. 658 MB in December's
+# first three days for a 3.75 MB database. Each reply's size is counted by
+# where it came from (the first two parts of the path; a write's reply is
+# "w:"), added to Hub Health's day record (fbDown, bytes; fbCalls) and
+# logged each hour, so the next question is answered by numbers. The size
+# is the reply's body as read, before Firebase's own overhead.
+_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'logged': time.time()}
+FB_METER_LOG_SECONDS = 3600
+
+
+def _fb_meter_key(method, url):
+    path = str(url or '').split('?', 1)[0]
+    path = path.split('firebaseio.com', 1)[-1].strip('/')
+    if path.endswith('.json'):
+        path = path[:-5]
+    parts = [p for p in path.split('/') if p][:2]
+    key = '~'.join(re.sub(r'[.#$\[\]]', '_', p)[:40] for p in parts) or 'root'
+    return key if str(method).lower() == 'get' else 'w:' + key
+
+
+def _fb_meter_note(method, url, resp):
+    try:
+        n = len(resp.content or b'') if resp is not None else 0
+    except Exception:
+        n = 0
+    key = _fb_meter_key(method, url)
+    with _fb_meter['lock']:
+        _fb_meter['down'][key] = _fb_meter['down'].get(key, 0) + n
+        _fb_meter['calls'][key] = _fb_meter['calls'].get(key, 0) + 1
+        due = time.time() - _fb_meter['logged'] >= FB_METER_LOG_SECONDS
+    if due:
+        _fb_meter_flush()
+
+
+def _fb_meter_flush():
+    """Log the counts since the last time and add them to Hub Health's day."""
+    with _fb_meter['lock']:
+        down, calls = _fb_meter['down'], _fb_meter['calls']
+        _fb_meter.update(down={}, calls={}, logged=time.time())
+    if not down:
+        return
+    top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
+    print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
+          + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    try:
+        _health_note({'fbDown': down, 'fbCalls': calls})
+    except Exception as e:
+        print(f'[DOWNLOADS] not noted: {type(e).__name__}')
+
+
+def _fb_meter_install():
+    client = getattr(db, '_Client', None)
+    if client is None or getattr(client.request, '_metered', False):
+        return
+    plain = client.request
+
+    def request(self, method, url, **kwargs):
+        try:
+            resp = plain(self, method, url, **kwargs)
+        except Exception as e:
+            _fb_meter_note(method, url, getattr(e, 'http_response', None))
+            raise
+        _fb_meter_note(method, url, resp)
+        return resp
+    request._metered = True
+    client.request = request
+
+
+_fb_meter_install()
+
 # ===== SERVE ROUTES =====
 
 # The page's scripts and stylesheets are stamped (Tim, Oct 23 2026: Home took
@@ -631,6 +748,7 @@ PAGE_PATHS = (
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/schedule/build',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -828,7 +946,7 @@ def _email_key(email):
 SETTINGS_PATH = 'secure/settings'          # {requireSignIn: bool}
 SESSION_GEN_PATH = 'secure/sessionGen'     # {person key: n}
 DEVICES_PATH = 'secure/devices'            # {id: {name, addedAt, by}}
-AUTH_CACHE_SECONDS = 30
+AUTH_CACHE_SECONDS = 5 * 60   # was 30 s; a change made here is read at once anyway (_auth_changed)
 MANAGE_PIN_HOURS = 12
 ON_DEVICE_IDLE_SECONDS = 10 * 60
 _auth_cache = {'at': 0.0}
@@ -1253,6 +1371,9 @@ def accounts_pins():
     clean, skipped, seen = {}, [], set()
     # A role set by hand (the team list) stays when the report names none.
     held = {_turnover_key(v.get('name')): v.get('role') for v in before.values() if isinstance(v, dict) and v.get('name') and v.get('role') in TEAM_ROLES}
+    # The same PIN is the same person, whatever the report now calls them
+    # (Dec 3 2026: a report spelled ten names with a nickname in brackets).
+    held_pin = {k: v.get('role') for k, v in before.items() if isinstance(v, dict) and v.get('role') in TEAM_ROLES}
     # Someone logged as left stays off, even if the store's report still has
     # them (it can lag); a director brings them back with Set PIN.
     # Someone who gave notice is still on the report until their last day.
@@ -1283,9 +1404,10 @@ def accounts_pins():
             skipped.append(f'{name}: that PIN is the manager or director PIN')
         else:
             seen.add(pin)
-            if r.get('roleSaid') is False and held.get(_turnover_key(name)):
-                role = held[_turnover_key(name)]
-            clean[_team_pin_key(pin, salt)] = {'name': name, 'role': role, 'addedAt': int(time.time())}
+            key = _team_pin_key(pin, salt)
+            if r.get('roleSaid') is False and (held_pin.get(key) or held.get(_turnover_key(name))):
+                role = held_pin.get(key) or held[_turnover_key(name)]
+            clean[key] = {'name': name, 'role': role, 'addedAt': int(time.time())}
     if body.get('replace'):
         ref.set(clean)
         after = clean
@@ -1319,6 +1441,23 @@ TURNOVER_COUNTS_KEPT = 400
 # Team profiles (TIM-82): per person, the food handler permit's expiry, hire
 # date, birthday (minors) and notes. Same keeping and access as above.
 PROFILES_PATH = 'secure/teamProfiles'     # {key: {name, permitExpires, hireDate, birthday, notes, by, at}}
+PROFILES_CACHE_SECONDS = 5 * 60
+_profiles_cache = {'data': None, 'at': 0.0, 'src': None}
+
+def _profiles_all():
+    """Every Our Team profile, for the pages that only read them (Home's
+    badges and new hires, the Me page). Kept PROFILES_CACHE_SECONDS, and
+    dropped when a profile is saved here (Dec 3 2026: each Home opened read
+    the whole list from the database). Treat it as read-only."""
+    got, at = _profiles_cache['data'], _profiles_cache['at']
+    if got is None or time.monotonic() - at > PROFILES_CACHE_SECONDS or _profiles_cache['src'] is not db.reference:
+        got = db.reference(PROFILES_PATH).get()
+        got = got if isinstance(got, dict) else {}
+        _profiles_cache.update(data=got, at=time.monotonic(), src=db.reference)   # src: a test's database is its own
+    return got
+
+def _profiles_changed():
+    _profiles_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
 
@@ -1354,6 +1493,16 @@ def _turnover_after_pins(before, after, source, directors=None):
     try:
         names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values() if isinstance(v, dict) and v.get('name')}
         old, new = names(before), names(after)
+        # A PIN on both lists is the same person under a new spelling: never
+        # someone who left plus a new hire (Dec 3 2026: "Dulce (Valeria)
+        # Delgado Garza" read as joining and "Dulce Delgado Garza" as leaving).
+        renamed = {}
+        for k, v in (after or {}).items():
+            b = (before or {}).get(k)
+            if isinstance(v, dict) and isinstance(b, dict) and b.get('name') and v.get('name') \
+                    and _turnover_key(b.get('name')) != _turnover_key(v.get('name')):
+                renamed[_turnover_key(b.get('name'))] = _turnover_key(v.get('name'))
+        renamed_to = set(renamed.values())
         with _turnover_lock:
             ref = db.reference(TURNOVER_PATH)
             data = ref.get() or {}
@@ -1365,8 +1514,8 @@ def _turnover_after_pins(before, after, source, directors=None):
             if directors is None:
                 directors = int(last.get('directors') or 0)
             by_role = Counter(v.get('role') or 'member' for v in new.values())
-            left = [old[k] for k in old if k not in new] if source else []
-            joined = [new[k] for k in new if k not in old] if old else []
+            left = [old[k] for k in old if k not in new and k not in renamed] if source else []
+            joined = [new[k] for k in new if k not in old and k not in renamed_to] if old else []
             prev = counts.get(today) or {}
             counts[today] = {'total': len(new) + directors, 'team': len(new), 'directors': directors,
                              'byRole': dict(by_role), 'joined': int(prev.get('joined') or 0) + len(joined),
@@ -1375,6 +1524,19 @@ def _turnover_after_pins(before, after, source, directors=None):
                 counts.pop(k)
             for v in joined:
                 hires[secrets.token_hex(5)] = {'name': v.get('name'), 'role': v.get('role') or 'member', 'date': today}
+            # A rename carries a hire logged under the old spelling over to
+            # the new one. One logged under a name with a nickname in brackets
+            # came from reading the report wrong (Dec 3 2026): it was the same
+            # person under their schedule name, so it goes.
+            new_names = {_turnover_key(v.get('name')): v.get('name') for v in (after or {}).values() if isinstance(v, dict) and v.get('name')}
+            for hk in list(hires):
+                h = hires[hk]
+                k = _turnover_key(h.get('name')) if isinstance(h, dict) else ''
+                if k in renamed:
+                    if '(' in k:
+                        hires.pop(hk)
+                    else:
+                        h['name'] = new_names.get(renamed[k], h.get('name'))
             # Still waiting to be explained but back on the list: a false alarm.
             for d in departures.values():
                 if isinstance(d, dict) and d.get('status') == 'pending' and _turnover_key(d.get('name')) in new:
@@ -1558,6 +1720,7 @@ def team_profiles_bulk():
     # Only these people's profiles are written, so a profile saved meanwhile stays.
     if changes:
         ref.update(changes)
+        _profiles_changed()
     saved = len(changes)
     print(f"[TEAM] permit sheet: {saved} profiles updated")
     resp = jsonify(dict(_turnover_out(), success=True, saved=saved))
@@ -1592,6 +1755,7 @@ def team_profiles():
         rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
         rec['at'] = int(time.time())
         ref.set(rec)
+    _profiles_changed()
     resp = jsonify(dict(_turnover_out(), success=True))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -2240,12 +2404,24 @@ def setups_new_hires():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     today = _turnover_today()
     try:
-        profiles = db.reference(PROFILES_PATH).get()
+        profiles = _profiles_all()
     except Exception as e:
         print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
+    # Each new hire's planned position this week and after (New Hires' training
+    # plan), so a lead placing them sees it; Set Ups still draws without it.
+    plan = []
+    try:
+        if _ensure_cache():
+            set_ups, rosters, history = _trainee_hours_live()
+            people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
+                                          plans=_trainee_plans())['people']
+            plan = trainee_hours.plans_ahead(people, today)
+    except Exception as e:
+        print(f'[NEW HIRES] plans not read: {type(e).__name__}')
     resp = jsonify({'today': today, 'people': new_hire_days(profiles, today),
-                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS})
+                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS,
+                    'plan': plan})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -2498,7 +2674,7 @@ def new_hire_hours():
         return jsonify({'error': 'Not read, try again.'}), 503
     today = _turnover_today()
     try:
-        profiles = db.reference(PROFILES_PATH).get()
+        profiles = _profiles_all()
         kept = _trainee_hours_kept()
         plans = _trainee_plans()
     except Exception as e:
@@ -2978,6 +3154,45 @@ def waste_days():
         d[side] = round(d[side] + cost, 2)
         d['entries'] += 1
     return jsonify({'days': days, 'kept': WASTE_DAYS_KEPT})
+
+# Waste by item, side and time of day, for the scoreboard's Waste by period
+# card (waste-period.js; Tim, Dec 3 2026: "specify the day, week, month,
+# trends, different views"). A team device holds only two days of entries,
+# so it reads the kept log here, cut down: one row per day, side, item and
+# quarter hour of the day (store time), with its quantity and cost. No
+# initials, no ids, no times finer than the quarter hour. From memory.
+def _waste_rows(entries, cutoff):
+    rows = {}
+    for e in entries or []:
+        if not isinstance(e, dict):
+            continue
+        day = _waste_day_of(e)
+        cost, ts = e.get('cost'), e.get('ts')
+        if not day or day < cutoff or not isinstance(cost, (int, float)) or not isinstance(ts, (int, float)):
+            continue
+        t = datetime.fromtimestamp(ts / 1000, levelset_sync.STORE_TZ)
+        quarter = (t.hour * 60 + t.minute) // 15
+        side = 'boh' if e.get('section') == 'boh' else 'foh'
+        prod = str(e.get('prodId') or '')[:60]
+        name = str(e.get('name') or '')[:80]
+        key = (day, side, prod, name, quarter)
+        r = rows.get(key)
+        if r is None:
+            r = rows[key] = [day, side, prod, name, str(e.get('unit') or '')[:12], 0, 0.0, quarter]
+        qty = e.get('qty')
+        r[5] += qty if isinstance(qty, (int, float)) else 0
+        r[6] = round(r[6] + cost, 2)
+    return sorted(rows.values(), key=lambda r: (r[0], r[7], r[1], r[3]))
+
+@app.route('/api/waste/rows', methods=['GET'])
+def waste_rows():
+    try:
+        sections = _read_sections() or {}
+    except Exception as e:
+        print(f"[WASTE ROWS ERROR] {e}")
+        return jsonify({'error': 'Could not read the waste log'}), 500
+    cutoff = (datetime.now(levelset_sync.STORE_TZ).date() - timedelta(days=WASTE_DAYS_KEPT)).isoformat()
+    return jsonify({'rows': _waste_rows((sections.get('waste') or {}).get('entries'), cutoff), 'kept': WASTE_DAYS_KEPT, 'from': cutoff})
 
 # ===== SET UP FEED (read-only, for the daily briefing) =====
 # A day's set up for an outside reader that can't sign in: each daypart, its
@@ -3468,6 +3683,10 @@ def health_read():
         for day, delta in _health_pending.items():
             if day in days:
                 _health_add(days[day], json.loads(json.dumps(delta)))
+    with _fb_meter['lock']:
+        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls'])}
+    if meter['fbDown'] and today.isoformat() in days:
+        _health_add(days[today.isoformat()], meter)   # since the last hourly note
     return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
                     'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})
 
@@ -3478,7 +3697,7 @@ def health_read():
 
 @app.after_request
 def compress_state_replies(response):
-    if (request.path.startswith('/api/state/') and response.status_code == 200
+    if ((request.path.startswith('/api/state/') or request.path == '/api/waste/rows') and response.status_code == 200
             and not response.direct_passthrough
             and 'gzip' in request.headers.get('Accept-Encoding', '').lower()
             and 'Content-Encoding' not in response.headers):
@@ -3563,12 +3782,12 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      me=_pass_me, people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
                      is_owner=lambda: bool(session.get('owner')),
                      # The Me page (Tim, Oct 30 2026): the Our Team profile, their own PEA, their uniform orders.
-                     profile_of=lambda key: db.reference(f'{PROFILES_PATH}/{key}').get(),
+                     profile_of=lambda key: _profiles_all().get(key),
                      pea_of=lambda name: pea_mine.scores_for((_read_sections() or {}).get('pea'), name),
                      orders_of=lambda name: [o for o in (((_read_sections() or {}).get('orders') or {}).get('uniformOrders') or [])
                                              if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)],
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
-                     leader=lambda: _badges_leader(), profiles_all=lambda: db.reference(PROFILES_PATH).get())
+                     leader=lambda: _badges_leader(), profiles_all=_profiles_all)
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -3680,7 +3899,7 @@ def _badges_for(people, today):
     """[(person, view)] for each {name, role}; anything newly earned is written."""
     idx, earned = _badges_index(), _badges_earned()
     try:
-        profiles = db.reference(PROFILES_PATH).get() if people else {}
+        profiles = _profiles_all() if people else {}
     except Exception as e:
         print(f'[BADGES] profiles not read: {type(e).__name__}')
         profiles = {}
@@ -3786,6 +4005,23 @@ def _trials_legacy():
 
 trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people)
+
+# ===== SCHEDULE BUILDER (Dec 3 2026) =====
+# The week's schedule built and published in the hub in place of HotSchedules
+# (schedule_api.py; the page is static/js/schedule-builder.js,
+# /schedule/build). Shifts, the rules and their changes live under sched/ in
+# Firebase, one record a shift, never a saved-state section. The rules read
+# birthdays and permit dates from Profiles and who has left from the turnover
+# log; nothing here writes the saved rosters (the page does, through the
+# roster import's own path).
+import schedule_api
+
+def _schedule_departed():
+    return _departed(db.reference(TURNOVER_PATH).get() or {}, _auth_lists().get('pins') or {})
+
+schedule_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today,
+                      people=_pass_people, profiles=_profiles_all,
+                      departed=_schedule_departed)
 
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
 # What someone keeps on their Home and in what order (right-now.js rnPrefs,

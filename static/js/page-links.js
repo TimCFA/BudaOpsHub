@@ -18,6 +18,7 @@ const PL_PATHS = {
   wastelog: '/waste',
   scoreboard: '/scoreboard',
   schedule: '/schedule',
+  builder: '/schedule/build',
   tasks: '/tasks',
   calendar: '/calendar',
   forms: '/forms',
