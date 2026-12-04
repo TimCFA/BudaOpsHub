@@ -2408,8 +2408,20 @@ def setups_new_hires():
     except Exception as e:
         print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
+    # Each new hire's planned position this week and after (New Hires' training
+    # plan), so a lead placing them sees it; Set Ups still draws without it.
+    plan = []
+    try:
+        if _ensure_cache():
+            set_ups, rosters, history = _trainee_hours_live()
+            people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
+                                          plans=_trainee_plans())['people']
+            plan = trainee_hours.plans_ahead(people, today)
+    except Exception as e:
+        print(f'[NEW HIRES] plans not read: {type(e).__name__}')
     resp = jsonify({'today': today, 'people': new_hire_days(profiles, today),
-                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS})
+                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS,
+                    'plan': plan})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

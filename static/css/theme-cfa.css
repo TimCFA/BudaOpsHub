@@ -188,6 +188,11 @@ button,input,select,textarea{font-family:inherit;}
 /* New hires on Set Ups (new-hires.js; Tim, Dec 1 2026): a quiet navy pill by the name. */
 .su-row-new{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;color:var(--info-ink);background:var(--info-fill);box-shadow:inset 0 0 0 1px var(--info-line);}
 .su-row-new .es{font-weight:600;opacity:0.8;}
+/* A new hire's training plan (new-hires.js): quiet in the picker, green when the spot is their week's position, amber on a row that isn't. */
+.su-row-plan{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;color:var(--eyebrow);background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-line);}
+.su-row-plan.is-fit{color:var(--good-ink);background:var(--good-fill);box-shadow:inset 0 0 0 1px var(--good-line);}
+.su-row-plan.is-off{color:var(--warn-ink);background:var(--warn-fill);box-shadow:inset 0 0 0 1px var(--warn-line);}
+.su-row-plan .es{font-weight:600;opacity:0.8;}
 /* A new hire and their trainer (new-hires.js; Tim, Dec 1 2026). */
 .su-row-note.is-pair{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--info-ink);font-weight:600;}
 .su-row-note.is-trainee{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:13px;font-weight:600;color:var(--text-secondary);}

@@ -765,6 +765,14 @@ new after their first read. Every database call is counted by path
 ("Database downloads"). Anything new that polls the database reads only
 what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
 
+The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
+can plan all new hires positions"; `plans_ahead`, sent with
+`/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside
+a new hire's name in the picker, green when the spot being filled is their
+week's position, and amber on their row only when they sit somewhere else.
+Names, weeks and positions only, in memory. Nothing is placed or moved by
+itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
+
 ## Deploying
 
 Merging to `main` deploys to Render and restarts the server for about a

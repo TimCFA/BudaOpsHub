@@ -360,3 +360,118 @@ class HomeLine(unittest.TestCase):
         self.assertIn("newhires: 'New hires on today'", rn)
         self.assertIn("'New hires on today': 'Nuevos hoy'", js('spanish.js'))
         self.assertIn("if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires');", rn)
+
+
+# ----- The training plan on Set Ups (Tim, Dec 3 2026) -----
+PLAN_RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const [file, casesJson] = process.argv.slice(1);
+const ctx = {today: '2026-12-08', fohRoster: {}, bohRoster: {}, console,
+  suDaysBetween: (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000),
+  peaPositionsForSlot: (sec, slot) => sec === 'foh' ? [[/omd/i, 'OMD'], [/host/i, 'Host'], [/drinks?\s*2\b/i, 'Drinks 2']].filter(r => r[0].test(slot)).map(r => r[1])
+                                                    : [[/primar/i, 'Primary'], [/machines/i, 'Machines']].filter(r => r[0].test(slot)).map(r => r[1]),
+  escapeHtml: s => String(s), esText: en => 'ES:' + en, esSpan: t => t ? `<es>${t}</es>` : ''};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+const out = JSON.parse(casesJson).map(c => {
+  vm.runInContext(`nhRecent = ${JSON.stringify(c.recent || null)}`, ctx);
+  return ctx.nhPlanTagHtml(c.side || 'foh', c.date || '2026-12-08', c.name, c.slot, c.where);
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def plan_tags(cases):
+    out = subprocess.run(['node', '-e', PLAN_RUNNER, os.path.join(ROOT, 'static', 'js', 'new-hires.js'), json.dumps(cases)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+class PlanOnSetUps(unittest.TestCase):
+    """A lead placing a new hire sees their week's planned position; a row
+    says so only when they sit somewhere else. Nothing moves by itself."""
+    PLAN = {'asOf': '2026-12-08', 'people': [], 'recent': [], 'plan': [
+        {'name': 'Alex Hart', 'side': 'foh', 'weeks': [{'week': 2, 'position': 'OMD', 'from': '2026-12-07'},
+                                                       {'week': 3, 'position': 'Host', 'from': '2026-12-14'},
+                                                       {'week': 7, 'position': 'Strengthen weakest', 'from': '2027-01-11'}]},
+        {'name': 'Bo Lin', 'side': 'boh', 'weeks': [{'week': 1, 'position': 'Primary', 'from': '2026-12-07'}]}]}
+
+    def test_the_picker_always_says_the_plan_and_marks_the_spot_that_is_it(self):
+        r = plan_tags([{'name': 'Alex Hart', 'slot': 'OMD 1', 'where': 'pick', 'recent': self.PLAN},
+                       {'name': 'Alexander Hart', 'slot': 'Host 1', 'where': 'pick', 'recent': self.PLAN},     # the schedule's spelling
+                       {'name': 'Old Hand', 'slot': 'OMD 1', 'where': 'pick', 'recent': self.PLAN},
+                       {'name': 'Alex Hart', 'slot': 'OMD 1', 'where': 'pick'}])                               # the list isn't in
+        self.assertIn('class="su-row-plan is-fit"', r[0])
+        self.assertIn('Plan: OMD', r[0])
+        self.assertIn('Training plan, week 2: OMD', r[0])
+        self.assertIn('class="su-row-plan"', r[1])
+        self.assertIn('Plan: OMD', r[1])
+        self.assertEqual(r[2:], ['', ''])
+
+    def test_a_row_speaks_only_when_they_are_off_their_plan(self):
+        r = plan_tags([{'name': 'Alex Hart', 'slot': 'OMD 2', 'where': 'row', 'recent': self.PLAN},
+                       {'name': 'Alex Hart', 'slot': 'Drinks 2', 'where': 'row', 'recent': self.PLAN},
+                       {'name': 'Bo Lin', 'slot': 'Primary/Machines', 'side': 'boh', 'where': 'row', 'recent': self.PLAN},
+                       {'name': 'Bo Lin', 'slot': 'OMD 1', 'side': 'foh', 'where': 'row', 'recent': self.PLAN}])   # the other side of the house
+        self.assertEqual(r[0], '')
+        self.assertIn('class="su-row-plan is-off"', r[1])
+        self.assertIn('Plan: OMD', r[1])
+        self.assertEqual(r[2], '')
+        self.assertIn('Plan: Primary', r[3])
+
+    def test_the_week_follows_the_day_shown_and_the_flex_week_fits_any_spot(self):
+        r = plan_tags([{'name': 'Alex Hart', 'slot': 'OMD 1', 'where': 'row', 'date': '2026-12-15', 'recent': self.PLAN},   # week 3: Host
+                       {'name': 'Alex Hart', 'slot': 'Host 1', 'where': 'pick', 'date': '2026-12-20', 'recent': self.PLAN},  # Sunday, still week 3
+                       {'name': 'Alex Hart', 'slot': 'OMD 1', 'where': 'pick', 'date': '2026-12-22', 'recent': self.PLAN},   # no week planned
+                       {'name': 'Alex Hart', 'slot': 'Drinks 2', 'where': 'row', 'date': '2027-01-12', 'recent': self.PLAN},
+                       {'name': 'Alex Hart', 'slot': 'Drinks 2', 'where': 'pick', 'date': '2027-01-12', 'recent': self.PLAN}])
+        self.assertIn('Plan: Host', r[0])
+        self.assertIn('is-fit', r[1])
+        self.assertEqual(r[2], '')
+        self.assertEqual(r[3], '')
+        self.assertIn('Plan: Strengthen weakest', r[4])
+
+    def test_the_server_hands_leads_names_weeks_and_positions_only(self):
+        import trainee_hours
+        people = [{'name': 'Alex Hart', 'side': 'foh', 'minutes': 600, 'day': 9,
+                   'plan': [{'week': 1, 'position': 'Host', 'from': '2026-11-30', 'to': '2026-12-05', 'status': 'done', 'pea': {'avg': 2.9}},
+                            {'week': 2, 'position': 'OMD', 'from': '2026-12-07', 'to': '2026-12-12', 'status': 'now', 'shifts': 1}]},
+                  {'name': 'Done Now', 'side': 'boh', 'plan': [{'week': 1, 'position': 'Prep', 'from': '2026-11-23', 'to': '2026-11-28'}]}]
+        self.assertEqual(trainee_hours.plans_ahead(people, '2026-12-08'),
+                         [{'name': 'Alex Hart', 'side': 'foh', 'weeks': [{'week': 2, 'position': 'OMD', 'from': '2026-12-07'}]}])
+        # Sunday still belongs to the week that began on Monday.
+        self.assertEqual(len(trainee_hours.plans_ahead(people, '2026-12-06')[0]['weeks']), 2)
+        self.assertEqual(trainee_hours.plans_ahead(None, '2026-12-08'), [])
+
+    def test_the_endpoint_carries_the_plan_and_survives_without_it(self):
+        client = appmod.app.test_client()
+        with client.session_transaction() as s:
+            s['user'] = {'name': 'Lee Park', 'role': 'lead'}
+        ref = mock.Mock()
+        ref.get.return_value = Endpoint.PROFILES
+        rosters = {'foh': {'2026-12-01': [{'name': 'Ana Ruiz', 'start': '6:00a', 'end': '2:00p'}]}, 'boh': {}}
+        with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'), \
+             mock.patch.object(appmod, '_ensure_cache', return_value=True), \
+             mock.patch.object(appmod, '_trainee_hours_live', return_value=({}, rosters, {})), \
+             mock.patch.object(appmod, '_trainee_hours_kept', return_value={}), \
+             mock.patch.object(appmod, '_trainee_plans', return_value={'ana-ruiz': {'name': 'Ana Ruiz', 'side': 'foh', 'weeks': ['Host', 'OMD']}}):
+            body = client.get('/api/setups/newhires').get_json()
+        ana = next(p for p in body['plan'] if p['name'] == 'Ana Ruiz')
+        self.assertEqual(ana['side'], 'foh')
+        self.assertEqual([(w['week'], w['position'], w['from']) for w in ana['weeks']], [(2, 'OMD', '2026-11-30')])    # hired Thu Nov 26: week 1 began Nov 23 and is over
+        self.assertNotIn('2026-11-26', json.dumps(body))      # never the hire date
+        with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'), \
+             mock.patch.object(appmod, '_ensure_cache', side_effect=RuntimeError('down')):
+            body = client.get('/api/setups/newhires').get_json()
+        self.assertEqual(body['plan'], [])
+        self.assertEqual(len(body['people']), 2)
+
+    def test_it_is_on_the_row_the_sheet_and_the_picker(self):
+        self.assertIn("nhPlanTagHtml(section, date, first, slot, 'row')", js('setups-board.js'))
+        sheet = js('setups-sheet.js')
+        self.assertIn("${t.planTag || ''}", sheet)
+        self.assertIn("nhPlanTagHtml(section, date, n, t.slot, 'pick')", sheet)
+        self.assertIn("p.name, currentPosName, 'pick')", js('daypicker-and-positions.js'))
+        self.assertIn("'Plan': 'Plan'", js('spanish.js'))
