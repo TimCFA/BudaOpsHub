@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/position-guides.css">
+<link rel="stylesheet" href="/static/css/celebrate.css">
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
@@ -105,6 +106,7 @@
         <div class="tab-dropdown" role="menu">
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="gxView" data-view="gx">Guest Obsession <span class="sub-inline">Experiencia</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="txView" data-view="tx">TX <span class="sub-inline">Talento</span></button>
+          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="celebrateView" data-view="celebrate">Celebrate <span class="sub-inline">Celebrar</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="lxView" data-view="lx">LX <span class="sub-inline">Liderazgo</span></button>
         </div>
       </div>
@@ -307,10 +309,9 @@
 
   <!-- TX Content Hub View (Trial Trackers moved to Scoreboard tab, Celebrations stays here — see TIM-15) -->
   <div class="view" id="txView">
-    <div class="celeb-banner">
-      <div class="celeb-banner-title">Celebrations This Month</div>
-      <div class="celeb-scroll" id="txCelebrationContainer"></div>
-    </div>
+    <!-- Celebrations come from Profiles on their own page now (Celebrate; Tim, Dec 4 2026), not typed into Manage. -->
+    <button type="button" class="gx-cem-link" data-launch-go="celebrate" style="margin:0 0 14px;">Birthdays, work anniversaries and shout-outs are on the Celebrate page: open Celebrate</button>
+    <div id="txCelebrationContainer" hidden></div>
 
     <a href="https://dl.connecteam.com?l=app/b9109fcb-c582-45f5-b237-933c83c0a9ec/14242282/0&j=%7B%22lpid%22%3A%22b9109fcb-c582-45f5-b237-933c83c0a9ec%22%2C%22courseId%22%3A14242282%2C%22forceUserView%22%3Atrue%7D" target="_blank" class="tx-link"><span class="tx-link-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l4 2 4-2 4 3-2 3-2-1v11H8V9L6 10 4 7z"/></svg></span><span class="tx-link-body"><span class="tx-link-title">Uniform Ordering Form</span><span class="tx-link-sub">Opens in Connecteam</span></span><span class="tx-link-arrow" aria-hidden="true">→</span></a>
 
@@ -471,6 +472,11 @@
   <!-- New Hires: hours at each position in the first 60 days (trainee_hours.py, /api/newhires/hours, static/js/trainee-hours.js); filled when the view opens (navigation.js thActivate). -->
   <div class="view" id="newhiresView">
     <div class="th-page" id="newhiresRoot"></div>
+  </div>
+
+  <!-- Celebrate: birthdays and anniversaries from Profiles, and shout-outs (celebrate_api.py, static/js/celebrate.js; Tim, Dec 4 2026). -->
+  <div class="view" id="celebrateView">
+    <div class="tr-page" id="celebrateRoot"></div>
   </div>
 
   <!-- Trials: Trainer and Team Lead trials from the playbooks (trials_api.py, /api/trials, static/js/trials.js); filled when the view opens (navigation.js trActivate). -->
@@ -1366,5 +1372,6 @@
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
 <script src="/static/js/install-tip.js" defer></script>
+<script src="/static/js/celebrate.js" defer></script>
 </body>
 </html>

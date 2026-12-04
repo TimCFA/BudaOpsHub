@@ -150,7 +150,9 @@ redirect, a redraw, a sign-in moving someone on) replaces the address, so
 back never lands somewhere the person didn't choose. An address opens its
 page once every script has run; one that needs a sign-in (Directors, Huddle,
 Know the Numbers) opens once the sign-in is known, unless the person has
-moved on. Every file the page loads is referenced from the root (`/static/…`,
+moved on; so does one the simplified site hides until a manager session is
+known (`held` in page-links.js; Dec 4 2026: /experience/tx opened Set Ups
+for a director). Every file the page loads is referenced from the root (`/static/…`,
 `${API_BASE}/api/…`) so it works at any address; keep it that way.
 
 ## Home
@@ -654,6 +656,34 @@ hub draws the open page again when saved data comes in (`stateRerender`):
 Not yet here: the leader role guides, the videos behind the pages' QR
 codes, a link from a new hire's Home. Tests:
 `tests/test_position_guides.py`.
+
+## Celebrate
+
+Birthdays, work anniversaries and shout-outs (Tim, Dec 3 2026: he is
+"partially taking over on things like birthday celebrations, anniversary
+celebrations, team acknowledgements"): its own page, `/celebrate` (People in
+Hub, a row in the computer's Experience menu, and TX points to it;
+`celebrate_api.py`, `static/js/celebrate.js`, `static/css/celebrate.css`,
+which borrows trials.css's `tr-` pieces). Nobody types a celebration in:
+they come from the birthday and hire date in Profiles, for the people on the
+team today (`_pass_people`: the PIN list and the directors), matched by name
+the hub's one way (`match_profiles`: the exact name, then the one spelling
+rule only where it points one way). Everyone signed in by name or the
+manager PIN sees this month's, the name and the day only, never a year or an
+age (Tim, Dec 4 2026, "Everyone signed in, day only"); never a signed-out
+device. The planners (`_turnover_access`: a director, the manager PIN, the
+Admin Team, who already see birthdays in Profiles) get Coming up: the last
+week and the next three, the age someone turns, what went by unmarked in
+red, a Celebrate button that keeps how (card, treat, huddle, gift, something
+else with a note), and who has no birthday or hire date on file. Team Leads
+and up give shout-outs naming a value (Hospitality, Hustle, Humility);
+everyone signed in reads them; the giver or a planner takes one down. Events
+under `celebrate/events/<id>` in Firebase, one record each, never a
+saved-state section. TX's old typed-in celebrations (`txData.celebrations`,
+the build's sample data) are no longer shown; the saved key is left as it
+is. TX, GX and LX themselves stay as they are for now (Tim, Dec 4 2026:
+more content and graphics later). English only. Tests:
+`tests/test_celebrate.py`.
 
 ## Trials
 

@@ -29,6 +29,7 @@ const PL_PATHS = {
   newhires: '/talent/newhires',
   trials: '/talent/trials',
   guides: '/talent/guides',
+  celebrate: '/celebrate',
   directors: '/directors',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',
@@ -96,8 +97,16 @@ const PL_PATHS = {
 
   // A page that needs a session (Directors, Huddle, Know the Numbers…) opens
   // once the sign-in is known, unless the person has moved on by then.
+  // A page the simplified site hides (launch-mode.js LAUNCH_VIEWS: TX, GX,
+  // LX...) can't open until a manager session is known: launchApply would
+  // move it to Set Ups (Dec 4 2026: /experience/tx opened Set Ups for a
+  // director). It waits, and opens once the sign-in says it may.
+  function held(view){
+    return typeof launchIsOn === 'function' && launchIsOn() && typeof LAUNCH_VIEWS !== 'undefined' && !LAUNCH_VIEWS.includes(view);
+  }
   function retry(){
     if(!pending || pending === current()) { pending = null; return; }
+    if(held(pending)) return;
     const want = pending;
     show(want);
     if(current() === want){
@@ -128,6 +137,7 @@ const PL_PATHS = {
     ready = true;
     const want = viewOf(location.pathname);
     if(!want){ history.replaceState({view: current()}, '', PL_PATHS[current()] + location.search + location.hash); return; }
+    if(held(want)){ pending = want; return; }
     if(want !== current()) show(want);
     if(current() !== want) pending = want;
   };
