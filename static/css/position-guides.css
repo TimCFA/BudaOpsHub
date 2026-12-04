@@ -1,0 +1,76 @@
+/* Training Guides: a page a position (position-guides.js; Tim, Dec 3 2026).
+   Home's language: the page's own ground, the role on a navy banner (navy
+   sums up), white cards on --card-shadow with navy small-caps labels, big
+   rows to tap. One meaning a colour: green is "you are winning", red is
+   "ask for boost" (it needs someone), ink numbers the steps. Tokens only,
+   so dark.css needs no twin. Line icons only. */
+.pg-page{max-width:1080px;margin:0 auto;padding:4px 2px 28px;font-family:var(--font-ui);color:var(--text-primary);}
+.pg-head{margin:4px 2px 14px;}
+.pg-crumb{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0;border:0;background:none;color:var(--cfa-navy);font:600 14px var(--font-ui);cursor:pointer;}
+.pg-h1{margin:2px 0 0;font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-0.01em;color:var(--text-primary);text-transform:none;}
+.pg-h1 .es{font-size:0.6em;}
+.pg-sub{display:block;margin:4px 0 0;font-size:15px;color:var(--text-secondary);line-height:1.35;}
+.pg-small{display:block;font-size:12px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-tertiary);}
+.pg-lb{display:block;min-width:0;}
+.pg-lb .es{letter-spacing:0.02em;font-weight:500;font-size:1em;margin-top:2px;}
+.pg-all .pg-lb{text-align:right;}
+.pg-grow{flex:1;min-width:0;display:flex;flex-direction:column;}
+.pg-chev{flex:none;color:var(--text-tertiary);display:inline-flex;transition:transform .15s ease;}
+
+/* cards */
+.pg-card{margin-top:14px;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
+.pg-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:14px 16px 8px;font-family:var(--font-ui);font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--eyebrow);}
+.pg-count{font-size:13px;font-weight:500;letter-spacing:0;color:var(--text-secondary);}
+.pg-cols{display:grid;gap:0 16px;align-items:start;}
+.pg-cols > div{min-width:0;}
+
+/* the list */
+.pg-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border:0;border-top:1px solid var(--border);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pg-eyebrow + .pg-row{border-top:0;}
+.pg-row:active,.pg-step-b:active{background:var(--inset-faint);}
+.pg-row:focus-visible,.pg-step-b:focus-visible,.pg-all:focus-visible,.pg-crumb:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:-2px;}
+.pg-name{font-weight:700;font-size:17px;}
+.pg-meta{font-size:13px;color:var(--text-secondary);margin-top:1px;}
+
+/* the role */
+.pg-banner{position:relative;overflow:hidden;padding:16px 18px;border-radius:18px;background:var(--cfa-navy);color:#fff;box-shadow:var(--card-shadow);}
+.pg-banner::after{content:"";position:absolute;right:-50px;top:-40px;width:170px;height:170px;border-radius:50%;border:26px solid rgba(255,255,255,.07);pointer-events:none;}
+.pg-banner-k{display:block;font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;opacity:.88;}
+.pg-banner-k .es{color:inherit;opacity:.85;}
+.pg-banner-t{position:relative;margin:6px 0 0;font-size:16px;line-height:1.45;}
+.pg-banner-es{position:relative;margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.22);font-family:var(--font-display);font-style:italic;font-size:14.5px;line-height:1.4;opacity:.92;}
+
+/* the five steps */
+.pg-all{min-height:32px;padding:0 2px;border:0;background:none;color:var(--cfa-navy);font:600 13px var(--font-ui);letter-spacing:0;text-transform:none;cursor:pointer;}
+.pg-step{border-top:1px solid var(--border);}
+.pg-eyebrow + .pg-step{border-top:0;}
+.pg-step-b{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 16px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pg-step-b:disabled{cursor:default;}
+.pg-num{flex:none;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--text-primary);color:var(--cfa-white);font-family:var(--font-display);font-weight:700;font-size:16px;}
+.pg-step-t{font-family:var(--font-display);font-weight:700;font-size:19px;line-height:1.2;}
+.pg-step-l{margin-top:4px;font-size:15px;line-height:1.4;color:var(--text-secondary);}
+.pg-step-b .pg-chev{margin-top:6px;}
+.pg-step.is-open .pg-chev{transform:rotate(180deg);}
+.pg-detail{margin:0 16px 14px 60px;padding:12px 14px;border-radius:12px;background:var(--inset);}
+.pg-list{margin:8px 0 0;padding-left:18px;}
+.pg-list li{font-size:14.5px;line-height:1.45;margin-bottom:8px;}
+.pg-list li:last-child{margin-bottom:0;}
+
+/* you are winning when / ask for boost when */
+.pg-tick-list{list-style:none;margin:0;padding:0 16px 14px;}
+.pg-tick-list li{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:15px;line-height:1.4;}
+.pg-tick{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;}
+.pg-ticks.is-win .pg-tick{background:var(--good-fill);color:var(--good-ink);}
+.pg-ticks.is-boost .pg-tick{background:var(--bad-fill);color:var(--bad-ink);}
+.pg-ticks.is-boost .pg-eyebrow{color:var(--bad-ink);}
+
+@media (min-width:860px){
+  .pg-cols{grid-template-columns:1fr 1fr;}
+  .pg-cols.is-card{grid-template-columns:3fr 2fr;}
+  .pg-h1{font-size:40px;}
+  .pg-banner{padding:20px 24px;}
+  .pg-banner-t{font-size:17px;max-width:900px;}
+}
+@media (max-width:420px){
+  .pg-detail{margin-left:16px;}
+}

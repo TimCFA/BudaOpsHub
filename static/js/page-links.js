@@ -27,6 +27,7 @@ const PL_PATHS = {
   talent: '/talent',
   newhires: '/talent/newhires',
   trials: '/talent/trials',
+  guides: '/talent/guides',
   directors: '/directors',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',

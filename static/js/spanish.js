@@ -897,6 +897,20 @@ const ES = {
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,
+  // ----- Training Guides (static/js/position-guides.js; the kitchen's positions) -----
+  // The card's own words are the store's Spanish card (PG_CARDS.es); these
+  // are the page's labels, the card's where it has one.
+  'Card and guide': 'Tarjeta y guía',
+  'Guide': 'Guía',
+  'Positional Excellence Card': 'Tarjeta de Excelencia Posicional',
+  'Training Guide': 'Guía de Entrenamiento',
+  'Role description': 'Descripción del rol',
+  'The five steps': 'Los cinco pasos',
+  'From the Training Guide': 'De la Guía de Entrenamiento',
+  'You are winning when': 'Estás ganando cuando',
+  'Ask for boost when': 'Pide refuerzo cuando',
+  'Open all': 'Abrir todo',
+  'Close all': 'Cerrar todo',
 };
 
 // Words of the BOH stations (zone-reset.js bohPositions), lower case. A spot

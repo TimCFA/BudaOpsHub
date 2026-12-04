@@ -61,6 +61,7 @@ function activateView(view){
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(view === 'newhires' && typeof thActivate === 'function') thActivate();   // trainee-hours.js
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
+  if(view === 'guides' && typeof pgActivate === 'function') pgActivate();   // position-guides.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
   if(view === 'headcount'){   // Profiles (profiles.js); Our Team's data for directors and the Admin Team (team-extras.js: levels, PTO, uniform credit)

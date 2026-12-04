@@ -552,10 +552,37 @@ to it"): a page (`/talent`, `renderTalent` in bottom-nav.js), a fifth group
 in Hub, and a tab on a computer. It lists every page whose `PAGES` group is
 `talent` that the person can open (`can()`), and shows only to someone who
 can open one. Tim chose "Everything listed": New Hires, PEA Scores, Training
-guides (TX's), Trials (its own page since Dec 3 2026), Attendance
+Guides (its own page since Dec 3 2026, see Training Guides), Trials (its own
+page since Dec 3 2026), Attendance
 (Set Ups' Look back), Badges (the Me page), Our Team and TX. The pages among
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
+
+## Training Guides
+
+A page a position (`/talent/guides`, under Talent; `static/js/position-guides.js`,
+`static/css/position-guides.css`; Tim, Dec 3 2026). Tim sent the store's
+Positional Excellence Cards and Training Guides as pictures (94 pages, 44
+MB) to replace the hub's training resources, but "I dont want to add
+everything in those files yet"; he picked "OMD and Primary as a sample". Typed, never pictures. The list is
+the positions by side (the kitchen first for someone on the kitchen's
+floor); a tap opens one (`/talent/guides#omd`, a step back undoes). A
+position is its card over its guide: the role description on navy, the
+five steps with the card's line each (a tap opens what the Training Guide
+says under that step, from `training-guides.js`, the guides the hub already
+had), "You are winning when" (green ticks) and "Ask for boost when" (red).
+A position with no card yet shows its guide alone, steps open. `PG_CARDS`
+is the store's card word for word, as printed: only OMD and Primary until
+Tim has seen them; don't add the other twelve, or reword a card, without
+him. A card's five steps must be its guide's five steps (the tests check).
+Everyone can open it, a signed-out device too (the guides were on TX, which
+the team's site never showed). The kitchen's positions carry Spanish under
+the English: the card's from the store's own Spanish card (`es`), the
+guide's from `training-guides.js`, labels from the glossary; front of house
+stays English only. The old accordion at the foot of TX is still there
+until Tim approves the look. Not yet here: the leader role guides, the
+videos behind the pages' QR codes, a link from a new hire's Home. Tests:
+`tests/test_position_guides.py`.
 
 ## Trials
 

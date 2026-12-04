@@ -631,6 +631,7 @@ PAGE_PATHS = (
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/talent/guides',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
