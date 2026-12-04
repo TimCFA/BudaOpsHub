@@ -351,6 +351,8 @@ async function rpImportOpsPdf(file){
   if(res.status === 403) throw new Error('Manager sign-in expired — lock Manage, sign in again, and re-upload.');
   if(!res.ok) throw new Error(data.error || `Couldn’t read that file (HTTP ${res.status}).`);
   const reports = data.reports || [];
+  // The team's clock-in PIN report: the drop box hands it to its own card (data-uploads.js).
+  if(reports.some(r => r.kind === 'pinReport')) return {kind: 'pins', text: ''};
   const shops = reports.filter(r => r.kind === 'smartShop');
   const safety = reports.filter(r => r.kind === 'foodSafety');
   const qivs = reports.filter(r => r.kind === 'qiv');

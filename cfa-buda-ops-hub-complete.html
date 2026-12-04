@@ -956,6 +956,12 @@
            back; from 960px the list stays on the left. manage-and-import.js. -->
       <div class="mg-layout">
       <nav class="mg-index" id="manageTabs" aria-label="Manage sections">
+        <section class="hub-grp"><h3 class="hub-h">Admin</h3>
+          <button type="button" class="mg-row" id="manageTab-uploads" data-manage-go="uploads" data-mg-ic="uploads"><span class="mg-lb">Uploads</span><span class="mg-sub" id="mgUploadsSub">Every report the hub runs on</span></button>
+          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">Home</span><span class="mg-sub">What a new hire reads before a shift</span></button>
+          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode, sign-in, this device, backup</span></button>
+          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health</span><span class="mg-sub">Saves, speed and what gets opened</span></button>
+        </section>
         <section class="hub-grp"><h3 class="hub-h">Run the shift</h3>
           <button type="button" class="mg-row" id="manageTab-waste" data-manage-go="waste" data-mg-ic="wastelog"><span class="mg-lb">Waste</span><span class="mg-sub">Daily limit, export and items</span></button>
           <button type="button" class="mg-row" id="manageTab-calendar" data-manage-go="calendar" data-mg-ic="calendar"><span class="mg-lb">Calendar</span><span class="mg-sub">Store events</span></button>
@@ -969,12 +975,6 @@
           <button type="button" class="mg-row" id="manageTab-forecast" data-manage-go="forecast" data-mg-ic="knownumbers"><span class="mg-lb">Know the Numbers</span><span class="mg-sub">Each day&rsquo;s actual sales and productivity</span></button>
           <button type="button" class="mg-row" id="manageTab-experience" data-manage-go="experience" data-mg-ic="gx"><span class="mg-lb">Guest Obsession, TX and LX</span><span class="mg-sub">The scoreboards&rsquo; typed figures and EOIs</span></button>
           <button type="button" class="mg-row" id="manageTab-scoreboard" data-manage-go="scoreboard" data-mg-ic="scoreboard"><span class="mg-lb">Scoreboard</span><span class="mg-sub">Your own scoreboards and trackers</span></button>
-        </section>
-        <section class="hub-grp"><h3 class="hub-h">Admin</h3>
-          <button type="button" class="mg-row" id="manageTab-uploads" data-manage-go="uploads" data-mg-ic="uploads"><span class="mg-lb">Uploads</span><span class="mg-sub" id="mgUploadsSub">Every report the hub runs on</span></button>
-          <button type="button" class="mg-row" id="manageTab-home" data-manage-go="home" data-mg-ic="home"><span class="mg-lb">Home</span><span class="mg-sub">What a new hire reads before a shift</span></button>
-          <button type="button" class="mg-row" id="manageTab-settings" data-manage-go="settings" data-mg-ic="manage"><span class="mg-lb">Settings</span><span class="mg-sub">Launch mode, sign-in, this device, backup</span></button>
-          <button type="button" class="mg-row" id="manageTab-health" data-manage-go="health" data-mg-ic="health"><span class="mg-lb">Health</span><span class="mg-sub">Saves, speed and what gets opened</span></button>
         </section>
       </nav>
       <div class="mg-pane" id="managePane">
@@ -1169,6 +1169,15 @@
             <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Every report the hub runs on: what’s current, what’s due, and what each one feeds. Only what’s read out of a file is kept, never the file.</p>
             <div id="dataUploadsRoot"></div>
           </div>
+          <!-- The team's clock-in PINs, the owner's only (accounts.js). Here with
+               the other uploads since Dec 3 2026 (Tim: buried in Settings →
+               Accounts "when its just a file upload"); dropped in the box
+               above, the PIN report opens here to check. -->
+          <div class="standup-card" id="pinListCard" style="display:none;">
+            <h3>Clock-in PIN report</h3>
+            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">The team&rsquo;s clock-in PINs and each person&rsquo;s role. Drop the store&rsquo;s PIN report in the box above, or pick it here. Only the hub&rsquo;s owner sees this.</p>
+            <div id="pinListRoot"></div>
+          </div>
         </div>
       </section>
 
@@ -1190,7 +1199,7 @@
           </div>
 <div class="standup-card" id="accountsCard" style="display:none;">
             <h3>Accounts</h3>
-            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Who can sign in and as what: Google accounts for directors, and the team’s clock-in PINs with each person’s role. Only the hub’s owner sees this.</p>
+            <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Which Google accounts sign in as directors. The team&rsquo;s clock-in PINs are in Uploads, under Clock-in PIN report. Only the hub&rsquo;s owner sees this.</p>
             <div id="accountsRoot"></div>
           </div>
 <div class="standup-card">
