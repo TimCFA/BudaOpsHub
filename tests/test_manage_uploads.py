@@ -168,5 +168,34 @@ class AuditLayout(unittest.TestCase):
         self.assertNotRegex(MANAGE, r'<p style="font-size:1[12]px;color:var\(--text-secondary\);margin:0 0')
 
 
+class BirthdaySheetGoesToProfiles(unittest.TestCase):
+    """Tim, Dec 3 2026: a spreadsheet of the team's birthdays dropped here is
+    handed to Profiles' import, which shows every change before it saves."""
+
+    def test_a_birthday_sheet_is_told_apart(self):
+        fn = js_fn(DU, 'duLooksLikeTeamDates')
+        got = run_node(fn + ''';
+          console.log(JSON.stringify([
+            duLooksLikeTeamDates("Employee Name,Date of Birth\\nLeo Park,5/4/2008"),
+            duLooksLikeTeamDates("First Name,Last Name,Birthday\\nLeo,Park,5/4/2008"),
+            duLooksLikeTeamDates("Team Member,DOB,Hire Date"),
+            duLooksLikeTeamDates("Employee,Mon Shift,Tue Shift\\nJordan,7a-3p,"),
+            duLooksLikeTeamDates("Name, PIN, Role\\nJordan Testcase, 123456, Team Member"),
+          ]));''')
+        self.assertEqual(got, [True, True, True, False, False])
+
+    def test_it_opens_in_profiles_for_those_who_can(self):
+        detect = js_fn(DU, 'duDetect')
+        self.assertIn("return 'teamDates'", detect)
+        self.assertLess(detect.index("'roster'"), detect.index("'teamDates'"))   # a roster is never taken for one
+        self.assertIn("job.kind === 'teamDates'", DU)
+        self.assertIn('hcAllowed()', DU[DU.index("job.kind === 'teamDates'"):][:600])
+        opener = DU[DU.index('async function duOpenTeamDates'):][:900]
+        self.assertIn("launchShowTab('headcount')", opener)
+        self.assertIn('hcReadSheet(file)', opener)
+        self.assertLess(opener.index('hcLoad()'), opener.index('hcReadSheet(file)'))   # names match the PIN list
+        self.assertIn('data-du-team-dates', DU)
+
+
 if __name__ == '__main__':
     unittest.main()

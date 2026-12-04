@@ -37,6 +37,8 @@ HEAD_ISSUED = re.compile(r'issue|complet|taken|\bobtained\b|\bearned\b', re.I)
 HEAD_HIRE = re.compile(r'\b(hire|hired|start)\b', re.I)
 HEAD_BIRTH = re.compile(r'birth|\bdob\b|\bbday\b', re.I)
 HEAD_DATE = re.compile(r'^date$', re.I)
+# Only a part of the birthday ("Birth Month", "Birthday Month"): not the date.
+HEAD_BIRTH_PART = re.compile(r'\bmonth\b|\byear\b|\bweek\b', re.I)
 NOT_NAMES = re.compile(r'^(total|name|employee|store|location|chick-fil-a|report|page)\b', re.I)
 DATE_FORMATS = ('%m/%d/%Y', '%m/%d/%y', '%Y-%m-%d', '%m-%d-%Y', '%m-%d-%y', '%b %d, %Y', '%B %d, %Y', '%b %d %Y',
                 '%B %d %Y', '%d-%b-%Y', '%d-%b-%y', '%m/%d/%Y %H:%M', '%m/%d/%Y %I:%M %p', '%Y-%m-%d %H:%M:%S')
@@ -76,6 +78,18 @@ def to_iso(v):
     return ''
 
 
+def _youngest_birthday():
+    """The latest birth date that can be a team member's: anyone born after
+    it would be under 13 (Texas hires from 14)."""
+    t = date.today()
+    return t.replace(year=t.year - 13) if not (t.month == 2 and t.day == 29) else date(t.year - 13, 2, 28)
+
+
+def _short(iso):
+    d = date.fromisoformat(iso)
+    return f'{d.strftime("%b")} {d.day}'
+
+
 def _plus_years(iso, years):
     d = date.fromisoformat(iso)
     try:
@@ -90,7 +104,7 @@ def _kind(c):
     if not c:
         return None
     if HEAD_BIRTH.search(c):
-        return 'birthday'
+        return None if HEAD_BIRTH_PART.search(c) else 'birthday'
     if HEAD_HIRE.search(c):
         return 'hireDate'
     if HEAD_EXPIRY.search(c):
@@ -199,8 +213,16 @@ def _read_table(rows, h, cols, heads, notes, skipped):
                 skipped.append(f'{name}: couldn’t read “{_cell_text(get(r, permit_from))}” as a date')
         for k in ('hireDate', 'birthday'):
             d = to_iso(get(r, k))
-            if d:
+            cell = _cell_text(get(r, k))
+            if d and k == 'birthday' and date.fromisoformat(d) > _youngest_birthday():
+                # Excel turns a typed "5/4" into this year's May 4: never a birthday here.
+                skipped.append(f'{name}: birthday {_short(d)} {d[:4]} is too recent to be right. Check the year in the sheet')
+            elif d:
                 rec[k] = d
+            elif cell and k == 'birthday' and re.fullmatch(r'\d{1,2}[/-]\d{1,2}|[A-Za-z]{3,9}\.? \d{1,2}', cell):
+                skipped.append(f'{name}: birthday “{cell}” has no year. Add the year (it tells the hub who’s under 18)')
+            elif cell:
+                skipped.append(f'{name}: couldn’t read “{cell}” as a date')
         if len(rec) > 2 + ('director' in rec):
             out.append(rec)
     return out
@@ -220,6 +242,9 @@ def _read_sheet(title, rows):
                     seen.add(key)
                     out.append(rec)
         columns = [{k: heads[i] for k, i in cols.items()} for cols in tables]
+        no_year = sum('has no year' in x for x in skipped)
+        if no_year >= 3:
+            notes.append(f'{no_year} birthdays have no year, so they weren’t read. Add the year in the sheet and pick it again.')
         return {'sheet': title, 'rows': out, 'columns': columns, 'notes': notes, 'skipped': skipped[:50]}
     return None
 

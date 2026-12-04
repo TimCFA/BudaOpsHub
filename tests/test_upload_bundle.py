@@ -79,7 +79,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("if(typeof duOpenBundle === 'function' && files.some(f => /\\.zip$/i.test(f.name))){", du)
         self.assertIn("const aside = fromBundle.has(file) ? duScheduleOnly(file, text) : null;", du)
         self.assertIn("duRosterQueue.push({file: job.file, text: job.text, i: job.i});", du)
-        self.assertIn("${r.action.skipRoster ? 'data-du-skip-roster' : 'data-du-evi'}=\"${escapeHtml(r.action.key)}\"", du)
+        self.assertIn("${r.action.skipRoster ? 'data-du-skip-roster' : r.action.teamDates ? 'data-du-team-dates' : 'data-du-evi'}=\"${escapeHtml(r.action.key)}\"", du)
         self.assertIn("if(skip && typeof duRosterSkipQueued === 'function'){ duRosterSkipQueued(Number(skip.dataset.duSkipRoster)); return; }", du)
         ub = read('static', 'js', 'upload-bundle.js')
         # A zip of only PDFs (Smart Shop from Ops Hub) keeps its old reader.
