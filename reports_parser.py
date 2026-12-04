@@ -438,6 +438,22 @@ def parse_qiv(pdf):
 
 # ----- Entry point -----
 
+PIN_HEAD_RE = re.compile(r'clock[\s-]*in\s*pin', re.I)
+SIX_DIGITS_RE = re.compile(r'(?<!\d)\d{6}(?!\d)')
+
+
+def looks_like_pin_report(text):
+    """The store's clock-in PIN report (Tim, Dec 3 2026: dropped in Uploads it
+    was read as a PEA PDF and refused). Its header names a "Clock-In PIN"; a
+    report without that header still shows a PIN column and several 6-digit
+    numbers, and no ratings."""
+    text = str(text or '')
+    if PIN_HEAD_RE.search(text):
+        return True
+    return (bool(re.search(r'\bPIN\b', text)) and len(SIX_DIGITS_RE.findall(text)) >= 3
+            and not re.search(r'rating|positional', text, re.I))
+
+
 def _parse_pdf(data, name):
     try:
         pdf = pdfplumber.open(io.BytesIO(data))
@@ -453,6 +469,10 @@ def _parse_pdf(data, name):
             out = parse_food_safety(pdf)
         elif kind == 'qiv':
             out = parse_qiv(pdf)
+        elif looks_like_pin_report(_page_text(pdf.pages[0])):
+            # Only that it is one: the owner's page reads it (/api/accounts/
+            # pins/read), so no name or PIN is read or sent back here.
+            return {'kind': 'pinReport', 'file': name}
         else:
             return {'kind': None, 'file': name}
     out['file'] = name

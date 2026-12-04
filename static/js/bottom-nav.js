@@ -30,6 +30,7 @@
     huddle: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     safecount: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1"/>',
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    builder: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
     roles: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M15 10h3M15 13h3"/>',
     directors: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     gx: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -70,6 +71,7 @@
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools'},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
+    builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules'},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
     headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list'},
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
@@ -133,6 +135,7 @@
       case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
       case 'roles': return typeof rlShown === 'function' && rlShown();
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
+      case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;

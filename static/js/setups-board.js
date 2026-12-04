@@ -155,6 +155,7 @@ function suDaypartModel(section, date, dp, dpIndex){
       tier: !first ? 'open' : !positions.length ? 'na' : cell ? cell.tier.key : 'unrated',
       develop: first ? devNames.has(first.toLowerCase()) : false,
       newHire: first && typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, first) : null,   // new-hires.js
+      planTag: first && typeof nhPlanTagHtml === 'function' ? nhPlanTagHtml(section, date, first, slot, 'row') : '',   // off their training plan
       pair: typeof nhPairNoteHtml === 'function' ? nhPairNoteHtml(section, date, dpIndex, key, names) : '',   // a new hire and their trainer
       trainer: typeof nhTrainerRow === 'function' ? nhTrainerRow(section, date, dpIndex, key, names) : null,
       flagged: !!posVacancyFlags[key + '||' + slot],

@@ -712,3 +712,19 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
             'peaSource': pea_source if pea_of else None,
             'plan': {'weeks': PLAN_WEEKS, 'positions': DEFAULT_PLAN, 'max': MAX_WEEKS, 'weakest': WEAKEST,
                      'choices': {k: list(v) for k, v in PLAN_CHOICES.items()}}}
+
+
+def plans_ahead(people, today):
+    """For Set Ups (Team Leads and up; Tim, Dec 3 2026: directors plan every
+    new hire's positions): each new hire's position for this week and the
+    weeks still to come, from report()'s people. [{name, side, weeks:
+    [{week, position, from}]}], from = that week's Monday. Names, weeks and
+    positions only: no hours, PEAs or dates of hire."""
+    out = []
+    for p in people or ():
+        weeks = [{'week': w['week'], 'position': w['position'], 'from': w['from']}
+                 for w in p.get('plan') or ()
+                 if (datetime.strptime(w['from'], '%Y-%m-%d').date() + timedelta(days=6)).isoformat() >= today]
+        if weeks:
+            out.append({'name': p['name'], 'side': p['side'], 'weeks': weeks})
+    return out

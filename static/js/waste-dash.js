@@ -1,15 +1,16 @@
 // ===== WASTE DASHBOARD + SUMMARY (managers) =====
-// The tracker's Dashboard and Summary pages, on the Scoreboard tab's Waste
-// panel for manager sessions: any date range, totals, the top 10 items,
-// waste by category, by day and by Ops Hub daypart; a per-item summary that
-// opens to its entries (each can be deleted), and a CSV export of the range.
+// The tracker's Summary, on the Scoreboard tab's Waste panel for manager
+// sessions: a per-item summary of the period picked on Waste by period
+// (waste-period.js, which since Dec 3 2026 also draws the totals, trend, top
+// items, categories, days and dayparts the Dashboard card did), each item
+// opening to its entries (each can be corrected or deleted), and a CSV
+// export of the period.
 //
 // The server sends the full log (90 days) to manager sessions only; team
 // devices get recent entries, enough for the tracker's counts. Entries
 // older than WASTE_KEEP_DAYS are pruned here, by a manager, on render.
 
 const WASTE_KEEP_DAYS = 90;
-const WD_PIE = ['#c9541a', '#1b9a82', '#5b4bd6', '#d97a1d', '#c026d3', '#2f5bd8', '#d4a017', '#b91c3c', '#2e8b3d', '#6b7280', '#e08a99', '#14907f'];
 const WD_PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', 'Last 7 days'], ['14', 'Last 14 days'], ['30', 'Last 30 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['custom', 'Custom range…']];
 let wdPreset = '7', wdFrom = '', wdTo = '', wdLoc = 'all';
 let wdQuery = '', wdCat = 'All', wdSort = 'cost', wdOpen = null;
@@ -51,12 +52,6 @@ function wdRange(preset, from, to, now){
     case 'custom': { let f = from || t, e = to || t; if(f > e){ const x = f; f = e; e = x; } return [f, e]; }
     default: return [d(-6), t];
   }
-}
-
-function wdDays(from, to){
-  const out = [];
-  for(let d = from; d <= to && out.length < 400; d = isoAddDays(d, 1)) out.push(d);
-  return out;
 }
 
 // Which Ops Hub daypart an entry falls in (FOH windows, Transition folded
@@ -115,43 +110,7 @@ function wastePruneOld(keepDays, now){
 // ---------- rendering ----------
 
 const wdMoney = n => '$' + (Number(n) || 0).toFixed(2);
-const wdMoney0 = n => '$' + Math.round(Number(n) || 0);
 function wdShortDay(iso){ const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-US', {weekday: 'short'}) + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); }
-
-// Each bar is its share of the total (Tim, Oct 20 2026: scaled to the
-// biggest, the top day or daypart always read as a full bar), with the share.
-function wdBars(rows, wide){
-  const total = rows.reduce((s, r) => s + Math.max(0, r.value), 0);
-  return rows.map(r => {
-    const share = total > 0 && r.value > 0 ? r.value / total * 100 : 0;
-    return `<div class="wd-bar-row ${wide ? 'is-wide' : ''}"><div class="wd-bar-label">${escapeHtml(r.label)}</div>
-    <div class="wd-bar-track"><div class="wd-bar-fill" style="width:${share ? Math.max(1, share).toFixed(1) : 0}%"></div></div>
-    <div class="wd-bar-val">${wdMoney0(r.value)}${share ? ` <small>${Math.round(share)}%</small>` : ''}</div></div>`;
-  }).join('');
-}
-
-function wdDonut(parts, total){
-  const R = 70, C = 2 * Math.PI * R;
-  let off = 0;
-  const segs = total > 0 ? parts.map(p => {
-    const len = p.value / total * C;
-    const s = `<circle cx="100" cy="100" r="${R}" fill="none" stroke="${p.color}" stroke-width="28" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;
-    off += len; return s;
-  }).join('') : `<circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--border)" stroke-width="28"/>`;
-  return `<svg viewBox="0 0 200 200" class="wd-donut" role="img" aria-label="Waste by category">${segs}
-    <text x="100" y="96" text-anchor="middle" class="wd-d-sub">Total</text>
-    <text x="100" y="120" text-anchor="middle" class="wd-d-val">${wdMoney0(total)}</text></svg>`;
-}
-
-function wdRangeBarHtml(range){
-  return `<div class="wd-rbar">
-    <label>Date range<select data-wd-preset>${WD_PRESETS.map(p => `<option value="${p[0]}" ${wdPreset === p[0] ? 'selected' : ''}>${p[1]}</option>`).join('')}</select></label>
-    ${wdPreset === 'custom' ? `<label>From<input type="date" data-wd-from value="${range[0]}"></label><label>To<input type="date" data-wd-to value="${range[1]}"></label>` : ''}
-    <label>Location<select data-wd-loc><option value="all" ${wdLoc === 'all' ? 'selected' : ''}>FOH + BOH</option><option value="foh" ${wdLoc === 'foh' ? 'selected' : ''}>FOH</option><option value="boh" ${wdLoc === 'boh' ? 'selected' : ''}>BOH</option></select></label>
-    <span class="wd-spacer"></span>
-    <button type="button" class="wd-pill" data-wd-export>Export CSV</button>
-  </div>`;
-}
 
 function renderWasteDashboard(){
   const root = document.getElementById('wasteDashRoot');
@@ -159,21 +118,12 @@ function renderWasteDashboard(){
   if(typeof launchManager === 'undefined' || !launchManager){ root.innerHTML = ''; return; }
   if(wastePruneOld()) saveState();
 
-  const range = wdRange(wdPreset, wdFrom, wdTo);
-  const rows = wdEntriesIn(range, wdLoc);
+  // The period and side picked on Waste by period (waste-period.js), so
+  // there's one date picker for waste; its card draws the totals, trend,
+  // top items, categories, days and dayparts this card used to.
+  const range = wdShownRange();
+  const rows = wdEntriesIn(range, wdShownLoc());
   const A = wdAggregate(rows);
-  const days = wdDays(range[0], range[1] > today ? today : range[1]).length || 1;
-  const top = Object.values(A.byItem).sort((a, b) => b.cost - a.cost).slice(0, 10);
-  const cats = Object.keys(A.byCat).map(c => ({label: c, value: A.byCat[c]})).sort((a, b) => b.value - a.value).map((c, i) => ({...c, color: WD_PIE[i % WD_PIE.length]}));
-  const dl = wdDays(range[0], range[1]);
-  let dayRows;
-  if(dl.length <= 45) dayRows = dl.map(d => ({label: wdShortDay(d), value: A.byDay[d] || 0}));
-  else {
-    const wk = {};
-    dl.forEach(d => { const dt = new Date(d + 'T00:00:00'); const mon = isoAddDays(d, -((dt.getDay() + 6) % 7)); wk[mon] = (wk[mon] || 0) + (A.byDay[d] || 0); });
-    dayRows = Object.keys(wk).sort().map(m => { const dt = new Date(m + 'T00:00:00'); return {label: 'Wk of ' + (dt.getMonth() + 1) + '/' + dt.getDate(), value: wk[m]}; });
-  }
-  const partRows = wdDayparts().map(p => ({label: p.name, value: A.byPart[p.name] || 0})).filter(r => r.value > 0 || r.label !== 'Before open');
 
   // Summary list
   const q = wdQuery.trim().toLowerCase();
@@ -184,28 +134,8 @@ function renderWasteDashboard(){
 
   root.innerHTML = `
     <div class="standup-card wd-card">
-      <h3>Waste Dashboard</h3>
-      ${wdRangeBarHtml(range)}
-      <div class="wd-stats">
-        <div class="wd-stat"><div class="l">Total waste</div><div class="v">${wdMoney(A.total)}</div></div>
-        <div class="wd-stat"><div class="l">Average per day</div><div class="v">${wdMoney(A.total / days)}</div></div>
-        <div class="wd-stat"><div class="l">Units wasted</div><div class="v">${A.units.toLocaleString('en-US')}</div></div>
-      </div>
-      <div class="wd-cols">
-        <div class="wd-box"><h4>Top 10 wasted items</h4>
-          ${top.length ? top.map(t => `<div class="wd-row"><span class="wd-dot" style="--c:${wasteItemColor(t.it)}"></span><span class="wd-nm">${escapeHtml(t.it.name)}</span><span class="wd-q">Qty ${t.qty}</span><span class="wd-m">${wdMoney(t.cost)}</span></div>`).join('') : '<div class="wd-empty">Nothing logged in this range.</div>'}
-        </div>
-        <div class="wd-box"><h4>Waste by category</h4>
-          <div class="wd-donut-wrap">${wdDonut(cats, A.total)}
-            <div class="wd-legend">${cats.map(c => `<div class="wd-row"><span class="wd-dot" style="--c:${c.color}"></span><span class="wd-nm">${escapeHtml(c.label)}</span><span class="wd-m">${wdMoney(c.value)}</span><span class="wd-q wd-pct">${A.total ? Math.round(c.value / A.total * 100) : 0}%</span></div>`).join('')}</div>
-          </div>
-        </div>
-        <div class="wd-box"><h4>Waste by day <small>share of the total</small></h4>${wdBars(dayRows, true)}</div>
-        <div class="wd-box"><h4>Waste by daypart <small>share of the total</small></h4>${wdBars(partRows)}<div class="wd-note">Ops Hub dayparts (FOH windows; Transition counts in Lunch).</div></div>
-      </div>
-    </div>
-    <div class="standup-card wd-card">
       <h3>Waste Summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
+      <div class="wd-period">${escapeHtml(wdPeriodText(range))}<span class="wd-spacer"></span><button type="button" class="wd-pill" data-wd-export>Export CSV</button></div>
       <div class="wd-sumtop">
         <input type="search" class="wd-search" data-wd-q placeholder="Search items or categories" value="${escapeHtml(wdQuery)}" autocomplete="off" aria-label="Search">
         <select data-wd-cat aria-label="Category">${sumCats.map(c => `<option value="${escapeHtml(c)}" ${wdCat === c ? 'selected' : ''}>${c === 'All' ? 'All categories' : escapeHtml(c)}</option>`).join('')}</select>
@@ -228,12 +158,21 @@ function renderWasteDashboard(){
     </div>`;
 }
 
+// The range and side shown: Waste by period's when it's on the page.
+function wdShownRange(){ return typeof wpCurrentRange === 'function' ? wpCurrentRange() : wdRange(wdPreset, wdFrom, wdTo); }
+function wdShownLoc(){ return typeof wpSide !== 'undefined' ? wpSide : wdLoc; }
+function wdPeriodText(range){
+  const side = {all: 'Front and Kitchen', foh: 'Front', boh: 'Kitchen'}[wdShownLoc()] || '';
+  const d = iso => wdShortDay(iso);
+  return (range[0] === range[1] ? d(range[0]) : d(range[0]) + ' – ' + d(range[1])) + ' · ' + side + ' · change it on Waste by period above';
+}
+
 function wdExport(){
-  const range = wdRange(wdPreset, wdFrom, wdTo);
-  const blob = new Blob([wdCsv(wdEntriesIn(range, wdLoc))], {type: 'text/csv'});
+  const range = wdShownRange(), loc = wdShownLoc();
+  const blob = new Blob([wdCsv(wdEntriesIn(range, loc))], {type: 'text/csv'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `waste-log_${range[0]}_to_${range[1]}${wdLoc === 'all' ? '' : '_' + wdLoc}.csv`;
+  a.download = `waste-log_${range[0]}_to_${range[1]}${loc === 'all' ? '' : '_' + loc}.csv`;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
@@ -243,11 +182,7 @@ function wdExport(){
   if(!root) return;
   root.addEventListener('change', e => {
     const t = e.target;
-    if(t.matches('[data-wd-preset]')) wdPreset = t.value;
-    else if(t.matches('[data-wd-from]')) wdFrom = t.value;
-    else if(t.matches('[data-wd-to]')) wdTo = t.value;
-    else if(t.matches('[data-wd-loc]')) wdLoc = t.value;
-    else if(t.matches('[data-wd-cat]')) wdCat = t.value;
+    if(t.matches('[data-wd-cat]')) wdCat = t.value;
     else if(t.matches('[data-wd-sort]')) wdSort = t.value;
     else return;
     renderWasteDashboard();

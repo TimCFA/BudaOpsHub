@@ -140,7 +140,7 @@ function hhWhen(ms){
 // The week in one object: sums, the load times, views and roles.
 function hhWeek(data){
   const days = Object.keys(data.days || {}).sort();
-  const w = {saves: 0, refused: 0, refusedBy: {}, retried: 0, visits: 0, app: 0, ready: [], views: {}, roles: {}, opens: {}, open: 0, perDay: []};
+  const w = {saves: 0, refused: 0, refusedBy: {}, retried: 0, visits: 0, app: 0, ready: [], views: {}, roles: {}, opens: {}, open: 0, perDay: [], down: {}, downDays: 0};
   days.forEach(day => {
     const r = data.days[day] || {};
     const refused = Object.values(r.refused || {}).reduce((a, b) => a + b, 0);
@@ -152,7 +152,10 @@ function hhWeek(data){
     Object.entries(r.opens || {}).forEach(([k, list]) => { if(Array.isArray(list)) (w.opens[k] = w.opens[k] || []).push(...list); });
     Object.entries(r.roles || {}).forEach(([k, n]) => { w.roles[k] = (w.roles[k] || 0) + n; });
     if(r.visits || r.saves) w.open++;
-    w.perDay.push({day, visits: r.visits || 0, saves: r.saves || 0, refused, retried: r.retried || 0});
+    const down = Object.values(r.fbDown || {}).reduce((a, b) => a + b, 0);
+    Object.entries(r.fbDown || {}).forEach(([k, n]) => { w.down[k] = (w.down[k] || 0) + n; });
+    if(down) w.downDays++;
+    w.perDay.push({day, visits: r.visits || 0, saves: r.saves || 0, refused, retried: r.retried || 0, down});
   });
   return w;
 }
@@ -184,16 +187,38 @@ function hhRender(){
       ${w.visits ? `<p class="hh-note">${w.visits.toLocaleString('en-US')} visits · ${Math.round(w.app / w.visits * 100)}% from the home-screen app · ${roles.map(([r, n]) => `${HH_ROLE_LABELS[r] || r} ${Math.round(n / w.visits * 100)}%`).join(', ')}</p>` : ''}
     </div>
     ${hhSlowHtml(w)}
+    ${hhDownHtml(w)}
     <div class="hh-sub">
       <h4>Day by day</h4>
-      <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th></tr></thead><tbody>
-        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td></tr>`).join('')}
+      <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th><th>Database</th></tr></thead><tbody>
+        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div class="hh-sub">
       <h4>The live hub</h4>
       <p class="hh-note">Build <b>${escapeHtml(hhData.build || '?')}</b> · live since ${escapeHtml(hhWhen(hhData.liveSince))} · last save landed ${escapeHtml(hhWhen(hhData.lastSaveAt))}</p>
       <button type="button" class="btn btn-ghost hh-refresh" data-hh-refresh>${hhBusy ? 'Checking…' : 'Refresh'}</button>
+    </div>`;
+}
+
+// What the database sent the server (Dec 3 2026): Firebase's free plan
+// counts these downloads each month. By where in the database, a day.
+function hhMB(bytes){ return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB'; }
+const HH_DOWN_LABELS = {'state': 'Saved data, read', 'w:state': 'Saved data, written'};
+function hhDownName(k){
+  const w = k.startsWith('w:'), base = w ? k.slice(2) : k;
+  const top = base.split('~')[0];
+  return HH_DOWN_LABELS[w ? 'w:' + top : top] || ((w ? 'Written: ' : '') + base.replace(/~/g, ' / '));
+}
+function hhDownHtml(w){
+  const rows = Object.entries(w.down).sort((a, b) => b[1] - a[1]);
+  if(!rows.length) return '';
+  const days = Math.max(1, w.downDays), top = rows[0][1];
+  return `<div class="hh-sub">
+      <h4>Database downloads <span>a day, last 7 days</span></h4>
+      ${rows.slice(0, 10).map(([k, n]) => `
+        <div class="hh-bar${n / top < 0.05 ? ' is-dim' : ''}"><span class="hh-l">${escapeHtml(hhDownName(k))}</span><span class="hh-t"><i style="width:${Math.max(2, Math.round(n / top * 100))}%"></i></span><span class="hh-v">${hhMB(n / days)}</span></div>`).join('')}
+      <p class="hh-note">${hhMB(rows.reduce((a, [, n]) => a + n, 0) / days)} a day in all. Firebase's free plan allows 10 GB a month.</p>
     </div>`;
 }
 

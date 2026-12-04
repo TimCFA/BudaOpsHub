@@ -242,6 +242,47 @@ class Wiring(unittest.TestCase):
         self.assertIn('const PSC_CRUSHING = 2.75, PSC_RISE = 1.75;', js)
         self.assertEqual([t[2] for t in pea_mine.TIERS], [2.75, 1.75, 0])
 
+    def test_peas_per_day_this_month(self):
+        # Tim, Dec 3 2026: "PEAs completed per day will be our metric". Every
+        # PEA dated this month, both sides and leaders', over the days the
+        # store has been open this month, today included; closed Sundays.
+        rows = RATINGS + [
+            r('2026-12-01T09:00', 'Ana Ruiz', 'Team Member', 'iPOS', 3.0),
+            r('2026-12-03T09:00', 'Ben Cole', 'Trainer', 'Breader', 3.0, 'BOH'),
+            r('2026-12-03T12:00', 'Lee Park', 'Team Lead', 'Team Lead', 2.8),
+            r('2026-12-06T12:00', 'Lee Park', 'Team Lead', 'iPOS', 2.8),   # a Sunday
+            r('2026-12-08T12:00', 'Lee Park', 'Team Lead', 'iPOS', 2.8),   # after today
+        ]
+        m = pea_board.board(rows, full=True, today=date(2026, 12, 7))['month']
+        # Dec 1 to 7 is seven days, Sunday the 6th closed: six open.
+        self.assertEqual(m, {'from': '2026-12-01', 'given': 4, 'days': 6, 'perDay': 0.7})
+        self.assertEqual(pea_board.open_days(date(2026, 11, 1), date(2026, 11, 30)), 25)
+        # The first of a month on a Sunday: no open day yet, no number.
+        self.assertIsNone(pea_board.board(rows, full=True, today=date(2026, 11, 1))['month']['perDay'])
+
+    def test_home_line_is_peas_a_day(self):
+        import subprocess
+        js = read('static', 'js', 'pea-board.js')
+        fn = re.search(r'function pscHomeRow\(boh\)\{[\s\S]*?\n\}', js).group(0)
+        script = '''
+const pscShown = () => true, pscLoad = () => {};
+let pscLoading = false, pscAt = Date.now(), pscHomeAsked = 0;
+const PSC_HOME_EVERY_MS = 600000;
+function rnRow(n, text, es, go, tone){ return {n, text, es, go, tone}; }
+let pscData = {month: {given: 13, days: 3}};
+''' + fn + '''
+const out = [pscHomeRow(false)];
+pscData = {month: {given: 0, days: 0}}; out.push(pscHomeRow(false));
+pscData = {month: {given: 250, days: 20}}; out.push(pscHomeRow(false));
+console.log(JSON.stringify(out));'''
+        out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0]['n'], '4.3')
+        self.assertEqual(out[0]['text'], 'PEAs a day this month · 13 given in 3 days open')
+        self.assertEqual(out[0]['go'], 'pea')
+        self.assertIsNone(out[1])
+        self.assertEqual(out[2]['n'], '13')
+        self.assertNotIn('Crushing It ·', js)
+
     def test_home_line_for_leaders(self):
         rn = read('static', 'js', 'right-now.js')
         self.assertIn("const pea = typeof pscHomeRow === 'function'", rn)
@@ -250,7 +291,7 @@ class Wiring(unittest.TestCase):
     def test_the_kitchen_side_has_its_spanish(self):
         js = read('static', 'js', 'pea-board.js')
         glossary = read('static', 'js', 'spanish.js')
-        phrases = set(re.findall(r"pscL\('([^']+)'", js)) | {'Kitchen', 'Crushing It', 'On the Rise', 'Not Yet'}
+        phrases = set(re.findall(r"pscL\('([^']+)'", js)) | set(re.findall(r"esText\('([^']+)'", js)) | {'Kitchen', 'Crushing It', 'On the Rise', 'Not Yet'}
         for p in phrases:
             self.assertRegex(glossary, r"\n  '" + re.escape(p) + r"':", p)
 

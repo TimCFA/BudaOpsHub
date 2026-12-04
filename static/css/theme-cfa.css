@@ -188,6 +188,11 @@ button,input,select,textarea{font-family:inherit;}
 /* New hires on Set Ups (new-hires.js; Tim, Dec 1 2026): a quiet navy pill by the name. */
 .su-row-new{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;color:var(--info-ink);background:var(--info-fill);box-shadow:inset 0 0 0 1px var(--info-line);}
 .su-row-new .es{font-weight:600;opacity:0.8;}
+/* A new hire's training plan (new-hires.js): quiet in the picker, green when the spot is their week's position, amber on a row that isn't. */
+.su-row-plan{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:0.02em;white-space:nowrap;vertical-align:middle;color:var(--eyebrow);background:var(--inset);box-shadow:inset 0 0 0 1px var(--inset-line);}
+.su-row-plan.is-fit{color:var(--good-ink);background:var(--good-fill);box-shadow:inset 0 0 0 1px var(--good-line);}
+.su-row-plan.is-off{color:var(--warn-ink);background:var(--warn-fill);box-shadow:inset 0 0 0 1px var(--warn-line);}
+.su-row-plan .es{font-weight:600;opacity:0.8;}
 /* A new hire and their trainer (new-hires.js; Tim, Dec 1 2026). */
 .su-row-note.is-pair{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--info-ink);font-weight:600;}
 .su-row-note.is-trainee{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;font-size:13px;font-weight:600;color:var(--text-secondary);}
@@ -1295,6 +1300,15 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .pos-option.is-other .pos-option-name{color:var(--text-secondary);}
 .pos-option.more-option{justify-content:center;font-weight:700;color:var(--cfa-navy);}
 .pos-option-hint{font-size:13px;}
+
+/* TX Scoreboard's rows in Manage stay inside a phone's screen (Dec 3 2026:
+   a name, a date and a role side by side pushed the page to 520px wide). */
+#txEventsManageList > div, #txTrialManageList > div, #txCelebManageList > div { flex-wrap: wrap; }
+#txCertManageList > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px !important; }
+#txCertManageList > div > input[type="date"] { grid-column: 1 / 3; }
+#txEventsManageList input, #txTrialManageList input, #txCertManageList input, #txCelebManageList input,
+#txCertManageList select, #txCelebManageList select { min-width: 0; max-width: 100%; }
+#txEventsManageList input[type="text"], #txTrialManageList input[type="text"], #txCelebManageList input[placeholder="Name"] { flex: 1 1 140px !important; }
 
 /* Manage in the Hub's language (Tim, Nov 24 2026; manage-and-import.js): the
    Hub's title, its small-caps group labels and its white rows with a pale blue
@@ -2953,7 +2967,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .du-head-last{grid-column:1 / -1;font-size:12px;color:var(--text-secondary);}
 @media (max-width:520px){ .du-head{grid-template-columns:1fr;} .du-head-stats{justify-content:flex-start;} .du-head-main b{font-size:28px;} }
 
-.du-drop{min-height:132px;padding:20px 16px;gap:6px;}
+.du-drop{min-height:132px;padding:20px 16px;gap:6px;margin-bottom:12px;}
 .du-drop-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--cfa-white);border:1px solid var(--border);color:var(--cfa-navy);}
 .du-drop-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .du-drop:hover .du-drop-icon{color:var(--cfa-red);border-color:var(--cfa-red);}
@@ -3580,7 +3594,7 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
 body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
 .bnav{display:none;}
 @media (hover:none) and (pointer:coarse){
-  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px) + var(--browser-bar,0px));}
+  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}
   .tabs-wrap{display:none;}
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
@@ -3592,7 +3606,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   body.hub-warming .bnav-btn:not([data-bnav="home"]):not([data-bnav="positions"]){pointer-events:none;opacity:.45;}
   body.hub-warming::after{bottom:calc(14px + var(--bnav-h));}
 
-  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
+  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
   .bnav-btn{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;padding:0;background:transparent;color:var(--text-secondary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .bnav-ic{position:relative;width:52px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;}
   .bnav-lb{font-size:12px;font-weight:600;line-height:1.2;color:var(--text-primary);}
@@ -3611,18 +3625,18 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
   .bnav{box-shadow:0 -6px 24px rgba(20,23,28,.10);border-top-color:transparent;}
 }
-/* Chrome for iPhone (Dec 3 2026; the .crios-phone line in the page's head): at
-   rest the page stops above Chrome's toolbars; once you scroll, Chrome gives the
-   page the whole screen and its bottom toolbar (back, forward, new tab, tabs,
-   menu) slides back over the bar's labels on a scroll up, telling the page
-   nothing. The bar keeps its white behind the toolbar and its buttons sit above
-   it then. Upright only: on its side Chrome's toolbar is at the top. */
-@media (hover:none) and (pointer:coarse) and (orientation:portrait){
-  /* Only while Chrome's toolbar lies over the page: the page has the whole screen
-     and the last scroll was up (state-and-utils.js, measured on Tim's phone). */
-  html.crios-phone.crios-bar-over{--browser-bar:46px;}
-  html.crios-phone .bnav{transition:padding-bottom .2s ease;}
-}
+/* Add to Home Screen tip (install-tip.js; Tim, Dec 3 2026): Chrome and Safari
+   on an iPhone float their toolbars over the bottom of the page and tell it
+   nothing, so the hub asks once to be opened from the home screen, where it
+   runs full screen. A white card above the bar, in the theme's conventions. */
+.itip{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bnav-h));z-index:46;display:flex;align-items:flex-start;gap:12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow),0 10px 30px rgba(20,23,28,.18);font-family:var(--font-ui);color:var(--text-primary);}
+.itip-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--inset);color:var(--cfa-navy);}
+.itip-share{width:22px;height:22px;}
+.itip-body{flex:1;min-width:0;}
+.itip-title{font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.25;color:var(--text-primary);}
+.itip-text{margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--text-secondary);}
+.itip-ok{flex:none;align-self:center;border:0;border-radius:10px;padding:10px 14px;background:var(--cfa-red);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+.itip-ok .es{color:rgba(255,255,255,.85);}
 
 /* ===== Hub (bottom-nav.js; Tim, Nov 23 2026) =====
    Every page that isn't in the bar: what you opened lately, a search, and
@@ -3820,6 +3834,13 @@ body.talent-off .tab[data-view="talent"]{display:none !important;}
    screen (not clipped, so the tab dropdowns still open over it). On a touch
    screen the tab row is the bottom bar, so the band is the header alone. */
 html:not([data-theme="dark"]) .app > .hdr,html:not([data-theme="dark"]) .app > .tabs-wrap{position:relative;isolation:isolate;}
+/* The band's isolation makes the header and the tab row their own layers, which the
+   page after them painted over: an open tab menu (Lists, Experience) went under the
+   greeting and the cards (Tim's photos, Dec 3 2026). Both layers sit above the page,
+   the header's above the tab row so its own menus open over the tabs; sheets and
+   pop-ups (z-index 1000 and up) still cover them. */
+html:not([data-theme="dark"]) .app > .tabs-wrap{z-index:40;}
+html:not([data-theme="dark"]) .app > .hdr{z-index:41;}
 html:not([data-theme="dark"]) .app > .hdr::before,html:not([data-theme="dark"]) .app > .tabs-wrap::before{content:"";position:absolute;top:0;bottom:0;left:-20px;right:-20px;background:var(--band);z-index:-1;pointer-events:none;}
 @media (min-width:1101px){ html:not([data-theme="dark"]) .app > .hdr::before,html:not([data-theme="dark"]) .app > .tabs-wrap::before{left:calc(50% - 50vw);right:calc(50% - 50vw);} }
 @media (max-width:520px){ html:not([data-theme="dark"]) .hdr-theme{top:24px;} }

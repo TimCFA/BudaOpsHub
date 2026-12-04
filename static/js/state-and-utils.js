@@ -220,56 +220,6 @@ if(window.visualViewport){
   window.addEventListener('focus', kbSync);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(kbSync, 60); });
 }
-// Chrome for iPhone's bottom toolbar (Dec 2 2026; .crios-phone, the page's
-// head). Measured on Tim's phone with ?bardebug: at rest the page stops above
-// Chrome's toolbars (innerHeight 665 on an 852 screen) and nothing covers the
-// bar. Once you scroll, Chrome gives the page the whole screen (773) and its
-// toolbars slide away on a scroll down and back over the page on a scroll up,
-// telling the page nothing. So the bar gets room for the toolbar
-// (crios-bar-over, --browser-bar in theme-cfa.css) only while the page has
-// the whole screen and the last scroll was up; at rest, or scrolling down, it
-// has none (Tim: no white strip).
-(function(){
-  const root = document.documentElement;
-  if(!root.classList.contains('crios-phone')) return;
-  const STEP = 12;
-  let over = false, up = false, anchor = Math.max(0, window.scrollY), small = window.innerHeight;
-  function draw(){
-    const h = window.innerHeight;
-    if(h < small) small = h;
-    const whole = h - small > 50;     // Chrome has handed the page the whole screen
-    // At the very top Chrome always brings its toolbars back above the page.
-    const v = whole && up && window.scrollY > 0;
-    if(v !== over){ over = v; root.classList.toggle('crios-bar-over', v); }
-  }
-  // Chrome sends no resize when it hands the screen back at the top (Tim's
-  // phone, Dec 2 2026: innerHeight 665 at rest, room still on, a white strip
-  // above Chrome's toolbar), so look again once the scroll has settled.
-  let settle = [];
-  function later(){
-    settle.forEach(clearTimeout);
-    settle = [120, 400, 900].map(ms => setTimeout(draw, ms));
-  }
-  window.addEventListener('scroll', () => {
-    // Inside the page's own range: the bounce past either end (iPhone's
-    // rubber band) isn't a scroll up (Tim's phone, Dec 2 2026: the strip came
-    // back at the foot of Home, toolbar hidden).
-    const end = Math.max(0, root.scrollHeight - window.innerHeight);
-    const y = Math.min(end, Math.max(0, window.scrollY));
-    if(up){
-      if(y < anchor) anchor = y;
-      else if(y - anchor > STEP){ up = false; anchor = y; }
-    } else {
-      if(y > anchor) anchor = y;
-      else if(anchor - y > STEP){ up = true; anchor = y; }
-    }
-    draw();
-    later();
-  }, {passive: true});
-  window.addEventListener('resize', draw);
-  if(window.visualViewport) window.visualViewport.addEventListener('resize', draw);
-  window.addEventListener('orientationchange', () => { small = Infinity; setTimeout(() => { small = window.innerHeight; draw(); }, 400); });
-})();
 // ?bardebug on the address: what the page can see of the browser's bars, live
 // in a corner, for checking a phone's browser without a computer.
 if(/[?&]bardebug/.test(location.search)){
@@ -280,7 +230,7 @@ if(/[?&]bardebug/.test(location.search)){
     const draw = () => {
       const vv = window.visualViewport || {};
       const cs = getComputedStyle(document.documentElement);
-      box.textContent = `inner ${window.innerWidth}x${window.innerHeight}\nclient ${document.documentElement.clientHeight}\nvv ${Math.round(vv.height)} top ${Math.round(vv.offsetTop)}\nscreen ${screen.height}\nscrollY ${Math.round(window.scrollY)}\nsafe ${cs.getPropertyValue('--vv-gap')} bar ${cs.getPropertyValue('--browser-bar') || '-'}\n${document.documentElement.className}`;
+      box.textContent = `inner ${window.innerWidth}x${window.innerHeight}\nclient ${document.documentElement.clientHeight}\nvv ${Math.round(vv.height)} top ${Math.round(vv.offsetTop)}\nscreen ${screen.height}\nscrollY ${Math.round(window.scrollY)}\nsafe ${cs.getPropertyValue('--vv-gap')}\n${document.documentElement.className}`;
     };
     ['scroll', 'resize'].forEach(ev => { window.addEventListener(ev, draw, {passive: true}); if(window.visualViewport) window.visualViewport.addEventListener(ev, draw); });
     draw();

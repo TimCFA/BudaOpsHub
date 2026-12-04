@@ -231,6 +231,18 @@ const ES = {
   'No entries in the last 15 minutes': 'No hay entradas en los últimos 15 minutos',
   'No waste logged yet today': 'Todavía no hay desperdicio hoy',
   'Export CSV': 'Exportar CSV',
+  // Waste by period on the Scoreboard (static/js/waste-period.js; Dec 3 2026)
+  'Waste by period': 'Desperdicio por período',
+  'Week': 'Semana',
+  'Month': 'Mes',
+  'Both': 'Los dos',
+  'Items': 'Artículos',
+  'Categories': 'Categorías',
+  'Dayparts': 'Partes del día',
+  'Days': 'Días',
+  'Two weeks': 'Dos semanas',
+  'Last 13 weeks': 'Últimas 13 semanas',
+  'Nothing logged.': 'No hay nada registrado.',
 
   // ----- Lists -----
   'Leads sign in hint': 'Líderes de equipo: inicia sesión con tu PIN para la Reunión y el Conteo de la Caja Fuerte.',
@@ -453,6 +465,7 @@ const ES = {
   'More about today': 'Más sobre hoy',
   'PEA scores': 'Puntajes PEA',
   'New hires on today': 'Nuevos hoy',
+  'Plan': 'Plan',
   // Today on the calendar (right-now.js).
   'Today on the calendar': 'Hoy en el calendario',
   'Next on the calendar': 'Próximo en el calendario',
@@ -895,7 +908,14 @@ const ES = {
   'Ranked': 'En orden',
   'Rank foot': 'Primero quienes tienen calificación en todos los puestos elegidos, luego por su promedio.',
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
+  'PEAs a day this month, N given in D days': (n, d) => `PEAs al día este mes · ${n} en ${d} ${d === 1 ? 'día' : 'días'} abiertos`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
+  // The Add to Home Screen tip (install-tip.js).
+  'Add Ops Hub to your Home Screen': 'Agrega Ops Hub a tu pantalla de inicio',
+  'It opens full screen, with nothing covering the tabs.': 'Se abre en pantalla completa, sin nada encima de las pestañas.',
+  'Tap Share in the address bar, then Add to Home Screen.': 'Toca Compartir en la barra de direcciones y luego Agregar a inicio.',
+  'Tap Share at the bottom of Safari, then Add to Home Screen.': 'Toca Compartir abajo en Safari y luego Agregar a inicio.',
+  'Got it': 'Entendido',
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,
   // ----- Training Guides (static/js/position-guides.js; the kitchen's positions) -----
   // The card's own words are the store's Spanish card (PG_CARDS.es); these

@@ -89,9 +89,13 @@ async function pscLoad(force){
 }
 
 // Home: one line on a Team Lead's and a director's Right Now card (right-now.js
-// rnLeadCard): the share of scores Crushing It, front and kitchen together, and
-// the PEAs given this week. Nothing until the board is in; Home asks for it
-// once, after the page's own scripts (this file loads with the late ones).
+// rnLeadCard): PEAs given per day this month (Tim, Dec 3 2026: "PEAs
+// completed per day will be our metric"; it replaced the share of scores
+// Crushing It, which stays on this page). The server counts every PEA dated
+// this month, both sides and leaders', over the days the store has been open
+// this month, today included (pea_board.board 'month'). Nothing until the
+// board is in; Home asks for it once, after the page's own scripts (this file
+// loads with the late ones).
 let pscHomeAsked = 0;
 const PSC_HOME_EVERY_MS = 10 * 60 * 1000;
 function pscHomeRow(boh){
@@ -100,14 +104,12 @@ function pscHomeRow(boh){
     if(!pscLoading && Date.now() - pscHomeAsked > PSC_HOME_EVERY_MS){ pscHomeAsked = Date.now(); setTimeout(() => pscLoad(false), 0); }
     if(!pscData) return null;
   }
-  const s = pscData.sides, c = {crushing: 0, rise: 0, notyet: 0};
-  ['foh', 'boh'].forEach(k => PSC_TIERS.forEach(t => { c[t.key] += s[k].counts[t.key]; }));
-  const n = c.crushing + c.rise + c.notyet;
-  if(!n) return null;
-  const week = s.foh.week + s.boh.week, share = Math.round(c.crushing / n * 100);
-  const row = rnRow(`${share}%`, `PEA scores Crushing It · ${week} PEA${week === 1 ? '' : 's'} given this week`, boh && typeof esText === 'function' ? esText('of N scores, W PEAs this week', n, week) : '', 'pea', '');
-  row.bar = share / 100;
-  return row;
+  const m = pscData.month;
+  if(!m || !m.days) return null;
+  const per = m.given / m.days;
+  const shown = per >= 10 ? String(Math.round(per)) : per.toFixed(1);
+  return rnRow(shown, `PEAs a day this month · ${m.given} given in ${m.days} day${m.days === 1 ? '' : 's'} open`,
+    boh && typeof esText === 'function' ? esText('PEAs a day this month, N given in D days', m.given, m.days) : '', 'pea', '');
 }
 
 // Levelset's own board (Dec 2 2026): the server sends its link to whoever can

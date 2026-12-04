@@ -383,6 +383,7 @@ function renderScoreboardView(){
     const box = document.getElementById(id).closest('.streak-display');
     if(box) box.style.setProperty('--p', Math.min(1, (Number(n) || 0) / STREAK_RING_DAYS));
   });
+  if(typeof renderWastePeriod === 'function') renderWastePeriod();   // waste-period.js
   if(typeof renderWasteDashboard === 'function') renderWasteDashboard();
 }
 
