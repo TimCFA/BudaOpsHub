@@ -79,6 +79,9 @@ class BottomNav(unittest.TestCase):
         self.assertIn("localStorage.setItem(KEY", tip)
         self.assertIn("setTimeout(itShow, 4000)", tip)   # after Home's first seconds
         self.assertIn('.itip{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bnav-h));z-index:46;', self.css)
+        # In the app: no bounce dragging the bar, nothing lifting it (Tim's phone, Dec 3 2026).
+        self.assertIn('html.is-standalone, html.is-standalone body{overscroll-behavior-y:none;}', self.css)
+        self.assertIn('html.is-standalone{--vv-gap:0px !important;}', self.css)
         manifest = read('static', 'manifest.json')
         self.assertIn('"display": "standalone"', manifest)
         self.assertNotIn('F6F1E8', manifest)   # no tan (theme)
