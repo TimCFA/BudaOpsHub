@@ -119,6 +119,12 @@ a "Name, PIN, Role" CSV in data-uploads.js) and hands it to the Clock-in PIN
 report card under it (`acTakePinFile`, accounts.js), the owner's only as
 before; Settings → Accounts keeps the Google accounts. A file the hub never
 reads (Word, Numbers, HEIC...) is named for what it is (`duNotAReport`).
+A sheet of birthdays or hire dates (`duLooksLikeTeamDates`) opens in Profiles'
+own import (Team → Import birthdays and hire dates; `hcReadSheet`), for
+directors and the Admin Team only, which shows every change before it saves
+(Tim, Dec 3 2026). A birthday with no year, or one too recent to be right
+(Excel makes "5/4" this year's), is named on that check, never saved
+(permit_sheet.py).
 Tests: `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
