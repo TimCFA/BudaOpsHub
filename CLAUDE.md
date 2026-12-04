@@ -751,6 +751,20 @@ notifications. English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
 reader in node).
 
+## Database downloads
+
+Firebase bills what the database sends back (Dec 3 2026: 658 MB in three
+days for a 3.75 MB database, on the free plan's 10 GB a month). Saves are
+conditional writes sent with `print=silent` (`_set_if_unchanged_quiet` in
+app.py; the library's own one downloaded the whole section back on every
+save). Slow-moving reads are kept in memory: the PIN lists 5 minutes
+(`AUTH_CACHE_SECONDS`), the saved state re-read every 2 hours, Our Team
+profiles until saved here (`_profiles_all`); event stores read only what's
+new after their first read. Every database call is counted by path
+(`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
+("Database downloads"). Anything new that polls the database reads only
+what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
+
 ## Deploying
 
 Merging to `main` deploys to Render and restarts the server for about a

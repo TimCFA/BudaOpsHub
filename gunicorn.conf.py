@@ -17,6 +17,7 @@ timeout = 60
 def worker_exit(server, worker):
     try:
         import app
+        app._fb_meter_flush()
         app._health_flush()
     except Exception as e:
         print(f'[HEALTH] flush on exit failed: {e}')

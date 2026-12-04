@@ -18,6 +18,7 @@ from flask import Flask, Response, request, jsonify, send_file, session, redirec
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
+import firebase_admin.exceptions
 from firebase_admin import credentials, db
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -213,7 +214,7 @@ _refresh_running = False           # a background re-read is under way
 _cache_read_at = 0.0               # time.monotonic() of the last full read
 _write_gen = 0                     # counts section writes
 _written_gen = {}                  # section name -> _write_gen of its last write
-CACHE_REFRESH_SECONDS = 30 * 60
+CACHE_REFRESH_SECONDS = 2 * 60 * 60   # was 30 min: each re-read is the whole of state/, ~1 MB (Dec 3 2026)
 BOOT_REFRESH_SECONDS = (60, 180, 600)
 _booted_at = time.monotonic()      # the first fill (a start); BOOT_REFRESH_SECONDS count from it
 _boot_refreshes_done = 0
@@ -406,6 +407,46 @@ def _dumps(value):
 # 2026). Now the losing write applies its changes to the stored copy instead.
 _etags = {}
 
+_quiet_said = set()
+
+def _set_if_unchanged_quiet(ref, etag, value):
+    """ref.set_if_unchanged without the copy of the section Firebase sends
+    back. The library's conditional write leaves out print=silent, so every
+    save downloaded the whole section it had just sent (Set Ups is ~130 KB,
+    saved hundreds of times a day): most of the hub's downloads (Dec 3 2026).
+    Same answer as set_if_unchanged: (written, stored value, new tag). A new
+    tag of None means Firebase sent none back; a refused write whose reply
+    carries no stored copy reads it. Fakes (tests, the shift simulator)
+    use their own set_if_unchanged."""
+    client = getattr(ref, '_client', None)
+    if not isinstance(ref, db.Reference) or client is None or 'refused' in _quiet_said:
+        return ref.set_if_unchanged(etag, value)
+    try:
+        resp = client.request('put', ref._add_suffix(), json=value, params='print=silent',
+                              headers={'if-match': etag, 'X-Firebase-ETag': 'true'})
+        new_etag = resp.headers.get('ETag')
+        said = 'with' if new_etag else 'without'
+        if said not in _quiet_said:
+            _quiet_said.add(said)
+            print(f'[STATE PATCH] quiet conditional write answered {said} a new tag')
+        return True, value, new_etag
+    except firebase_admin.exceptions.FailedPreconditionError as error:
+        resp = error.http_response
+        stored, tag = None, None
+        if resp is not None and resp.content and resp.headers.get('ETag'):
+            try:
+                stored, tag = resp.json(), resp.headers['ETag']
+            except ValueError:
+                stored, tag = None, None
+        if tag is None:
+            stored, tag = ref.get(etag=True)
+        return False, stored, tag
+    except firebase_admin.exceptions.InvalidArgumentError as error:
+        # Firebase won't take the two together: save as before, from now on.
+        _quiet_said.add('refused')
+        print(f'[STATE PATCH] quiet conditional write refused ({error}); using the plain one')
+        return ref.set_if_unchanged(etag, value)
+
 def _write_if_unchanged(ref, name, section_dict, ops):
     """Write section_dict unless another server changed the section since
     this one last wrote it; then apply ops to the stored copy and try again.
@@ -420,7 +461,11 @@ def _write_if_unchanged(ref, name, section_dict, ops):
         rebuilt = canon(fresh) != canon(section_dict)
         section_dict = fresh
     for _ in range(4):
-        ok, stored, new_etag = ref.set_if_unchanged(etag, _dumps(section_dict))
+        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, _dumps(section_dict))
+        if new_etag is None and ok:
+            # No tag came back: the next save reads one (as after a start).
+            _etags.pop(name, None)
+            return section_dict, rebuilt
         _etags[name] = new_etag
         if ok:
             return section_dict, rebuilt
@@ -534,6 +579,78 @@ if _cred_json:
     firebase_admin.initialize_app(_cred, {'databaseURL': FIREBASE_DB_URL, 'httpTimeout': 15})
 else:
     print('[STARTUP WARNING] FIREBASE_SERVICE_ACCOUNT_KEY is not set — Firebase reads/writes will fail.')
+
+# ===== DATABASE DOWNLOADS (Tim, Dec 3 2026) =====
+# Firebase bills what the database sends back: every read, and the copy of
+# the data a write gets back unless it asks for none. 658 MB in December's
+# first three days for a 3.75 MB database. Each reply's size is counted by
+# where it came from (the first two parts of the path; a write's reply is
+# "w:"), added to Hub Health's day record (fbDown, bytes; fbCalls) and
+# logged each hour, so the next question is answered by numbers. The size
+# is the reply's body as read, before Firebase's own overhead.
+_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'logged': time.time()}
+FB_METER_LOG_SECONDS = 3600
+
+
+def _fb_meter_key(method, url):
+    path = str(url or '').split('?', 1)[0]
+    path = path.split('firebaseio.com', 1)[-1].strip('/')
+    if path.endswith('.json'):
+        path = path[:-5]
+    parts = [p for p in path.split('/') if p][:2]
+    key = '~'.join(re.sub(r'[.#$\[\]]', '_', p)[:40] for p in parts) or 'root'
+    return key if str(method).lower() == 'get' else 'w:' + key
+
+
+def _fb_meter_note(method, url, resp):
+    try:
+        n = len(resp.content or b'') if resp is not None else 0
+    except Exception:
+        n = 0
+    key = _fb_meter_key(method, url)
+    with _fb_meter['lock']:
+        _fb_meter['down'][key] = _fb_meter['down'].get(key, 0) + n
+        _fb_meter['calls'][key] = _fb_meter['calls'].get(key, 0) + 1
+        due = time.time() - _fb_meter['logged'] >= FB_METER_LOG_SECONDS
+    if due:
+        _fb_meter_flush()
+
+
+def _fb_meter_flush():
+    """Log the counts since the last time and add them to Hub Health's day."""
+    with _fb_meter['lock']:
+        down, calls = _fb_meter['down'], _fb_meter['calls']
+        _fb_meter.update(down={}, calls={}, logged=time.time())
+    if not down:
+        return
+    top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
+    print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
+          + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    try:
+        _health_note({'fbDown': down, 'fbCalls': calls})
+    except Exception as e:
+        print(f'[DOWNLOADS] not noted: {type(e).__name__}')
+
+
+def _fb_meter_install():
+    client = getattr(db, '_Client', None)
+    if client is None or getattr(client.request, '_metered', False):
+        return
+    plain = client.request
+
+    def request(self, method, url, **kwargs):
+        try:
+            resp = plain(self, method, url, **kwargs)
+        except Exception as e:
+            _fb_meter_note(method, url, getattr(e, 'http_response', None))
+            raise
+        _fb_meter_note(method, url, resp)
+        return resp
+    request._metered = True
+    client.request = request
+
+
+_fb_meter_install()
 
 # ===== SERVE ROUTES =====
 
@@ -829,7 +946,7 @@ def _email_key(email):
 SETTINGS_PATH = 'secure/settings'          # {requireSignIn: bool}
 SESSION_GEN_PATH = 'secure/sessionGen'     # {person key: n}
 DEVICES_PATH = 'secure/devices'            # {id: {name, addedAt, by}}
-AUTH_CACHE_SECONDS = 30
+AUTH_CACHE_SECONDS = 5 * 60   # was 30 s; a change made here is read at once anyway (_auth_changed)
 MANAGE_PIN_HOURS = 12
 ON_DEVICE_IDLE_SECONDS = 10 * 60
 _auth_cache = {'at': 0.0}
@@ -1324,6 +1441,23 @@ TURNOVER_COUNTS_KEPT = 400
 # Team profiles (TIM-82): per person, the food handler permit's expiry, hire
 # date, birthday (minors) and notes. Same keeping and access as above.
 PROFILES_PATH = 'secure/teamProfiles'     # {key: {name, permitExpires, hireDate, birthday, notes, by, at}}
+PROFILES_CACHE_SECONDS = 5 * 60
+_profiles_cache = {'data': None, 'at': 0.0, 'src': None}
+
+def _profiles_all():
+    """Every Our Team profile, for the pages that only read them (Home's
+    badges and new hires, the Me page). Kept PROFILES_CACHE_SECONDS, and
+    dropped when a profile is saved here (Dec 3 2026: each Home opened read
+    the whole list from the database). Treat it as read-only."""
+    got, at = _profiles_cache['data'], _profiles_cache['at']
+    if got is None or time.monotonic() - at > PROFILES_CACHE_SECONDS or _profiles_cache['src'] is not db.reference:
+        got = db.reference(PROFILES_PATH).get()
+        got = got if isinstance(got, dict) else {}
+        _profiles_cache.update(data=got, at=time.monotonic(), src=db.reference)   # src: a test's database is its own
+    return got
+
+def _profiles_changed():
+    _profiles_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
 
@@ -1586,6 +1720,7 @@ def team_profiles_bulk():
     # Only these people's profiles are written, so a profile saved meanwhile stays.
     if changes:
         ref.update(changes)
+        _profiles_changed()
     saved = len(changes)
     print(f"[TEAM] permit sheet: {saved} profiles updated")
     resp = jsonify(dict(_turnover_out(), success=True, saved=saved))
@@ -1620,6 +1755,7 @@ def team_profiles():
         rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
         rec['at'] = int(time.time())
         ref.set(rec)
+    _profiles_changed()
     resp = jsonify(dict(_turnover_out(), success=True))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -2268,7 +2404,7 @@ def setups_new_hires():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     today = _turnover_today()
     try:
-        profiles = db.reference(PROFILES_PATH).get()
+        profiles = _profiles_all()
     except Exception as e:
         print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
@@ -2526,7 +2662,7 @@ def new_hire_hours():
         return jsonify({'error': 'Not read, try again.'}), 503
     today = _turnover_today()
     try:
-        profiles = db.reference(PROFILES_PATH).get()
+        profiles = _profiles_all()
         kept = _trainee_hours_kept()
         plans = _trainee_plans()
     except Exception as e:
@@ -3535,6 +3671,10 @@ def health_read():
         for day, delta in _health_pending.items():
             if day in days:
                 _health_add(days[day], json.loads(json.dumps(delta)))
+    with _fb_meter['lock']:
+        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls'])}
+    if meter['fbDown'] and today.isoformat() in days:
+        _health_add(days[today.isoformat()], meter)   # since the last hourly note
     return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
                     'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})
 
@@ -3630,12 +3770,12 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      me=_pass_me, people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
                      is_owner=lambda: bool(session.get('owner')),
                      # The Me page (Tim, Oct 30 2026): the Our Team profile, their own PEA, their uniform orders.
-                     profile_of=lambda key: db.reference(f'{PROFILES_PATH}/{key}').get(),
+                     profile_of=lambda key: _profiles_all().get(key),
                      pea_of=lambda name: pea_mine.scores_for((_read_sections() or {}).get('pea'), name),
                      orders_of=lambda name: [o for o in (((_read_sections() or {}).get('orders') or {}).get('uniformOrders') or [])
                                              if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)],
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
-                     leader=lambda: _badges_leader(), profiles_all=lambda: db.reference(PROFILES_PATH).get())
+                     leader=lambda: _badges_leader(), profiles_all=_profiles_all)
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -3747,7 +3887,7 @@ def _badges_for(people, today):
     """[(person, view)] for each {name, role}; anything newly earned is written."""
     idx, earned = _badges_index(), _badges_earned()
     try:
-        profiles = db.reference(PROFILES_PATH).get() if people else {}
+        profiles = _profiles_all() if people else {}
     except Exception as e:
         print(f'[BADGES] profiles not read: {type(e).__name__}')
         profiles = {}
