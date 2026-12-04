@@ -688,6 +688,14 @@ person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
 
+The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
+can plan all new hires positions"; `plans_ahead`, sent with
+`/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside
+a new hire's name in the picker, green when the spot being filled is their
+week's position, and amber on their row only when they sit somewhere else.
+Names, weeks and positions only, in memory. Nothing is placed or moved by
+itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
+
 ## Schedule Builder
 
 The hub's own schedule, in place of HotSchedules (Tim, Dec 3 2026: "replace
@@ -768,14 +776,6 @@ new after their first read. Every database call is counted by path
 (`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
 ("Database downloads"). Anything new that polls the database reads only
 what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
-
-The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
-can plan all new hires positions"; `plans_ahead`, sent with
-`/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside
-a new hire's name in the picker, green when the spot being filled is their
-week's position, and amber on their row only when they sit somewhere else.
-Names, weeks and positions only, in memory. Nothing is placed or moved by
-itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
 
 ## Deploying
 
