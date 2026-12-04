@@ -5,11 +5,6 @@
 <!-- viewport-fit=cover (Dec 2 2026): without it iPhone browsers report every safe-area inset as 0, so the bottom tab bar
      and the sheets never made room for Chrome for iPhone's bottom toolbar (Ask Gemini, New Tab, All Tabs) and it covered the bar. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<!-- Chrome for iPhone (Dec 3 2026): its bottom toolbar floats over the page and tells the page nothing (no safe-area
-     inset, no visual viewport change), so viewport-fit=cover and --vv-gap didn't lift the tab bar on Tim's phone.
-     Known by name instead: theme-cfa.css ("Bottom tab bar") gives the bar room for the toolbar on .crios-phone.
-     Not a home-screen app, which has no Chrome toolbar. -->
-<script>(function(){try{var u=navigator.userAgent||'';if(/CriOS\//.test(u)&&/iPhone|iPod/.test(u)&&!navigator.standalone)document.documentElement.classList.add('crios-phone');}catch(e){}})();</script>
 <title>CFA Buda — Ops Hub</title>
 <!-- The saved data is asked for first thing, so it downloads while the page's scripts load (storage.js loadState uses this answer). -->
 <script>window.stateEarlyLoad=(function(){try{var t=Date.now();return fetch('/api/state/load',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){var g=Date.now();return r.ok?r.json().then(function(j){return {reply:j,sentAt:t,gotAt:g};}):null;}).catch(function(){return null;});}catch(e){return null;}})();</script>
@@ -23,7 +18,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F6F1E8">
+<meta name="theme-color" content="#E4EDF6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Zilla+Slab:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/main.css">
@@ -1332,5 +1327,6 @@
 <script src="/static/js/trials.js" defer></script>
 <script src="/static/js/week.js" defer></script>
 <script src="/static/js/hub-health.js" defer></script>
+<script src="/static/js/install-tip.js" defer></script>
 </body>
 </html>
