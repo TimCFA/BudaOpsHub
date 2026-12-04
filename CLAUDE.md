@@ -77,16 +77,16 @@ bottom toolbar (Tim, Dec 2 2026: Chrome for iPhone's covered it on scroll):
 the viewport tag carries `viewport-fit=cover` so the safe-area insets are
 real, and `--vv-gap` (kbSync in state-and-utils.js) lifts it by whatever the
 visual viewport leaves hidden below; keep both. Neither reached Chrome for
-iPhone, whose toolbar tells the page nothing (Dec 3 2026, Tim's phone after
-#356), so a line in the page's head marks Chrome on an iPhone (`crios-phone`,
-not a home-screen app) and the bar takes `--browser-bar` (46px, upright only)
-more room at its foot only while Chrome's toolbar lies over the page
-(`crios-bar-over`, state-and-utils.js). Measured on Tim's phone with
-`?bardebug`: at rest the page stops above Chrome's toolbars (innerHeight 665
-of 852) and needs no room; scrolled, Chrome gives the page the whole screen
-(773), hides its toolbar on a scroll down and slides it back over the bar on a
-scroll up. So: room only when the page has the whole screen and the last
-scroll was up, never at the very top (Tim: no white strip). Chrome sends no resize when it hands the screen back, so the room is looked at again once a scroll settles. `?bardebug` on the address shows
+iPhone, whose toolbar floats over the page and tells it nothing (Dec 3 2026,
+Tim's phone after #356). Five rounds of guessing when it was there (#357 to
+#361) left the bar covered or a white strip, so Tim picked "Home screen app"
+(Dec 3 2026): the hub no longer guesses about any browser, and a one-time
+card on an iPhone browser says how to add Ops Hub to the Home Screen
+(`static/js/install-tip.js`, "Add to Home Screen tip" in theme-cfa.css; Got
+it hides it for good on that phone; never in the app itself). Opened from
+there it runs full screen (manifest.json, display standalone) with no browser
+bars, and the header's reload button stands in for pull-to-reload. Don't
+bring back browser-specific room for the bar. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
 own views go back to a row at the top, so there is never a second bar. The

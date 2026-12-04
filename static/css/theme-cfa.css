@@ -3589,7 +3589,7 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
 body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
 .bnav{display:none;}
 @media (hover:none) and (pointer:coarse){
-  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px) + var(--browser-bar,0px));}
+  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}
   .tabs-wrap{display:none;}
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
@@ -3601,7 +3601,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   body.hub-warming .bnav-btn:not([data-bnav="home"]):not([data-bnav="positions"]){pointer-events:none;opacity:.45;}
   body.hub-warming::after{bottom:calc(14px + var(--bnav-h));}
 
-  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px) + var(--browser-bar,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
+  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
   .bnav-btn{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;padding:0;background:transparent;color:var(--text-secondary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
   .bnav-ic{position:relative;width:52px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;}
   .bnav-lb{font-size:12px;font-weight:600;line-height:1.2;color:var(--text-primary);}
@@ -3620,18 +3620,18 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
   .bnav{box-shadow:0 -6px 24px rgba(20,23,28,.10);border-top-color:transparent;}
 }
-/* Chrome for iPhone (Dec 3 2026; the .crios-phone line in the page's head): at
-   rest the page stops above Chrome's toolbars; once you scroll, Chrome gives the
-   page the whole screen and its bottom toolbar (back, forward, new tab, tabs,
-   menu) slides back over the bar's labels on a scroll up, telling the page
-   nothing. The bar keeps its white behind the toolbar and its buttons sit above
-   it then. Upright only: on its side Chrome's toolbar is at the top. */
-@media (hover:none) and (pointer:coarse) and (orientation:portrait){
-  /* Only while Chrome's toolbar lies over the page: the page has the whole screen
-     and the last scroll was up (state-and-utils.js, measured on Tim's phone). */
-  html.crios-phone.crios-bar-over{--browser-bar:46px;}
-  html.crios-phone .bnav{transition:padding-bottom .2s ease;}
-}
+/* Add to Home Screen tip (install-tip.js; Tim, Dec 3 2026): Chrome and Safari
+   on an iPhone float their toolbars over the bottom of the page and tell it
+   nothing, so the hub asks once to be opened from the home screen, where it
+   runs full screen. A white card above the bar, in the theme's conventions. */
+.itip{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bnav-h));z-index:46;display:flex;align-items:flex-start;gap:12px;padding:14px 14px 14px 16px;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow),0 10px 30px rgba(20,23,28,.18);font-family:var(--font-ui);color:var(--text-primary);}
+.itip-ic{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--inset);color:var(--cfa-navy);}
+.itip-share{width:22px;height:22px;}
+.itip-body{flex:1;min-width:0;}
+.itip-title{font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.25;color:var(--text-primary);}
+.itip-text{margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--text-secondary);}
+.itip-ok{flex:none;align-self:center;border:0;border-radius:10px;padding:10px 14px;background:var(--cfa-red);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+.itip-ok .es{color:rgba(255,255,255,.85);}
 
 /* ===== Hub (bottom-nav.js; Tim, Nov 23 2026) =====
    Every page that isn't in the bar: what you opened lately, a search, and

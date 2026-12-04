@@ -908,6 +908,12 @@ const ES = {
   'Rank foot': 'Primero quienes tienen calificación en todos los puestos elegidos, luego por su promedio.',
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
+  // The Add to Home Screen tip (install-tip.js).
+  'Add Ops Hub to your Home Screen': 'Agrega Ops Hub a tu pantalla de inicio',
+  'It opens full screen, with nothing covering the tabs.': 'Se abre en pantalla completa, sin nada encima de las pestañas.',
+  'Tap Share in the address bar, then Add to Home Screen.': 'Toca Compartir en la barra de direcciones y luego Agregar a inicio.',
+  'Tap Share at the bottom of Safari, then Add to Home Screen.': 'Toca Compartir abajo en Safari y luego Agregar a inicio.',
+  'Got it': 'Entendido',
   'Huddle foot': m => `Una reunión por turno. Los nombres vienen de la Configuración de la cocina. La reunión se llena en su propio día: la previa abre ${m} minutos antes del turno y la final cuando el turno ya empezó. Los números del turno son por turno.`,
 };
 
