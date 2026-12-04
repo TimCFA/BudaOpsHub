@@ -31,7 +31,8 @@ vm.createContext(ctx);
 vm.runInContext(`let currentPosSection = 'foh';
   const fohRoster = {d: [{name: 'Ana Front', start: 0, end: 600}]}, bohRoster = {d: [{name: 'Sam Back', start: 0, end: 600}]};
   function daypartTimeWindow(){ return {startMin: 60, endMin: 120}; }
-  function rosterOverlaps(p, s, e){ return p.start < e && p.end > s; }` + process.argv[1], ctx);
+  function rosterOverlaps(p, s, e){ return p.start < e && p.end > s; }
+  function rosterBrief(){ return false; }` + process.argv[1], ctx);
 process.stdout.write(JSON.stringify(vm.runInContext(`[
   availableForDaypart('d', 0, [], 'boh').map(p => p.name),
   availableForDaypart('d', 0, [], 'foh').map(p => p.name),

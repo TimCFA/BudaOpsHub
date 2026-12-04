@@ -26,7 +26,7 @@ vm.createContext(ctx);
 const zr = js('zone-reset.js'), rules = js('setup-rules.js'), dp = js('daypicker-and-positions.js'), board = js('setups-board.js');
 vm.runInContext(zr.slice(zr.indexOf('const fohDayparts'), zr.indexOf('// Daypart names that changed')), ctx);
 vm.runInContext(dp.slice(dp.indexOf('function parseShiftTimeToMinutes'), dp.indexOf('function parseDaypartTimeToMinutes'))
-  + grab(dp, 'parseDaypartTimeToMinutes') + grab(dp, 'daypartTimeWindow') + grab(board, 'suDaypartsFor')
+  + grab(dp, 'parseDaypartTimeToMinutes') + grab(dp, 'daypartTimeWindow') + line(dp, 'ROSTER_BRIEF_MIN') + grab(dp, 'rosterBrief') + grab(board, 'suDaypartsFor')
   + ['SU_EDGE_MIN', 'SU_HANDOFF_EARLY_MIN', 'SU_HANDOFF_LATE_MIN'].map(n => line(rules, n)).join('')
   + ['suRosterFor', 'suShiftBlocks', 'suDaypartTiming', 'suTimingFor', 'suHeldBy'].map(n => grab(rules, n)).join(''), ctx);
 vm.runInContext(`let bohRoster = {}; let fohRoster = {'2026-12-04': [
