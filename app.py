@@ -747,7 +747,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/experience/lx', '/celebrate', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/schedule/build',
 )
 
@@ -3848,6 +3848,17 @@ week_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), tz=leve
 import roster_off_api
 
 roster_off_api.register(app, me=_pass_me, ref=lambda path: db.reference(path))
+
+# ===== CELEBRATE (Dec 4 2026) =====
+# Birthdays and work anniversaries from Profiles, and shout-outs
+# (celebrate_api.py; the page is static/js/celebrate.js). The team sees the
+# name and day only (Tim, Dec 4 2026); the planners, the same people who see
+# birthdays in Profiles, see ages and mark how each was celebrated. Events
+# under celebrate/ in Firebase, one record each.
+import celebrate_api
+
+celebrate_api.register(app, me=lambda: _pass_me(), people=lambda: _pass_people(), profiles=lambda: _profiles_all(),
+                       planner=lambda: _turnover_access(), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has
