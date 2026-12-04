@@ -17,6 +17,18 @@
 //   needs someone), the card's own lists.
 // A position with no card yet shows its guide alone, steps open.
 //
+// Made more useful and better looking the same night (Tim: "See if we can
+// elevate the aesthetic or functionality at all"):
+//   The list: "Your position today" for someone Set Ups has on a spot (one
+//   tap to its guide), "Find in the guides" (every line of every card and
+//   guide; a result opens its position at that step), and a line under each
+//   position saying what it is.
+//   A position: the role's first sentence in big type, the steps as one
+//   path, winning and boost as washed green and red cards, the positions
+//   before and after it at the foot.
+//   The kitchen's pages have Both / English / Español (remembered on the
+//   device): Español makes the Spanish the page's own text, full size.
+//
 // PG_CARDS is the store's card, word for word, as printed (ask before
 // rewording one; "Guests needs" on OMD's is the card's own). Only OMD and
 // Primary so far: the other twelve go in once Tim has seen these.
@@ -100,14 +112,17 @@ const PG_CARDS = {
   }
 };
 
-const PG_WIDE = window.matchMedia ? window.matchMedia('(min-width: 860px)') : {matches: false};
+const PG_LANG_KEY = 'cfaBudaGuideLang';
 let pgOpen = '';        // the position open on the page ('' = the list)
 let pgSteps = null;     // which of its steps are open: a Set of their numbers from 0
+let pgQuery = '';       // what's typed in "Find in the guides"
+let pgRise = false;     // the next draw is an arrival: the cards rise in
 
 function pgEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 const pgIcon = (d, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PG_CHEV = '<path d="m9 6 6 6-6 6"/>', PG_BACK = '<path d="m15 6-6 6 6 6"/>', PG_DOWN = '<path d="m6 9 6 6 6-6"/>';
 const PG_TICK = '<path d="m5 12 5 5 9-10"/>', PG_HORN = '<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>';
+const PG_FIND = '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', PG_X = '<path d="M6 6l12 12M18 6 6 18"/>';
 
 // Every position with a guide, by side, in the guides' own order. The
 // kitchen's Trainer guide shares the front's id, so its key says which.
@@ -136,14 +151,44 @@ function pgNameEs(p){
   if(p.card && p.card.es) return p.card.es.name;
   return p.guide.id === 'trainer' ? esText('Trainer') : (PG_NAMES_ES[p.guide.id] || '');
 }
-const pgEs = (boh, t) => boh && t ? `<span class="es es-line" lang="es">${pgEsc(t)}</span>` : '';
-const pgLabel = (boh, en) => `<span class="pg-lb">${en}${boh ? esLine(en) : ''}</span>`;   // a label, its Spanish under it in the kitchen
 const pgEvery = p => (p.guide.sections || []).map((_, i) => i);   // every step's number
 const pgNoNum = t => String(t || '').replace(/^\s*\d+\.\s*/, '');
 
-function pgActivate(){
-  pgFromAddress();
-  pgRender();
+// ----- Spanish: the kitchen's pages, three ways (remembered on the device) -----
+// both: the English with its Spanish under it, as the kitchen's other
+// screens; en: English alone; es: the Spanish as the page's own text.
+function pgLang(){
+  let v = '';
+  try { v = localStorage.getItem(PG_LANG_KEY) || ''; } catch(e){ v = ''; }
+  return v === 'en' || v === 'es' ? v : 'both';
+}
+function pgSetLang(v){
+  try { if(v === 'both') localStorage.removeItem(PG_LANG_KEY); else localStorage.setItem(PG_LANG_KEY, v); } catch(e){}
+}
+const pgMode = boh => boh ? pgLang() : 'en';   // front of house is English only
+// A line of the card or guide, with its Spanish where the page shows it.
+function pgT(boh, en, es){
+  const m = pgMode(boh);
+  if(m === 'es' && es) return `<span lang="es">${pgEsc(es)}</span>`;
+  return pgEsc(en) + (m === 'both' && es ? `<span class="es es-line" lang="es">${pgEsc(es)}</span>` : '');
+}
+// One of the page's own labels, from the glossary.
+function pgLabel(boh, en){
+  const m = pgMode(boh), es = m === 'en' ? '' : esText(en);
+  if(m === 'es' && es) return `<span class="pg-lb" lang="es">${pgEsc(es)}</span>`;
+  return `<span class="pg-lb">${pgEsc(en)}${es ? `<span class="es es-line" lang="es">${pgEsc(es)}</span>` : ''}</span>`;
+}
+
+// The page opens (a tap, an address), or the hub draws the open page again
+// because saved data came in. A redraw keeps what the person has open and
+// typed, and leaves the search box alone while it has the keyboard.
+function pgActivate(opened){
+  if(opened !== false || !pgSteps){
+    pgFromAddress();
+    pgRise = true;
+    pgRender();
+  } else if(document.activeElement && document.activeElement.id === 'pgFind') pgRenderList();
+  else pgRender();
 }
 
 // ----- the address: /talent/guides#<position> opens one, a step back undoes -----
@@ -155,29 +200,32 @@ function pgAddress(key, how){
   if(location.hash === hash) return;
   history[how === 'push' ? 'pushState' : 'replaceState']({view: 'guides'}, '', location.pathname + location.search + hash);
 }
-function pgSet(key){
+function pgSet(key, step){
   const p = pgFind(key);
   pgOpen = p ? p.key : '';
   // With a card the steps start closed (the card's line is the quick read);
-  // a guide alone starts open.
-  pgSteps = new Set(p && !p.card ? pgEvery(p) : []);
+  // a guide alone starts open. A search result opens its own step.
+  pgSteps = new Set(p && step >= 0 ? [step] : p && !p.card ? pgEvery(p) : []);
 }
 function pgFromAddress(){
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch(e){ h = ''; }
   pgSet(h);
 }
-window.addEventListener('popstate', () => { if(pgOnPage()){ pgFromAddress(); pgRender(); } });
+window.addEventListener('popstate', () => { if(pgOnPage()){ pgFromAddress(); pgRise = true; pgRender(); } });
 
-function pgOpenPosition(key){
-  pgSet(key);
+function pgOpenPosition(key, step){
+  pgSet(key, step);
   pgAddress(pgOpen, 'push');
+  pgRise = true;
   pgRender();
-  window.scrollTo(0, 0);
+  const at = step >= 0 ? document.querySelector(`#guidesRoot [data-pg-step="${step}"]`) : null;
+  if(at && at.scrollIntoView){ at.scrollIntoView({block: 'start'}); window.scrollBy(0, -84); }
+  else window.scrollTo(0, 0);
 }
 function pgBack(){
   if(location.hash && history.state && history.state.view === 'guides') history.back();
-  else { pgSet(''); pgAddress('', 'replace'); pgRender(); }
+  else { pgSet(''); pgAddress('', 'replace'); pgRise = true; pgRender(); }
   window.scrollTo(0, 0);
 }
 // Opened from somewhere else in the hub (a link on another page).
@@ -186,24 +234,148 @@ function pgGo(key){
   if(key && pgFind(key)) pgOpenPosition(key);
 }
 
+// ----- your position today -----
+// The spots Set Ups has the person on today, as positions with a guide, in
+// the day's order: [{key, name, side, dayparts: ['Lunch', ...]}]. Only for
+// someone signed in by name; a spot with no guide (a zone, Lead Captain) is
+// left out. Set Ups' spots go to positions the way the PEAs' do.
+const PG_OF_POSITION = {'iPOS': 'ipos', 'Bagging': 'bagging', 'Drinks 2': 'drinks2', 'Drinks 1/3': 'drinks13', 'OMD': 'omd', 'Host': 'host',
+  'Runner': 'runner', 'Breader': 'breading', 'Primary': 'primary', 'Machines': 'machines', 'Secondary': 'secondary', 'Fries': 'fries', 'Prep': 'prep'};
+function pgToday(){
+  if(typeof rnViewer !== 'function' || typeof rnSpotsFor !== 'function' || typeof peaPositionsForSlot !== 'function') return [];
+  let v = null, spots = [];
+  try {
+    v = rnViewer();
+    if(!v || !v.name) return [];
+    const date = typeof today !== 'undefined' ? today : '';
+    // Their name on the schedule can differ from their sign-in's, as on Home.
+    const on = typeof rnOnRoster === 'function' ? rnOnRoster(v.name, date) : [];
+    spots = rnSpotsFor([v.name, ...on.map(o => o.entry.name)], date);
+  } catch(e){ return []; }
+  const out = [];
+  spots.forEach(s => peaPositionsForSlot(s.side, s.slot).forEach(pos => {
+    const p = pgFind(PG_OF_POSITION[pos] || '');
+    if(!p) return;
+    const dp = String(s.dp && s.dp.name || '').replace(/\s*\(.*$/, '');
+    let row = out.find(o => o.key === p.key);
+    if(!row){ row = {key: p.key, name: p.name, side: p.side, dayparts: []}; out.push(row); }
+    if(dp && !row.dayparts.includes(dp)) row.dayparts.push(dp);
+  }));
+  return out;
+}
+function pgTodayHtml(){
+  const mine = pgToday();
+  if(!mine.length) return '';
+  const boh = mine.every(m => m.side === 'boh');
+  return `<section class="pg-banner pg-today">
+    <span class="pg-banner-k">${pgLabel(boh, mine.length > 1 ? 'Your positions today' : 'Your position today')}</span>
+    <div class="pg-today-rows">${mine.map(m => `<button type="button" class="pg-today-b" data-pg-open="${pgEsc(m.key)}">
+      <span class="pg-grow"><span class="pg-today-n">${pgEsc(m.name)}</span>${m.dayparts.length ? `<span class="pg-today-d">${pgEsc(m.dayparts.join(', '))}</span>` : ''}</span>
+      <span class="pg-today-go">${pgLabel(m.side === 'boh', 'Open the guide')}${pgIcon(PG_CHEV, 16)}</span></button>`).join('')}</div>
+  </section>`;
+}
+
+// ----- find in the guides -----
+// Every line of every card and guide: [{key, name, side, step, where, text, es}].
+let pgIndexMemo = null;
+function pgIndex(){
+  if(pgIndexMemo) return pgIndexMemo;
+  const out = [];
+  pgAll().forEach(p => {
+    const boh = p.side === 'boh', c = p.card, es = boh && c && c.es ? c.es : null;
+    const add = (step, where, text, esText_) => { if(text) out.push({key: p.key, name: p.name, side: p.side, step, where, text, es: boh ? esText_ || '' : ''}); };
+    if(c){
+      add(-1, 'Role description', c.role, es && es.role);
+      c.steps.forEach((st, i) => add(i, st[0], st[1], es && es.steps[i] && es.steps[i][1]));
+      c.win.forEach((t, i) => add(-1, 'You are winning when', t, es && es.win[i]));
+      c.boost.forEach((t, i) => add(-1, 'Ask for boost when', t, es && es.boost[i]));
+    }
+    (p.guide.sections || []).forEach((sec, i) => {
+      const secEs = boh && p.guide.sectionsEs ? p.guide.sectionsEs[i] : null;
+      const title = c && c.steps[i] ? c.steps[i][0] : pgNoNum(sec.title);
+      (sec.items || []).forEach((t, k) => add(i, title, t, secEs && secEs.items && secEs.items[k]));
+    });
+  });
+  pgIndexMemo = out;
+  return out;
+}
+// Lower case, accents off, so "maquinas" finds "Máquinas".
+const pgFold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function pgSearch(q){
+  const words = pgFold(q).split(/\s+/).filter(Boolean);
+  if(!words.length || words.join('').length < 2) return null;
+  const hit = t => { const f = pgFold(t); return words.every(w => f.includes(w)); };
+  const out = [];
+  // A position by its name first, then the lines that say it.
+  pgAll().forEach(p => { if(hit(p.name) || hit(pgNameEs(p))) out.push({key: p.key, name: p.name, side: p.side, step: -1, where: p.card ? 'Card and guide' : 'Guide', text: '', es: '', isName: true}); });
+  // The lines that say the words together come before the ones that only have them all.
+  const phrase = words.join(' '), lines = [];
+  pgIndex().forEach(r => {
+    if(hit(r.text)) lines.push({...r, shown: r.text});
+    else if(r.es && hit(r.es)) lines.push({...r, shown: r.es, inEs: true});
+  });
+  const whole = r => pgFold(r.shown).includes(phrase);
+  return out.concat(lines.filter(whole), lines.filter(r => !whole(r)));
+}
+// The line with what was typed marked in it.
+function pgMarked(text, q){
+  const f = pgFold(text);
+  if(f.length !== String(text).length) return pgEsc(text);
+  const spans = [];
+  pgFold(q).split(/\s+/).filter(Boolean).forEach(w => { for(let i = f.indexOf(w); i >= 0; i = f.indexOf(w, i + w.length)) spans.push([i, i + w.length]); });
+  spans.sort((a, b) => a[0] - b[0]);
+  let out = '', at = 0;
+  spans.forEach(([a, b]) => { if(a < at) return; out += pgEsc(text.slice(at, a)) + '<mark>' + pgEsc(text.slice(a, b)) + '</mark>'; at = b; });
+  return out + pgEsc(text.slice(at));
+}
+const PG_MOST = 40;
+function pgResultsHtml(){
+  const found = pgSearch(pgQuery);
+  if(!found) return '';
+  const kitchen = pgSides()[0] === 'boh';
+  if(!found.length) return `<section class="pg-card pg-none"><p>${pgLabel(kitchen, 'Nothing in the guides says')} “${pgEsc(pgQuery.trim())}”</p></section>`;
+  const shown = found.slice(0, PG_MOST);
+  return `<section class="pg-card">
+    <h3 class="pg-eyebrow">${pgLabel(kitchen, 'Found')}<span class="pg-count">${found.length > PG_MOST ? `first ${PG_MOST} of ${found.length}` : found.length}</span></h3>
+    ${shown.map(r => `<button type="button" class="pg-row pg-hit" data-pg-open="${pgEsc(r.key)}" data-pg-at="${r.step}">
+      <span class="pg-grow"><span class="pg-hit-k">${pgMarked(r.name, r.isName ? pgQuery : '')}<i>${pgEsc(r.where)}</i></span>
+      ${r.isName ? '' : `<span class="pg-hit-t"${r.inEs ? ' lang="es"' : ''}>${pgMarked(r.shown, pgQuery)}</span>`}</span>
+      <span class="pg-chev">${pgIcon(PG_CHEV, 18)}</span></button>`).join('')}
+  </section>`;
+}
+
 // ----- the list -----
-function pgListHtml(){
+// What a position is, in a line: its card's first sentence, else its five steps.
+function pgAbout(p){
+  if(p.card) return (p.card.role.match(/^.*?[.!?](?=\s|$)/) || [p.card.role])[0];
+  return (p.guide.sections || []).map(s => pgNoNum(s.title).replace(/\s*\(.*$/, '')).join(' · ');
+}
+function pgGroupsHtml(){
   const all = pgAll();
   const group = side => {
     const boh = side === 'boh';
     const rows = all.filter(p => p.side === side);
     if(!rows.length) return '';
     return `<section class="pg-card">
-      <h3 class="pg-eyebrow">${boh ? pgLabel(true, 'Kitchen') : 'Front of house'}<span class="pg-count">${rows.length}</span></h3>
+      <h3 class="pg-eyebrow">${boh ? `<span class="pg-lb">Kitchen${esLine('Kitchen')}</span>` : '<span class="pg-lb">Front of house</span>'}<span class="pg-count">${rows.length}</span></h3>
       ${rows.map(p => `<button type="button" class="pg-row" data-pg-open="${pgEsc(p.key)}">
-        <span class="pg-grow"><span class="pg-name">${pgEsc(p.name)}${boh && pgNameEs(p) ? ` <span class="es" lang="es">${pgEsc(pgNameEs(p))}</span>` : ''}</span>
-        <span class="pg-meta">${p.card ? 'Card and guide' + (boh ? esHtml('Card and guide') : '') : 'Guide' + (boh ? esHtml('Guide') : '')}</span></span>
+        <span class="pg-grow"><span class="pg-name">${pgEsc(p.name)}${boh && pgNameEs(p) ? ` <span class="es" lang="es">${pgEsc(pgNameEs(p))}</span>` : ''}${p.card ? '<span class="pg-pill">Card</span>' : ''}</span>
+        <span class="pg-meta">${pgEsc(pgAbout(p))}</span></span>
         <span class="pg-chev">${pgIcon(PG_CHEV, 18)}</span></button>`).join('')}
     </section>`;
   };
+  return `<div class="pg-cols">${pgSides().map(group).join('')}</div>`;
+}
+function pgListBodyHtml(){ return pgSearch(pgQuery) ? pgResultsHtml() : pgTodayHtml() + pgGroupsHtml(); }
+function pgListHtml(){
+  const kitchen = pgSides()[0] === 'boh';
+  const ask = 'Find in the guides' + (kitchen && esText('Find in the guides') ? ' / ' + esText('Find in the guides') : '');
   return `<div class="pg-head"><h2 class="pg-h1">Training Guides</h2>
       <span class="pg-sub">What good looks like at every position.</span></div>
-    <div class="pg-cols">${pgSides().map(group).join('')}</div>`;
+    <label class="pg-find">${pgIcon(PG_FIND, 18)}
+      <input type="search" id="pgFind" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="${pgEsc(ask)}" aria-label="Find in the guides" value="${pgEsc(pgQuery)}">
+      <button type="button" class="pg-find-x" data-pg-clear aria-label="Clear"${pgQuery ? '' : ' hidden'}>${pgIcon(PG_X, 16)}</button></label>
+    <div id="pgListBody">${pgListBodyHtml()}</div>`;
 }
 
 // ----- a position -----
@@ -224,52 +396,76 @@ function pgStepsHtml(p){
     rows.push(`<div class="pg-step${open ? ' is-open' : ''}">
       <button type="button" class="pg-step-b" data-pg-step="${i}" aria-expanded="${open ? 'true' : 'false'}"${items.length ? '' : ' disabled'}>
         <span class="pg-num">${i + 1}</span>
-        <span class="pg-grow"><span class="pg-step-t">${pgEsc(title)}</span>${pgEs(boh, titleEs)}
-          ${line ? `<span class="pg-step-l">${pgEsc(line)}</span>${pgEs(boh, lineEs)}` : ''}</span>
+        <span class="pg-grow"><span class="pg-step-t">${pgT(boh, title, titleEs)}</span>
+          ${line ? `<span class="pg-step-l">${pgT(boh, line, lineEs)}</span>` : ''}</span>
         ${items.length ? `<span class="pg-chev">${pgIcon(PG_DOWN, 18)}</span>` : ''}
       </button>
       ${open && items.length ? `<div class="pg-detail"><span class="pg-small">${pgLabel(boh, 'From the Training Guide')}</span>
-        <ul class="pg-list">${items.map((t, k) => `<li>${pgEsc(t)}${pgEs(boh, secEs && secEs.items && secEs.items[k])}</li>`).join('')}</ul></div>` : ''}
+        <ul class="pg-list">${items.map((t, k) => `<li>${pgT(boh, t, secEs && secEs.items && secEs.items[k])}</li>`).join('')}</ul></div>` : ''}
     </div>`);
   }
   const allOpen = pgSteps && pgSteps.size >= n;
-  const word = allOpen ? 'Close all' : 'Open all';
   return `<section class="pg-card pg-steps">
     <h3 class="pg-eyebrow">${pgLabel(boh, 'The five steps')}
-      <button type="button" class="pg-all" data-pg-all="${allOpen ? 'close' : 'open'}">${pgLabel(boh, word)}</button></h3>
-    ${rows.join('')}
+      <button type="button" class="pg-all" data-pg-all="${allOpen ? 'close' : 'open'}">${pgLabel(boh, allOpen ? 'Close all' : 'Open all')}</button></h3>
+    <div class="pg-path">${rows.join('')}</div>
   </section>`;
 }
 function pgTicksHtml(p, which){
   const boh = p.side === 'boh';
   const list = p.card[which] || [], listEs = boh && p.card.es ? p.card.es[which] || [] : [];
   const win = which === 'win';
-  const label = win ? 'You are winning when' : 'Ask for boost when';
   return `<section class="pg-card pg-ticks ${win ? 'is-win' : 'is-boost'}">
-    <h3 class="pg-eyebrow">${pgLabel(boh, label)}</h3>
-    <ul class="pg-tick-list">${list.map((t, i) => `<li><span class="pg-tick">${pgIcon(win ? PG_TICK : PG_HORN, 16)}</span><span class="pg-grow">${pgEsc(t)}${pgEs(boh, listEs[i])}</span></li>`).join('')}</ul>
+    <h3 class="pg-eyebrow">${pgLabel(boh, win ? 'You are winning when' : 'Ask for boost when')}</h3>
+    <ul class="pg-tick-list">${list.map((t, i) => `<li><span class="pg-tick">${pgIcon(win ? PG_TICK : PG_HORN, 16)}</span><span class="pg-grow">${pgT(boh, t, listEs[i])}</span></li>`).join('')}</ul>
   </section>`;
 }
-function pgPositionHtml(p){
+// The role: its first sentence in big type, the rest under it.
+function pgRoleHtml(p){
+  const boh = p.side === 'boh', m = pgMode(boh);
+  const card = p.card, es = boh && card.es ? card.es : null;
+  const split = t => { const first = (String(t).match(/^.*?[.!?](?=\s|$)/) || [t])[0]; return [first, String(t).slice(first.length).trim()]; };
+  const block = (t, isEs) => { const [big, rest] = split(t); return `<p class="pg-banner-big"${isEs ? ' lang="es"' : ''}>${pgEsc(big)}</p>${rest ? `<p class="pg-banner-t"${isEs ? ' lang="es"' : ''}>${pgEsc(rest)}</p>` : ''}`; };
+  return `<section class="pg-banner">
+      <span class="pg-banner-k">${pgLabel(boh, 'Role description')}</span>
+      ${m === 'es' && es ? block(es.role, true) : block(card.role, false)}
+      ${m === 'both' && es ? `<p class="pg-banner-es" lang="es">${pgEsc(es.role)}</p>` : ''}
+    </section>`;
+}
+// Both / English / Español, on the kitchen's pages.
+function pgLangHtml(p){
+  if(p.side !== 'boh') return '';
+  const on = pgLang();
+  return `<div class="pg-seg" role="group" aria-label="Language">${[['both', 'Both', esText('Both')], ['en', 'English', ''], ['es', 'Español', '']].map(([v, en, es]) =>
+    `<button type="button" class="pg-seg-b${on === v ? ' is-on' : ''}" data-pg-lang="${v}" aria-pressed="${on === v ? 'true' : 'false'}">${en}${es ? ` <span class="es" lang="es">${es}</span>` : ''}</button>`).join('')}</div>`;
+}
+// The positions before and after it on its side.
+function pgNextHtml(p){
+  const side = pgAll().filter(x => x.side === p.side), i = side.findIndex(x => x.key === p.key);
+  const prev = side[i - 1], next = side[i + 1];
+  if(!prev && !next) return '';
   const boh = p.side === 'boh';
-  const card = p.card, es = boh && card && card.es ? card.es : null;
-  const kind = card ? 'Positional Excellence Card' : 'Training Guide';
+  const b = (x, dir) => x ? `<button type="button" class="pg-nav is-${dir}" data-pg-open="${pgEsc(x.key)}">${dir === 'prev' ? pgIcon(PG_BACK, 16) : ''}
+      <span class="pg-grow"><span class="pg-small">${pgLabel(boh, dir === 'prev' ? 'Previous' : 'Next')}</span><span class="pg-nav-n">${pgEsc(x.name)}</span></span>${dir === 'next' ? pgIcon(PG_CHEV, 16) : ''}</button>` : '<span></span>';
+  return `<nav class="pg-foot" aria-label="Other positions">${b(prev, 'prev')}${b(next, 'next')}</nav>`;
+}
+function pgPositionHtml(p){
+  const boh = p.side === 'boh', m = pgMode(boh);
+  const card = p.card;
   const head = `<div class="pg-head">
       <button type="button" class="pg-crumb" data-pg-back>${pgIcon(PG_BACK, 16)} Training Guides</button>
-      <span class="pg-small">${pgLabel(boh, kind)}</span>
-      <h2 class="pg-h1">${pgEsc(p.name)}${boh && pgNameEs(p) ? ` <span class="es" lang="es">${pgEsc(pgNameEs(p))}</span>` : ''}</h2>
+      <span class="pg-small">${pgLabel(boh, card ? 'Positional Excellence Card' : 'Training Guide')}</span>
+      <h2 class="pg-h1">${pgEsc(p.name)}${boh && m !== 'en' && pgNameEs(p) ? ` <span class="es" lang="es">${pgEsc(pgNameEs(p))}</span>` : ''}</h2>
+      ${pgLangHtml(p)}
     </div>`;
-  if(!card) return head + pgStepsHtml(p);
+  if(!card) return head + pgStepsHtml(p) + pgNextHtml(p);
   return `${head}
-    <section class="pg-banner">
-      <span class="pg-banner-k">${pgLabel(boh, 'Role description')}</span>
-      <p class="pg-banner-t">${pgEsc(card.role)}</p>
-      ${es ? `<p class="pg-banner-es" lang="es">${pgEsc(es.role)}</p>` : ''}
-    </section>
+    ${pgRoleHtml(p)}
     <div class="pg-cols is-card">
       <div>${pgStepsHtml(p)}</div>
       <div>${pgTicksHtml(p, 'win')}${pgTicksHtml(p, 'boost')}</div>
-    </div>`;
+    </div>
+    ${pgNextHtml(p)}`;
 }
 
 function pgRender(){
@@ -277,14 +473,39 @@ function pgRender(){
   if(!root) return;
   const p = pgOpen ? pgFind(pgOpen) : null;
   root.innerHTML = p ? pgPositionHtml(p) : pgListHtml();
+  // The cards rise in when the page or a position opens, never on a tap inside it.
+  if(root.classList) root.classList.toggle('is-rise', pgRise);
+  pgRise = false;
+}
+// Typing redraws what's under the box, never the box itself (it keeps its place and the keyboard).
+function pgRenderList(){
+  const body = document.getElementById('pgListBody');
+  if(!body){ pgRender(); return; }
+  body.innerHTML = pgListBodyHtml();
+  const x = document.querySelector('#guidesRoot [data-pg-clear]');
+  if(x) x.hidden = !pgQuery;
 }
 
+document.addEventListener('input', e => {
+  if(!e.target || e.target.id !== 'pgFind') return;
+  pgQuery = e.target.value;
+  pgRenderList();
+});
 document.addEventListener('click', e => {
   const root = e.target.closest('#guidesRoot');
   if(!root) return;
   const open = e.target.closest('[data-pg-open]');
-  if(open){ pgOpenPosition(open.dataset.pgOpen); return; }
+  if(open){ pgOpenPosition(open.dataset.pgOpen, open.dataset.pgAt === undefined ? -1 : +open.dataset.pgAt); return; }
   if(e.target.closest('[data-pg-back]')){ pgBack(); return; }
+  if(e.target.closest('[data-pg-clear]')){
+    pgQuery = '';
+    const box = document.getElementById('pgFind');
+    if(box){ box.value = ''; box.focus(); }
+    pgRenderList();
+    return;
+  }
+  const lang = e.target.closest('[data-pg-lang]');
+  if(lang){ pgSetLang(lang.dataset.pgLang); pgRender(); return; }
   const step = e.target.closest('[data-pg-step]');
   if(step && pgSteps){
     const i = +step.dataset.pgStep;

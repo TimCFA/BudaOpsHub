@@ -931,6 +931,14 @@ const ES = {
   'Ask for boost when': 'Pide refuerzo cuando',
   'Open all': 'Abrir todo',
   'Close all': 'Cerrar todo',
+  'Your position today': 'Tu posición hoy',
+  'Your positions today': 'Tus posiciones hoy',
+  'Open the guide': 'Abrir la guía',
+  'Find in the guides': 'Buscar en las guías',
+  'Found': 'Encontrado',
+  'Nothing in the guides says': 'Nada en las guías dice',
+  'Previous': 'Anterior',
+  'Next': 'Siguiente',
 };
 
 // Words of the BOH stations (zone-reset.js bohPositions), lower case. A spot

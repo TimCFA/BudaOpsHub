@@ -6,9 +6,13 @@ go into the hub typed, not as pictures, a page a position: the card on top
 "Ask for boost when") and what the Training Guide says under each step. He
 picked "OMD and Primary as a sample"; the other positions show their guide
 alone until their cards go in. Everyone can open it. The kitchen's positions
-carry Spanish under the English; front of house stays English only. Looked
-at in a headless browser when made (phone and computer, back, a link to a
-position); this pins the content's shape and the wiring.
+carry Spanish under the English; front of house stays English only. The same
+night he asked to "elevate the aesthetic or functionality": a search across
+every card and guide, "your position today" from Set Ups, Both / English /
+Español on the kitchen's pages, the positions before and after. Looked at
+in a headless browser when made (phone and computer, light and dark, back, a
+link to a position, typing in the search); this pins the content's shape and
+the wiring.
 
 Run: python3 -m unittest discover tests
 """
@@ -119,7 +123,11 @@ class Page(unittest.TestCase):
         self.assertLess(html.index('Front of house'), html.index('Kitchen'))   # front first off the kitchen's floor
         self.assertEqual(R['sidesFoh'], ['foh', 'boh'])
         self.assertEqual(html.count('data-pg-open='), 15)
-        self.assertEqual(html.count('Card and guide'), 2)
+        self.assertEqual(html.count('class="pg-pill"'), 2)                 # OMD and Primary have a card
+        self.assertIn('The OMD team member delivers meals with accuracy, warmth, and urgency.</span>', html)   # what the position is, in a line
+        self.assertIn('Smile &amp; Shine · Greet &amp; Seat', html)                  # no card yet: its five steps
+        self.assertIn('id="pgFind"', html)
+        self.assertNotIn('pg-today', html)                                 # nobody signed in
         self.assertIn('data-pg-open="kitchen-trainer"', html)
         self.assertIn('<span class="es" lang="es">Primaria</span>', html)
 
@@ -178,6 +186,162 @@ class Page(unittest.TestCase):
         self.assertEqual([k for k, es in R['labels'] if not es], [])
 
 
+class Find(unittest.TestCase):
+    """Find in the guides: every line of every card and guide."""
+
+    def test_it_waits_for_two_letters(self):
+        self.assertIsNone(R['search']['a'])
+        self.assertIsNone(R['search']['  '])
+        self.assertEqual(R['search']['zzzz'], [])
+
+    def test_a_line_is_found_with_its_position_and_step(self):
+        hits = R['search']['lead car']
+        self.assertIn({'key': 'omd', 'step': 1, 'where': 'Grab & Go', 'isName': False, 'inEs': False,
+                       'shown': 'Hustle out ready to go orders and deliver with urgency. Know your priorities: Mobile first, then Lead Car, then Traditional Drive-Thru. Stay efficient!'}, hits)
+        self.assertEqual([h['key'] for h in hits][:2], ['omd', 'omd'])       # the lines that say "lead car" together come first
+        self.assertEqual(hits[-1]['key'], 'host')                           # "take the lead ... with care" has both words, apart
+        # more than one position says "mobile", each under its own step
+        keys = {h['key'] for h in R['search']['mobile']}
+        self.assertLessEqual({'omd', 'runner', 'primary'}, keys)
+
+    def test_a_position_is_found_by_its_name_first(self):
+        hits = R['search']['omd']
+        self.assertEqual((hits[0]['key'], hits[0]['isName'], hits[0]['where']), ('omd', True, 'Card and guide'))
+        self.assertFalse(any(h['isName'] for h in hits[1:]))
+
+    def test_accents_and_capitals_do_not_count(self):
+        hits = R['search']['MAQUINAS']
+        self.assertEqual((hits[0]['key'], hits[0]['isName']), ('machines', True))          # "Máquinas", its Spanish name
+        es = R['search']['pedidos moviles']
+        self.assertTrue(es and all(h['inEs'] for h in es))
+        self.assertIn('Priorizar pedidos móviles o solicitudes desde FOH.', [h['shown'] for h in es])
+        self.assertTrue(all(next(p['side'] for p in R['all'] if p['key'] == h['key']) == 'boh' for h in es))   # the front has no Spanish to find
+
+    def test_what_was_typed_is_marked_and_escaped(self):
+        self.assertEqual(R['marked'], '<mark>Mobile</mark> first, then &lt;<mark>Lead</mark> Car&gt;')
+        html = R['found']
+        self.assertIn('then <mark>Lead</mark> <mark>Car</mark>, then', html)
+        self.assertIn('value="Lead Car"', html)                             # the box keeps what was typed
+        self.assertIn('data-pg-open="omd" data-pg-at="1"', html)            # a result opens its own step
+        self.assertNotIn('Front of house', html)                            # the results stand in for the list
+        self.assertIn('Nothing in the guides says', R['foundNone'])
+        self.assertIn('zzzz', R['foundNone'])
+        self.assertEqual(R['listAgain'].count('data-pg-open='), 15)         # cleared: the list again
+
+    def test_a_result_opens_its_step_alone(self):
+        self.assertEqual(R['stepFromSearch'], [1])
+
+    def test_typing_redraws_under_the_box_never_the_box(self):
+        js = read('static', 'js', 'position-guides.js')
+        fn = js[js.index('function pgRenderList()'):js.index("document.addEventListener('input'")]
+        self.assertIn("document.getElementById('pgListBody')", fn)
+        self.assertIn('body.innerHTML = pgListBodyHtml();', fn)
+        self.assertIn("pgQuery = e.target.value;\n  pgRenderList();", js)
+
+
+class Languages(unittest.TestCase):
+    """Both / English / Español on the kitchen's pages, remembered on the device."""
+
+    def test_both_is_the_start_and_is_not_stored(self):
+        L = R['lang']
+        self.assertEqual(L['start'], 'both')
+        self.assertEqual(L['esStored'], 'es')
+        self.assertIsNone(L['bothStored'])
+        self.assertEqual(L['both'], 'both')
+        self.assertIn('data-pg-lang="both"', R['primary'])
+        self.assertIn('data-pg-lang="es"', R['primary'])
+        self.assertIn('Los dos', R['primary'])
+
+    def test_espanol_is_the_spanish_alone(self):
+        html = R['lang']['es']
+        for en in ('Role description', 'The five steps', 'You are winning when', 'Ask for boost when', 'From the Training Guide',
+                   'The Primary Team owns', 'Assemble with Accuracy', 'No more than 4 orders on screen', 'Close all'):
+            self.assertNotIn(en, html, en)
+        for es in ('Descripción del rol', 'Los cinco pasos', 'Estás ganando cuando', 'Pide refuerzo cuando', 'De la Guía de Entrenamiento',
+                   'El Equipo Primario se encarga', 'Ensamblar con precisión', 'No más de 4 pedidos en pantalla', 'Priorizar pedidos móviles'):
+            self.assertIn(es, html, es)
+        self.assertIn('class="pg-seg-b is-on" data-pg-lang="es" aria-pressed="true"', html)
+        self.assertNotIn('undefined', html)
+
+    def test_english_is_the_english_alone(self):
+        html = R['lang']['en']
+        self.assertIn('The Primary Team owns the sandwich production side of the centerline.', html)
+        for es in ('Primaria', 'Descripción del rol', 'Estás ganando cuando', 'Ensamblar con precisión', 'Priorizar pedidos móviles'):
+            self.assertNotIn(es, html, es)
+
+    def test_the_front_has_no_switch_and_stays_english_whatever_the_device_says(self):
+        self.assertNotIn('data-pg-lang', R['omd'])
+        self.assertNotIn('lang="es"', R['lang']['omdEs'])
+        self.assertIn('You are winning when', R['lang']['omdEs'])
+
+
+class Today(unittest.TestCase):
+    """Your position today: the spots Set Ups has the person on, as guides to open."""
+
+    def test_only_someone_signed_in_and_placed(self):
+        self.assertEqual(R['today']['signedOut'], [])
+        self.assertEqual(R['today']['nobody'], [])
+
+    def test_a_spot_becomes_its_position_once_with_its_dayparts(self):
+        # a zone and Lead Captain have no guide; two dayparts on OMD are one row
+        self.assertEqual(R['today']['maya'], [{'key': 'omd', 'name': 'OMD', 'side': 'foh', 'dayparts': ['Lunch', 'Transition']}])
+        html = R['today']['mayaHtml']
+        self.assertIn('Your position today', html)
+        self.assertIn('Lunch, Transition', html)
+        self.assertLess(html.index('pg-today'), html.index('Front of house'))
+        self.assertEqual(html.count('data-pg-open="omd"'), 2)               # the banner and its row in the list
+        self.assertNotIn('lang="es"', html.split('Front of house')[0])       # a front position: English only
+
+    def test_the_kitchen_gets_each_position_and_its_spanish(self):
+        self.assertEqual([(t['key'], t['dayparts']) for t in R['today']['diego']], [('primary', ['Lunch']), ('fries', ['Mid'])])
+        html = R['today']['diegoHtml']
+        for t in ('Your positions today', 'Tus posiciones hoy', 'Abrir la guía', 'data-pg-open="primary"', 'data-pg-open="fries"'):
+            self.assertIn(t, html, t)
+
+    def test_positions_are_the_peas_positions(self):
+        # Set Ups' spots go to positions the way the PEAs' do; every one of those has a guide.
+        js = read('static', 'js', 'position-guides.js')
+        pea = read('static', 'js', 'pea-ratings.js')
+        rules = pea[pea.index('const PEA_SLOT_RULES'):pea.index('];', pea.index('const PEA_SLOT_RULES'))]
+        names = re.findall(r"/i, '([^']+)'\]", rules)
+        self.assertEqual(len(names), 13)
+        table = js[js.index('const PG_OF_POSITION'):js.index('function pgToday()')]
+        keys = {p['key'] for p in R['all']}
+        for n in names:
+            m = re.search(re.escape("'" + n + "': '") + r"([a-z0-9]+)'", table)
+            self.assertTrue(m, n)
+            self.assertIn(m.group(1), keys, n)
+
+
+class Around(unittest.TestCase):
+    def test_a_position_points_to_the_ones_beside_it_on_its_side(self):
+        self.assertIn('class="pg-nav is-prev" data-pg-open="runner"', R['omd'])
+        self.assertIn('class="pg-nav is-next" data-pg-open="drinks13"', R['omd'])
+        self.assertNotIn('is-prev', R['host'])                              # the first on its side
+        self.assertIn('class="pg-nav is-next" data-pg-open="ipos"', R['host'])
+        self.assertIn('class="pg-nav is-next" data-pg-open="secondary"', R['primary'])   # never across to the front
+        self.assertIn('Siguiente', R['primary'])
+
+    def test_a_redraw_keeps_what_is_open(self):
+        # Saved data coming in redraws the open page (storage.js stateRerender): the steps stay as they were.
+        self.assertEqual(R['redraw'], {'open': 'omd', 'steps': [2]})
+        self.assertEqual(R['arrive'], {'open': '', 'steps': []})            # an arrival goes by the address
+        nav = read('static', 'js', 'navigation.js')
+        self.assertIn("const opened = !was || was.id !== view + 'View';", nav)
+
+    def test_the_role_leads_with_its_first_sentence(self):
+        html = R['omd']
+        self.assertIn('<p class="pg-banner-big">The OMD team member delivers meals with accuracy, warmth, and urgency.</p>', html)
+        self.assertIn('<p class="pg-banner-t">This role ensures orders are verified', html)
+
+    def test_the_cards_rise_in_only_for_those_who_have_not_asked_for_less_motion(self):
+        css = read('static', 'css', 'position-guides.css')
+        at = css.index('@media (prefers-reduced-motion:no-preference)')
+        self.assertEqual(css.count('animation:'), css[at:css.index('}\n}', at)].count('animation:'))
+        js = read('static', 'js', 'position-guides.js')
+        self.assertIn("root.classList.toggle('is-rise', pgRise);", js)
+
+
 class Wiring(unittest.TestCase):
     def test_the_page_has_an_address_and_opens_like_the_rest(self):
         html = read('cfa-buda-ops-hub-complete.html')
@@ -188,7 +352,7 @@ class Wiring(unittest.TestCase):
         self.assertLess(html.index('/static/js/training-guides.js'), html.index('/static/js/position-guides.js'))
         self.assertIn("guides: '/talent/guides',", read('static', 'js', 'page-links.js'))
         self.assertIn('/talent/guides', appmod.PAGE_PATHS)
-        self.assertIn("if(view === 'guides' && typeof pgActivate === 'function') pgActivate();", read('static', 'js', 'navigation.js'))
+        self.assertIn("if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);", read('static', 'js', 'navigation.js'))
         c = appmod.app.test_client()
         self.assertEqual(c.get('/talent/guides').get_data(), c.get('/').get_data())
 
@@ -212,7 +376,7 @@ class Wiring(unittest.TestCase):
     def test_a_position_has_its_own_link_and_back_undoes_it(self):
         js = read('static', 'js', 'position-guides.js')
         self.assertIn("history[how === 'push' ? 'pushState' : 'replaceState']({view: 'guides'}, '', location.pathname + location.search + hash);", js)
-        self.assertIn("window.addEventListener('popstate', () => { if(pgOnPage()){ pgFromAddress(); pgRender(); } });", js)
+        self.assertIn("window.addEventListener('popstate', () => { if(pgOnPage()){ pgFromAddress(); pgRise = true; pgRender(); } });", js)
         self.assertIn("if(location.hash && history.state && history.state.view === 'guides') history.back();", js)
 
     def test_typed_never_pictures(self):
@@ -224,7 +388,8 @@ class Wiring(unittest.TestCase):
         css = read('static', 'css', 'position-guides.css')
         css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
         self.assertEqual(set(re.findall(r'#[0-9a-fA-F]{3,8}\b', css)), {'#fff'})   # white on the navy banner only
-        for token in ('var(--cfa-navy)', 'var(--card-shadow)', 'var(--eyebrow)', 'var(--good-fill)', 'var(--bad-fill)', 'var(--font-display)'):
+        for token in ('var(--cfa-navy)', 'var(--card-shadow)', 'var(--eyebrow)', 'var(--good-fill)', 'var(--good-line)', 'var(--bad-fill)',
+                      'var(--bad-line)', 'var(--warn-fill)', 'var(--inset-track)', 'var(--font-display)'):
             self.assertIn(token, css)
 
 

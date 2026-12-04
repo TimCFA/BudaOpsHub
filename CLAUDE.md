@@ -615,8 +615,34 @@ the team's site never showed). The kitchen's positions carry Spanish under
 the English: the card's from the store's own Spanish card (`es`), the
 guide's from `training-guides.js`, labels from the glossary; front of house
 stays English only. The old accordion at the foot of TX is still there
-until Tim approves the look. Not yet here: the leader role guides, the
-videos behind the pages' QR codes, a link from a new hire's Home. Tests:
+until Tim approves the look.
+
+Made more useful and better looking the same night (Tim, Dec 3 2026: "see
+if we can elevate the aesthetic or functionality"). "Find in the guides"
+at the top of the list searches every line of every card and guide
+(`pgIndex`, `pgSearch`: two letters at least, capitals and accents don't
+count, the kitchen's Spanish too, a position by its name first, the lines
+that say the words together before the rest); a result opens its position
+at its own step. Typing redraws what is under the box, never the box
+(`pgRenderList`). Someone signed in by name who is on Set Ups today gets
+"Your position today" over the list (`pgToday`: their spots as positions,
+the way the PEAs read a spot, `PG_OF_POSITION`; a zone or Lead Captain has
+no guide), one tap to its guide. The kitchen's pages have Both / English /
+Español (`pgLang`, kept on the device as `cfaBudaGuideLang`; Both is the
+start and the hub's convention, Español shows the Spanish as the page's
+own text); the front has no switch. A position's foot has the positions
+before and after it on its side. The look: the role's first sentence in
+big type on the navy banner, the five steps as a path (numbers joined by
+a line), "You are winning when" on a washed green card and "Ask for boost
+when" on a washed red one, a line under each position in the list (its
+card's first sentence, else its five steps) and a "Card" pill on the ones
+that have one; the cards rise in when the page or a position opens, never
+on a tap inside it, only for those who haven't asked for less motion. The
+hub draws the open page again when saved data comes in (`stateRerender`):
+`pgActivate(opened)` then keeps the steps that are open and what is typed.
+
+Not yet here: the leader role guides, the videos behind the pages' QR
+codes, a link from a new hire's Home. Tests:
 `tests/test_position_guides.py`.
 
 ## Trials
