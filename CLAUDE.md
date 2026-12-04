@@ -762,12 +762,72 @@ so the rosters, the team's Schedule page, New Hires and the PEA-per-shift
 check all read it as they always have. A day that has passed is never
 rewritten. A HotSchedules import after that still overwrites those days;
 the builder then says Set Ups is out of step and offers to send the
-schedule again. Later phases, each its own change: the team's requests
-(release, pick up, time off, availability, approved by a director, the Admin
-Team or the operator), building from the numbers, Set Ups from the schedule,
-notifications. English only (leadership). Tests:
+schedule again. Later phases, each its own change: building from the
+numbers, Set Ups from the schedule, notifications (phase 2, the team's
+requests, is the next section). English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
 reader in node).
+
+## The team's requests
+
+Phase 2 of the scheduler (Tim, Dec 3 2026: "Build it as mocked up";
+`schedule_requests.py`, `static/js/schedule-requests.js`, prefix `sq`, its
+look under "The team's requests" in schedule-builder.css): releasing and
+picking up shifts, time off and availability, on the team's Schedule page,
+answered on one list. Off for the team until a director switches it on
+(Schedule Builder → Requests; `sched/requests/settings`): until then the
+team's page is as it was, and only those who build the schedule see it on
+their own Schedule page, to try it. Someone signed in by their own name
+only: never the shared manager PIN, a signed-out device or View as.
+
+On the Schedule page a shift of your own from tomorrow on opens a sheet to
+release it (today's is a call or text to a leader, as Directors' Week says):
+it stays yours, and on Set Ups, until someone is approved, and you can keep
+it again. "Open shifts you can pick up" lists released shifts on the sides
+you have been scheduled on in the weeks at hand (everything if you have no
+shifts), not ones that overlap your own, each with the hours you would be at
+that week; one person asks at a time. Time off is whole days, up to 31 a
+request, with a note that asks for no medical details. Availability is a day
+of the week each (any time, hours, not available), and a change waits for an
+answer; the last approved one stands. All of that is the build's assumption
+until Tim sets his own.
+
+Requests (a screen of the Schedule Builder, `/schedule/build#requests`, its
+count in red on the builder's header) is for those who build the schedule
+(`BUILDERS`; Tim: any director, executive, admin or operator approves), and
+nobody answers their own. A pick-up shows what the rules would say with the
+shift handed over: only the flags the hand-over itself causes, and a day's
+cover only where it got worse (`_newly`). A leader's shift picked up by a
+team member is no longer a leader's (`handed`). Time off shows the shifts it
+falls on, who else on that side is off, and short notice (the `notice` rule,
+14 days, only marks a request; it is never refused). Approving a pick-up
+changes that one shift in the published week (and in the draft where it
+still matched), then the approver's page puts that day into Set Ups the way
+publishing does (`sqApplyToSetUps`: `wriApplyDay` and a save); the server
+never writes a roster. A schedule that changed under a release clears it.
+Approving time off takes nobody off the schedule: two rules on the builder's
+list read what was approved (`timeoff`, must fix: scheduled on approved time
+off; `avail`, worth a look: outside their availability), so the next build
+is flagged. Decline takes a reason the person sees.
+
+Requests are folded from events, one record each under
+`sched/requests/events/<id>` (`fold`: a release is open, asked, taken, kept
+or void; a request is waiting, approved, declined, withdrawn or void), never
+a saved-state section, so it never touches `/api/state/sync`. The server
+reads only what is new after its first read, and a published week it holds
+is read again only when its stamp changed (`Store.week` reads
+`weeks/<monday>/meta`). An approval takes the weeks' lock, then the
+requests'; keep that order. Availability days are keyed `mon` to `sat`
+(Firebase turns numbered keys into a list). The weekly build can download
+what is on file (`/api/schedule/requests/export`): availability in the
+HotSchedules Availability Report's layout and approved time off.
+
+Everything the team reads carries Spanish from the glossary (the Schedule
+section), the toasts and what the server says when it refuses included,
+keyed by their own English (`sqBoth`); the approvers' screen is English.
+Not built yet: a line on Home for approvers, bringing in the HotSchedules
+availability report, part-day time off, notifications. Tests:
+`tests/test_schedule_requests.py`.
 
 ## Database downloads
 

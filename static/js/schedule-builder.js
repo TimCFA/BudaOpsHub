@@ -47,7 +47,7 @@ let sdData = null, sdLoading = false, sdError = '', sdDenied = false, sdBusy = '
 let sdSide = 'foh';         // foh / boh / other
 let sdMode = '';            // week / day ('' until the screen's width picks one)
 let sdDay = '';             // the day open in the day view
-let sdScreen = 'week';      // week / rules / bring
+let sdScreen = 'week';      // week / rules / bring / requests (the team's requests: schedule-requests.js)
 let sdSheet = null;         // the sheet up: {type, ...}
 let sdRules = null;         // /api/schedule/rules
 let sdBring = null;         // bringing a schedule in: {step, read, file, names, sides, replace}
@@ -99,7 +99,8 @@ const SD_ICON = {
   up: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   rules: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
-  send: '<path d="M4 12h14M13 6l6 6-6 6"/>'
+  send: '<path d="M4 12h14M13 6l6 6-6 6"/>',
+  inbox: '<path d="M4 13l2.5-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/>'
 };
 function sdSvg(k, s){ return `<svg viewBox="0 0 24 24" width="${s || 18}" height="${s || 18}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SD_ICON[k]}</svg>`; }
 
@@ -202,10 +203,11 @@ function sdActivate(){
   if(sdData && sdTyping()) return;          // a redraw while someone types (saved data came in) keeps their place
   sdLoad(false);
   if(sdScreen === 'rules' && !sdRules) sdLoadRules();
+  if(sdScreen === 'requests' && typeof sqLoadRequests === 'function') sqLoadRequests();
   sdRender();
 }
 
-// ----- the address: /schedule/build#rules and #bring, a step back undoes -----
+// ----- the address: /schedule/build#rules, #bring and #requests, a step back undoes -----
 function sdAddress(screen, how){
   if(!window.history || !history.pushState || !sdOnPage()) return;
   if(typeof PL_PATHS !== 'undefined' && location.pathname.replace(/\/+$/, '') !== PL_PATHS.builder) return;
@@ -215,9 +217,16 @@ function sdAddress(screen, how){
 }
 function sdFromAddress(){
   const h = location.hash.slice(1);
-  sdScreen = h === 'rules' ? 'rules' : h === 'bring' && sdBring ? 'bring' : 'week';
+  sdScreen = h === 'rules' ? 'rules' : h === 'requests' && typeof sqRequestsScreen === 'function' ? 'requests' : h === 'bring' && sdBring ? 'bring' : 'week';
 }
-window.addEventListener('popstate', () => { if(sdOnPage()){ sdFromAddress(); sdCloseSheet(); if(sdScreen === 'rules' && !sdRules) sdLoadRules(); sdRender(); } });
+window.addEventListener('popstate', () => {
+  if(!sdOnPage()) return;
+  sdFromAddress();
+  sdCloseSheet();
+  if(sdScreen === 'rules' && !sdRules) sdLoadRules();
+  if(sdScreen === 'requests') sqLoadRequests();
+  sdRender();
+});
 function sdGo(screen){
   sdScreen = screen;
   sdAddress(screen, screen === 'week' ? 'replace' : 'push');
@@ -432,7 +441,8 @@ function sdHeadHtml(){
         <button type="button" data-sd-step="1" aria-label="The week after"${off >= SD_WEEKS_AHEAD ? ' disabled' : ''}>${sdSvg('chev', 18)}</button></span>
       ${d ? `<button type="button" class="sd-btn is-quiet" data-sd-bring>${sdSvg('up', 16)} Bring in a schedule</button>
       <button type="button" class="sd-btn is-quiet" data-sd-copy>${sdSvg('copy', 16)} Copy last week</button>
-      <button type="button" class="sd-btn is-quiet" data-sd-rules>${sdSvg('rules', 16)} Rules</button>${publish}` : ''}
+      <button type="button" class="sd-btn is-quiet" data-sd-rules>${sdSvg('rules', 16)} Rules</button>
+      ${typeof sqRequestsScreen === 'function' ? `<button type="button" class="sd-btn is-quiet" data-sd-requests>${sdSvg('inbox', 16)} Requests${d.requests ? ` <span class="sd-pill is-bad">${d.requests}</span>` : ''}</button>` : ''}${publish}` : ''}
     </div>
   </div>`;
 }
@@ -455,7 +465,8 @@ function sdRender(){
   if(!root || !sdOnPage()) return;
   if(!sdMode) sdMode = SD_ROOM.matches ? 'week' : 'day';
   root.className = `sd-page is-${sdScreen}${sdLoading ? ' is-loading' : ''}`;
-  root.innerHTML = sdScreen === 'rules' ? sdRulesScreen() : sdScreen === 'bring' && sdBring ? sdBringScreen() : sdWeekScreen();
+  root.innerHTML = sdScreen === 'rules' ? sdRulesScreen() : sdScreen === 'requests' && typeof sqRequestsScreen === 'function' ? sqRequestsScreen()
+    : sdScreen === 'bring' && sdBring ? sdBringScreen() : sdWeekScreen();
   sdDrawSheet();
 }
 
@@ -915,6 +926,7 @@ document.addEventListener('click', e => {
   if((b = q('[data-sd-step]')) && !b.disabled){ sdWeek = sdAddDays(sdWeek, 7 * +b.dataset.sdStep); sdData = null; sdDay = ''; sdError = ''; sdCloseSheet(); sdLoad(false); return; }
   if(!sdData) return;
   if(q('[data-sd-rules]')){ sdGo('rules'); sdLoadRules(); return; }
+  if(q('[data-sd-requests]')){ sdGo('requests'); sqLoadRequests(); return; }
   if(q('[data-sd-bring]')){ sdBring = {step: 'pick', error: '', paste: ''}; sdGo('bring'); return; }
   if(q('[data-sd-copy]')){ sdSheet = {type: 'copy', error: ''}; sdDrawSheet(); return; }
   if((b = q('[data-sd-publish]')) && !b.disabled){ sdSheet = {type: 'publish', error: ''}; sdDrawSheet(); return; }
