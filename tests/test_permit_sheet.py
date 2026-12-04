@@ -116,5 +116,32 @@ class ReadsTheSheet(unittest.TestCase):
             self.assertIn('openpyxl==', f.read())
 
 
+class BirthdaysWithoutAYear(unittest.TestCase):
+    """Tim, Dec 3 2026: a birthday list may carry only the day. Those rows
+    are named, never dropped without a word or saved as this year."""
+
+    def test_no_year_and_this_years_date_are_named(self):
+        this_year = datetime(date.today().year, 5, 4)
+        d = read_permit_sheet(xlsx(['Name', 'Birthday', 'Hire Date'], ['Leo Park', '5/4', None], ['Ana Ruiz', this_year, '1/2/2025'],
+                                   ['Bo Stone', 'May 4', None], ['Cy Ford', '3/14/2008', 'soon'], ['Di Lee', 'Mar 4', None]), 'b.xlsx')
+        self.assertEqual([(r['name'], r.get('birthday'), r.get('hireDate')) for r in d['rows']],
+                         [('Ana Ruiz', None, '2025-01-02'), ('Cy Ford', '2008-03-14', None)])
+        self.assertIn('Leo Park: birthday “5/4” has no year. Add the year (it tells the hub who’s under 18)', d['skipped'])
+        self.assertIn(f'Ana Ruiz: birthday May 4 {this_year.year} is too recent to be right. Check the year in the sheet', d['skipped'])
+        self.assertIn('Cy Ford: couldn’t read “soon” as a date', d['skipped'])
+        self.assertEqual(d['notes'], ['3 birthdays have no year, so they weren’t read. Add the year in the sheet and pick it again.'])
+
+    def test_a_birth_month_column_is_not_the_birthday(self):
+        # The store's birthday report: Employee Name, Birth Month, Age, Birth Date.
+        d = read_permit_sheet(xlsx(['Employee Name', 'Birth Month', 'Age', 'Birth Date'], ['Park, Leo', '09 (Sep)', '18', datetime(2008, 9, 22)]), 'b.xlsx')
+        self.assertEqual(d['columns'], [{'name': 'Employee Name', 'birthday': 'Birth Date'}])
+        self.assertEqual([(r['name'], r['birthday']) for r in d['rows']], [('Leo Park', '2008-09-22')])
+
+    def test_a_birthday_sheet_reads(self):
+        d = read_permit_sheet(xlsx(['First Name', 'Last Name', 'Date of Birth'], ['Leo', 'Park', '05/04/2008'], ['Ana', 'Ruiz', 36233]), 'b.xlsx')
+        self.assertEqual([(r['name'], r['birthday']) for r in d['rows']], [('Leo Park', '2008-05-04'), ('Ana Ruiz', '1999-03-14')])
+        self.assertEqual(d['skipped'], [])
+
+
 if __name__ == '__main__':
     unittest.main()

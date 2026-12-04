@@ -401,12 +401,37 @@ function duDetect(file, text, workbook){
   if(/Comparison:\s*[\d/]+\s*-\s*[\d/]+/.test(head)) return 'cem';
   const firstLine = head.split(/\r?\n/)[0] || '';
   if(/(^|,)"?Employee"?(,|$)/.test(firstLine) && /Mon Shift/.test(firstLine)) return 'roster';
+  if(duLooksLikeTeamDates(head)) return 'teamDates';
   if(/Daypart Hours Swap/i.test(head)) return 'productivity';
   if(/Daypart\s*Hours\s*Swap/i.test(head.replace(/\u0000/g, ''))) return 'productivity';
   if(/sales[\s_-]*mix/i.test(file.name) || /Sold Count/i.test(firstLine)) return 'salesMix';
   if(/projected|forecast/i.test(head) && /productivity|goal|splh/i.test(head)) return 'numbers';
   if(typeof fcLooksLikeLabor === 'function' && fcLooksLikeLabor(text || firstSheetText)) return 'labor';
   return null;
+}
+
+// A sheet of the team's birthdays or hire dates (Tim, Dec 3 2026: he went
+// to drop his birthday list here). A header row in the first lines with a
+// name column and a birthday or hire date column; Profiles reads it
+// (permit_sheet.py) and shows every change before it saves.
+function duLooksLikeTeamDates(head){
+  return String(head || '').split(/\r?\n/).slice(0, 15).some(l =>
+    /\b(name|employee|team member|first)\b/i.test(l) && /birth|\bdob\b|\bbday\b|\bhire(d)?\b/i.test(l));
+}
+const duTeamDateFiles = {};     // key → the dropped file, until it's opened in Profiles
+let duTeamDateSeq = 0;
+async function duOpenTeamDates(key){
+  const file = duTeamDateFiles[key];
+  if(!file || typeof hcReadSheet !== 'function') return;
+  delete duTeamDateFiles[key];
+  if(typeof pfView !== 'undefined'){ pfView = 'team'; pfOpen = ''; }
+  if(typeof launchShowTab === 'function') launchShowTab('headcount');
+  // The sheet's names are matched to the PIN list, so that loads first.
+  if(typeof hcLoad === 'function' && !(typeof hcData !== 'undefined' && hcData)){
+    await hcLoad();
+    for(let n = 0; n < 50 && hcLoading; n++) await new Promise(r => setTimeout(r, 100));
+  }
+  hcReadSheet(file);
 }
 
 // The team's clock-in PIN list (Tim, Dec 3 2026: the PIN report dropped
@@ -652,6 +677,16 @@ async function duHandleFiles(fileList, hint){
     const src = DU_SOURCES.find(s => s.key === job.kind);
     try{
       let text;
+      if(job.kind === 'teamDates'){
+        const may = typeof hcAllowed === 'function' && hcAllowed();
+        const key = String(++duTeamDateSeq);
+        if(may) duTeamDateFiles[key] = job.file;
+        duResults[job.i] = may
+          ? {file: job.file.name, state: 'waiting', kind: 'Birthdays and hire dates', text: 'Profiles reads this and shows every change before anything saves.', action: {teamDates: true, key, label: 'Check it in Profiles'}}
+          : {file: job.file.name, state: 'error', kind: 'Birthdays and hire dates', text: 'Only directors and the Admin Team can bring in birthdays and hire dates.'};
+        renderDataUploads();
+        continue;
+      }
       if(job.kind === 'pins'){
         text = await acTakePinFile(job.file, job.text);
         duResults[job.i] = {file: job.file.name, state: 'waiting', kind: 'Clock-in PIN report', text, pins: true};
@@ -1305,7 +1340,7 @@ function duResultsShown(){
 const duPendingFor = r => r.state === 'waiting' ? duPending.find(p => p.file && p.file.name === r.file) : null;
 function duResultHtml(r){
   const pending = duPendingFor(r);
-  return `<li class="du-result is-${r.state}"><b>${escapeHtml(String(r.file).replace(/^[0-9a-f]{8}-/i, ''))}</b>${r.kind ? ` <span>${escapeHtml(r.kind)}</span>` : ''}<div>${escapeHtml(r.text)}</div>${r.action ? `<button type="button" class="du-sync-btn du-result-act" ${r.action.skipRoster ? 'data-du-skip-roster' : 'data-du-evi'}="${escapeHtml(r.action.key)}">${escapeHtml(r.action.label)}</button>` : ''}${pending ? duPendingHtml(pending, true) : ''}</li>`;
+  return `<li class="du-result is-${r.state}"><b>${escapeHtml(String(r.file).replace(/^[0-9a-f]{8}-/i, ''))}</b>${r.kind ? ` <span>${escapeHtml(r.kind)}</span>` : ''}<div>${escapeHtml(r.text)}</div>${r.action ? `<button type="button" class="du-sync-btn du-result-act" ${r.action.skipRoster ? 'data-du-skip-roster' : r.action.teamDates ? 'data-du-team-dates' : 'data-du-evi'}="${escapeHtml(r.action.key)}">${escapeHtml(r.action.label)}</button>` : ''}${pending ? duPendingHtml(pending, true) : ''}</li>`;
 }
 // Choices not already shown with the last drop's results, for a report's row.
 const duRowPending = key => duPending.filter(p => p.kind === key && !duResults.some(r => duPendingFor(r) === p));
@@ -1579,6 +1614,8 @@ document.getElementById('dataUploadsRoot').addEventListener('click', e=>{
   if(e.target.closest('[data-du-restore]')) duRestoreBackup();
   const skip = e.target.closest('[data-du-skip-roster]');
   if(skip && typeof duRosterSkipQueued === 'function'){ duRosterSkipQueued(Number(skip.dataset.duSkipRoster)); return; }
+  const td = e.target.closest('[data-du-team-dates]');
+  if(td){ duOpenTeamDates(td.dataset.duTeamDates); return; }
   const evi = e.target.closest('[data-du-evi]');
   if(evi && typeof duReadBundleImage === 'function') duReadBundleImage(evi.dataset.duEvi);
 });
