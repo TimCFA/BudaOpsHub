@@ -85,7 +85,7 @@ card on an iPhone browser says how to add Ops Hub to the Home Screen
 (`static/js/install-tip.js`, "Add to Home Screen tip" in theme-cfa.css; Got
 it hides it for good on that phone; never in the app itself). Opened from
 there it runs full screen (manifest.json, display standalone) with no browser
-bars, and the header's reload button stands in for pull-to-reload. Don't
+bars and no rubber-band bounce (`overscroll-behavior-y:none` on `is-standalone`; Tim, Dec 3 2026: a pull at the top dragged the bar up the screen), and the header's reload button stands in for pull-to-reload. Don't
 bring back browser-specific room for the bar. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's
