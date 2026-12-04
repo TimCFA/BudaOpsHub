@@ -99,6 +99,26 @@ function suPairFor(timing, a, b){
   return timing.pairs.find(p => lo(p.out) === lo(a) && (b === undefined || lo(p.in) === lo(b))) || null;
 }
 
+// Who a spot still holds this daypart, for the picker: the last name of a
+// hand-off ("John/Bill") always; an earlier name only while their shift
+// ends at the hand-off, since they went home. John hands Drinks 1 to Bill
+// at 11:30 and works on, so he's free for another spot; Vincent handed FC
+// Bagger to Hallie at 4:00 when his shift ended, and was offered for
+// another Mid spot as if he were free (Tim, Dec 4 2026). The hand-off is
+// when the next name arrives, else when this one leaves; someone who
+// leaves this daypart within an hour of it (as a hand-off pairs them,
+// SU_HANDOFF_EARLY_MIN) is going home, not free.
+function suHeldBy(timing, names){
+  return names.filter((name, i) => {
+    if(i === names.length - 1) return true;
+    const cur = timing ? suTimingFor(timing, name) : null;
+    if(!cur || cur.leaves === null) return false;
+    const next = suTimingFor(timing, names[i + 1]);
+    const at = next && next.arrives !== null ? next.arrives : cur.leaves;
+    return cur.leaves <= at + SU_HANDOFF_EARLY_MIN;
+  });
+}
+
 // "Josh → Lauren @ 7:30", "leaves 7:30", "arrives 11:30" — for a slot's names.
 // The red clock beside someone who leaves as the daypart ends.
 const SU_ICON_OUT = '<svg class="su-out-clock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
