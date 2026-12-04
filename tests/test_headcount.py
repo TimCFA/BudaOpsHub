@@ -182,6 +182,28 @@ class HeadcountTest(unittest.TestCase):
         self.assertEqual(d['names'], ['Avery Office', 'Casey Example', 'Jordan Testcase', 'Riley Sample'])
         self.assertNotIn('123456', repr(d))                                                    # never a PIN
 
+    def test_the_same_pin_under_a_new_spelling_is_the_same_person(self):
+        """Dec 3 2026: a report spelled names with a nickname in brackets;
+        the same PIN is never someone leaving plus a new hire, keeps the role
+        set on the team list, and a hire logged under the bracketed name goes."""
+        self.upload(TEAM)
+        lead = next(r for r in TEAM if r['role'] == 'Team Lead')
+        bracket = [dict(r, name=r['name'] + ' (Nick)', roleSaid=False, role='Team Member') if r is lead else r for r in TEAM]
+        self.upload(bracket)
+        d = self.get().get_json()
+        self.assertEqual(d['departures'], [])
+        self.assertEqual(d['hires'], [])
+        pins = store['secure/teamPins']
+        self.assertIn('lead', [v['role'] for v in pins.values() if v['name'].endswith('(Nick)')])
+        # A hire logged under the bracketed name (the old reading) goes when the name is put right.
+        store['secure/teamTurnover']['hires'] = {'x': {'name': lead['name'] + ' (Nick)', 'role': 'lead', 'date': '2026-12-03'},
+                                                 'y': {'name': 'Riley Sample', 'role': 'trainer', 'date': '2026-11-01'}}
+        self.upload([dict(r, roleSaid=False, role='Team Member') if r is lead else r for r in TEAM])
+        d = self.get().get_json()
+        self.assertEqual([h['name'] for h in d['hires']], ['Riley Sample'])
+        self.assertEqual(d['departures'], [])
+        self.assertIn('lead', [v['role'] for v in store['secure/teamPins'].values() if v['name'] == lead['name']])
+
     def test_dropping_off_the_report_waits_to_be_explained(self):
         self.upload(TEAM)
         later = [r for r in TEAM if r['name'] != 'Jordan Testcase'] + [{'name': 'Nova Newhire', 'pin': '678901', 'role': 'Team Member'}]
