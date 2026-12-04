@@ -163,7 +163,7 @@ function sdiCell(text){
 }
 
 function sdiHeaderKind(h){
-  const t = sdiClean(h).toLowerCase().replace(/^﻿/, '').replace(/[:*]+$/, '');
+  const t = sdiClean(h).toLowerCase().replace(/^﻿/, '').replace(/[:*]+$/, '').replace(/^hotschedules /, '');
   if(/^(name|employee|employee name|team ?member|team member name|person|who|staff|full name)$/.test(t)) return 'name';
   if(/^(first|first name)$/.test(t)) return 'first';
   if(/^(last|last name)$/.test(t)) return 'last';
@@ -172,7 +172,7 @@ function sdiHeaderKind(h){
   if(/^(end|out|to|until|time out|finish|shift end|end time|clock out)$/.test(t)) return 'end';
   if(/^(shift|shift time|time|times|shift hours)$/.test(t)) return 'shift';
   if(/^(side|area|dept|department|schedule|house|location|foh ?\/ ?boh|section|zone)$/.test(t)) return 'side';
-  if(/^(job|role|position|title|level|type|notes?|tag|tags)$/.test(t)) return 'role';
+  if(/^(job|job code|role|position|title|level|type|notes?|tag|tags)$/.test(t)) return 'role';
   return '';
 }
 

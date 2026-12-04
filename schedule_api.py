@@ -141,11 +141,15 @@ def _short(iso):
 # ----- The rules Tim can see and change -----
 # Each rule: a switch (`on`), how loud it is (`level`: fix asks twice before a
 # publish, look is listed, note only shows on the shift), and its numbers.
-# These are the starting assumptions (Tim, Dec 3 2026: "go with your
-# assumptions for now but then keep a list record of rules that i can see and
-# change"). Hours for 14 and 15 year olds are federal law, which Texas
-# follows (Texas Workforce Commission, Texas Child Labor Law); 16 and 17 have
-# no limit on hours or times. The break is his own policy (break-planner.js).
+# The starting numbers are the store's own where its schedule builds state one
+# (Tim, Dec 3 2026: "all the information that we are feeding claude when
+# creating the schedule each time": the hours, days, rest, shift shapes, the
+# close and the leader on the floor are the laws its weekly audit checks) and
+# the build's assumptions elsewhere (Tim: "go with your assumptions for now
+# but then keep a list record of rules that i can see and change"). Hours for
+# 14 and 15 year olds are federal law, which Texas follows (Texas Workforce
+# Commission, Texas Child Labor Law); 16 and 17 have no limit on hours or
+# times. The break is his own policy (break-planner.js).
 
 def _v(k, label, typ, v):
     return {'k': k, 'label': label, 'type': typ, 'v': v}
@@ -164,28 +168,50 @@ RULES = (
     {'id': 'minor16', 'group': 'Minors', 'label': 'Ages 16 and 17, school nights', 'level': 'look', 'on': False,
      'about': 'No limit by law in Texas. Switch on for a store limit.',
      'vals': (_v('latest', 'Off by', 'time', 22 * 60),)},
-    {'id': 'overtime', 'group': 'Hours', 'label': 'Overtime', 'level': 'look', 'on': True,
-     'about': 'Hours in the week, Monday to Saturday, after each day’s unpaid break (the Break rule).',
-     'vals': (_v('over', 'Over', 'hours', 40), _v('near', 'Heads-up from', 'hours', 38))},
-    {'id': 'long_shift', 'group': 'Hours', 'label': 'Long shift', 'level': 'look', 'on': True, 'about': '',
-     'vals': (_v('hours', 'Longer than', 'hours', 10),)},
+    {'id': 'overtime', 'group': 'Hours', 'label': 'Hours in the week', 'level': 'look', 'on': True,
+     'about': 'Paid hours, Monday to Saturday: each shift’s unpaid break comes off (the Break rule). Overtime pay starts at 40; the store’s own builds flag anyone over 45.',
+     'vals': (_v('over', 'Over', 'hours', 45), _v('near', 'Heads-up from', 'hours', 44))},
+    {'id': 'days', 'group': 'Hours', 'label': 'Days in the week', 'level': 'look', 'on': True,
+     'about': 'A sixth day is one the builder names, never one that slips in.',
+     'vals': (_v('days', 'More than', 'count', 5),)},
+    {'id': 'long_shift', 'group': 'Hours', 'label': 'Long shift', 'level': 'look', 'on': True,
+     'about': 'One stretch on the clock. A Truck shift that runs straight into the floor has its own number.',
+     'vals': (_v('hours', 'Longer than', 'hours', 9.5), _v('truck', 'With the Truck first', 'hours', 10))},
+    {'id': 'short_shift', 'group': 'Hours', 'label': 'Short shift', 'level': 'look', 'on': True, 'about': '',
+     'vals': (_v('hours', 'Shorter than', 'hours', 3),)},
     {'id': 'rest', 'group': 'Hours', 'label': 'Close then open', 'level': 'look', 'on': True,
      'about': 'Time off between one day’s last shift and the next day’s first.',
-     'vals': (_v('hours', 'At least', 'hours', 10),)},
+     'vals': (_v('hours', 'At least', 'hours', 9),)},
     {'id': 'break', 'group': 'Hours', 'label': 'Break', 'level': 'note', 'on': True,
-     'about': 'A note on the shift. Set Ups places the break on the day. Overtime counts hours after it; every other number here is scheduled hours, break included.',
+     'about': 'A note on the shift. Set Ups places the break on the day. Hours in the week counts hours after it; every other number here is scheduled hours, break included.',
      'vals': (_v('from', 'Shifts from', 'hours', 6), _v('minutes', 'Unpaid break', 'minutes', 30))},
     {'id': 'double', 'group': 'Hours', 'label': 'Double booked', 'level': 'fix', 'on': True,
      'about': 'Two shifts for one person that overlap.', 'vals': ()},
+    {'id': 'split', 'group': 'Shift shapes', 'label': 'Split shift', 'level': 'look', 'on': True,
+     'about': 'Two stretches in one day with time off between. The Truck straight into the floor is one stretch.', 'vals': ()},
+    {'id': 'early_short', 'group': 'Shift shapes', 'label': 'Short morning shift', 'level': 'look', 'on': True,
+     'about': 'On the floor early and gone before lunch.',
+     'vals': (_v('before', 'Starts before', 'time', 9 * 60), _v('hours', 'And runs no more than', 'hours', 4.5))},
+    {'id': 'lunch_out', 'group': 'Shift shapes', 'label': 'Leaving in the lunch rush', 'level': 'look', 'on': True,
+     'about': 'Nobody clocks out of the floor while lunch is building.',
+     'vals': (_v('from', 'From', 'time', 11 * 60 + 30), _v('to', 'Until', 'time', 13 * 60))},
+    {'id': 'late_in', 'group': 'Shift shapes', 'label': 'Late clock-in', 'level': 'look', 'on': True,
+     'about': 'Everyone on the floor for dinner is in before it starts.',
+     'vals': (_v('after', 'Starts after', 'time', 17 * 60),)},
+    {'id': 'close_out', 'group': 'Shift shapes', 'label': 'Out at close or after cleanup', 'level': 'look', 'on': True,
+     'about': 'A closer leaves at close or stays for the whole cleanup, never part of it.',
+     'vals': (_v('close', 'Close', 'time', 22 * 60), _v('lateClose', 'Friday and Saturday', 'time', 23 * 60),
+              _v('cleanup', 'Cleanup', 'minutes', 30))},
     {'id': 'leader', 'group': 'The floor', 'label': 'Leader on the floor', 'level': 'look', 'on': True,
-     'about': 'Every open hour has a Team Leader on each side.',
-     'vals': (_v('open', 'From', 'time', 6 * 60), _v('close', 'Until', 'time', 22 * 60))},
+     'about': 'A Team Leader on each side while anyone is on it, from the open through cleanup.',
+     'vals': (_v('open', 'From', 'time', 5 * 60 + 30), _v('close', 'Until', 'time', 22 * 60 + 30),
+              _v('lateClose', 'Friday and Saturday', 'time', 23 * 60 + 30))},
     {'id': 'truck', 'group': 'The floor', 'label': 'Truck', 'level': 'look', 'on': True,
      'about': 'Every open day has a Truck shift.', 'vals': ()},
     {'id': 'store_hours', 'group': 'The floor', 'label': 'Store hours', 'level': 'look', 'on': True,
-     'about': 'A shift that starts too early or ends too late.',
-     'vals': (_v('earliest', 'Not before', 'time', 5 * 60), _v('latest', 'Not after', 'time', 23 * 60 + 30),
-              _v('lateLatest', 'Friday and Saturday', 'time', 24 * 60 + 30))},
+     'about': 'A shift that starts before the Truck or ends after cleanup.',
+     'vals': (_v('earliest', 'Not before', 'time', 5 * 60), _v('latest', 'Not after', 'time', 22 * 60 + 30),
+              _v('lateLatest', 'Friday and Saturday', 'time', 23 * 60 + 30))},
     {'id': 'permit', 'group': 'The floor', 'label': 'Food handler permit', 'level': 'look', 'on': True,
      'about': 'Nobody scheduled after their permit runs out. Dates come from Profiles.', 'vals': ()},
     {'id': 'left', 'group': 'The team', 'label': 'Someone who has left', 'level': 'fix', 'on': True,
@@ -214,8 +240,8 @@ def clean_val(spec, raw):
         if not 0 <= raw <= LATEST_END or int(raw) != raw:
             raise Refused('That time isn’t one the hub can read.')
         return int(raw)
-    top = 120 if typ == 'minutes' else 80
-    if not 0 <= raw <= top:
+    top = 120 if typ == 'minutes' else 7 if typ == 'count' else 80
+    if not 0 <= raw <= top or (typ == 'count' and int(raw) != raw):
         raise Refused(f'Between 0 and {top}.')
     return int(raw) if int(raw) == raw else round(float(raw), 2)
 
@@ -247,6 +273,8 @@ def val_text(spec, v=None):
         return f'{v:g} h'
     if spec['type'] == 'minutes':
         return f'{v:g} min'
+    if spec['type'] == 'count':
+        return f'{v:g}'
     return f"{_date(2024, int(v[:2]), int(v[3:])).strftime('%b')} {int(v[3:])}"
 
 
@@ -423,27 +451,73 @@ def check(shifts, monday, rules, team):
                     flag('double', name, d, f"{name} · {day_name(d)}", f"Two shifts overlap: {span(a)} and {span(b)}.",
                          sorted({x['id'] for pair in clash for x in pair}), 'Overlaps')
 
+        # One stretch on the clock: shifts that touch or overlap, so the Truck straight into the floor is one.
+        stretches = {d: [(a, b, [s for s in ss if a <= s['start'] and s['end'] <= b]) for a, b in _union((s['start'], s['end']) for s in ss)]
+                     for d, ss in p['days'].items()}
+        on_floor = lambda hit: any(s['side'] in FLOOR for s in hit)
+
         if 'overtime' in on:
-            # Hours worked, so a day's unpaid break comes off first (Dec 3 2026: the store's
-            # 9.5 h shifts are 9 h worked, and every one of them read as half an hour of overtime).
+            # Paid hours, so each shift's unpaid break comes off first (Dec 3 2026: the store's
+            # 9.5 h shifts are 9 h paid, and every one of them read as half an hour over).
             over, near = on['overtime']['over'] * 60, on['overtime']['near'] * 60
             brk = on.get('break')
-            worked = week_min - sum(brk['minutes'] for d in p['days'] if minutes_of(p['days'][d]) >= brk['from'] * 60) if brk else week_min
+            worked = week_min - sum(brk['minutes'] for s in every if s['end'] - s['start'] >= brk['from'] * 60) if brk else week_min
             said = f"{hours_text(worked)} after breaks" if brk else f"{hours_text(worked)} scheduled"
             if worked > over:
-                flag('overtime', name, '', f"{name} · the week", f"{said}, {hours_text(worked - over)} over {on['overtime']['over']:g}.", tag='Overtime')
+                flag('overtime', name, '', f"{name} · the week", f"{said}, {hours_text(worked - over)} over {on['overtime']['over']:g}.",
+                     tag=f"Over {on['overtime']['over']:g} h")
             elif worked >= near and near <= over:
-                flag('overtime', name, '', f"{name} · the week", f"{said}, close to {on['overtime']['over']:g}.", tag='Near overtime', lvl='note')
+                flag('overtime', name, '', f"{name} · the week", f"{said}, close to {on['overtime']['over']:g}.",
+                     tag=f"Near {on['overtime']['over']:g} h", lvl='note')
+
+        if 'days' in on and len(p['days']) > on['days']['days']:
+            flag('days', name, '', f"{name} · the week", f"{len(p['days'])} days this week. More than {on['days']['days']:g}.",
+                 [s['id'] for s in every], f"{len(p['days'])} days")
 
         if 'long_shift' in on:
-            cap = on['long_shift']['hours'] * 60
-            for d, ss in p['days'].items():
-                for a, b in _union((s['start'], s['end']) for s in ss):
-                    if b - a > cap:
-                        hit = [s for s in ss if a <= s['start'] and s['end'] <= b]
+            for d, runs in stretches.items():
+                for a, b, hit in runs:
+                    trucked = any(s['side'] == 'truck' for s in hit) and on_floor(hit)
+                    cap = on['long_shift']['truck' if trucked else 'hours']
+                    if b - a > cap * 60:
                         flag('long_shift', name, d, f"{name} · {day_name(d)} {clock(a)}–{clock(b)}",
-                             f"{hours_text(b - a)} in one stretch. Longer than {on['long_shift']['hours']:g} h.",
+                             f"{hours_text(b - a)} in one stretch. Longer than {cap:g} h{' with the Truck' if trucked else ''}.",
                              [s['id'] for s in hit], hours_text(b - a))
+
+        if 'short_shift' in on:
+            for d, runs in stretches.items():
+                for a, b, hit in runs:
+                    if b - a < on['short_shift']['hours'] * 60:
+                        flag('short_shift', name, d, f"{name} · {day_name(d)} {clock(a)}–{clock(b)}",
+                             f"{hours_text(b - a)}. Shorter than {on['short_shift']['hours']:g} h.", [s['id'] for s in hit], hours_text(b - a))
+
+        if 'split' in on:
+            for d, runs in stretches.items():
+                if len(runs) > 1:
+                    flag('split', name, d, f"{name} · {day_name(d)}",
+                         'Two stretches in one day: ' + ' and '.join(f'{clock(a)}–{clock(b)}' for a, b, _ in runs) + '.',
+                         [s['id'] for s in p['days'][d]], 'Split')
+
+        # The shapes of a floor shift (the Truck and the office keep their own hours).
+        for d, runs in stretches.items():
+            late_day = dates[d].weekday() in (4, 5)
+            for a, b, hit in runs:
+                if not on_floor(hit):
+                    continue
+                ids, what = [s['id'] for s in hit], f"{name} · {day_name(d)} {clock(a)}–{clock(b)}"
+                if 'early_short' in on and a < on['early_short']['before'] and b - a <= on['early_short']['hours'] * 60:
+                    flag('early_short', name, d, what, f"Starts before {clock(on['early_short']['before'])} and runs {hours_text(b - a)}: "
+                         f"{on['early_short']['hours']:g} h or less.", ids, 'Short morning')
+                if 'lunch_out' in on and on['lunch_out']['from'] <= b < on['lunch_out']['to']:
+                    flag('lunch_out', name, d, what, f"Off at {clock(b)}, between {clock(on['lunch_out']['from'])} and {clock(on['lunch_out']['to'])}.",
+                         ids, f'Off at {clock(b)}')
+                if 'late_in' in on and a > on['late_in']['after']:
+                    flag('late_in', name, d, what, f"In at {clock(a)}, after {clock(on['late_in']['after'])}.", ids, f'In at {clock(a)}')
+                if 'close_out' in on:
+                    close = on['close_out']['lateClose' if late_day else 'close']
+                    if close < b < close + on['close_out']['cleanup']:
+                        flag('close_out', name, d, what, f"Off at {clock(b)}: after the {clock(close)} close and before cleanup ends at "
+                             f"{clock(close + on['close_out']['cleanup'])}.", ids, f'Off at {clock(b)}')
 
         if 'rest' in on:
             need = on['rest']['hours'] * 60
@@ -534,19 +608,21 @@ def check(shifts, monday, rules, team):
 
     by_day = {d: [s for s in shifts if s['date'] == d] for d in days}
     if 'leader' in on:
-        opens, closes = on['leader']['open'], on['leader']['close']
         for d in days:
+            opens, closes = on['leader']['open'], on['leader']['lateClose' if dates[d].weekday() in (4, 5) else 'close']
             for side in FLOOR:
                 on_side = [s for s in by_day[d] if s['side'] == side]
-                if not on_side or closes <= opens:
+                if not on_side:
                     continue
-                gaps, at = [], opens
-                for a, b in _union((max(s['start'], opens), min(s['end'], closes)) for s in on_side if s.get('leader') and s['end'] > opens and s['start'] < closes):
+                # only while the side has someone on: a kitchen that starts at 6:00a has no gap at 5:30a
+                lo, hi = max(opens, min(s['start'] for s in on_side)), min(closes, max(s['end'] for s in on_side))
+                gaps, at = [], lo
+                for a, b in _union((max(s['start'], lo), min(s['end'], hi)) for s in on_side if s.get('leader') and s['end'] > lo and s['start'] < hi):
                     if a - at >= MIN_SHIFT:
                         gaps.append((at, a))
                     at = max(at, b)
-                if closes - at >= MIN_SHIFT:
-                    gaps.append((at, closes))
+                if hi - at >= MIN_SHIFT:
+                    gaps.append((at, hi))
                 if gaps:
                     text = ' and '.join(f'from {clock(a)} to {clock(b)}' for a, b in gaps)
                     flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Leader on {text}.", side=side, tag='No leader',

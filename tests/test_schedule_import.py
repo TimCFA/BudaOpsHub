@@ -153,6 +153,19 @@ class Rows(unittest.TestCase):
         self.assertTrue(by['Kai Mercer']['training'])
         self.assertEqual([(u['name'], u['why']) for u in out['unread']], [('Leo Park', 'a Sunday (closed)'), ('Eli Tucker', 'no day')])
 
+    def test_the_shift_lines_file_beside_the_roster(self):
+        # The store's build writes one row a shift beside its roster, with HotSchedules' own column names.
+        out = sheet(text='Employee,Day,Date,In,Out,HotSchedules schedule,HotSchedules job code,Tags,Shift note,Clock h,Paid h,Counts on side,Role,Rating\n'
+                         'Leo Park,Mon,12/7/2026,5:30 AM,2:00 PM,Leadership,FOH - Team Leader,LEADER · OPEN,,8.50,8.00,FOH,TL,Elite\n'
+                         'Rosa Lima,Mon,12/7/2026,2:00 PM,10:30 PM,Back of House,BOH General,CLOSE,,8.50,8.00,BOH,TM,Good\n'
+                         'Sofia Marin,Tue,12/8/2026,5:30 AM,8:30 AM,Other,Truck,TRUCK,,3.00,3.00,,TL,Elite\n'
+                         'Kai Mercer,Tue,12/8/2026,5:00 PM,8:00 PM,Training,In Training,TRAINING DAY,,3.00,3.00,,New,New\n')
+        self.assertEqual((out['layout'], out['unread']), ('rows', []))
+        self.assertEqual(got(out), [('Leo Park', 0, 330, 840, 'foh'), ('Rosa Lima', 0, 840, 1350, 'boh'), ('Sofia Marin', 1, 330, 510, 'truck'), ('Kai Mercer', 1, 1020, 1200, None)])
+        by = {s['name']: s for s in out['shifts']}
+        self.assertTrue(by['Leo Park']['leader'])
+        self.assertTrue(by['Kai Mercer']['training'])
+
     def test_one_shift_column(self):
         out = sheet([['Employee', 'Day', 'Shift'], ['Ana Ruiz', 'Tue', '6:00 AM - 2:00 PM'], ['Ana Ruiz', 'Wed', 'whenever']])
         self.assertEqual(got(out), [('Ana Ruiz', 1, 360, 840, None)])

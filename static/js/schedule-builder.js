@@ -573,11 +573,11 @@ function sdSheetHtml(){
     const read = sdValRead();
     const input = v.type === 'monthday' ? `<input class="sd-input" type="date" data-sd-f="text" value="${sdEsc(s.text)}">`
       : v.type === 'time' ? `<input class="sd-input" type="text" data-sd-f="text" autocomplete="off" autocapitalize="off" value="${sdEsc(s.text)}" placeholder="7p">`
-      : `<input class="sd-input" type="number" inputmode="decimal" min="0" step="${v.type === 'minutes' ? 5 : 0.25}" data-sd-f="text" value="${sdEsc(s.text)}">`;
+      : `<input class="sd-input" type="number" inputmode="decimal" min="0" step="${v.type === 'minutes' ? 5 : v.type === 'count' ? 1 : 0.25}" data-sd-f="text" value="${sdEsc(s.text)}">`;
     return `<span class="sd-small">${sdEsc(rule.label)}</span>
       <h2 class="sd-sheet-title" id="sdSheetTitle">${sdEsc(v.label)}</h2>
       <p class="sd-sheet-sub">${sdEsc(rule.about || '')}</p>
-      <label class="sd-field sd-field-wide"><span>${v.type === 'time' ? 'Time' : v.type === 'monthday' ? 'Date' : v.type === 'minutes' ? 'Minutes' : 'Hours'}</span>${input}</label>
+      <label class="sd-field sd-field-wide"><span>${v.type === 'time' ? 'Time' : v.type === 'monthday' ? 'Date' : v.type === 'minutes' ? 'Minutes' : v.type === 'count' ? 'How many' : 'Hours'}</span>${input}</label>
       <p class="sd-read${read.bad ? ' is-bad' : ''}" id="sdRead">${sdEsc(read.text)}</p>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
       <button type="button" class="sd-btn is-red is-wide" data-sd-save-val${read.ok && sdBusy !== 'val' ? '' : ' disabled'}>${sdBusy === 'val' ? 'Saving…' : 'Save'}</button>
@@ -592,6 +592,7 @@ function sdValText(v, val){
   if(v.type === 'time') return sdClock(x);
   if(v.type === 'hours') return `${sdNum(x)} h`;
   if(v.type === 'minutes') return `${sdNum(x)} min`;
+  if(v.type === 'count') return sdNum(x);
   return new Date(2024, +String(x).slice(0, 2) - 1, +String(x).slice(3)).toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
 }
 // What's typed for a rule's number, as the server takes it.
@@ -612,7 +613,8 @@ function sdValRead(){
     return {ok: true, value: min, text: sdClock(min)};
   }
   const n = Number(text);
-  if(!isFinite(n) || n < 0 || n > (v.type === 'minutes' ? 120 : 80)) return {ok: false, bad: true, text: `Between 0 and ${v.type === 'minutes' ? 120 : 80}.`};
+  const top = v.type === 'minutes' ? 120 : v.type === 'count' ? 7 : 80;
+  if(!isFinite(n) || n < 0 || n > top || (v.type === 'count' && n % 1)) return {ok: false, bad: true, text: v.type === 'count' ? `A whole number up to ${top}.` : `Between 0 and ${top}.`};
   return {ok: true, value: n, text: sdValText(v, n)};
 }
 async function sdLoadRules(){
