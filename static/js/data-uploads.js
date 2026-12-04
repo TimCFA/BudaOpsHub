@@ -395,6 +395,7 @@ function duDetect(file, text, workbook){
   if(typeof fcLooksLikeDaypartWeek === 'function' && fcLooksLikeDaypartWeek(text)) return 'dayparts';
   const report = rpDetect(text);
   if(report) return report;
+  if(duLooksLikePinList(text)) return 'pins';
   const firstSheetText = workbook ? workbook.SheetNames.map(n => XLSX.utils.sheet_to_csv(workbook.Sheets[n])).join('\n').slice(0, 4000) : '';
   const head = (text || firstSheetText).slice(0, 4000);
   if(/Comparison:\s*[\d/]+\s*-\s*[\d/]+/.test(head)) return 'cem';
@@ -406,6 +407,35 @@ function duDetect(file, text, workbook){
   if(/projected|forecast/i.test(head) && /productivity|goal|splh/i.test(head)) return 'numbers';
   if(typeof fcLooksLikeLabor === 'function' && fcLooksLikeLabor(text || firstSheetText)) return 'labor';
   return null;
+}
+
+// The team's clock-in PIN list (Tim, Dec 3 2026: the PIN report dropped
+// here was read as a PEA PDF and refused). As a CSV: a header naming a PIN,
+// or most lines "Name, 6-digit PIN[, Role]".
+function duLooksLikePinList(text){
+  const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 60);
+  if(!lines.length) return false;
+  const row = /^"?[A-Za-zÀ-ÿ][^,\t;\d]*"?[,\t;]\s*"?\d{6}"?\s*([,\t;]|$)/;
+  const rows = lines.filter(l => row.test(l)).length;
+  if(/\bpin\b/i.test(lines[0]) && /name/i.test(lines[0]) && rows >= 1) return true;
+  return rows >= 2 && rows >= lines.length * 0.6;
+}
+// A PIN save from the card: the drop's line for that report says it's done.
+function duPinSaved(added){
+  let changed = false;
+  duResults.forEach(r => { if(r.pins && r.state === 'waiting'){ r.state = 'ok'; r.text = `${added} team PIN${added === 1 ? '' : 's'} saved.`; changed = true; } });
+  if(changed) renderDataUploads();
+}
+// Files the hub never reads, told by their name before anything is opened,
+// so the drop says what they are instead of failing on them.
+function duNotAReport(file){
+  const ext = (String(file.name).match(/\.([a-z0-9]+)$/i) || [, ''])[1].toLowerCase();
+  if(['doc', 'docx', 'pages', 'rtf', 'odt'].includes(ext)) return 'A Word document. Reports come in as PDF, CSV or Excel: export it as one of those.';
+  if(['numbers', 'key', 'ppt', 'pptx'].includes(ext)) return `A .${ext} file. Reports come in as PDF, CSV or Excel: export it as one of those.`;
+  if(['heic', 'gif', 'mov', 'mp4'].includes(ext)) return 'A photo or video the hub can’t read. A calendar picture works as a PNG or JPG.';
+  if(['htm', 'html', 'webarchive', 'url'].includes(ext)) return 'A saved web page. Download the report itself (PDF, CSV or Excel) instead.';
+  if(ext && !['csv', 'xlsx', 'xls', 'pdf', 'zip', 'txt', 'tsv', 'png', 'jpg', 'jpeg', 'webp'].includes(ext)) return `A .${ext} file isn’t a report the hub reads. It takes PDF, CSV, Excel or the Schedule Builder’s zip.`;
+  return '';
 }
 
 // ----- Handlers: each files the data where every tool reads it -----
@@ -591,11 +621,13 @@ async function duHandleFiles(fileList, hint){
   // CEM files first so the scoreboard ends on the newest month; 15-minute
   // sales after the PDFs whose daily sales date them; the roster last
   // because it opens a review window.
-  const order = {cem: 0, pea: 1, salesMix: 2, numbers: 2, sales: 2, labor: 2, dtRank: 2, sos: 2, dayparts: 2, punch: 2, opsPdf: 2, productivity: 3, salesQuarter: 3, roster: 4};
+  const order = {cem: 0, pins: 1, pea: 1, salesMix: 2, numbers: 2, sales: 2, labor: 2, dtRank: 2, sos: 2, dayparts: 2, punch: 2, opsPdf: 2, productivity: 3, salesQuarter: 3, roster: 4};
   const jobs = [];
   for(let i = 0; i < files.length; i++){
     const file = files[i];
-    if(fromBundle.has(file) && /\.(png|jpe?g|webp)$/i.test(file.name)){
+    const notReport = duNotAReport(file);
+    if(notReport){ duResults[i] = {file: file.name, state: 'error', kind: 'Not a report', text: notReport}; continue; }
+    if(/\.(png|jpe?g|webp)$/i.test(file.name)){
       duResults[i] = {file: file.name, state: 'waiting', kind: 'Picture', text: 'If it’s the month’s marketing calendar or its events page, read it into Events. The reader shows what it found before anything is added.', action: {key: duBundleImage(file), label: 'Read into Events'}};
       continue;
     }
@@ -620,6 +652,12 @@ async function duHandleFiles(fileList, hint){
     const src = DU_SOURCES.find(s => s.key === job.kind);
     try{
       let text;
+      if(job.kind === 'pins'){
+        text = await acTakePinFile(job.file, job.text);
+        duResults[job.i] = {file: job.file.name, state: 'waiting', kind: 'Clock-in PIN report', text, pins: true};
+        renderDataUploads();
+        continue;
+      }
       if(job.kind === 'cem') text = await duImportCem(job.file, job.text, job.buffer);
       else if(job.kind === 'pea') text = await duImportPea(job.file);
       else if(job.kind === 'salesMix'){
@@ -695,7 +733,16 @@ async function duHandleFiles(fileList, hint){
           const asked = ['smartShop', 'foodSafety', 'qiv'].includes(hint) ? DU_SOURCES.find(s => s.key === hint) : null;
           if(asked) throw new Error(`Couldn’t read this as ${asked.name.replace(/ \(Ops Hub\)$/, '')} — it isn’t the report Ops Hub gives for it. ${asked.how}`);
           job.kind = 'pea';
-          text = await duImportPea(job.file);
+          // The last try: a PDF that's none of the others is read as Levelset's.
+          // When it isn't one either, say what it could have been, not why
+          // it isn't a PEA report.
+          try{ text = await duImportPea(job.file); }
+          catch(err){ throw new Error('Couldn’t tell which report this PDF is. The hub reads Levelset PEA ratings, the punch report, the PIN report, Analytics Hub dashboards and Ops Hub’s Smart Shop, food safety and QIV reports. Check it’s one of those, saved as it was downloaded.'); }
+        } else if(report.kind === 'pins'){
+          job.kind = 'pins';
+          duResults[job.i] = {file: job.file.name, state: 'waiting', kind: 'Clock-in PIN report', text: await acTakePinFile(job.file), pins: true};
+          renderDataUploads();
+          continue;
         } else {
           text = report.text;
           job.kind = report.kind;
@@ -706,11 +753,11 @@ async function duHandleFiles(fileList, hint){
         if(!duProductivityDay(job.text)){ duWait(job, 'weekday'); continue; }
         text = await duImportProductivity(job.file, job.text);
       }
-      else throw new Error('Didn’t recognize this file. Expected a CEM Comparison Report, HotSchedules roster CSV, Levelset PEA PDF, Sales Mix report, productivity report, projected sales & productivity goals, an Analytics Hub sales, labor, rankings or speed of service export, or an Ops Hub Smart Shop, food safety or QIV report.');
+      else throw new Error('Couldn’t tell which report this is. It may be a different export, or the right report saved with other settings. Each report below says where to get it and how to export it.');
       const filed = DU_SOURCES.find(s => s.key === job.kind) || (job.kind === 'opsPdf' ? {name: 'Ops Hub report'} : job.kind === 'salesQuarter' ? {name: '15-minute sales (Analytics Hub)'} : null);
       duResults[job.i] = {file: job.file.name, state: 'ok', kind: filed ? filed.name : job.kind, text};
     }catch(err){
-      duResults[job.i] = {file: job.file.name, state: 'error', kind: src ? src.name : '', text: err.message};
+      duResults[job.i] = {file: job.file.name, state: 'error', kind: src ? src.name : job.kind === 'pins' ? 'Clock-in PIN report' : '', text: err.message};
     }
     renderDataUploads();
   }
@@ -1440,7 +1487,7 @@ function duTodayHtml(rows, counts, lastText){
         <span class="du-today-ring" style="--p:${pct}" aria-hidden="true">${left ? `<b>${total - left}/${total}</b>` : DU_ICON_CHEER}</span>
         <div class="du-today-t">
           <h3>${left ? 'Today’s uploads' : 'All caught up!'}</h3>
-          <p>${left ? `${left} to go${total - left ? `, ${total - left} done` : ''}. Drop them below and each one ticks off. Tap a report to go to its card.` : escapeHtml(duCaughtUpLine(today))}</p>
+          <p>${left ? `${left} to go${total - left ? `, ${total - left} done` : ''}. Drop them in the box above and each one ticks off. Tap a report to go to its card.` : escapeHtml(duCaughtUpLine(today))}</p>
         </div>
       </div>
       ${todo.length ? `<ul class="du-today-list">${todo.map(item).join('')}</ul>` : ''}
@@ -1470,7 +1517,6 @@ function renderDataUploads(){
   const zipNeeds = Object.keys(DU_ZIP_COVERS).filter(k => needs.some(r => r.src.key === k));
   root.innerHTML = `
     ${duRestoreHtml()}
-    ${duTodayHtml(rows, {overdue, due, fresh}, lastText)}
     <label class="du-drop" data-du-drop>
       <input type="file" multiple accept=".csv,.xlsx,.xls,.pdf,.zip,.txt,.tsv,.png,.jpg,.jpeg" data-du-input>
       <span class="du-drop-icon" aria-hidden="true">${DU_ICON.upload}</span>
@@ -1479,6 +1525,7 @@ function renderDataUploads(){
       ${zipNeeds.length ? `<span class="du-drop-zip">The zip alone brings ${zipNeeds.length === 1 ? 'this one' : `${zipNeeds.length} of these`} up to date: ${zipNeeds.map(k => escapeHtml(DU_ZIP_COVERS[k])).join(', ')}.</span>` : ''}
     </label>
     ${duResultsHtml()}
+    ${duTodayHtml(rows, {overdue, due, fresh}, lastText)}
     ${duInsightsHtml(now)}
     ${needs.length ? `<h4 class="du-section-h">Needs an upload</h4><ul class="du-list">${needs.map(r => duRowHtml(r.src, r.st)).join('')}</ul>` : ''}
     ${current.length ? `<details class="du-done" ${duDoneOpen ? 'open' : ''}>

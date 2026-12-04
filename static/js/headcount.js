@@ -659,7 +659,7 @@ function hcTeamPageHtml(){
       <h3 class="hc-h">The team</h3>
       ${hcForm ? '' : '<div class="hc-head-go"><button type="button" class="btn btn-primary" data-hc-new>Log a departure</button></div>'}
     </div>
-    ${empty ? '<p class="hc-note hc-start">The count starts with the store’s PIN report: upload it in Manage → Settings → Accounts (Tim). Everyone with a clock-in PIN counts, and each new report shows who left.</p>' : hcSummaryHtml(s)}
+    ${empty ? '<p class="hc-note hc-start">The count starts with the store’s PIN report: drop it in Manage → Uploads (Tim). Everyone with a clock-in PIN counts, and each new report shows who left.</p>' : hcSummaryHtml(s)}
     ${typeof apPanelHtml === 'function' ? apPanelHtml() : ''}
     ${hcPendingHtml(s)}
     ${hcLeavingHtml(s)}

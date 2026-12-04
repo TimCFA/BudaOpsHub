@@ -27,6 +27,9 @@ class Chips(unittest.TestCase):
             nav = f.read()
         # The Hub's groups (label, then es); Talent has no section in Manage (Dec 2 2026).
         hub = [g for g in re.findall(r"\{key: '[a-z]+', label: '([^']+)', es: ", nav) if g != 'Talent']
+        # Admin first on Manage (Tim, Dec 3 2026: "put the admin section at
+        # the top"); the others keep the Hub's order.
+        hub = ['Admin'] + [g for g in hub if g != 'Admin']
         mine = re.findall(r'<h3 class="hub-h">([^<]+)</h3>', MANAGE)
         self.assertEqual(mine, hub)
 

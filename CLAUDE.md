@@ -111,7 +111,15 @@ is named everywhere (`PAGES`); Team list, Levelset, Guest Obsession, TX and
 LX, Uploads, Settings and Health are Manage's own. On a phone the list is the
 first screen and a tap opens one section (`/manage#waste`, a step back
 undoes); from 960px the list stays on the left, the open row in ink. The
-Uploads row says how many reports wait today. A breadcrumb in the hub's text
+Uploads row says how many reports wait today. Admin is the first group on
+Manage (Tim, Dec 3 2026: "put the admin section at the top"); the others
+keep the Hub's order. Uploads opens with its one drop box, which knows the
+store's clock-in PIN report (`looks_like_pin_report` in reports_parser.py,
+a "Name, PIN, Role" CSV in data-uploads.js) and hands it to the Clock-in PIN
+report card under it (`acTakePinFile`, accounts.js), the owner's only as
+before; Settings → Accounts keeps the Google accounts. A file the hub never
+reads (Word, Numbers, HEIC...) is named for what it is (`duNotAReport`).
+Tests: `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
 ## Page links

@@ -1296,6 +1296,15 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .pos-option.more-option{justify-content:center;font-weight:700;color:var(--cfa-navy);}
 .pos-option-hint{font-size:13px;}
 
+/* TX Scoreboard's rows in Manage stay inside a phone's screen (Dec 3 2026:
+   a name, a date and a role side by side pushed the page to 520px wide). */
+#txEventsManageList > div, #txTrialManageList > div, #txCelebManageList > div { flex-wrap: wrap; }
+#txCertManageList > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px !important; }
+#txCertManageList > div > input[type="date"] { grid-column: 1 / 3; }
+#txEventsManageList input, #txTrialManageList input, #txCertManageList input, #txCelebManageList input,
+#txCertManageList select, #txCelebManageList select { min-width: 0; max-width: 100%; }
+#txEventsManageList input[type="text"], #txTrialManageList input[type="text"], #txCelebManageList input[placeholder="Name"] { flex: 1 1 140px !important; }
+
 /* Manage in the Hub's language (Tim, Nov 24 2026; manage-and-import.js): the
    Hub's title, its small-caps group labels and its white rows with a pale blue
    icon tile, one row a section with a line of what's there. A phone shows the
@@ -2953,7 +2962,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .du-head-last{grid-column:1 / -1;font-size:12px;color:var(--text-secondary);}
 @media (max-width:520px){ .du-head{grid-template-columns:1fr;} .du-head-stats{justify-content:flex-start;} .du-head-main b{font-size:28px;} }
 
-.du-drop{min-height:132px;padding:20px 16px;gap:6px;}
+.du-drop{min-height:132px;padding:20px 16px;gap:6px;margin-bottom:12px;}
 .du-drop-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:999px;background:var(--cfa-white);border:1px solid var(--border);color:var(--cfa-navy);}
 .du-drop-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .du-drop:hover .du-drop-icon{color:var(--cfa-red);border-color:var(--cfa-red);}
