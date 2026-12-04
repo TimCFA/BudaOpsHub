@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="/static/css/huddle.css">
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/pea-board.css">
+<link rel="stylesheet" href="/static/css/waste-period.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/trials.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
@@ -696,6 +697,9 @@
       </div>
     </div>
 
+    <!-- Waste by period: Day / Week / Month, the trend and one view at a time (waste-period.js; Tim, Dec 3 2026). -->
+    <div id="wastePeriodRoot"></div>
+
     <div class="standup-card">
       <h3>Active Streaks</h3>
       <div class="sb-streak-grid" id="sbStreakGrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
@@ -1279,6 +1283,7 @@
 <script src="/static/js/lx-quarters.js" defer></script>
 <script src="/static/js/waste-log.js" defer></script>
 <script src="/static/js/waste-dash.js" defer></script>
+<script src="/static/js/waste-period.js" defer></script>
 <script src="/static/js/waste-export.js" defer></script>
 <script src="/static/js/zone-page.js" defer></script>
 <script src="/static/js/fohoe-and-safecount.js" defer></script>
