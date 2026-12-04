@@ -25,7 +25,7 @@ const DU_SOURCES = [
   },
   {
     key: 'roster', short: 'roster CSV', icon: '', name: 'HotSchedules weekly roster', freq: 'weekly', fixedFreq: true, accept: '.csv',
-    how: 'Easiest: the Ops Hub Sync bookmark above — click it on HotSchedules → Scheduling (week view). Or HotSchedules → Weekly Roster CSV for next week; keep the file name — it carries the dates.',
+    how: 'Easiest: the Ops Hub Sync bookmark above — click it on HotSchedules → Scheduling (week view). Or HotSchedules → Weekly Roster CSV for next week; keep the file name — it carries the dates. A week published in the Schedule Builder fills these rosters on its own, with no upload here.',
     feeds: 'Set Ups · Fill · Evaluate · Lead Captain · shift changes'
   },
   {
@@ -197,6 +197,8 @@ function duDueText(st){
 
 // ----- Per-source status -----
 
+// Those who build the schedule in the hub (schedule-builder.js): the roster row points them there.
+function duBuilds(){ return typeof sdShown === 'function' && sdShown(); }
 function duRosterWeekLoaded(monday){
   for(let i = 0; i < 6; i++){
     const iso = duISO(duAddDays(monday, i));
@@ -228,7 +230,10 @@ function duAutoState(src, now){
     const lateInWeek = ((now.getDay() + 6) % 7) >= 3; // Thursday on
     const status = !hasThis ? 'overdue' : (lateInWeek && !hasNext) ? 'due' : 'fresh';
     const cover = [hasThis ? `This week (${duShort(duISO(thisWeek))}) ✓` : `This week (${duShort(duISO(thisWeek))}) missing`, hasNext ? `next week ✓` : 'next week not yet'].join(' · ');
-    const note = status === 'due' ? 'Upload next week’s roster before Monday.' : status === 'overdue' ? 'This week has no roster — Set Ups can’t see who’s on.' : '';
+    // A week published in the Schedule Builder fills the rosters itself (schedule-builder.js
+    // sdSendToSetUps), so this row never asks its builders for a second upload (Tim, Dec 4 2026).
+    const built = duBuilds() ? ', or publish it in the Schedule Builder' : '';
+    const note = status === 'due' ? `Upload next week’s roster before Monday${built}.` : status === 'overdue' ? `This week has no roster — Set Ups can’t see who’s on.${built ? ' Upload it, or publish the week in the Schedule Builder.' : ''}` : '';
     return {status, freq, cover, note, last: logAt};
   }
 
@@ -1417,7 +1422,10 @@ function duInsightsHtml(now){
 function duRowHtml(src, st, foldable){
   const s = DU_STATUS[st.status];
   const log = duLastLog(src.key);
-  const lastText = st.last ? `Last upload ${st.last.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}${log && log.file ? ` · ${log.file}` : ''}` : 'No upload logged here yet';
+  const lastDay = st.last ? st.last.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+  const lastText = !st.last ? 'No upload logged here yet'
+    : src.key === 'roster' && log && log.file === 'Schedule Builder' ? `Last filled ${lastDay} · published from the Schedule Builder${log.summary ? ` (${log.summary})` : ''}`
+    : `Last upload ${lastDay}${log && log.file ? ` · ${log.file}` : ''}`;
   const icon = st.status === 'fresh' ? DU_ICON.check : st.status === 'due' ? DU_ICON.clock : DU_ICON.alert;
   return `
     <li class="du-row is-${st.status}" id="du-row-${src.key}">
@@ -1439,6 +1447,7 @@ function duRowHtml(src, st, foldable){
         <label class="du-row-upload"><input type="file" accept="${src.accept}" ${src.multiple ? 'multiple' : ''} data-du-row-input="${src.key}"><span>${DU_ICON.upload} Upload ${escapeHtml(src.short || src.name.split(' (')[0])}${src.key === 'pea' ? ' (backup)' : ''}</span></label>
         ${src.key === 'numbers' && typeof salesHistory !== 'undefined' && Object.keys(salesHistory || {}).length ? '<button type="button" class="du-sync-btn full-only" data-du-forecast="1">See the forecast split</button>' : ''}
         ${src.key === 'numbers' ? '<button type="button" class="du-sync-btn" data-du-template="1">Download template</button>' : ''}
+        ${src.key === 'roster' && duBuilds() ? '<button type="button" class="hs-sync-copy du-builder-link" data-sd-open>Open the Schedule Builder</button>' : ''}
       </div>
       <details class="du-more">
         <summary>How to get it · when it’s due</summary>
