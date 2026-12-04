@@ -339,7 +339,7 @@ function hcImportHtml(){
           <span class="hc-imp-dates">${change(r, 'permitExpires', 'Permit')}${change(r, 'hireDate', 'Hired')}${change(r, 'birthday', 'Born')}</span>
         </label>`).join('')}
       </div>
-      ${I.skipped.length ? `<details class="hc-others"><summary>${I.skipped.length} cell${I.skipped.length === 1 ? '' : 's'} couldn’t be read</summary>${I.skipped.map(s => `<p class="hc-note">${escapeHtml(s)}</p>`).join('')}</details>` : ''}
+      ${I.skipped.length ? `<details class="hc-others"${I.rows.length ? '' : ' open'}><summary>${I.skipped.length} cell${I.skipped.length === 1 ? '' : 's'} couldn’t be read</summary>${I.skipped.map(s => `<p class="hc-note">${escapeHtml(s)}</p>`).join('')}</details>` : ''}
       <div class="hc-form-go">
         <button type="button" class="btn btn-primary" data-hc-imp-save ${on && !hcBusy ? '' : 'disabled'}>Save ${on} ${on === 1 ? 'profile' : 'profiles'}</button>
         <button type="button" class="btn btn-ghost" data-hc-imp-cancel>Cancel</button>
