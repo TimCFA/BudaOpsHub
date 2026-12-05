@@ -721,7 +721,9 @@ under `celebrate/events/<id>` in Firebase, one record each, never a
 saved-state section. TX's old typed-in celebrations (`txData.celebrations`,
 the build's sample data) are no longer shown; the saved key is left as it
 is. TX, GX and LX themselves stay as they are for now (Tim, Dec 4 2026:
-more content and graphics later). English only. Tests:
+more content and graphics later). TX's three Connecteam form links
+(uniform, supplies, time punch) are gone (Tim, Dec 4 2026); those forms
+are in the hub's Forms. English only. Tests:
 `tests/test_celebrate.py`.
 
 ## Scoreboard
