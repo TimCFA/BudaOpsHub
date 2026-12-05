@@ -168,9 +168,10 @@ function renderSafeOrder(){
       ${status}
       ${noPars ? '<p class="so-note so-hint">Set the build-to for each bill and coin and the order works itself out. <button type="button" class="ld-link" data-so-edit>Set build-tos</button></p>'
         : m.total ? `<div class="so-big">${soMoney(m.total)}</div><p class="so-note">to order now${open ? ', on top of the order on its way' : ''}. It arrives in ${leadText} and brings the change fund back up to its build-to.</p>
-          <ul class="so-lines">${orderRows.map(r => `<li><span>${escapeHtml(r.label)}</span><b>${soMoney(r.dollars)}</b></li>`).join('')}</ul>
-          ${soPlacing ? soPlaceFormHtml(m.total) : '<div class="so-go"><button type="button" class="btn btn-primary" data-so-copy>Copy order</button><button type="button" class="btn btn-ghost" data-so-place>Mark as ordered</button></div>'}`
-        : `<div class="so-big is-none">Nothing to order</div><p class="so-note">${open ? 'The order on its way brings the change fund back up to its build-to.' : 'The change fund will still be at its build-to when an order would arrive.'}</p>`}
+          ${soPlacing ? soPlaceFormHtml(m) : `<ul class="so-lines">${orderRows.map(r => `<li><span>${escapeHtml(r.label)}</span><b>${soMoney(r.dollars)}</b></li>`).join('')}</ul>
+          <div class="so-go"><button type="button" class="btn btn-primary" data-so-copy>Copy order</button><button type="button" class="btn btn-ghost" data-so-place>Mark as ordered</button></div>`}`
+        : `<div class="so-big is-none">Nothing to order</div><p class="so-note">${open ? 'The order on its way brings the change fund back up to its build-to.' : 'The change fund will still be at its build-to when an order would arrive.'}</p>
+          ${soPlacing ? soPlaceFormHtml(m) : '<div class="so-go"><button type="button" class="ld-link" data-so-place>Order some anyway</button></div>'}`}
       <p class="so-note so-asof">From the ${escapeHtml(asOf)} count${m.latest.countedBy ? ` by ${escapeHtml(m.latest.countedBy)}` : ''}.</p>
       <details class="so-more" data-so-more${soDetailsOpen ? ' open' : ''}>
         <summary>How it’s worked out</summary>
@@ -208,21 +209,23 @@ document.getElementById('safeOrderRoot').addEventListener('click', async e => {
   const t = e.target.closest('button');
   if(!t) return;
   if(t.hasAttribute('data-so-edit')){ soEditing = true; renderSafeOrder(); return; }
-  if(t.hasAttribute('data-so-place')){ soPlacing = true; renderSafeOrder(); return; }
+  if(t.hasAttribute('data-so-place')){ soPlacing = {amounts: {}}; renderSafeOrder(); const first = document.querySelector('#safeOrderRoot [data-so-amt]'); if(first && !soPlaceRows(soPlaceModel()).some(r => r.suggested)) first.focus(); return; }
   if(t.hasAttribute('data-so-place-cancel')){ soPlacing = false; renderSafeOrder(); return; }
   if(t.hasAttribute('data-so-place-save')){
-    const m = soModel(safeCounts, safeOrderSettings, Date.now());
-    const {rows, total} = soLessOpen(m, soOpenOrder(safeOrders));
-    const lines = {};
-    rows.filter(r => r.order).forEach(r => { lines[r.key] = r.dollars; });
+    // What goes in the order is what the orderer typed, line by line; the
+    // hub's suggestion is kept beside it when they changed it (Tim, Dec 4 2026).
+    const rows = soPlaceRows(soPlaceModel());
+    const {lines, total, suggested, changed} = soPlaceOrder(rows, soPlacing && soPlacing.amounts);
+    if(!total){ showToast('Put in an amount to order first'); return; }
     const exp = document.getElementById('soExpected'), note = document.getElementById('soOrderNote');
     const by = (typeof acUser !== 'undefined' && acUser && acUser.name) || (typeof getInitials === 'function' && getInitials()) || 'Director';
-    safeOrders = [...(safeOrders || []), {id: 'co-' + Date.now().toString(36), placedAt: new Date().toISOString(), by, lines, total,
-      expected: exp && exp.value ? exp.value : soAddDaysIso(today, soLeadDays(safeOrderSettings || {})), note: note ? note.value.trim().slice(0, 140) : '', status: 'ordered'}];
+    safeOrders = [...(safeOrders || []), Object.assign({id: 'co-' + Date.now().toString(36), placedAt: new Date().toISOString(), by, lines, total,
+      expected: exp && exp.value ? exp.value : soAddDaysIso(today, soLeadDays(safeOrderSettings || {})), note: note ? note.value.trim().slice(0, 140) : '', status: 'ordered'},
+      changed ? {suggested} : {})];
     soPlacing = false;
     renderSafeOrder();
     await saveState();
-    showToast('Change order marked as ordered');
+    showToast(changed ? 'Change order marked as ordered, with your amounts' : 'Change order marked as ordered');
     return;
   }
   if(t.hasAttribute('data-so-cancel')){ soEditing = false; renderSafeOrder(); return; }
@@ -244,7 +247,8 @@ document.getElementById('safeOrderRoot').addEventListener('click', async e => {
     return;
   }
   if(t.hasAttribute('data-so-copy')){
-    const m = soModel(safeCounts, safeOrderSettings, Date.now());
+    // With the order form open, the copy is the amounts typed there.
+    const m = soPlacing ? soPlaceCopyModel(soPlaceRows(soPlaceModel()), soPlacing.amounts) : soModel(safeCounts, safeOrderSettings, Date.now());
     const text = soOrderText(m, new Date().toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}));
     try{ await navigator.clipboard.writeText(text); showToast('Order copied'); }
     catch(err){ prompt('Copy the order:', text); }
@@ -262,7 +266,7 @@ document.getElementById('safeOrderRoot').addEventListener('click', async e => {
 // /api/safe-orders/received. If it isn't what was ordered, they put in what
 // came, per bill and coin, and a note (Tim, Oct 30 2026); the banner then
 // says it came short (or over) and by what.
-let soPlacing = false;        // the "Mark as ordered" form open
+let soPlacing = false;        // the "Mark as ordered" form open: {amounts: {key: typed dollars}}
 let soArriving = null;        // {id, custom}: "It arrived" tapped, choosing all or a different amount
 let safeOrderLead = null;     // a Team Lead's copy of the latest order (scLoadToday)
 
@@ -296,11 +300,16 @@ function soStatusHtml(o, canMark){
   if(!o) return '';
   // Bills then coin, smallest first, whatever order they came back in.
   const rank = k => { const i = SO_ITEMS.findIndex(x => x.key === k); return i === -1 ? 99 : i; };
-  const lines = Object.entries(o.lines || {}).filter(([, v]) => v > 0).sort((a, b) => rank(a[0]) - rank(b[0])).map(([k, v]) => {
-    const item = SO_ITEMS.find(i => i.key === k);
-    return `<li><span>${escapeHtml(item ? item.label : k)}</span><b>${soMoney(v)}</b></li>`;
+  // Ordered different from the hub's suggestion (Tim, Dec 4 2026): each line
+  // that changed says what was suggested, and so does the total.
+  const sug = o.suggested && typeof o.suggested === 'object' ? o.suggested : null, sugLines = (sug && sug.lines) || {};
+  const keys = Object.keys(o.lines || {}).filter(k => o.lines[k] > 0);
+  if(sug) Object.keys(sugLines).forEach(k => { if(sugLines[k] > 0 && !keys.includes(k)) keys.push(k); });
+  const lines = keys.sort((a, b) => rank(a) - rank(b)).map(k => {
+    const item = SO_ITEMS.find(i => i.key === k), v = Number((o.lines || {})[k]) || 0, was = Number(sugLines[k]) || 0;
+    return `<li><span>${escapeHtml(item ? item.label : k)}</span><b>${soMoney(v)}${sug && v !== was ? ` <small>suggested ${soMoney(was)}</small>` : ''}</b></li>`;
   }).join('');
-  const placed = `${soMoney(o.total || 0)} ordered ${escapeHtml(soDayText(o.placedAt))}${o.by ? ` by ${escapeHtml(o.by)}` : ''}`;
+  const placed = `${soMoney(o.total || 0)} ordered ${escapeHtml(soDayText(o.placedAt))}${o.by ? ` by ${escapeHtml(o.by)}` : ''}${sug ? Number(sug.total) !== Number(o.total) ? ` · ${soMoney(sug.total || 0)} was suggested` : ' · changed from the suggestion' : ''}`;
   if(o.status === 'received'){
     const days = o.receivedAt ? (Date.now() - o.receivedAt) / SO_DAY_MS : 99;
     if(days > 7) return '';
@@ -376,15 +385,104 @@ function soArriveSumText(o){
 }
 function soArriveOrder(id){ return [...(safeOrders || []), safeOrderLead].find(o => o && o.id === id) || null; }
 
-function soPlaceFormHtml(total){
+// ----- Placing it: the orderer's own amounts (Tim, Dec 4 2026) -----
+// "Allow the orderer to change the amount ordered if they decide to order a
+// different amount than what is listed." The form lists each bill and coin
+// with a build-to (or a suggestion), the hub's amount filled in; whatever is
+// typed is what's ordered, copied and shown to the leaders. A line or a
+// total that's different from the suggestion says so, and the order keeps
+// the suggestion beside it (`suggested`, directors only: the leads' copy
+// from the server never carries it).
+function soPlaceModel(){
+  const m = soModel(safeCounts, safeOrderSettings, Date.now());
+  return Object.assign(m, soLessOpen(m, soOpenOrder(safeOrders)));
+}
+// The lines the form offers: [{key, label, unit, value, step, suggested}].
+function soPlaceRows(m){
+  return m.rows.filter(r => r.order || r.target).map(r => ({key: r.key, label: r.label, unit: r.unit, value: r.value, step: r.step || 1, suggested: r.order ? r.dollars : 0}));
+}
+// A typed amount in dollars (blank is nothing), else the suggestion.
+function soPlaceAmount(row, amounts){
+  const typed = amounts && Object.prototype.hasOwnProperty.call(amounts, row.key) ? amounts[row.key] : undefined;
+  if(typed === undefined) return row.suggested;
+  const n = Math.round(Number(typed) * 100) / 100;
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 100000) : 0;
+}
+// What's saved: {lines, total, suggested: {lines, total}, changed}.
+function soPlaceOrder(rows, amounts){
+  const lines = {}, sLines = {};
+  let total = 0, sTotal = 0, changed = false;
+  rows.forEach(r => {
+    const v = soPlaceAmount(r, amounts);
+    if(v > 0){ lines[r.key] = v; total += v; }
+    if(r.suggested > 0){ sLines[r.key] = r.suggested; sTotal += r.suggested; }
+    if(v !== r.suggested) changed = true;
+  });
+  return {lines, total: Math.round(total * 100) / 100, suggested: {lines: sLines, total: sTotal}, changed};
+}
+// soOrderText's shape, from the typed amounts.
+function soPlaceCopyModel(rows, amounts){
+  const out = rows.map(r => { const d = soPlaceAmount(r, amounts); return {label: r.label, order: d > 0 ? 1 : 0, dollars: d}; });
+  return {rows: out, total: out.reduce((s, r) => s + r.dollars, 0)};
+}
+// A line that won't come out even with how the bank sells it ('' when fine).
+function soPlaceUnevenText(row, dollars){
+  if(!dollars) return '';
+  const each = row.value * (row.step > 1 ? row.step : 1);
+  if(Math.abs(dollars / each - Math.round(dollars / each)) < 1e-9) return '';
+  const what = row.step > 1 ? `bundles of ${row.step} (${soMoney(each)})` : row.unit === 'roll' ? `${soMoney(each)} rolls` : `${soMoney(each)} bills`;
+  return `${row.label} come in ${what}`;
+}
+function soPlaceSumText(rows, amounts){
+  const {total, suggested, changed} = soPlaceOrder(rows, amounts);
+  if(!changed) return `${soMoney(total)}, as suggested`;
+  if(!suggested.total) return `${soMoney(total)} in all`;
+  const diff = total - suggested.total;
+  return diff ? `${soMoney(total)}: ${soMoney(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the ${soMoney(suggested.total)} suggested` : `${soMoney(total)}, the same total as suggested, split differently`;
+}
+function soPlaceLineHint(row, amounts){
+  const v = soPlaceAmount(row, amounts);
+  const uneven = soPlaceUnevenText(row, v);
+  if(uneven) return {text: uneven, warn: true};
+  return {text: v === row.suggested ? (row.suggested ? `suggested ${soMoney(row.suggested)}` : 'none suggested') : `changed from ${soMoney(row.suggested)}`, warn: false, changed: v !== row.suggested};
+}
+
+function soPlaceFormHtml(m){
   const lead = soLeadDays(safeOrderSettings || {});
-  return `<div class="so-place">
-    <p class="so-note">Mark the ${soMoney(total)} order placed, so the leaders know it's coming.</p>
+  const rows = soPlaceRows(m), amounts = soPlacing && soPlacing.amounts;
+  const {total} = soPlaceOrder(rows, amounts);
+  return `<div class="so-place" data-so-placing>
+    <p class="so-place-q">How much are you ordering?</p>
+    <p class="so-note">The suggested amounts are filled in. Change any line to order something different.</p>
+    ${rows.map(r => {
+      const v = soPlaceAmount(r, amounts), hint = soPlaceLineHint(r, amounts);
+      return `<label class="so-place-row${hint.changed ? ' is-changed' : ''}" data-so-place-row="${escapeHtml(r.key)}"><span>${escapeHtml(r.label)}<small class="${hint.warn ? 'is-warn' : ''}" data-so-hint>${escapeHtml(hint.text)}</small></span>
+        <span class="so-place-in"><i aria-hidden="true">$</i><input type="number" inputmode="decimal" min="0" step="${r.value * (r.step > 1 ? r.step : 1)}" data-so-amt="${escapeHtml(r.key)}" value="${v || ''}" placeholder="0" aria-label="${escapeHtml(r.label)} to order, in dollars"></span></label>`;
+    }).join('')}
+    <p class="so-place-sum" data-so-place-sum>${escapeHtml(soPlaceSumText(rows, amounts))}</p>
     <label class="so-lead">Expected to arrive <input type="date" id="soExpected" value="${soAddDaysIso(today, lead)}" min="${today}"></label>
     <label class="so-lead">Note for the leaders <input type="text" id="soOrderNote" maxlength="140" placeholder="Optional, e.g. delivered with the morning drop"></label>
-    <div class="so-go"><button type="button" class="btn btn-primary" data-so-place-save>Mark as ordered</button><button type="button" class="ld-link" data-so-place-cancel>Cancel</button></div>
+    <div class="so-go"><button type="button" class="btn btn-primary" data-so-place-save>Mark ${soMoney(total)} as ordered</button><button type="button" class="btn btn-ghost" data-so-copy>Copy order</button><button type="button" class="ld-link" data-so-place-cancel>Cancel</button></div>
   </div>`;
 }
+// Typing an amount updates its line, the total and the button, never the
+// whole card (so the box keeps its focus).
+document.getElementById('safeOrderRoot').addEventListener('input', e => {
+  if(!soPlacing || !e.target.matches || !e.target.matches('[data-so-amt]')) return;
+  soPlacing.amounts[e.target.dataset.soAmt] = e.target.value;
+  const rows = soPlaceRows(soPlaceModel()), form = e.target.closest('[data-so-placing]');
+  if(!form) return;
+  rows.forEach(r => {
+    const el = form.querySelector(`[data-so-place-row="${r.key}"]`);
+    if(!el) return;
+    const hint = soPlaceLineHint(r, soPlacing.amounts), small = el.querySelector('[data-so-hint]');
+    el.classList.toggle('is-changed', !!hint.changed);
+    if(small){ small.textContent = hint.text; small.classList.toggle('is-warn', hint.warn); }
+  });
+  const sum = form.querySelector('[data-so-place-sum]'), btn = form.querySelector('[data-so-place-save]');
+  if(sum) sum.textContent = soPlaceSumText(rows, soPlacing.amounts);
+  if(btn) btn.textContent = `Mark ${soMoney(soPlaceOrder(rows, soPlacing.amounts).total)} as ordered`;
+});
 
 // A Team Lead's Safe Count page: the latest order from their counts' reply.
 function renderSafeOrderStatus(){
