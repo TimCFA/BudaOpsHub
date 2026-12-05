@@ -107,7 +107,7 @@ function pscTeamParts(){
 function pscEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 // A phrase, and its Spanish on the kitchen's side.
 function pscL(en, ...args){
-  return pscSide === 'boh' && typeof esHtml === 'function' ? esHtml(en, ...args) : '';
+  return PSC_BOARD_SHOWN && pscSide === 'boh' && typeof esHtml === 'function' ? esHtml(en, ...args) : '';
 }
 function pscInitials(name){
   const w = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
@@ -313,6 +313,166 @@ function pscCompareHtml(side){
   return chips + trends + rank;
 }
 
+// ===== Insights (Tim, Dec 4 2026) =====
+// "get rid of the pea viewer at the bottom of the PEAs page. Just keep the
+// embedded functionality and get rid of the one we made for now. Lets replace
+// it with just a way to gain insights on PEA completions and scores, what is
+// the story the scores are telling us." The hub's own board (the side tabs,
+// the tiers, People / Positions / Compare above) is kept in this file behind
+// `PSC_BOARD_SHOWN`; `true` brings it back as it was. Compare's position
+// trends live on here as "Positions moving".
+//
+// The server writes the story (pea_insights.py, sent with /api/pea/board as
+// `insights`): a sentence a card, a line of evidence, a tone and the numbers
+// for a small chart. Everyone signed in reads the store's and the positions'
+// story with no one named; Team Leads and up also see who is waiting, who
+// moved a tier and who gives the PEAs, and Rater calibration: each rater
+// stricter or more generous than the rest, and one to one (Tim, Dec 4 2026). All / Front / Kitchen. English only for now.
+const PSC_BOARD_SHOWN = false;
+const PSC_SCOPE_KEY = 'cfaBudaPeaScope';
+const PSC_SCOPES = [{key: 'all', label: 'All'}, {key: 'foh', label: 'Front'}, {key: 'boh', label: 'Kitchen'}];
+let pscScope = (() => { try{ const v = localStorage.getItem(PSC_SCOPE_KEY); return ['all', 'foh', 'boh'].includes(v) ? v : 'all'; }catch(e){ return 'all'; } })();
+const PSC_CHAPTERS = [
+  {key: 'completions', label: 'Completions', sub: 'Are PEAs getting done, on whom, where and when'},
+  {key: 'scores', label: 'Scores', sub: 'Where the scores are heading and why'}
+];
+const PSC_CARD_LABELS = {
+  pace: 'Pace', reach: 'Reach', where: 'Where', when: 'When', givers: 'Who gives them',
+  direction: 'Direction', movers: 'Positions moving', holding: 'What holds scores back',
+  people: 'People moving', calibration: 'Rater calibration'
+};
+const PSC_TIER_NAMES = {crushing: 'Crushing It', rise: 'On the Rise', notyet: 'Not Yet'};
+const PSC_TONE_WORD = {good: 'Going well', bad: 'Needs someone', info: 'Worth knowing'};
+
+// Rows of horizontal bars: [{label, n, shown, sub, tone}], scaled to the largest.
+function pscBars(rows, opts){
+  const o = opts || {};
+  const max = Math.max(1, ...rows.map(r => Math.abs(r.n)));
+  return `<ul class="psi-bars${o.cls ? ' ' + o.cls : ''}">${rows.map(r => `<li class="psi-bar-row${r.tone ? ' is-' + r.tone : ''}">
+      <span class="psi-bar-label">${pscEsc(r.label)}${r.sub ? `<small>${pscEsc(r.sub)}</small>` : ''}</span>
+      <span class="psi-bar-track"><i style="width:${Math.max(2, Math.round(Math.abs(r.n) / max * 100))}%"></i></span>
+      <b class="psi-bar-n">${pscEsc(r.shown != null ? r.shown : r.n)}</b></li>`).join('')}</ul>`;
+}
+// Columns (weeks, dayparts, days): [{label, n, now}].
+function pscCols(cols, opts){
+  const o = opts || {};
+  const max = Math.max(1, ...cols.map(c => c.n));
+  return `<div class="psi-cols${o.cls ? ' ' + o.cls : ''}" role="img" aria-label="${pscEsc(o.aria || '')}">${cols.map(c => `<div class="psi-col${c.now ? ' is-now' : ''}">
+      <b>${o.values === false ? '' : c.n}</b><span class="psi-col-bar"><i style="height:${Math.max(3, Math.round(c.n / max * 100))}%"></i></span><small>${pscEsc(c.label)}</small></div>`).join('')}</div>`;
+}
+// Names (Team Leads and up only; the server sends none to anyone else).
+function pscNames(list, note, more){
+  if(!Array.isArray(list) || !list.length) return '';
+  return `<ul class="psi-names">${list.map(x => `<li><span class="psc-init">${pscEsc(pscInitials(x.name))}</span><span class="psi-name">${pscEsc(x.name)}</span><small>${pscEsc(note(x))}</small></li>`).join('')}</ul>
+    ${more ? `<p class="psi-more">and ${more} more</p>` : ''}`;
+}
+let pscOpenRater = '';   // the rater open one to one on Rater calibration
+function pscShortName(n){ const w = String(n || '').split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : (w[0] || ''); }
+function pscSigned(n){ return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2); }
+
+// What each card draws under its sentence.
+function pscEvidence(c){
+  switch(c.key){
+    case 'pace': {
+      const w = c.weeks || [];
+      return pscCols(w.map((x, i) => ({label: i === w.length - 1 ? 'Now' : (i % 3 === 0 ? pscDate(x.from) : ''), n: x.n, now: i === w.length - 1})),
+        {cls: 'is-weeks', values: false, aria: 'PEAs each week, the last 13'})
+        + `<div class="psi-stats"><div><b>${c.perDay}</b><small>a day this month</small></div>${c.lastPerDay != null ? `<div><b>${c.lastPerDay}</b><small>a day last month</small></div>` : ''}</div>`;
+    }
+    case 'reach': {
+      const pct = c.people ? Math.round(c.reached / c.people * 100) : 0;
+      return `<div class="psi-meter"><span class="psi-meter-track"><i style="width:${pct}%"></i></span><b>${c.reached} of ${c.people}</b></div>`
+        + (c.names ? `<div class="psi-sub">Waiting longest</div>${pscNames(c.names, x => `${x.note} · ${x.days} days`, c.more)}` : '');
+    }
+    case 'where':
+      return pscBars((c.positions || []).map(p => ({label: p.position, sub: `${p.people} rated there`, n: p.n,
+        tone: p.per < 0.5 ? 'bad' : ''})));
+    case 'when':
+      return `<div class="psi-two"><div><div class="psi-sub">By daypart</div>${pscCols((c.dayparts || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by daypart'})}</div>
+        <div><div class="psi-sub">By day</div>${pscCols((c.weekdays || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by day of the week'})}</div></div>`;
+    case 'givers':
+      return pscBars((c.raters || []).map(r => ({label: r.name, n: r.n}))) + (c.more ? `<p class="psi-more">and ${c.more} more</p>` : '');
+    case 'direction': {
+      const t = c.tiers || {}, n = (t.crushing || 0) + (t.rise || 0) + (t.notyet || 0);
+      const bar = n ? ['crushing', 'rise', 'notyet'].map(k => t[k] ? `<i class="is-${k}" style="width:${t[k] / n * 100}%"></i>` : '').join('') : '';
+      return `<div class="psc-bar psi-tierbar">${bar}</div>
+        <div class="psi-stats">${['crushing', 'rise', 'notyet'].map(k => `<div class="is-${k}"><b>${t[k] || 0}</b><small>${PSC_TIER_NAMES[k]}</small></div>`).join('')}</div>
+        ${c.avg != null ? `<div class="psi-stats is-pair"><div><b>${c.avg.toFixed(2)}</b><small>average PEA, last 30 days</small></div>${c.avgWas != null ? `<div><b>${c.avgWas.toFixed(2)}</b><small>the 30 before</small></div>` : ''}</div>` : ''}`;
+    }
+    case 'movers':
+      return `<ul class="psi-moves">${(c.positions || []).map(m => {
+        const tone = m.move >= 0.15 ? 'good' : m.move <= -0.15 ? 'bad' : '';
+        return `<li class="${tone ? 'is-' + tone : ''}"><span class="psi-name">${pscEsc(m.position)}</span>
+          <span class="psi-from">${m.was.toFixed(2)} → <b>${m.avg.toFixed(2)}</b></span><span class="psi-delta">${pscSigned(m.move)}</span></li>`;
+      }).join('')}</ul>`;
+    case 'holding':
+      return `<ul class="psi-moves is-steps">${(c.positions || []).map(p => `<li><span class="psi-name">${pscEsc(p.position)}<small>${pscEsc(p.step)}</small></span>
+          <span class="psi-from">${p.avg.toFixed(2)} <small>of ${p.overall.toFixed(2)}</small></span></li>`).join('')}</ul>`;
+    case 'people': {
+      const tierNote = x => `${x.position} · ${PSC_TIER_NAMES[x.from]} → ${PSC_TIER_NAMES[x.to]}`;
+      return `<div class="psi-stats"><div class="is-crushing"><b>${c.up}</b><small>moved up a tier</small></div><div class="is-notyet"><b>${c.down}</b><small>moved down</small></div><div><b>${c.new}</b><small>new scores</small></div></div>`
+        + (c.upNames && c.upNames.length ? `<div class="psi-sub">Moved up</div>${pscNames(c.upNames, tierNote)}` : '')
+        + (c.downNames && c.downNames.length ? `<div class="psi-sub">Moved down</div>${pscNames(c.downNames, tierNote)}` : '');
+    }
+    case 'calibration': {
+      // Each rater on a line from stricter to more generous, a tap opens them
+      // one to one against each other rater (Tim, Dec 4 2026).
+      const lean = {strict: 'Stricter', even: 'In step', generous: 'More generous'};
+      const of = r => r.sameGap != null ? r.sameGap : r.gap;
+      const span = Math.max(0.6, ...(c.raters || []).map(r => Math.abs(of(r))));
+      const bar = g => {
+        const w = Math.min(50, Math.abs(g) / span * 50);
+        return `<span class="psi-div" aria-hidden="true"><i class="${Math.abs(g) >= 0.15 ? 'is-lean' : ''}" style="${g < 0 ? `right:50%` : `left:50%`};width:${w}%"></i></span>`;
+      };
+      const rows = (c.raters || []).map(r => {
+        const open = pscOpenRater === r.name;
+        const basis = r.sameGap != null ? `${r.sameN} side-by-side PEAs` : `${r.n} PEAs, same positions`;
+        return `<li class="psi-rater${open ? ' is-open' : ''}">
+          <button type="button" class="psi-rater-row" data-psi-rater="${pscEsc(r.name)}" aria-expanded="${open}">
+            <span class="psi-name">${pscEsc(r.name)}<small>${pscEsc(basis)}</small></span>
+            ${bar(of(r))}
+            <span class="psi-lean is-${r.lean}">${lean[r.lean]}<b>${pscSigned(of(r))}</b></span>
+          </button>
+          ${open ? `<div class="psi-vs">${r.vs && r.vs.length ? `<div class="psi-sub">One to one, on the same people</div><ul>${r.vs.map(v => `<li><span class="psi-name">${pscEsc(v.name)}<small>${v.n} comparisons</small></span>${bar(v.gap)}<span class="psi-lean is-${v.gap >= 0.15 ? 'generous' : v.gap <= -0.15 ? 'strict' : 'even'}">${v.gap >= 0.15 ? 'Higher' : v.gap <= -0.15 ? 'Lower' : 'Alike'}<b>${pscSigned(v.gap)}</b></span></li>`).join('')}</ul>`
+            : '<p class="psi-more">Not enough of the same people rated by both yet.</p>'}
+            <p class="psi-more">${r.n} PEAs in 90 days. ${pscSigned(r.gap)} against everyone's average on the same positions${r.sameGap != null ? `; ${pscSigned(r.sameGap)} against others rating the same person on the same position within two weeks` : ''}.</p></div>` : ''}
+        </li>`;
+      }).join('');
+      const pairs = (c.pairs || []).filter(p => Math.abs(p.gap) >= 0.15);
+      return `<div class="psi-rater-row psi-div-key" aria-hidden="true"><span></span><span class="psi-div-words"><span>‹ Stricter</span><span>Generous ›</span></span><span class="psi-lean"></span></div>
+        <ul class="psi-raters">${rows}</ul>
+        ${pairs.length ? `<div class="psi-sub">Furthest apart, one to one</div><ul class="psi-moves">${pairs.map(p => `<li><span class="psi-name">${pscEsc(p.a)} and ${pscEsc(p.b)}<small>${p.n} comparisons on the same people</small></span><span class="psi-from">${pscEsc(pscShortName(p.a))} higher</span><span class="psi-delta">${pscSigned(p.gap)}</span></li>`).join('')}</ul>` : ''}`;
+    }
+  }
+  return '';
+}
+function pscInsightCard(c){
+  return `<article class="psi-card is-${c.tone}" data-psi="${pscEsc(c.key)}">
+      <div class="psi-k"><span>${pscEsc(PSC_CARD_LABELS[c.key] || c.key)}</span><em>${PSC_TONE_WORD[c.tone] || ''}</em></div>
+      <h4 class="psi-head">${pscEsc(c.headline)}</h4>
+      <div class="psi-ev">${pscEvidence(c)}</div>
+      <p class="psi-detail">${pscEsc(c.detail)}</p>
+    </article>`;
+}
+function pscInsightsHtml(d){
+  const all = d && d.insights;
+  const here = all && all[pscScope];
+  const scopes = `<div class="psc-sides psi-scopes" role="tablist" aria-label="Side">${PSC_SCOPES.map(s => `<button type="button" role="tab" data-psc-scope="${s.key}" aria-selected="${s.key === pscScope}" class="${s.key === pscScope ? 'is-on' : ''}">${s.label}</button>`).join('')}</div>`;
+  if(!here || !here.cards || !here.cards.length){
+    return `${scopes}<div class="psc-banner"><span class="psc-k">The story</span><b class="psi-quiet">No PEAs here in the last 90 days</b></div>`;
+  }
+  const summary = `<div class="psc-banner psi-summary"><span class="psc-k">The story right now</span>
+      <ul>${here.summary.map(s => `<li class="is-${s.tone}"><i aria-hidden="true"></i>${pscEsc(s.text)}</li>`).join('')}</ul>
+      <span>${here.ratings} PEAs in the last 90 days</span></div>`;
+  const chapters = PSC_CHAPTERS.map(ch => {
+    const cards = here.cards.filter(c => c.chapter === ch.key);
+    if(!cards.length) return '';
+    return `<section class="psi-chapter"><div class="psi-ch-head"><h3>${ch.label}</h3><p>${ch.sub}</p></div>
+      <div class="psi-grid">${cards.map(pscInsightCard).join('')}</div></section>`;
+  }).join('');
+  return scopes + summary + chapters;
+}
+
 function pscRender(){
   const root = document.getElementById('peaRoot');
   if(!root) return;
@@ -368,6 +528,13 @@ function pscRender(){
   ls.hidden = team;
   pscLevelsetSlot(ls, d);
   if(team){ main.innerHTML = pscTeamHtml(); return; }
+  if(!PSC_BOARD_SHOWN){
+    const top = d ? pscInsightsHtml(d) : body;
+    main.innerHTML = `${d && d.levelsetUrl ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
+      <div class="psi">${top}</div>
+      ${foot ? `<p class="psc-foot">${foot.replace(' · latest 5 ratings per position', ' · a score is the latest 5 ratings on a position')}</p>` : ''}`;
+    return;
+  }
   main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}
     <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
     ${body}
@@ -381,6 +548,14 @@ document.addEventListener('click', e => {
   if(side){
     pscSide = side.dataset.pscSide; pscOpenPos = '';
     try{ localStorage.setItem(PSC_SIDE_KEY, pscSide); }catch(err){ /* this visit only */ }
+    return pscRender();
+  }
+  const rater = e.target.closest('[data-psi-rater]');
+  if(rater){ pscOpenRater = pscOpenRater === rater.dataset.psiRater ? '' : rater.dataset.psiRater; return pscRender(); }
+  const scope = e.target.closest('[data-psc-scope]');
+  if(scope){
+    pscScope = scope.dataset.pscScope;
+    try{ localStorage.setItem(PSC_SCOPE_KEY, pscScope); }catch(err){ /* this visit only */ }
     return pscRender();
   }
   const view = e.target.closest('[data-psc-view]');

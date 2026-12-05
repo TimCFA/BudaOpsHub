@@ -132,3 +132,117 @@
 .psc-tp-acts .ld-q{margin:0;}
 .psc-tp .dir-card{margin:0 0 14px;}
 .psc-ls-slot[hidden]{display:none;}
+
+/* ----- Insights (Tim, Dec 4 2026): in place of the hub's own board, the
+   story the PEAs tell (pea-board.js pscInsightsHtml, pea_insights.py). A navy
+   banner with the three things to know, then two chapters of cards: a small
+   label, the sentence in big type, a small chart, a line of evidence. The
+   card's tone is a coloured edge and its label (red needs someone, green
+   going well, navy worth knowing); every colour a token. ----- */
+.psi-scopes{margin:0 0 12px;}
+.psi-summary ul{list-style:none;margin:6px 0 4px;padding:0;display:flex;flex-direction:column;gap:8px;}
+.psi-summary li{display:flex;gap:10px;align-items:flex-start;font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.25;}
+.psi-summary li i{flex:none;width:10px;height:10px;margin-top:7px;border-radius:999px;background:var(--info-bright);}
+.psi-summary li.is-bad i{background:var(--bad-bright);}
+.psi-summary li.is-good i{background:var(--good-bright);}
+.psi-quiet{font-size:21px !important;line-height:1.25 !important;}
+.psi-chapter{margin-top:20px;}
+.psi-ch-head{margin:0 4px 10px;}
+.psi-ch-head h3{margin:0;font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1.15;color:var(--text-primary);}
+.psi-ch-head p{margin:2px 0 0;font-size:13.5px;color:var(--text-secondary);}
+.psi-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+@media (min-width:760px){ .psi-grid{grid-template-columns:1fr 1fr;align-items:start;} }
+.psi-card{position:relative;padding:14px 16px 14px 18px;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
+.psi-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--info);}
+.psi-card.is-good::before{background:var(--good);}
+.psi-card.is-bad::before{background:var(--bad);}
+.psi-k{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);}
+.psi-k em{font-style:normal;letter-spacing:.06em;color:var(--info-ink);}
+.psi-card.is-good .psi-k em{color:var(--good-ink);}
+.psi-card.is-bad .psi-k em{color:var(--bad-ink);}
+.psi-head{margin:6px 0 10px;font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.25;color:var(--text-primary);}
+.psi-detail{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--text-secondary);}
+.psi-sub{margin:12px 0 6px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary);}
+.psi-more{margin:6px 0 0;font-size:12.5px;color:var(--text-tertiary);}
+
+/* Bars across: a label, a track, the number. */
+.psi-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+.psi-bar-row{display:grid;grid-template-columns:minmax(84px,38%) 1fr 34px;gap:10px;align-items:center;}
+.psi-bar-label{font-size:13.5px;font-weight:700;line-height:1.2;color:var(--text-primary);}
+.psi-bar-label small{display:block;font-size:11.5px;font-weight:500;color:var(--text-tertiary);}
+.psi-bar-track{height:10px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.psi-bar-track i{display:block;height:100%;border-radius:999px;background:var(--cfa-navy);}
+.psi-bar-row.is-bad .psi-bar-track i{background:var(--bad);}
+.psi-bar-n{text-align:right;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+
+/* Columns up: weeks, dayparts, days. */
+.psi-cols{display:flex;align-items:flex-end;gap:5px;height:118px;}
+.psi-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;height:100%;}
+.psi-col b{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-secondary);min-height:14px;}
+.psi-col-bar{flex:1;width:100%;display:flex;align-items:flex-end;border-radius:6px;background:var(--inset-faint);}
+.psi-col-bar i{display:block;width:100%;border-radius:6px;background:var(--inset-track);}
+.psi-cols:not(.is-weeks) .psi-col-bar i{background:var(--cfa-navy);opacity:.85;}
+.psi-col.is-now .psi-col-bar i{background:var(--cfa-navy);}
+.psi-col small{font-size:11px;font-weight:600;color:var(--text-tertiary);white-space:nowrap;min-height:14px;}
+.psi-cols.is-weeks{height:96px;gap:4px;}
+.psi-two{display:grid;grid-template-columns:4fr 6fr;gap:14px;}
+.psi-two .psi-sub{margin-top:0;}
+
+/* Numbers side by side. */
+.psi-stats{display:flex;gap:8px;margin-top:10px;}
+.psi-stats > div{flex:1;padding:9px 10px;border-radius:12px;background:var(--inset);}
+.psi-stats b{display:block;font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.psi-stats small{font-size:11.5px;font-weight:600;color:var(--text-secondary);}
+.psi-stats .is-crushing{background:var(--good-fill);} .psi-stats .is-crushing b{color:var(--good-ink);}
+.psi-stats .is-rise{background:var(--warn-fill);} .psi-stats .is-rise b{color:var(--warn-ink);}
+.psi-stats .is-notyet{background:var(--bad-fill);} .psi-stats .is-notyet b{color:var(--bad-ink);}
+.psi-tierbar{height:12px;}
+
+/* A share met: reach. */
+.psi-meter{display:flex;align-items:center;gap:12px;}
+.psi-meter-track{flex:1;height:12px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.psi-meter-track i{display:block;height:100%;background:var(--good);}
+.psi-card.is-bad .psi-meter-track i{background:var(--bad);}
+.psi-meter b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);white-space:nowrap;}
+
+/* Rows of a name, a from → to and a change. */
+.psi-moves{list-style:none;margin:0;padding:0;}
+.psi-moves li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--inset-line);}
+.psi-moves li:first-child{border-top:0;padding-top:0;}
+.psi-moves.is-steps li{grid-template-columns:1fr auto;}
+.psi-name{font-size:14px;font-weight:700;line-height:1.25;color:var(--text-primary);min-width:0;}
+.psi-name small{display:block;font-size:12px;font-weight:500;color:var(--text-secondary);}
+.psi-from{font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.psi-from b{color:var(--text-primary);}
+.psi-delta{min-width:52px;padding:3px 8px;border-radius:999px;background:var(--inset);text-align:center;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-secondary);}
+.psi-moves li.is-good .psi-delta{background:var(--good-fill);color:var(--good-ink);}
+.psi-moves li.is-bad .psi-delta{background:var(--bad-fill);color:var(--bad-ink);}
+.psi-moves li.is-warn .psi-delta{background:var(--warn-fill);color:var(--warn-ink);}
+
+/* Names (Team Leads and up). */
+.psi-names{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+.psi-names li{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;}
+.psi-names .psc-init{grid-row:1 / span 2;width:32px;height:32px;font-size:12px;}
+.psi-names small{font-size:12px;color:var(--text-secondary);}
+
+/* Rater calibration (Tim, Dec 4 2026: "rate very similarly to each other"):
+   a line from stricter (left) to more generous (right), a tap opens one to
+   one. Amber for a lean either way: worth a look, not a fault. */
+.psi-card[data-psi="calibration"]{grid-column:1 / -1;}
+.psi-rater-row.psi-div-key{padding:0 0 4px;cursor:default;}
+.psi-div-words{display:flex;justify-content:space-between;gap:4px;font-size:10.5px;font-weight:700;color:var(--text-tertiary);white-space:nowrap;}
+.psi-raters{list-style:none;margin:0;padding:0;}
+.psi-rater{border-top:1px solid var(--inset-line);}
+.psi-rater:first-child{border-top:0;}
+.psi-rater-row,.psi-vs li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(90px,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;}
+.psi-rater.is-open .psi-rater-row{background:var(--inset-faint);}
+.psi-div{position:relative;display:block;height:10px;border-radius:999px;background:var(--inset-track);}
+.psi-div::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--text-tertiary);}
+.psi-div i{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--info-line);}
+.psi-div i.is-lean{background:var(--warn);}
+.psi-lean{min-width:96px;text-align:right;font-size:12px;font-weight:700;color:var(--text-secondary);}
+.psi-lean b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.psi-lean.is-strict,.psi-lean.is-generous{color:var(--warn-ink);}
+.psi-vs{padding:2px 0 12px 12px;border-left:3px solid var(--inset-line);margin:0 0 6px 4px;}
+.psi-vs ul{list-style:none;margin:0;padding:0;}
+.psi-vs li{cursor:default;padding:6px 0;}
