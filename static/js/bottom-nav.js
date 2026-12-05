@@ -7,10 +7,13 @@
 // The bars (Tim approved the mock-up, Nov 23 2026):
 //   Team Member, Trainer, a signed-out phone: Home, Set Ups, Lists, Waste
 //     (Tim, Nov 23 2026: the team logs waste; their Tasks are in Hub)
-//   Team Lead:                                Home, Set Ups, Lists, Tasks
-//   Director, Admin Team, the manager PIN:    Home, Set Ups, Tasks, Talent
+//   Team Lead:                                Home, Set Ups, Lists, Talent
+//   Director, Admin Team, the manager PIN:    Home, Set Ups, Lists, Talent
 //     (Tim, Dec 2 2026: Talent in place of Our Team, which is in Hub and on
 //     the Talent page; Calendar for anyone who can open nothing in Talent)
+//     Tasks held the third spot (a lead's fourth) until Tim took it off every
+//     tab (Dec 4 2026, TASKS_SHOWN in launch-mode.js); while it's off Lists
+//     and Talent fill in, and with it back on the bars are as they were.
 //   A signed-out kitchen iPad (Right Now on Back): Home, Set Ups, Prep, Waste
 //     (Home stays: it is the kitchen's own Right Now card; Food Safety is in Hub)
 // then Hub. Hub (/hub) is a page, not a sheet: what you opened lately, a
@@ -120,7 +123,13 @@
   }
   function barFor(who){
     if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
-    if(who === 'director') return ['home', 'positions', 'tasks', can('talent') ? 'talent' : 'calendar'];
+    const fourth = can('talent') ? 'talent' : 'calendar';
+    if(!can('tasks')){
+      // Tasks off (TASKS_SHOWN): Lists and Talent in its place.
+      if(who === 'director') return ['home', 'positions', 'zonereset', fourth];
+      if(who === 'lead') return ['home', 'positions', 'zonereset', can('talent') ? 'talent' : 'wastelog'];
+    }
+    if(who === 'director') return ['home', 'positions', 'tasks', fourth];
     if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];
     return ['home', 'positions', 'zonereset', 'wastelog'];
   }
@@ -131,11 +140,13 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': return lead();
+      case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
       case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
-      case 'roles': return typeof rlShown === 'function' && rlShown();
+      case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
+      case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
@@ -181,6 +192,7 @@
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
     document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
+    document.body.classList.toggle('tasks-off', !can('tasks'));     // and its Tasks tab
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
     if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));

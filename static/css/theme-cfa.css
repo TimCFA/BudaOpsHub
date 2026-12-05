@@ -3692,6 +3692,14 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-none{margin:8px 2px;color:var(--text-secondary);}
 /* Talent (/talent; Tim, Dec 2 2026): the talent pages as full-width rows, each with what it's for. */
 body.talent-off .tab[data-view="talent"]{display:none !important;}
+body.tasks-off .tab[data-view="tasks"]{display:none !important;}   /* Tasks off every tab for now (TASKS_SHOWN, launch-mode.js) */
+/* The Tools tab is off for now (TOOLS_TAB_SHOWN, launch-mode.js): its pages
+   move into the Lists menu (Prep Board) and a Scoreboard menu (Know the
+   Numbers, Forecast), which show only while it's off. CEM is off the site. */
+body.tools-off .tab[data-views~="knownumbers"],
+body.tools-off .tab[data-view="scoreboard"]{display:none !important;}
+body:not(.tools-off) .tools-moved{display:none !important;}
+body.cem-off .gx-cem-link{display:none !important;}
 .talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
 .talent-list{display:grid;gap:8px;}
 .talent-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}

@@ -158,7 +158,7 @@ class Page(unittest.TestCase):
         self.assertIn("if(typeof vaActive === 'function' && vaActive()) return false;", read('static', 'js', 'sign-in.js'))
         rn = read('static', 'js', 'right-now.js')
         self.assertIn("'/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')", rn)
-        self.assertIn("as ? null : get('/api/pass/state')", rn)
+        self.assertIn("as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state')", rn)
 
 
 if __name__ == '__main__':

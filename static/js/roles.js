@@ -27,7 +27,9 @@ const RL_ICON = {
 function rlShown(){ return typeof siLeadOrUp === 'function' && siLeadOrUp(); }
 function rlSyncTab(){
   const tab = document.querySelector('.tab[data-view="roles"]');
-  if(tab) tab.style.display = rlShown() ? '' : 'none';
+  // Off the tabs for now (launch-mode.js ROLES_SHOWN); /roles still opens it.
+  const off = typeof offForNow === 'function' && offForNow('roles');
+  if(tab) tab.style.display = rlShown() && !off ? '' : 'none';
   const view = document.getElementById('rolesView');
   if(view && view.classList.contains('active') && !rlShown() && typeof launchShowTab === 'function') launchShowTab('home');
 }

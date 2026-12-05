@@ -47,6 +47,10 @@ import time
 from flask import Response, jsonify, request
 
 ROOT = 'pass'
+# Tasks is off every tab for now (Tim, Dec 4 2026); the API and every ticket
+# are kept. Must match TASKS_SHOWN in static/js/launch-mode.js. While it's
+# off, the Elite Ticket badge shows only to someone who already has it.
+SHOWN = False
 HOUR = 3600 * 1000
 DAY = 24 * HOUR
 

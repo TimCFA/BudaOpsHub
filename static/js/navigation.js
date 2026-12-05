@@ -7,6 +7,8 @@ function activateView(view){
     view = 'forms';
     if(typeof fmMode !== 'undefined' && typeof fmUniformsShown === 'function' && fmUniformsShown()){ fmFrom = 'fill'; fmMode = 'uniforms'; }
   }
+  // CEM Insights is off the site for now (launch-mode.js CEM_SHOWN).
+  if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';
   if(view === 'directors' && typeof launchManager !== 'undefined' && !launchManager) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
