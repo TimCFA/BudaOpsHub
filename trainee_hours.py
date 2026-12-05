@@ -44,7 +44,7 @@ EARLY_DAYS = 14
 # rotation (Tim, Dec 2 2026, the New Hire Journey page: "every week each new
 # hire is on a different position"; directors and the Admin Team set it on
 # the person's card, kept under PLANS_PATH). Weeks are the store's calendar
-# weeks, Monday to Sunday, Week 1 the one Day 1 falls in (the Journey page:
+# weeks, Monday to Sunday, Week 1 the one their first shift falls in (plan_start; the Journey page:
 # Week 1 Dec 1-5, Week 2 Dec 7-12; a new hire who starts on a Wednesday is
 # still in Week 1 with the class). What's tracked is true shifts worked on the
 # week's position, not hours (Tim: "we are tracking true shifts worked"): a
@@ -432,7 +432,23 @@ def clean_plan(side, weeks):
     return out
 
 
-def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=None):
+def plan_start(hired, days, coming=(), off=()):
+    """Week 1 of the plan: the week of their first shift on or after Day 1
+    (a day worked, a day they came off the roster, or one still to come), else
+    Day 1's week. A hire date in an orientation week with no shifts no longer
+    makes Week 1 an empty, missed week and pushes every position a week late
+    (Dec 4 2026: the December class, hired Nov 24, first shift Nov 30, were
+    marked missed on Week 1 and judged on Week 2's position while working
+    Week 1's, the New Hire Journey's Dec 1-5)."""
+    lo = hired.isoformat()
+    seen = [str(d.get('date') or '') for d in days or ()]
+    seen += [str(c) for c in coming or ()]
+    seen += [str(d) for d, reason in off or () if reason in MISSED_REASONS]
+    seen = [d for d in seen if re.match(r'^\d{4}-\d{2}-\d{2}$', d) and d >= lo]
+    return datetime.strptime(min(seen), '%Y-%m-%d').date() if seen else hired
+
+
+def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=None, first=None):
     """A new hire's weeks: [{week, position, from, to, status, shifts,
     minutes, elsewhere, pea, scheduled, missed, notPlaced, toCome}]. weeks:
     the plan's choices; start: Day 1; today: a date. status: done (the week
@@ -448,10 +464,11 @@ def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=No
     should work"): scheduled = days they worked + days they came off the
     roster as a call-in, no-show, sent home or left early (off: [(date,
     reason)]) + days still to come on the roster (coming: [date], today on).
-    notPlaced counts days worked with no spot on Set Ups."""
+    notPlaced counts days worked with no spot on Set Ups. first: the day
+    Week 1 counts from (plan_start), else start; PEA day numbers stay Day 1's."""
     out = []
     worked_dates = {d.get('date') for d in days}
-    first_monday = monday_of(start)
+    first_monday = monday_of(first or start)
     for i, choice in enumerate(weeks):
         mon = first_monday + timedelta(days=7 * i)
         lo, hi = mon.isoformat(), (mon + timedelta(days=6)).isoformat()
@@ -657,7 +674,8 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
         coming = sorted({str(d) for s_ in ('foh', 'boh') for d, entries in ((rosters or {}).get(s_) or {}).items()
                          if str(d) >= today and any(isinstance(e, dict) and _same(e.get('name'), name)
                                                     for e in entries or [])})
-        weeks = week_plan(side, plan_weeks, t, hired, days, ratings, mine_off, coming)
+        weeks = week_plan(side, plan_weeks, t, hired, days, ratings, mine_off, coming,
+                          first=plan_start(hired, days, coming, mine_off))
         current = next((w['week'] for w in weeks if w['status'] == 'now'),
                        len(weeks) + 1 if weeks and weeks[-1]['status'] != 'next' else 1)
         people.append({
