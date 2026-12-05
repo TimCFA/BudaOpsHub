@@ -36,6 +36,8 @@
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/position-guides.css">
 <link rel="stylesheet" href="/static/css/celebrate.css">
+<link rel="stylesheet" href="/static/css/our-why.css">
+<link rel="stylesheet" href="/static/css/scoreboard-week.css">
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
@@ -107,6 +109,7 @@
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="gxView" data-view="gx">Guest Obsession <span class="sub-inline">Experiencia</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="txView" data-view="tx">TX <span class="sub-inline">Talento</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="celebrateView" data-view="celebrate">Celebrate <span class="sub-inline">Celebrar</span></button>
+          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="ourwhyView" data-view="ourwhy">Our Why <span class="sub-inline">Nuestro porqué</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="lxView" data-view="lx">LX <span class="sub-inline">Liderazgo</span></button>
         </div>
       </div>
@@ -479,6 +482,11 @@
     <div class="tr-page" id="celebrateRoot"></div>
   </div>
 
+  <!-- Our Why: Vision, Mission and Values, the six pillars, Wave Theory and your next role (static/js/our-why.js; Tim, Dec 4 2026). Everyone. -->
+  <div class="view" id="ourwhyView">
+    <div class="tr-page" id="ourWhyRoot"></div>
+  </div>
+
   <!-- Trials: Trainer and Team Lead trials from the playbooks (trials_api.py, /api/trials, static/js/trials.js); filled when the view opens (navigation.js trActivate). -->
   <div class="view" id="trialsView">
     <div class="tr-page" id="trialsRoot"></div>
@@ -642,14 +650,56 @@
        are hidden there (launch-mode.js, theme-cfa.css). -->
   <div class="view" id="scoreboardView">
     <nav class="launch-subnav launch-only" aria-label="Waste" data-launch-subnav></nav>
+    <!-- The 4DX scoreboard (Tim, Dec 4 2026: "Build the Scoreboard ... as mocked up"): This week (the
+         Wildly Important Goal, six lead measures the hub keeps itself, the guest numbers), Quarter
+         (the measures week by week, the business metrics and the hub's other cards) and Waste.
+         Guest Obsession's numbers open from the Guest card (scoreboard-week.js). -->
+    <div class="sbw-head sb-not-waste" id="sbHead"></div>
     <nav class="sb-subtabs sb-not-waste">
-      <button type="button" class="sb-subtab-btn active" data-sb-subtab="waste">Waste</button>
-      <button type="button" class="sb-subtab-btn" data-sb-subtab="gx">Guest Obsession</button>
-      <button type="button" class="sb-subtab-btn" data-sb-subtab="tx">TX</button>
-      <button type="button" class="sb-subtab-btn" data-sb-subtab="lx">LX</button>
+      <button type="button" class="sb-subtab-btn active" data-sb-subtab="week">This week</button>
+      <button type="button" class="sb-subtab-btn" data-sb-subtab="quarter">Quarter</button>
+      <button type="button" class="sb-subtab-btn" data-sb-subtab="waste">Waste</button>
     </nav>
 
-    <div class="sb-panel active" id="sbPanelWaste">
+    <div class="sb-panel active sb-not-waste" id="sbPanelWeek"><div id="sbWeekRoot"></div></div>
+
+    <div class="sb-panel sb-not-waste" id="sbPanelQuarter">
+      <div id="sbQuarterRoot"></div>
+      <!-- LX's business metrics, by quarter (lx-quarters.js): this quarter live, the last four, the year to date. -->
+      <div class="standup-card sbq-lx">
+        <h3>Business Metrics</h3>
+        <p class="sbq-asof">Last updated: <span id="lxUpdateTime">Never</span></p>
+        <div id="lxQuarterBar"></div>
+        <div id="lxLiveRoot"><table class="metrics-table" id="metricsTable"></table></div>
+        <div id="lxQuarterRoot" hidden></div>
+      </div>
+      <p class="sbq-label">More from the hub</p>
+      <div class="standup-card sb-not-waste">
+        <h3>Safe Count Variance</h3>
+        <div id="oiSafeCount"></div>
+      </div>
+
+      <div class="standup-card sb-not-waste">
+        <h3>Zone Reset Completion</h3>
+        <div id="oiZoneReset"></div>
+      </div>
+
+      <div class="standup-card sb-not-waste">
+        <h3>Food Safety Compliance</h3>
+        <div id="oiCompliance"></div>
+      </div>
+
+      <!-- What the walkthroughs coached and corrected: repeat findings, by zone, time per zone (operational-intelligence.js). -->
+      <div class="standup-card sb-not-waste">
+        <h3>Food Safety: Coached &amp; Corrected</h3>
+        <div id="oiFsFindings"></div>
+      </div>
+
+      <p class="sbq-label">Custom Scoreboards</p>
+      <div id="customScoreboardContainer" class="sb-not-waste"></div>
+    </div>
+
+    <div class="sb-panel" id="sbPanelWaste">
     <div style="margin-bottom:20px;">
       <p style="font-size:13px;color:var(--text-secondary);margin:0;">Combined waste totals, streaks, and status across FOH and BOH.<span class="es es-line" lang="es">Totales de desperdicio, rachas y estado de FOH y BOH juntos.</span></p>
     </div>
@@ -745,34 +795,10 @@
       <div id="oiDayOfWeek"></div>
     </div>
 
-    <div class="standup-card sb-not-waste">
-      <h3>Safe Count Variance</h3>
-      <div id="oiSafeCount"></div>
-    </div>
-
-    <div class="standup-card sb-not-waste">
-      <h3>Zone Reset Completion</h3>
-      <div id="oiZoneReset"></div>
-    </div>
-
-    <div class="standup-card sb-not-waste">
-      <h3>Food Safety Compliance</h3>
-      <div id="oiCompliance"></div>
-    </div>
-
-    <!-- What the walkthroughs coached and corrected: repeat findings, by zone, time per zone (operational-intelligence.js). -->
-    <div class="standup-card sb-not-waste">
-      <h3>Food Safety: Coached &amp; Corrected</h3>
-      <div id="oiFsFindings"></div>
-    </div>
-
-    <div class="sb-not-waste" style="margin:20px 0 10px;">
-      <p class="sb-section-label" style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);font-weight:700;margin:0;">Custom Scoreboards</p>
-    </div>
-    <div id="customScoreboardContainer" class="sb-not-waste"></div>
     </div>
 
     <div class="sb-panel" id="sbPanelGx">
+      <button type="button" class="sbw-back" data-sbw-back>‹ Scoreboard</button>
       <div style="margin-bottom:24px;">
         <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">Last updated: <span id="gxUpdateTime">Never</span></p>
       </div>
@@ -827,31 +853,6 @@
       <button type="button" class="gx-cem-link" data-launch-go="cem">Month-by-month trends and what drives OSAT: CEM Insights, in Tools</button>
     </div>
 
-    <div class="sb-panel" id="sbPanelTx">
-      <!-- Levelset's own board moved to PEA Scores, for everyone signed in (Tim, Dec 2 2026): its share code is never in this page. -->
-      <button type="button" class="gx-cem-link" data-launch-go="pea" style="margin:0 0 14px;">PEA scores and Levelset's own board are on the PEA Scores page: open PEA Scores</button>
-
-      <!-- The Trainer and Team Lead trials moved to their own page, Talent → Trials (trials.js; Tim, Dec 3 2026). -->
-      <button type="button" class="gx-cem-link" data-launch-go="trials" style="margin:0 0 14px;">Trainers and Team Leads in trial are on the Trials page: open Trials</button>
-
-      <div style="margin-top:28px;margin-bottom:24px;">
-        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">Talent Development Dashboard</p>
-      </div>
-    </div>
-
-    <div class="sb-panel" id="sbPanelLx">
-      <div style="margin-bottom:24px;">
-        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">Last updated: <span id="lxUpdateTime">Never</span></p>
-      </div>
-
-      <div>
-        <h2 class="sb-h2">Business Metrics</h2>
-        <!-- By quarter (lx-quarters.js): this quarter live, the last four, the year to date. -->
-        <div id="lxQuarterBar"></div>
-        <div id="lxLiveRoot"><table class="metrics-table" id="metricsTable"></table></div>
-        <div id="lxQuarterRoot" hidden></div>
-      </div>
-    </div>
   </div>
 
   <!-- Manage View -->
@@ -1374,5 +1375,7 @@
 <script src="/static/js/hub-health.js" defer></script>
 <script src="/static/js/install-tip.js" defer></script>
 <script src="/static/js/celebrate.js" defer></script>
+<script src="/static/js/our-why.js" defer></script>
+<script src="/static/js/scoreboard-week.js" defer></script>
 </body>
 </html>

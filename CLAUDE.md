@@ -685,6 +685,50 @@ is. TX, GX and LX themselves stay as they are for now (Tim, Dec 4 2026:
 more content and graphics later). English only. Tests:
 `tests/test_celebrate.py`.
 
+## Scoreboard
+
+The store's 4DX scoreboard (Tim, Dec 4 2026: "Build the Scoreboard and Our
+Why pages as mocked up"; `scoreboard_api.py`, `static/js/scoreboard-week.js`,
+`static/css/scoreboard-week.css`, prefix `sbw`, Quarter's `sbq`): three tabs,
+This week, Quarter and Waste. On the simplified site the team still gets the
+Waste panel only (`sb-not-waste` hides the rest); a director opens on This
+week. This week: the Wildly Important Goal (`SBW_WIG`, $12M in sales by Dec
+31 2026; a new year is a new number there) from the year's sales the uploads
+hold (`rpWigPeriods`, else Guest Obsession's typed figure), with what it
+takes a selling day (Monday to Saturday, not Thanksgiving or Christmas) only
+while the figure is under a week old; six lead measures the hub keeps by
+itself, added up on the server by the store's week for the quarter
+(`/api/scoreboard`, Team Leads and up and the manager PIN; read only,
+nothing stored): PEAs a day (Levelset, the PEA Scores page's read), Zone
+Reset items ticked on finished days (the ticks, else `lists/tally`), timer
+cycles on time, pre-huddles written out of the dayparts started (Front and
+Kitchen), days with a finished food safety walkthrough, finished days under
+the waste limit. Each tile shows this week, the last six weeks as bars and a
+tap to its page. `GOALS` are the hub's starting numbers except the PEAs'
+(pillar 2: 15 a day) until Tim sets his own. Guest: OSAT, speed of service
+and DT rank from the uploads, each with its date, red past 14 days; they and
+"All of Guest Obsession's numbers" open the Guest Obsession panel (no tab
+of its own now, a "‹ Scoreboard" back). Quarter: the measures week by week
+(this week first), LX's Business Metrics (moved from the LX tab, same ids,
+lx-quarters.js) and the cards that were on Waste but aren't waste (safe
+count, zone resets, food safety, custom scoreboards). The TX tab (two links)
+and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
+English only. Tests: `tests/test_scoreboard_week.py`.
+
+## Our Why
+
+Who we are and how we win (Tim, Dec 4 2026; `/our-why`, `static/js/our-why.js`,
+`static/css/our-why.css`, prefix `ow`), People in Hub and Our Why in the
+computer's Experience menu, for everyone, a signed-out device too (the
+Vision, Mission and Values were on everyone's Home until Nov 2026). Nothing
+is typed or saved here: Vision, Mission and Values are Manage → Home Page's
+(`homeData`, "***Headline***" then the rest; a headline in capitals reads in
+sentence case), the six pillars LX's (`lxPillars`; three first, a tap shows a
+pillar's focus and initiatives), Wave Theory Guest Obsession's four, and Your
+next role the growth track's (`eoiRoles`, `growthTrack`), opening on the role
+after your own. The Expression of Interest form stays on TX, for directors.
+English only. Tests: `tests/test_scoreboard_week.py`.
+
 ## Trials
 
 The Trainer and Team Lead trial trackers, rebuilt from scratch (Tim, Dec 3

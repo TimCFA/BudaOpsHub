@@ -219,8 +219,9 @@ class Wiring(unittest.TestCase):
         self.assertIn('<link rel="stylesheet" href="/static/css/pea-board.css">', page)
         # The old place points to the new one, and Levelset's share code is
         # never in the page (Dec 2 2026): the server gives it to whoever signs in.
-        tx = page[page.index('id="sbPanelTx"'):]
-        self.assertIn('data-launch-go="pea"', tx[:tx.index('data-launch-go="trials"')])
+        # The Scoreboard's TX tab, which only pointed here and to Trials, is
+        # gone (Dec 4 2026: This week, Quarter, Waste); PEA Scores is in Hub.
+        self.assertNotIn('id="sbPanelTx"', page)
         self.assertNotIn('levelset.io/public', page)
         self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 

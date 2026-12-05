@@ -144,7 +144,8 @@ class ZonesAndFindings(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_scoreboard_card_and_reports(self):
         page = read('cfa-buda-ops-hub-complete.html')
-        self.assertIn('<h3>Food Safety: Coached &amp; Corrected</h3>\n      <div id="oiFsFindings"></div>', page)
+        # On the Scoreboard's Quarter tab since Dec 4 2026 (scoreboard-week.js).
+        self.assertRegex(page, r'<h3>Food Safety: Coached &amp; Corrected</h3>\s*<div id="oiFsFindings"></div>')
         oi = read('static', 'js', 'operational-intelligence.js')
         self.assertIn('  renderFsFindingsCard();\n}', oi)
         self.assertIn("fsBest(iso)", read('static', 'js', 'leader-report.js'))

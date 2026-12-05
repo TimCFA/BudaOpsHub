@@ -92,8 +92,15 @@ class PageWiring(unittest.TestCase):
     def test_only_the_waste_cards_on_the_simplified_site(self):
         page = read('cfa-buda-ops-hub-complete.html')
         panel = page.split('id="sbPanelWaste"')[1].split('id="sbPanelGx"')[0]
-        hidden = re.findall(r'class="standup-card sb-not-waste">\s*<h3>([^<]+)</h3>', panel)
+        # The cards that aren't about waste moved to the Quarter tab (Dec 4
+        # 2026), which the simplified site never shows: the Waste panel is
+        # waste only, for everyone.
+        self.assertEqual(re.findall(r'class="standup-card sb-not-waste">\s*<h3>([^<]+)</h3>', panel), [])
+        quarter = page.split('id="sbPanelQuarter"')[1].split('id="sbPanelWaste"')[0]
+        hidden = re.findall(r'class="standup-card sb-not-waste">\s*<h3>([^<]+)</h3>', quarter)
         self.assertEqual(hidden, ['Safe Count Variance', 'Zone Reset Completion', 'Food Safety Compliance', 'Food Safety: Coached &amp; Corrected'])
+        self.assertIn('<div class="sb-panel sb-not-waste" id="sbPanelQuarter">', page)
+        self.assertIn('<div class="sb-panel active sb-not-waste" id="sbPanelWeek">', page)
         kept = re.findall(r'class="standup-card">\s*<h3>([^<]+)</h3>', panel)
         self.assertEqual(kept, ['Active Streaks', 'Waste Trend', 'Day-of-Week Patterns'])
         self.assertIn('<nav class="sb-subtabs sb-not-waste">', page)
