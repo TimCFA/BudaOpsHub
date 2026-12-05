@@ -535,6 +535,44 @@ can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
 this page's is `psc`.
 
+Insights in place of the hub's own board (Tim, Dec 4 2026: "get rid of the
+pea viewer at the bottom of the PEAs page. Just keep the embedded
+functionality ... replace it with just a way to gain insights on PEA
+completions and scores, what is the story the scores are telling us"). Under
+Levelset's board: All / Front / Kitchen (`cfaBudaPeaScope`), a navy banner
+with the three things to know (two that need someone at most, then what is
+going well), then Completions (pace a day against last month, who got one in
+30 days, where, when by daypart and day, who gives them) and Scores
+(Crushing It now against 30 days ago, positions moving, the step that holds
+each position back, tier moves, rater calibration): a sentence a card, a
+small chart, a line of evidence. The server writes it (`pea_insights.py`,
+`insights` on `/api/pea/board`, nothing stored). Names follow Team and
+Raters: everyone signed in reads counts and positions, nobody named; Team
+Leads and up also who is waiting, who moved a tier, who gives the PEAs, and
+Rater calibration (Tim, Dec 4 2026: "We want to rate very similarly to each
+other ... one-to-one tracking ... stricter than average or more generous";
+"potentially only seen by team leads and directors"; anyone who gives a
+PEA): each rater from stricter to more generous, measured against others
+rating the same person on the same position within two weeks (`PAIR_DAYS`,
+three such at least, `PAIR_N`), else against everyone's average on the same
+positions, 8 PEAs at least in 90 days; a tap opens them one to one against
+each other rater (symmetric: A against B is minus B against A), and the
+pairs furthest apart are listed. Self-ratings never count.
+Shorter by choice (Tim, Dec 5 2026: "its a lot of information so we might
+want a way to minimize it per the preference of whoever is using it"):
+Overview / Completions / Scores / Who rates (`givers` and `calibration`,
+Team Leads and up; not "Raters", the board at the top) under All / Front /
+Kitchen. Overview is the banner and every card's sentence by tab, a tap
+opening that card in its tab; a tab with a card that needs someone has a
+red dot. Each card folds to its label and sentence, Open all / Fold all per
+tab, and the tab and the cards someone opened are kept on the device
+(`cfaBudaPeaInsTab`, `cfaBudaPeaInsOpen`); everything starts folded on
+Overview.
+The old board (sides, tiers, People / Positions / Compare, the kitchen's
+Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
+back. Insights are English only for now. Home's line still reads `month`.
+Tests: `tests/test_pea_insights.py`.
+
 Team and Raters (Tim, Dec 4 2026: he loved them "to track upward and
 downward progression of our people and also how well leaders and trainers
 are doing with their submissions"; team-pea.js, `tp`) moved here from
