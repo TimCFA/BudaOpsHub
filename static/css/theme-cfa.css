@@ -1869,11 +1869,14 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .pt-grid > *{min-width:0;}
 .pt-field input,.pt-field select{width:100%;box-sizing:border-box;min-width:0;}
 
-/* ----- Directors → Team (team-pea.js): the rater leaderboard, the team scoreboard, profiles ----- */
-#directorsRoot{--su-crushing:var(--good); --su-rise:var(--warn); --su-rise-ink:#FFFFFF; --su-notyet:var(--bad-ink); --su-unrated:#E1E6EC;}
+/* ----- PEAs → Team and Raters (team-pea.js; Directors → People until Dec 4 2026): the rater leaderboard, the team scoreboard, profiles ----- */
+#directorsRoot,#peaRoot{--su-crushing:var(--good); --su-rise:var(--warn); --su-rise-ink:#FFFFFF; --su-notyet:var(--bad-ink); --su-unrated:#E1E6EC;}
 .tp-tabs{margin-bottom:10px;}
 .tp-stats{margin:0 0 10px;}
 .tp-filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;}
+/* Moving up / Slipping / Due a PEA (Dec 4 2026): the status colours, the row's own arrows. */
+.tp-moves .ld-chip.is-up{--c:var(--good-ink);} .tp-moves .ld-chip.is-down{--c:var(--bad-ink);} .tp-moves .ld-chip.is-due{--c:var(--warn-ink);}
+.tp-moves .ld-chip b{color:var(--c);}
 .tp-filters .ld-chips{margin:0;}
 .tp-search{min-height:38px;min-width:0;flex:1 1 160px;max-width:260px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-family:var(--font-ui);font-size:14px;background:var(--cfa-white);}
 .tp-board{display:grid;gap:6px;}
@@ -2788,7 +2791,7 @@ body.rn-evs-on{overflow:hidden;}
 .wd-bar-row.is-wide{grid-template-columns:96px 1fr 92px;}
 /* Safe Count: hidden from Team Members and Trainers (fohoe-and-safecount.js scSyncVisibility) */
 body.sc-hidden [data-view="safecount"]{display:none !important;}
-body.sc-signed-out .tab[data-view="pea"]{display:none !important;}   /* PEA Scores: everyone signed in (pea-board.js) */
+body.sc-signed-out .tab[data-view="pea"]{display:none !important;}   /* PEAs: everyone signed in (pea-board.js) */
 
 /* Waste Summary: correct an entry logged as the wrong item (waste-dash.js) */
 .wd-entry-go{display:inline-flex;align-items:center;gap:6px;flex:none;}
@@ -3208,6 +3211,21 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .so-status .so-lines b small{font-family:var(--font-ui);font-size:12px;font-weight:500;color:var(--text-secondary);}
 .so-place{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px dashed var(--border);border-radius:12px;}
 .so-place input[type="text"]{width:100%;}
+/* The orderer's own amounts (safe-order.js soPlaceFormHtml; Tim, Dec 4 2026). */
+.so-place-q{margin:0;font-weight:700;font-size:16px;color:var(--text-primary);}
+.so-place > .so-note{margin:0;}
+.so-place-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);}
+.so-place-row > span:first-child{display:grid;gap:1px;font-weight:600;font-size:16px;color:var(--text-primary);}
+.so-place-row small{font-weight:500;font-size:12px;color:var(--text-secondary);}
+.so-place-row.is-changed small{color:var(--cfa-navy);font-weight:700;}
+.so-place-row small.is-warn,.so-place-row.is-changed small.is-warn{color:var(--warn-ink);font-weight:700;}
+.so-place-in{position:relative;display:inline-flex;align-items:center;flex:none;}
+.so-place-in i{position:absolute;left:12px;font-style:normal;color:var(--text-secondary);font-size:17px;pointer-events:none;}
+.so-place-in input{width:132px;min-height:44px;padding:6px 12px 6px 26px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff);color:var(--text-primary);font-family:var(--font-ui);font-size:18px;text-align:right;font-variant-numeric:tabular-nums;}
+.so-place-row.is-changed .so-place-in input{border-color:var(--cfa-navy);box-shadow:inset 0 0 0 1px var(--cfa-navy);}
+.so-place-sum{margin:4px 0 0;font-weight:700;font-size:15px;color:var(--cfa-navy);}
+.so-place .so-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.so-place .so-go .btn{width:auto;min-height:44px;}
 
 /* Set Ups: today's dayparts already over, under the ones still to come (Tim, Oct 23 2026) */
 .su-dp-earlier{display:flex;align-items:center;gap:10px;margin:14px 2px 2px;color:var(--text-tertiary);font-family:var(--font-ui);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
@@ -3692,6 +3710,14 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-none{margin:8px 2px;color:var(--text-secondary);}
 /* Talent (/talent; Tim, Dec 2 2026): the talent pages as full-width rows, each with what it's for. */
 body.talent-off .tab[data-view="talent"]{display:none !important;}
+body.tasks-off .tab[data-view="tasks"]{display:none !important;}   /* Tasks off every tab for now (TASKS_SHOWN, launch-mode.js) */
+/* The Tools tab is off for now (TOOLS_TAB_SHOWN, launch-mode.js): its pages
+   move into the Lists menu (Prep Board) and a Scoreboard menu (Know the
+   Numbers, Forecast), which show only while it's off. CEM is off the site. */
+body.tools-off .tab[data-views~="knownumbers"],
+body.tools-off .tab[data-view="scoreboard"]{display:none !important;}
+body:not(.tools-off) .tools-moved{display:none !important;}
+body.cem-off .gx-cem-link{display:none !important;}
 .talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
 .talent-list{display:grid;gap:8px;}
 .talent-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}

@@ -747,7 +747,7 @@ PAGE_PATHS = (
     '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
-    '/experience/lx', '/celebrate', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
+    '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
     '/schedule/build',
 )
@@ -2369,6 +2369,18 @@ def setups_pea():
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
+@app.route('/api/pea/team')
+def pea_team():
+    """The ratings behind the Team and Raters boards on the PEAs page, for a
+    Team Lead (Tim, Dec 4 2026: "Team Leads and up"; pea_mine.team_view). A
+    manager session has them already in the saved 'pea' section. Read from
+    the kept copy of the saved state, so it costs the database nothing."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    resp = jsonify(pea_mine.team_view((_read_sections() or {}).get('pea')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 NEW_HIRE_DAYS = 30
 
 NEW_HIRE_HOME_DAYS = 60   # Home's "new hires on today" line; the New Hires page's window (trainee_hours.TRAINEE_DAYS)
@@ -3821,6 +3833,36 @@ def _huddle_timer_events():
 # and the Timers page's events.
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
                     tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events)
+
+# ===== SCOREBOARD: THE LEAD MEASURES (Dec 4 2026) =====
+# The Scoreboard's six lead measures by week (scoreboard_api.py; the page is
+# static/js/scoreboard-week.js), added up from what the hub already holds:
+# Levelset's PEAs (the PEA Scores page's read), the saved state (Zone Resets,
+# food safety, waste), the Timers and Huddle events and the lists tally.
+# Read only; nothing is stored. Team Leads and up and the manager PIN.
+import scoreboard_api
+
+def _scoreboard_ratings():
+    token = levelset_sync.configured_token()
+    if not token:
+        return None
+    ratings, _, _ = _pea_board_ratings(token)
+    return ratings
+
+def _scoreboard_huddles():
+    store = app.extensions['huddle_store']
+    store.ensure()
+    with store.lock:
+        return list(store.events.values())
+
+def _scoreboard_waste_limit():
+    target = ((_read_sections() or {}).get('manager') or {}).get('wasteTarget')
+    return float(target) if isinstance(target, (int, float)) and not isinstance(target, bool) else None
+
+scoreboard_api.register(app, me=lambda: _pass_me(), manager=lambda: bool(session.get('manager')), tz=levelset_sync.STORE_TZ,
+                        hours=lambda: None, sections=lambda: _read_sections(), timer_events=_huddle_timer_events,
+                        huddle_events=_scoreboard_huddles, ratings=lambda: _scoreboard_ratings(), tally=lambda: _lists_tally(),
+                        waste_limit=_scoreboard_waste_limit, day_of=_waste_day_of)
 
 # ===== DIRECTORS' WEEK (Nov 18 2026) =====
 # A director's week, mirrored from one Google calendar they share with the

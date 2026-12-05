@@ -7,10 +7,13 @@
 // The bars (Tim approved the mock-up, Nov 23 2026):
 //   Team Member, Trainer, a signed-out phone: Home, Set Ups, Lists, Waste
 //     (Tim, Nov 23 2026: the team logs waste; their Tasks are in Hub)
-//   Team Lead:                                Home, Set Ups, Lists, Tasks
-//   Director, Admin Team, the manager PIN:    Home, Set Ups, Tasks, Talent
+//   Team Lead:                                Home, Set Ups, Lists, Talent
+//   Director, Admin Team, the manager PIN:    Home, Set Ups, Lists, Talent
 //     (Tim, Dec 2 2026: Talent in place of Our Team, which is in Hub and on
 //     the Talent page; Calendar for anyone who can open nothing in Talent)
+//     Tasks held the third spot (a lead's fourth) until Tim took it off every
+//     tab (Dec 4 2026, TASKS_SHOWN in launch-mode.js); while it's off Lists
+//     and Talent fill in, and with it back on the bars are as they were.
 //   A signed-out kitchen iPad (Right Now on Back): Home, Set Ups, Prep, Waste
 //     (Home stays: it is the kitchen's own Right Now card; Food Safety is in Hub)
 // then Hub. Hub (/hub) is a page, not a sheet: what you opened lately, a
@@ -41,6 +44,7 @@
     talent: '<path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8M12 17v4"/>',
     newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
     celebrate: '<path d="M4 20h16"/><path d="M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 16c2 1.5 4-1.5 6 0s4 1.5 6 0 2-1.5 2 0"/><path d="M12 12V8"/>',
+    ourwhy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     trials: '<path d="M4 21V4M4 4h11l-1.5 3.5L15 11H4"/><path d="M17 14l2 2 3-4"/>',
     pea: '<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
     guides: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13M9 8h6M9 12h4"/>',
@@ -78,12 +82,13 @@
     roles: {label: 'Roles', es: 'Roles', group: 'people'},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
+    ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why'},
     celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx'},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off'},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer'},
-    pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
+    pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression'},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
-    scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard'},
+    scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics'},
     knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools'},
     forecast: {label: 'Forecast', es: 'Pronóstico', group: 'numbers', find: 'tools'},
     cem: {label: 'CEM', es: 'CEM', group: 'numbers', find: 'guest survey osat tools'},
@@ -120,7 +125,13 @@
   }
   function barFor(who){
     if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
-    if(who === 'director') return ['home', 'positions', 'tasks', can('talent') ? 'talent' : 'calendar'];
+    const fourth = can('talent') ? 'talent' : 'calendar';
+    if(!can('tasks')){
+      // Tasks off (TASKS_SHOWN): Lists and Talent in its place.
+      if(who === 'director') return ['home', 'positions', 'zonereset', fourth];
+      if(who === 'lead') return ['home', 'positions', 'zonereset', can('talent') ? 'talent' : 'wastelog'];
+    }
+    if(who === 'director') return ['home', 'positions', 'tasks', fourth];
     if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];
     return ['home', 'positions', 'zonereset', 'wastelog'];
   }
@@ -131,11 +142,13 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': return lead();
+      case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
       case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
-      case 'roles': return typeof rlShown === 'function' && rlShown();
+      case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
+      case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
@@ -168,7 +181,7 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
-    // A Talent page (New Hires, PEA Scores, Profiles, TX) lights Talent when it's on the bar.
+    // A Talent page (New Hires, PEAs, Profiles, TX) lights Talent when it's on the bar.
     if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
@@ -181,6 +194,7 @@
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
     document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
+    document.body.classList.toggle('tasks-off', !can('tasks'));     // and its Tasks tab
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
     if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
@@ -269,7 +283,7 @@
   const leadUp = () => !(typeof scHidden === 'function' && scHidden());
   const TALENT = [
     {key: 'newhires', about: 'Hours at each position in their first 60 days'},
-    {key: 'pea', about: 'Live PEA scores from Levelset'},
+    {key: 'pea', about: 'Live PEA scores from Levelset, the team’s progress and the raters’ board'},
     {key: 'guides', about: 'What good looks like at every position: its card and its guide'},
     {key: 'trials', about: 'Trainers and Team Leads on their way to certified'},
     {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',

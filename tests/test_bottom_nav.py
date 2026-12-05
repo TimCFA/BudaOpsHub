@@ -99,7 +99,8 @@ class BottomNav(unittest.TestCase):
 
     def test_a_bar_for_each_role(self):
         self.assertIn("if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];", self.js)
-        self.assertIn("if(who === 'director') return ['home', 'positions', 'tasks', can('talent') ? 'talent' : 'calendar'];", self.js)   # Talent, not Our Team (Tim, Dec 2 2026)
+        self.assertIn("const fourth = can('talent') ? 'talent' : 'calendar';", self.js)
+        self.assertIn("if(who === 'director') return ['home', 'positions', 'tasks', fourth];", self.js)   # Talent, not Our Team (Tim, Dec 2 2026)
         self.assertIn("if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];", self.js)
         self.assertIn("return ['home', 'positions', 'zonereset', 'wastelog'];", self.js)   # team members keep Waste (Tim, Nov 23 2026)
         self.assertIn("items.concat('hub')", self.js)
@@ -119,7 +120,7 @@ class BottomNav(unittest.TestCase):
     def test_hub_shows_a_page_only_to_those_who_can_open_it(self):
         # The same rules activateView keeps (navigation.js).
         for rule in ("case 'huddle': case 'safecount': return lead();", "case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", "case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;",
-                     "case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();", "case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", "case 'roles': return typeof rlShown === 'function' && rlShown();",
+                     "case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();", "case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", "case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));",
                      "case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;", "!LAUNCH_VIEWS.includes(view)) return false;"):
             self.assertIn(rule, self.js)
 

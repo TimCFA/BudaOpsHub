@@ -52,32 +52,34 @@ class Destinations(unittest.TestCase):
         self.assertIn('>Brief</button>', nav)
         self.assertIn('>People</button>', nav)
 
-    def test_old_views_land_on_people(self):
-        got = run(TEAM_RUNNER, """c => { const out = [];
+    def test_old_views_land_on_people_or_peas(self):
+        # Team and Raters moved to the PEAs page (Tim, Dec 4 2026): an old
+        # link to either opens it there (pscOpenTeam); People is the leaders.
+        got = run(TEAM_RUNNER, """c => { const out = []; const opened = [];
+            pscOpenTeam = (w, n) => opened.push([w, n || '']);
             dirSetView('leaders'); out.push([dirView, dirPeople]);
             tpTab = 'team'; dirSetView('team'); out.push([dirView, dirPeople]);
             tpTab = 'raters'; dirSetView('team'); out.push([dirView, dirPeople]);
-            dirSetPeople('team'); out.push([dirView, dirPeople, tpTab]);
+            dirSetPeople('team'); out.push([dirView, dirPeople]);
             dirView = 'leaders'; out.push([dirShowsLeaders(), dirView]);
             dirView = 'nonsense'; dirNormalizeView(); out.push(dirView);
             dirSetView('points'); out.push(dirView);
-            return out; }""")
-        self.assertEqual(got, [['people', 'leaders'], ['people', 'team'], ['people', 'raters'], ['people', 'team', 'team'], [True, 'people'], 'brief', 'points'])
+            return [out, opened]; }""")
+        self.assertEqual(got[0], [['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], [True, 'people'], 'brief', 'points'])
+        self.assertEqual(got[1], [['team', ''], ['raters', ''], ['team', '']])
+        self.assertNotIn('dirShowsTeam', read('static', 'js', 'directors.js'))
 
-    def test_people_has_chips_and_the_brief_opens_it(self):
-        html = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('leaders'); " + RENDER + "return root.innerHTML; }")
-        self.assertIn('data-dir-people="leaders" aria-pressed="true"', html)
-        self.assertIn('data-dir-people="team" aria-pressed="false"', html)
-        self.assertIn('data-dir-people="raters" aria-pressed="false"', html)
+    def test_people_is_the_leaders_and_points_to_peas(self):
+        html = run(TEAM_RUNNER, "c => { " + QUARTER + " pscOpenTeam = () => {}; dirSetPeople('leaders'); " + RENDER + "return root.innerHTML; }")
+        self.assertNotIn('Rater leaderboard', html)
+        self.assertNotIn('Team scoreboard', html)
+        self.assertIn('Team and Raters are on PEAs now:', html)
+        self.assertIn('data-dir-people="team">Team</button>', html)
+        self.assertIn('data-dir-people="raters">Raters</button>', html)
         self.assertIn('<h2 class="dir-title">People</h2>', html)
         self.assertIn('id="dirQuarter"', html)
         brief = run(TEAM_RUNNER, "c => { " + QUARTER + " dirView = 'brief'; " + RENDER + "return root.innerHTML; }")
         self.assertIn('data-dir-view="people" data-dir-people="leaders">Open People', brief)
-        raters = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('raters'); " + RENDER + "return root.innerHTML; }")
-        self.assertIn('Rater leaderboard', raters)
-        self.assertNotIn('data-tp-tab=', raters)                 # the chips pick the board, not a second tab row
-        team = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('team'); " + RENDER + "return root.innerHTML; }")
-        self.assertIn('Team scoreboard', team)
 
 
 class Header(unittest.TestCase):
@@ -93,8 +95,7 @@ class Header(unittest.TestCase):
         people = run(TEAM_RUNNER, "c => { " + QUARTER + " ldiCardHtml = () => ''; ldiOpen = false; dirSetPeople('leaders'); " + RENDER + "return root.innerHTML; }")
         self.assertIn('data-ldi-open>Bring notes in</button>', people)
         self.assertNotIn('data-ld-copy', people)
-        raters = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('raters'); " + RENDER + "return root.innerHTML; }")
-        self.assertIn('data-tp-copy>Copy board</button>', raters)
+        self.assertIn('data-tp-copy>Copy board</button>', run(TEAM_RUNNER, "c => { " + QUARTER + " return tpActionsHtml(); }"))
 
     def test_report_header(self):
         html = run(REPORT_RUNNER, "c => { dirView = 'report'; " + RENDER + "return root.innerHTML; }")
@@ -130,24 +131,26 @@ class Header(unittest.TestCase):
 class Profiles(unittest.TestCase):
     def test_back_to_people_and_no_nav_on_a_profile(self):
         self.assertIn('data-ld-back>← People</button>', read('static', 'js', 'leaders.js'))
-        self.assertIn('data-tp-back>← People</button>', read('static', 'js', 'team-pea.js'))
+        self.assertIn("data-tp-back>← ${tpTab === 'team' ? 'Team' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
         html = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('leaders'); ldOpen = 'Maya Torres'; " + RENDER + "return root.innerHTML; }")
         self.assertIn('← People', html)
         self.assertNotIn('class="uo-panes dir-nav"', html)
         self.assertNotIn('data-dir-people=', html)
         self.assertIn('data-ld-copy>Copy profile</button>', html)
         self.assertEqual(html.count('<div class="dir-head">'), 1)
-        tp = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('raters'); tpOpen = 'Maya Torres'; " + RENDER + "return root.innerHTML; }")
-        self.assertIn('← People', tp)
-        self.assertNotIn('class="uo-panes dir-nav"', tp)
+        tp = run(TEAM_RUNNER, "c => { " + QUARTER + " tpTab = 'raters'; tpOpen = 'Maya Torres'; return tpPeopleHtml() + tpActionsHtml(); }")
+        self.assertIn('← Raters', tp)
         self.assertIn('data-tp-copy>Copy profile</button>', tp)
         self.assertIn('data-tp-pdf>PDF</button>', tp)
 
     def test_team_handlers_follow_the_people_view(self):
+        # Team and Raters answer taps on the PEAs page only, while one is on (pea-board.js pscTeamOn).
         js = read('static', 'js', 'team-pea.js')
         self.assertNotIn("dirView === 'team'", js)
-        self.assertNotIn("dirView === 'leaders'", js)
-        self.assertIn("!(typeof dirShowsTeam === 'function' && dirShowsTeam())", js)
+        self.assertNotIn("dirShowsTeam", js)
+        self.assertNotIn("#directorsRoot", js)
+        self.assertIn("const tpOnScreen = t => !!t.closest('#peaRoot') && typeof pscTeamOn === 'function' && pscTeamOn();", js)
+        self.assertIn("function tpRender(){ if(typeof pscRender === 'function') pscRender(); }", js)
 
 
 class Points(unittest.TestCase):

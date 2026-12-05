@@ -196,6 +196,52 @@ class Route(unittest.TestCase):
         self.assertEqual(self.c.get('/api/pea/board').status_code, 503)
 
 
+class TeamRoute(unittest.TestCase):
+    """/api/pea/team (Tim, Dec 4 2026: Team and Raters for "Team Leads and
+    up"): the saved ratings with their raters, never a note, Team Leads and up."""
+    PEA = {'peaRatings': {'names': ['Ana Ruiz', 'Lee Park'], 'positions': ['iPOS'], 'roles': ['Team Member', 'Team Lead'],
+                          'rows': [['2026-11-02T10:00', 0, 0, 1, 0, 3, 3, 3, 3, 3, 3]], 'uploads': [{'file': 'x.pdf', 'by': 'TL'}],
+                          'coverage': {}, 'labels': {}},
+           'peaNameAliases': {'Ana': 'Ana Ruiz'}}
+
+    def setUp(self):
+        self.c = appmod.app.test_client()
+        self._read = appmod._read_sections
+        appmod._read_sections = lambda: {'pea': self.PEA, 'people': {'teamNotes': {'Ana Ruiz': [{'text': 'a private note'}]}}}
+
+    def tearDown(self):
+        appmod._read_sections = self._read
+
+    def as_(self, **sess):
+        with self.c.session_transaction() as s:
+            s.clear()
+            s.update(sess)
+
+    def test_team_leads_and_up(self):
+        for sess in ({}, {'user': {'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}}, {'user': {'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'}}):
+            self.as_(**sess)
+            self.assertEqual(self.c.get('/api/pea/team').status_code, 403, sess)
+        for sess in ({'user': {'name': 'Lee Park', 'role': 'lead', 'via': 'pin'}}, {'manager': True}):
+            self.as_(**sess)
+            res = self.c.get('/api/pea/team')
+            self.assertEqual(res.status_code, 200, sess)
+            self.assertEqual(res.headers['Cache-Control'], 'no-store')
+            body = res.get_json()
+            self.assertEqual(body['peaRatings']['rows'], self.PEA['peaRatings']['rows'])   # the rater kept
+            self.assertEqual(body['peaRatings']['uploads'], [])
+            self.assertEqual(body['peaNameAliases'], {'Ana': 'Ana Ruiz'})
+            self.assertNotIn('a private note', res.get_data(as_text=True))
+
+    def test_nothing_saved(self):
+        self.assertEqual(pea_mine.team_view(None)['peaRatings']['rows'], [])
+
+
+def run_team(op):
+    import subprocess
+    out = subprocess.run(['node', os.path.join(ROOT, 'tests', 'team_pea_runner.js')], input=json.dumps({'cases': [{'op': op}]}), capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)[0]
+
+
 class Wiring(unittest.TestCase):
     def test_its_own_address(self):
         self.assertIn("pea: '/pea',", read('static', 'js', 'page-links.js'))
@@ -204,7 +250,7 @@ class Wiring(unittest.TestCase):
 
     def test_everyone_signed_in_everywhere_it_opens(self):
         nav = read('static', 'js', 'bottom-nav.js')
-        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", nav)
+        self.assertIn("pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent'", nav)
         self.assertIn("case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", nav)
         self.assertIn("if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';", read('static', 'js', 'navigation.js'))
         self.assertIn("'pea'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])
@@ -219,8 +265,9 @@ class Wiring(unittest.TestCase):
         self.assertIn('<link rel="stylesheet" href="/static/css/pea-board.css">', page)
         # The old place points to the new one, and Levelset's share code is
         # never in the page (Dec 2 2026): the server gives it to whoever signs in.
-        tx = page[page.index('id="sbPanelTx"'):]
-        self.assertIn('data-launch-go="pea"', tx[:tx.index('data-launch-go="trials"')])
+        # The Scoreboard's TX tab, which only pointed here and to Trials, is
+        # gone (Dec 4 2026: This week, Quarter, Waste); PEA Scores is in Hub.
+        self.assertNotIn('id="sbPanelTx"', page)
         self.assertNotIn('levelset.io/public', page)
         self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 
@@ -241,6 +288,82 @@ class Wiring(unittest.TestCase):
         self.assertIn("localStorage.setItem(PSC_PICKS_KEY, JSON.stringify(pscPicks))", js)
         self.assertIn('const PSC_CRUSHING = 2.75, PSC_RISE = 1.75;', js)
         self.assertEqual([t[2] for t in pea_mine.TIERS], [2.75, 1.75, 0])
+
+    def test_named_peas(self):
+        # Tim, Dec 4 2026: "change PEA Scores to just PEAs".
+        js = read('static', 'js', 'pea-board.js')
+        self.assertIn('<h2 class="psc-title">PEAs', js)
+        self.assertNotIn('PEA Scores</h2>', js)
+        self.assertIn('data-view="pea">PEAs <span class="sub">', read('cfa-buda-ops-hub-complete.html'))
+        self.assertIn("pea: 'PEAs'", read('static', 'js', 'hub-health.js'))
+        self.assertIn("peascores: 'PEAs'", read('static', 'js', 'right-now.js'))
+        self.assertIn("'PEAs': 'Evaluaciones PEA',", read('static', 'js', 'spanish.js'))
+
+    def test_team_and_raters_live_here_for_a_manager_session(self):
+        # Moved from Directors → People (Tim, Dec 4 2026), for the same
+        # people: a manager session (directors, the Admin Team, the manager PIN).
+        got = run_team("""c => { listedLeaders = ['Maya Torres'];
+            setRatings([pea('2026-10-01', 'Timothy Lane', 'Maya Torres', 'Team Lead', 3, 'Team Lead'), pea('2026-10-06', 'Maya Torres', 'Noah Bennett', 'iPOS', 2)]);
+            scSignedOut = () => false; siLeadOrUp = () => !!launchManager; const out = {};
+            launchManager = false; out.member = [pscTeamShown(), pscTeamOn()];
+            launchManager = true; pscView = 'scores'; out.scores = [pscTeamShown(), pscTeamOn()];
+            pscView = 'raters'; out.raters = [pscTeamOn(), pscTeamHtml()];
+            pscView = 'team'; out.team = pscTeamHtml();
+            out.views = pscViewsHtml();
+            scSignedOut = () => true; out.signedOut = pscTeamShown();
+            return out; }""")
+        self.assertEqual(got['member'], [False, False])
+        self.assertEqual(got['scores'], [True, False])
+        self.assertTrue(got['raters'][0])
+        self.assertIn('Rater leaderboard', got['raters'][1])
+        self.assertIn('data-tp-copy>Copy board</button>', got['raters'][1])
+        self.assertIn('id="tpQuarter"', got['raters'][1])
+        self.assertIn('Team scoreboard', got['team'])
+        self.assertIn('data-tp-move="up"', got['team'])
+        for v in ('scores', 'team', 'raters'):
+            self.assertIn(f'data-psc-view="{v}"', got['views'])
+        self.assertFalse(got['signedOut'])
+        js = read('static', 'js', 'pea-board.js')
+        self.assertIn("function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }", js)
+        self.assertIn('ls.hidden = team;', js)   # Levelset's board is kept, never reloaded
+        # Profiles' "Add a note" and old Directors links open it here.
+        self.assertIn("pscOpenTeam('team', name)", read('static', 'js', 'profiles.js'))
+        self.assertIn('Add a note in PEAs → Team', read('static', 'js', 'profiles.js'))
+
+    def test_a_team_lead_reads_the_servers_copy_and_writes_no_notes(self):
+        got = run_team("""c => { listedLeaders = ['Maya Torres']; setRatings([]);
+            const full = emptyPeaRatings();
+            full.names = ['Maya Torres', 'Noah Bennett']; full.roles = ['Team Lead', 'Team Member']; full.positions = ['iPOS'];
+            full.rows = [['2026-10-06T10:00', 1, 1, 0, 0, 2, 2, 2, 2, 2, 2]];
+            scSignedOut = () => false; launchManager = false; siLeadOrUp = () => true;
+            peaOverride = null; tpLead = null; tpLeadState = 'loading';
+            const out = {shown: pscTeamShown()};
+            pscView = 'raters'; out.loading = pscTeamHtml();
+            tpLead = {ratings: full, aliases: {}, at: Date.now()}; tpLeadState = '';
+            out.raters = pscTeamHtml(); out.after = peaOverride;
+            tpOpen = 'Noah Bennett'; pscView = 'team'; out.profile = pscTeamHtml(); tpOpen = '';
+            siLeadOrUp = () => false; out.member = pscTeamShown();
+            return out; }""")
+        self.assertTrue(got['shown'])
+        self.assertIn('Reading the hub’s PEAs…', got['loading'])
+        self.assertIn('Maya', got['raters'])
+        self.assertIn('Rater leaderboard', got['raters'])
+        self.assertIsNone(got['after'])                       # only while it draws
+        self.assertIn('Noah Bennett', got['profile'])
+        self.assertNotIn('Add a note', got['profile'])
+        self.assertNotIn('tpNoteForm', got['profile'])
+        self.assertFalse(got['member'])
+        js = read('static', 'js', 'team-pea.js')
+        self.assertIn("if(del && tpManager()){", js)
+        self.assertIn("if(!text || !tpOpen || !tpManager()) return;", js)
+        self.assertIn("fetch(`${API_BASE}/api/pea/team`", js)
+        self.assertNotIn('peaRatings =', js.split('async function tpLeadLoad')[1].split('\n}\n')[0])
+
+    def test_moving_up_slipping_due(self):
+        got = run_team("""c => { const P = (gained, lost, change, stale) => ({gained, lost, change, stale});
+            const cases = [P(['iPOS'], [], 0.3, false), P([], ['OMD'], -0.2, false), P([], [], 0.2, false), P([], [], -0.2, true), P([], [], 0.01, false), P([], [], null, false)];
+            return cases.map(p => ['up', 'down', 'due'].filter(k => tpMoveOf(p, k))); }""")
+        self.assertEqual(got, [['up'], ['down'], ['up'], ['down', 'due'], [], []])
 
     def test_peas_per_day_this_month(self):
         # Tim, Dec 3 2026: "PEAs completed per day will be our metric". Every

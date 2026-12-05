@@ -44,6 +44,7 @@ which only the builder's people read.
   POST /api/schedule/copy     {week, from}    this week's draft becomes that week's shifts
   POST /api/schedule/publish  {week}
   GET  /api/schedule/rules                    the rules, their numbers and every change
+  POST /api/schedule/discard  {week}      the draft goes back to the published week
   POST /api/schedule/rules    {rule, on?, vals?}
   /api/schedule/numbers, /api/schedule/sales15   the week's sales and their shape (schedule_numbers.py),
                                               whose two rules (`prod`, `sales_need`) are on the list here
@@ -856,8 +857,13 @@ def changes(draft, live):
         if not was:
             out.append({'kind': 'add', 'name': s['name'], 'date': s['date'], 'now': span(s)})
         elif any(s.get(f) != was.get(f) for f in same):
-            out.append({'kind': 'change', 'name': s['name'], 'date': s['date'], 'now': span(s),
-                        'was': span(was) if (was['date'], was['start'], was['end']) != (s['date'], s['start'], s['end']) else ''})
+            c = {'kind': 'change', 'name': s['name'], 'date': s['date'], 'now': span(s),
+                 'was': span(was) if (was['date'], was['start'], was['end']) != (s['date'], s['start'], s['end']) else ''}
+            if was['date'] != s['date']:
+                c['wasDate'] = was['date']                  # moved to another day
+            if key(was['name']) != key(s['name']):
+                c['wasName'] = was['name']                  # handed to someone else
+            out.append(c)
     for sid, s in live.items():
         if sid not in draft:
             out.append({'kind': 'remove', 'name': s['name'], 'date': s['date'], 'was': span(s)})
@@ -1211,6 +1217,30 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
                 pass                                    # the week is published; only the log line is missing
             print(f"[SCHEDULE] {monday} published: {tot['shifts']} shifts, {tot['people']} people")
             return jsonify(dict(view(monday, p), ok=True, published=True))
+
+    @app.route('/api/schedule/discard', methods=['POST'])
+    def schedule_discard():
+        """The draft goes back to the published week: every change since it was
+        published is dropped. The team's week and Set Ups are not touched."""
+        p = who()
+        b = body()
+        monday = the_week(b.get('week'))
+        days = week_days(monday)
+        with store.lock:
+            tree = store.week(monday, force=True)
+            if not (tree.get('meta') if isinstance(tree.get('meta'), dict) else {}).get('publishedAt'):
+                raise Refused('This week hasn’t been published, so there is nothing to go back to.')
+            draft, live = tree.get('draft') if isinstance(tree.get('draft'), dict) else {}, shifts_of(tree.get('live'), days)
+            updates = {f'draft/{sid}': None for sid in draft if sid not in live}
+            for sid, s in live.items():
+                kept = {k: v for k, v in s.items() if k != 'id'}
+                if draft.get(sid) != kept:
+                    updates[f'draft/{sid}'] = kept
+            if updates:
+                updates.update(stamp(p))
+                store.write(monday, updates)
+                print(f"[SCHEDULE] {monday} changes discarded: back to the published week")
+            return jsonify(dict(view(monday, p), ok=True, discarded=True))
 
     def rules_view(p):
         small = store.rest(force=True)

@@ -17,7 +17,37 @@
 // (app.py PRIVATE_SECTIONS), so signing in fetches it right away, and
 // locking reloads the page to clear it from the device.
 
-const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'roles'];
+const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'ourwhy', 'roles'];
+// Tasks (the Pass, pass.js) is off every tab for now (Tim, Dec 4 2026: "No
+// one is using it right now so its just taking up precious realestate ... It
+// will definitely be a future feature so we can still keep it in the hub,
+// just not on any tabs"). Off: no tab, no bar button, no Hub row, no Home
+// lines, no Edit Home choice, no Profiles line, no ticket badge, and no
+// calls to /api/pass for any of them. The page, its code, its address
+// (/tasks) and every ticket are kept as they are. true brings it all back;
+// pass_api.SHOWN must say the same (tests/test_tasks_hidden.py).
+const TASKS_SHOWN = false;
+function tasksShown(){ return TASKS_SHOWN; }
+// The same for Roles, and the Tools tab on a computer (Tim, Dec 4 2026:
+// "lets hide roles as well. that will also be a future feature we come back
+// to but doesn't need its own tab. Same with tools"). Roles: no tab, no Hub
+// row; the page and /roles stay for Team Leads and up. Tools: no tab; its
+// pages move where the rest of the hub already keeps them, the Prep Board
+// into the Lists menu and Know the Numbers and the Forecast under a
+// Scoreboard menu (the Hub's Numbers group), so none of them is lost.
+const ROLES_SHOWN = false;
+const TOOLS_TAB_SHOWN = false;
+// CEM Insights is off the site for now ("we can add it back on in the
+// future but we don't need that functionality at all right now"): no pill,
+// no Hub row, no link from Guest Obsession, and its address opens Home. The
+// page's code, the CEM uploads in Manage and every saved month are kept.
+// true brings it back.
+const CEM_SHOWN = false;
+function offForNow(view){
+  return (view === 'tasks' && !TASKS_SHOWN) || (view === 'roles' && !ROLES_SHOWN) || (view === 'cem' && !CEM_SHOWN);
+}
+document.body.classList.toggle('tools-off', !TOOLS_TAB_SHOWN);
+document.body.classList.toggle('cem-off', !CEM_SHOWN);
 // Off the simplified site (Tim, Oct 27 2026): a link to one opens Home.
 const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
 // The Leader Transition List had a pill here (it shared Zone Resets' view)
@@ -58,6 +88,7 @@ function launchSubnavRender(view){
   // Safe Count isn't for Team Members or Trainers.
   const hidden = l => (l.view === 'safecount' && typeof scHidden === 'function' && scHidden())
     || (l.full && launchIsOn())
+    || offForNow(l.view)
     || (l.launch && !launchIsOn())
     || (l.leaders && typeof knPageShown === 'function' && !knPageShown());
   if(!group.some(l => l.view === view && !hidden(l))) return;

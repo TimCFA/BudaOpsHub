@@ -94,7 +94,6 @@
 .th-legend .th-cell:first-child{margin-left:0;}
 
 .th-plan{list-style:none;margin:0;padding:0;}
-.th-plan li{display:grid;grid-template-columns:84px minmax(0,1fr) 92px 76px;align-items:center;column-gap:10px;row-gap:2px;padding:9px 0;border-top:1px solid var(--inset-line);font-size:14px;}
 .th-plan li:first-child{border-top:0;}
 .th-plan-wk{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);}
 .th-plan-pos{font-weight:700;color:var(--text-primary);}
@@ -174,3 +173,89 @@
 .th-peas-list.is-missing .th-day-v b{color:var(--bad-ink);}
 .th-peas-had{margin-top:4px;}
 .th-peas-skip{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--text-tertiary);}
+
+/* ----- The person's card, read top to bottom (Tim, Dec 4 2026: "easy for
+   the human eye to decipher quickly"). Who and one word on the plan; this
+   week in big type with its shifts as dots; three numbers; what needs
+   someone; the plan a line a week; hours; the rest folded. Tokens only. */
+.th-person{padding:16px 16px 12px;}
+.th-person.is-behind{box-shadow:var(--card-shadow),inset 4px 0 0 var(--bad-ink);}
+.th-pill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;border:1px solid transparent;}
+.th-pill.is-good{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.th-pill.is-bad{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+
+.th-now{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--inset);border:1px solid var(--inset-line);}
+.th-now-k{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.th-now-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;}
+.th-now-pos{font-family:var(--font-display);font-size:30px;font-weight:700;line-height:1.05;color:var(--text-primary);}
+.th-now-pea{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none;}
+.th-now-pea small{font-size:11.5px;font-weight:600;color:var(--text-secondary);}
+.th-dots{display:flex;flex-wrap:wrap;gap:5px;}
+.th-dots i{display:block;width:26px;height:10px;border-radius:999px;box-sizing:border-box;}
+.th-dots i.is-on{background:var(--cfa-navy);}
+.th-dots i.is-other{background:var(--info-fill);border:1.5px solid var(--cfa-navy);}
+.th-dots i.is-nospot{background:var(--inset-track);border:1.5px dashed var(--text-tertiary);}
+.th-dots i.is-missed{background:var(--bad-ink);}
+.th-dots i.is-tocome{background:var(--cfa-white);border:1.5px solid var(--inset-line);}
+.th-now-line{margin:8px 0 0;font-size:13.5px;line-height:1.4;color:var(--text-secondary);}
+.th-now-line b{color:var(--text-primary);}
+
+.th-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:10px;}
+.th-stat{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--inset-faint);border:1px solid var(--inset-line);min-width:0;}
+.th-stat-k{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.th-stat b{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.05;color:var(--text-primary);font-variant-numeric:tabular-nums;}
+.th-stat b small{font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-tertiary);}
+.th-stat-v{font-size:12px;font-weight:700;color:var(--text-secondary);}
+.th-stat.is-bad{background:var(--bad-fill);border-color:var(--bad-line);}
+.th-stat.is-bad .th-stat-v{color:var(--bad-ink);}
+.th-stat.is-good .th-stat-v{color:var(--good-ink);}
+.th-stat .th-track{height:5px;margin-top:4px;flex:none;}
+.th-stat.is-bad .th-track i{background:var(--bad-ink);}
+.th-stat.is-good .th-track i{background:var(--good-ink);}
+
+.th-body{display:grid;gap:4px;}
+@media (min-width:760px){.th-body{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;}}
+.th-sec{margin-top:16px;}
+.th-sec-k{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--eyebrow);margin:0 0 6px;}
+.th-sec-k.is-bad{color:var(--bad-ink);}
+.th-allgood{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;font-weight:700;color:var(--good-ink);}
+
+.th-plan li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:8px 0;border-top:1px solid var(--inset-line);}
+.th-plan li:first-child{border-top:0;}
+.th-plan-ic{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-sizing:border-box;font-size:11px;font-weight:800;color:var(--text-tertiary);border:1.5px solid var(--inset-line);background:var(--cfa-white);}
+.th-plan li.is-done .th-plan-ic{background:var(--good-fill);border-color:var(--good-line);color:var(--good-ink);}
+.th-plan li.is-behind .th-plan-ic{background:var(--bad-fill);border-color:var(--bad-line);color:var(--bad-ink);}
+.th-plan li.is-now .th-plan-ic{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.th-plan-main{display:flex;flex-direction:column;min-width:0;}
+.th-plan-main .th-plan-pos{font-size:15px;font-weight:700;line-height:1.2;color:var(--text-primary);}
+.th-plan-main small{font-size:11.5px;line-height:1.35;color:var(--text-tertiary);}
+.th-plan-main small b{color:var(--bad-ink);}
+.th-plan li.is-next .th-plan-pos{font-weight:600;color:var(--text-secondary);}
+.th-plan li.is-now{margin:0 -8px;padding:8px;border-radius:12px;background:var(--inset);border-top-color:transparent;}
+.th-plan li.is-now + li{border-top-color:transparent;}
+.th-plan .th-plan-st{display:flex;flex-direction:row;align-items:center;gap:8px;font-size:12.5px;font-weight:700;white-space:nowrap;color:var(--text-secondary);}
+.th-plan .th-plan-st em{font-style:normal;font-weight:800;color:var(--text-primary);}
+.th-plan .th-plan-st small{font-size:11.5px;font-weight:500;color:var(--text-tertiary);}
+.th-plan li.is-done .th-plan-st span{color:var(--good-ink);}
+.th-plan li.is-behind .th-plan-st span{color:var(--bad-ink);}
+
+.th-fold{margin-top:6px;border-top:1px solid var(--inset-line);padding-top:2px;}
+.th-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--cfa-navy);min-height:36px;display:flex;align-items:center;}
+.th-fold.is-bad summary{color:var(--bad-ink);}
+.th-fold.is-bad{border-top-color:var(--bad-line);}
+.th-sec .th-peas-list li{grid-template-columns:104px 1fr;}
+.th-peas-list.is-missing li:first-child{border-top:0;}
+.th-body .th-side{margin-top:4px;}
+.th-body .th-days{margin-top:6px;}
+.th-fold .th-notes{margin:0 0 6px;}
+
+/* The training plan folds (Tim, Dec 4 2026: "a dropdown so it takes up
+   less space"): one line with where they are, a chevron, the list inside. */
+.th-plan-fold{border-top:1px solid var(--inset-line);padding-top:2px;}
+.th-plan-fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;}
+.th-plan-fold > summary::-webkit-details-marker{display:none;}
+.th-plan-fold > summary .th-sec-k{margin:0;}
+.th-plan-sum{margin-left:auto;font-size:13px;font-weight:700;color:var(--text-secondary);}
+.th-plan-fold > summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--cfa-navy);border-bottom:2px solid var(--cfa-navy);margin-right:6px;transform:rotate(45deg) translateY(-2px);transition:transform .15s;}
+.th-plan-fold[open] > summary::after{transform:rotate(-135deg) translateY(-2px);}
+.th-plan-fold .th-plan-k{display:flex;justify-content:flex-end;margin:2px 0 4px;}

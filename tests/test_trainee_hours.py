@@ -545,7 +545,7 @@ class Page(unittest.TestCase):
         bn = read('static', 'js', 'bottom-nav.js')
         self.assertIn("{key: 'talent', label: 'Talent', es: 'Talento'}", bn)
         self.assertIn("newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent'", bn)
-        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", bn)
+        self.assertIn("pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent'", bn)
         self.assertIn("case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));", bn)
         self.assertIn("if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';", read('static', 'js', 'navigation.js'))
         pl = read('static', 'js', 'page-links.js')
@@ -563,6 +563,18 @@ class Page(unittest.TestCase):
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)
         self.assertIn('data-view="talent" data-views="newhires trials guides"', html)
+
+    def test_the_card_reads_top_to_bottom(self):
+        # Tim, Dec 4 2026: "easy for the human eye to decipher quickly": who
+        # and how the plan is going, this week, three numbers, the shifts
+        # without a PEA, the plan, then hours; the rest folded.
+        js = read('static', 'js', 'trainee-hours.js')
+        body = js[js.index('function thPersonHtml(p){'):js.index('function thRender(){')]
+        order = ['thPill(p)', 'thNowHtml(p)', 'thStatsHtml(p)', 'thPeaShiftsHtml(p)', 'thPlanHtml(p)', 'thPositionRows(p)', 'thDaysHtml(p)']
+        self.assertEqual([body.index(x) for x in order], sorted(body.index(x) for x in order))
+        self.assertIn('const TH_MISS_SHOWN = 3;', js)
+        # The week's shifts add up: on it, elsewhere, no spot, off the roster, to come.
+        self.assertIn('const other = Math.max(0, (w.scheduled || 0) - on - nospot - missed - toCome);', js)
 
     def test_no_hire_dates_and_no_new_colours(self):
         js = read('static', 'js', 'trainee-hours.js')

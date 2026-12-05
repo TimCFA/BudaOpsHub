@@ -227,3 +227,48 @@ class OnItsWay(unittest.TestCase):
         self.assertIn('data-so-arrived="b"', on)
         self.assertIn('not marked arrived yet', late)                 # past its expected day
         self.assertNotIn('data-so-arrived', late)
+
+
+class OrdererAmounts(unittest.TestCase):
+    """Tim, Dec 4 2026: "allow the orderer to change the amount ordered if
+    they decide to order a different amount than what is listed"."""
+    ROWS = """[{key: '1', label: '$1', unit: 'bill', value: 1, step: 100, suggested: 500},
+               {key: '5', label: '$5', unit: 'bill', value: 5, step: 1, suggested: 665},
+               {key: 'Quarters', label: 'Quarters', unit: 'roll', value: 10, step: 1, suggested: 300},
+               {key: 'Dimes', label: 'Dimes', unit: 'roll', value: 5, step: 1, suggested: 0}]"""
+
+    def test_untouched_is_the_suggestion(self):
+        got = js("c => { const r = " + self.ROWS + "; return [soPlaceOrder(r, {}), soPlaceSumText(r, {})]; }")
+        order, text = got
+        self.assertEqual(order['lines'], {'1': 500, '5': 665, 'Quarters': 300})
+        self.assertEqual((order['total'], order['changed']), (1465, False))
+        self.assertEqual(text, '$1,465, as suggested')
+
+    def test_typed_amounts_are_what_is_ordered(self):
+        got = js("c => { const r = " + self.ROWS + "; const a = {'5': '600', Quarters: '', Dimes: '50'}; return [soPlaceOrder(r, a), soPlaceSumText(r, a), soPlaceCopyModel(r, a).total]; }")
+        order, text, copy_total = got
+        self.assertEqual(order['lines'], {'1': 500, '5': 600, 'Dimes': 50})     # a cleared line is nothing; a line with no suggestion can be ordered
+        self.assertEqual((order['total'], order['changed']), (1150, True))
+        self.assertEqual(order['suggested'], {'lines': {'1': 500, '5': 665, 'Quarters': 300}, 'total': 1465})
+        self.assertEqual(text, '$1,150: $315 less than the $1,465 suggested')
+        self.assertEqual(copy_total, 1150)                                     # Copy order copies what's typed
+
+    def test_how_the_bank_sells_it_is_a_hint_not_a_block(self):
+        got = js("c => { const r = " + self.ROWS + "; return [soPlaceUnevenText(r[0], 550), soPlaceUnevenText(r[0], 600), soPlaceUnevenText(r[2], 25), soPlaceOrder(r, {'1': '550'}).lines['1']]; }")
+        self.assertEqual(got, ['$1 come in bundles of 100 ($100)', '', 'Quarters come in $10 rolls', 550])
+
+    def test_the_banner_says_what_was_suggested(self):
+        got = js("""c => [soStatusHtml({id: 'b', placedAt: '2026-10-21T15:00:00Z', by: 'Avery Example', lines: {'5': 600, '1': 500}, total: 1100,
+                        suggested: {lines: {'5': 665, '1': 500, 'Quarters': 300}, total: 1465}, expected: '2026-10-24', status: 'ordered'}, true),
+                     soStatusHtml({id: 'c', placedAt: '2026-10-21T15:00:00Z', lines: {'5': 600}, total: 600, expected: '2026-10-24', status: 'ordered'}, true)]""")
+        changed, plain = got
+        self.assertIn('$1,100 ordered Wed, Oct 21 by Avery Example · $1,465 was suggested', changed)
+        self.assertIn('$600 <small>suggested $665</small>', changed)
+        self.assertIn('<span>Quarters</span><b>$0 <small>suggested $300</small></b>', changed)   # a suggested line left out
+        self.assertNotIn('suggested $500', changed)                         # an unchanged line says nothing
+        self.assertNotIn('suggested', plain)                                # an order placed as suggested, or before this
+
+    def test_the_form_and_the_server(self):
+        js_src = read('static', 'js', 'safe-order.js')
+        self.assertIn('changed ? {suggested} : {}', js_src)                 # only kept when it differs
+        self.assertNotIn("'suggested'", read('app.py').split('SAFE_ORDER_SHOWN = (')[1].split(')')[0])   # the leads' copy never carries it

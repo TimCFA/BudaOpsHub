@@ -136,7 +136,7 @@ async function pfLoadPerson(name){
   }
   if(pfLeadUp() || (typeof vaActive === 'function' && vaActive())) pfLoadTrials(false).then(() => { if(pfDataFor === name){ pfTrial = pfTrialOf(who); pfRender(); } });
   else if(mine) pfGet('/api/trials/mine').then(t => { if(pfDataFor === name){ pfTrial = t && t.trial ? t.trial : null; pfRender(); } }).catch(() => {});
-  if(mine) pfGet('/api/pass/count').then(j => { if(pfDataFor === name){ pfTickets = j.count || 0; pfRender(); } }).catch(() => {});
+  if(mine && pfTasksShown()) pfGet('/api/pass/count').then(j => { if(pfDataFor === name){ pfTickets = j.count || 0; pfRender(); } }).catch(() => {});
 }
 function pfTrialOf(name){ return (pfTrials || []).find(t => pfSame(t.name, name)) || null; }
 
@@ -437,10 +437,12 @@ function pfPermitLine(d){
   const tone = days < 0 ? 'bad' : days <= 30 ? 'warn' : '';
   return `<div class="pf-line"><span class="pf-ico${tone ? ' is-' + tone : ''}">${pfSvg('cert')}</span><span class="pf-grow"><span class="pf-k">Food handler permit${pfEs('Food handler permit')}</span><span class="pf-v${tone ? ' is-' + tone : ''}">${days < 0 ? `Expired ${pfH(mpDateSafe(d.permitExpires))}` : `Expires ${pfH(mpDateSafe(d.permitExpires))}${days <= 30 ? ` · ${days} day${days === 1 ? '' : 's'}` : ''}`}</span></span></div>`;
 }
+// Tasks is off every tab for now (TASKS_SHOWN, launch-mode.js), so no line for it.
+const pfTasksShown = () => typeof tasksShown !== 'function' || tasksShown();
 // Your own: tasks, permit, PTO, uniforms (the Me page's "My stuff").
 function pfStuffHtml(d){
   const lines = [];
-  lines.push(`<button type="button" class="pf-line is-go" data-pf-go="tasks"><span class="pf-ico">${pfSvg('tasks')}</span><span class="pf-grow"><span class="pf-k">Tasks${pfEs('Tasks')}</span><span class="pf-v">${pfTickets === null ? '…' : pfTickets ? `${pfTickets} waiting on you` : 'Nothing waiting on you'}</span></span><span class="pf-chev">${pfSvg('chev')}</span></button>`);
+  if(pfTasksShown()) lines.push(`<button type="button" class="pf-line is-go" data-pf-go="tasks"><span class="pf-ico">${pfSvg('tasks')}</span><span class="pf-grow"><span class="pf-k">Tasks${pfEs('Tasks')}</span><span class="pf-v">${pfTickets === null ? '…' : pfTickets ? `${pfTickets} waiting on you` : 'Nothing waiting on you'}</span></span><span class="pf-chev">${pfSvg('chev')}</span></button>`);
   lines.push(pfPermitLine(d));
   if(d.pto && d.pto.allowance && !d.pto.off){
     const used = d.pto.allowance ? Math.min(100, d.pto.used / d.pto.allowance * 100) : 0;
@@ -477,7 +479,7 @@ function pfPeaHtml(d){
           <span class="pf-bar"><i style="width:${Math.max(4, Math.min(100, Number(p.avg) / 3 * 100)).toFixed(0)}%"></i><s></s></span>
           <span class="pf-score">${Number(p.avg).toFixed(2)}</span></div>`).join('')
         : `<p class="pf-note pf-pad">No PEA ratings yet.${pfEs('No PEA ratings yet')}</p>`}
-      ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEA Scores</button></div>` : ''}
+      ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEAs</button></div>` : ''}
     </section>`;
 }
 function pfTrialHtml(){
@@ -568,7 +570,7 @@ function pfRecordHtml(d){
     ${notes.length || typeof tpOpenProfile === 'function' ? `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">Notes</span><small>leadership only</small></div>
       ${notes.map(n => `<div class="pf-note-row"><span class="pf-m"><span class="pf-pill is-${n.type === 'win' ? 'good' : 'quiet'}">${pfH(typeLabel(n))}</span> ${pfH(n.by || '')}${n.date ? ` · ${pfH(mpDateSafe(n.date))}` : ''}</span><p>${pfH(n.text || '')}</p></div>`).join('') || '<p class="pf-note pf-pad">No notes yet.</p>'}
-      ${typeof tpOpenProfile === 'function' && typeof launchManager !== 'undefined' && launchManager ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-notes="${pfH(d.name)}">Add a note in Directors → Team</button></div>` : ''}
+      ${typeof tpOpenProfile === 'function' && typeof launchManager !== 'undefined' && launchManager ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-notes="${pfH(d.name)}">Add a note in PEAs → Team</button></div>` : ''}
     </section>` : ''}
     <div class="pf-foot pf-end"><button type="button" class="btn btn-ghost" data-pf-depart="${pfH(d.name)}">Log a departure</button></div>`;
 }
@@ -686,9 +688,7 @@ if(pfRoot){
     }
     if(t.dataset.pfNotes){
       const name = t.dataset.pfNotes;
-      if(typeof launchShowTab === 'function') launchShowTab('directors');
-      if(typeof dirSetPeople === 'function') dirSetPeople('team');
-      if(typeof tpOpenProfile === 'function') tpOpenProfile(name);
+      if(typeof pscOpenTeam === 'function') pscOpenTeam('team', name);
       return;
     }
     if(t.dataset.pfDepart){

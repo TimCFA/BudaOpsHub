@@ -368,7 +368,7 @@ function rnMineLoad(){
   // View as (Tim only, view-as.js): the person's PEA, and no tickets (the
   // server would send his own, not theirs), and no badges for the same reason.
   const as = typeof vaActive === 'function' && vaActive() ? v.name : '';
-  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as ? null : get('/api/pass/state'), v.name && !as ? get('/api/me/badges') : null]).then(([pea, pass, badges]) => {
+  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name && !as ? get('/api/me/badges') : null]).then(([pea, pass, badges]) => {
     if(rnMine.who !== who) return;
     rnMine.badges = badges && Array.isArray(badges.new) ? badges.new : null;
     rnMine.pea = pea && Array.isArray(pea.positions) ? pea : null;
@@ -1130,13 +1130,19 @@ const RN_LAYOUTS = {
   // "more": everything after it folds under More about today.
   director: ['week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'waste', 'foodsafety', 'roster', 'credit'],
 };
+// Tasks off every tab for now (TASKS_SHOWN, launch-mode.js): no ticket lines
+// on the card, so no "Your tickets" on Edit Home either. A saved order that
+// names it is fine: rnOrderOf drops what the layout doesn't have.
+if(typeof tasksShown === 'function' && !tasksShown()){
+  for(const k of Object.keys(RN_LAYOUTS)) RN_LAYOUTS[k] = RN_LAYOUTS[k].filter(x => x !== 'tickets');
+}
 // What the sheet calls each one (the kitchen's Spanish is in the glossary).
 const RN_ITEM_LABELS = {
   spots: 'Your spots', shift: 'Your shift', leading: 'Who’s leading the shift', zone: 'Your zone reset',
   tickets: 'Your tickets', trial: 'Your trial', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
   week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review', credit: 'Uniform credit',
-  peascores: 'PEA scores', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  peascores: 'PEAs', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
 };
 const RN_LEADER_LABELS = {zone: 'Zone resets', tickets: 'Tickets waiting on you'};
 const RN_DIRECTOR_LABELS = {openspots: 'Staffed now', breaks: 'Breaks left'};

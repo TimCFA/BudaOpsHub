@@ -119,3 +119,16 @@
 .psc-rank-row .psc-pos-avg{flex:none;}
 .psc-chip.is-none{background:var(--inset-faint);border-color:var(--inset-line);color:var(--text-tertiary);}
 .psc-rank-foot{margin:0;padding:10px 14px 14px;}
+
+/* ----- Scores / Team / Raters (Tim, Dec 4 2026): Team and Raters moved here
+   from Directors → People, for a manager session (pea-board.js pscTeamShown).
+   The page's own segmented control, a step above the side switch. ----- */
+.psc-views{display:flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:14px;background:var(--cfa-soft);}
+.psc-views button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.psc-views button.is-on{background:var(--text-primary);color:var(--cfa-white);}
+.psc-tp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 2px 12px;}
+.psc-tp-sub{margin:0;font-size:13px;color:var(--text-secondary);}
+.psc-tp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.psc-tp-acts .ld-q{margin:0;}
+.psc-tp .dir-card{margin:0 0 14px;}
+.psc-ls-slot[hidden]{display:none;}

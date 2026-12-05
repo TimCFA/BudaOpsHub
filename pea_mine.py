@@ -173,6 +173,23 @@ def ratings_for(pea, roster_name, with_rater=False):
 LEADER_ROLE = re.compile(r'lead|director|manager|operator|admin', re.I)
 
 
+def team_view(pea):
+    """{'peaRatings': {...}, 'peaNameAliases': {...}} for the Team and Raters
+    boards on the PEAs page (Tim, Dec 4 2026, "Team Leads and up"): every
+    rating with its rater, leaders' included (everyone sees every score and
+    rater on Levelset's own board already, Dec 2 2026). Ratings only: no
+    upload log, and no notes of any kind, which live elsewhere (the people
+    section and /api/pea/notes) and stay with directors."""
+    pea = pea if isinstance(pea, dict) else {}
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    lst = lambda k: ratings.get(k) if isinstance(ratings.get(k), list) else []
+    dct = lambda k: ratings.get(k) if isinstance(ratings.get(k), dict) else {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    return {'peaRatings': {'names': lst('names'), 'positions': lst('positions'), 'roles': lst('roles'), 'rows': lst('rows'),
+                           'uploads': [], 'coverage': dct('coverage'), 'labels': dct('labels')},
+            'peaNameAliases': aliases}
+
+
 def lead_view(pea):
     """{'peaRatings': {...}, 'peaNameAliases': {...}} for a Team Lead."""
     pea = pea if isinstance(pea, dict) else {}

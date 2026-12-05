@@ -62,7 +62,9 @@ with a dot on Hub when one waits); Team Leads get Home, Set Ups, Lists,
 Tasks; directors, the Admin
 Team and the manager PIN get Home, Set Ups, Tasks, Talent (Tim, Dec 2 2026:
 in place of Our Team, which stays in Hub and on Talent; Calendar if no Talent
-page is theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
+page is theirs). While Tasks is off (see Tasks) Team Leads get Home, Set
+Ups, Lists, Talent (Waste if no Talent page is theirs) and directors Home,
+Set Ups, Lists, Talent; a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
 sheet: recent pages, a search ("Find a page"), every other page in five groups
 named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
@@ -284,6 +286,28 @@ cream back: the ground is the cool grey, cards are white, tints are the cool `--
 
 ## Tasks
 
+Off every tab for now (Tim, Dec 4 2026: "No one is using it right now so
+its just taking up precious realestate ... It will definitely be a future
+feature so we can still keep it in the hub, just not on any tabs"). One
+switch, `TASKS_SHOWN` in launch-mode.js (`pass_api.SHOWN` says the same),
+takes off the computer's tab (`tasks-off`), the bar, Hub, Home's ticket
+lines and their Edit Home choice, Profiles' Tasks line, the badge count and
+its calls to `/api/pass`, and the Elite Ticket badge for anyone who hasn't
+earned it. The page, its address (`/tasks`), the API and every ticket are
+kept; `true` brings it all back as it was. Tests:
+`tests/test_tasks_hidden.py`.
+
+Roles and the computer's Tools tab went the same way that night (Tim:
+"lets hide roles as well ... Same with tools"): `ROLES_SHOWN` takes Roles
+off its tab and Hub (the page and `/roles` stay, Team Leads and up);
+`TOOLS_TAB_SHOWN` hides the Tools tab, and while it's off its pages sit
+where the Hub keeps them (`tools-moved`): the Prep Board in the Lists menu,
+Know the Numbers and the Forecast in a Scoreboard menu with the Scoreboard.
+CEM Insights is off the site (`CEM_SHOWN`; "we don't need that
+functionality at all right now"): no pill, no Hub row, no Guest Obsession
+link, and `/numbers/cem` opens Home; its code, the CEM uploads in Manage and
+the saved months (`cemEntries`) are kept. Each switch's `true` brings it back.
+
 The Tasks tab is the Pass (`pass_api.py`, `static/js/pass-engine.js`,
 `static/js/pass.js`, `static/css/pass.css`; Tim, Oct 28 2026, from the "The
 Pass" design): a leader hands a ticket to one owner with what done looks
@@ -475,9 +499,9 @@ in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
 on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
-## PEA Scores
+## PEAs
 
-The live PEA scoreboard has its own page (`/pea`, Hub → Talent, a tab after
+The live PEA scoreboard has its own page (named PEAs since Dec 4 2026; it was PEA Scores) (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
 information more"), for everyone signed in by name or a manager PIN (Tim,
 Dec 2 2026: "accessible by all team members"; `pscShown` / `scSignedOut`,
@@ -509,7 +533,22 @@ new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 tagged In training, with their day number; it opens New Hires for those who
 can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
-this page's is `psc`. Tests: `tests/test_pea_board.py`.
+this page's is `psc`.
+
+Team and Raters (Tim, Dec 4 2026: he loved them "to track upward and
+downward progression of our people and also how well leaders and trainers
+are doing with their submissions"; team-pea.js, `tp`) moved here from
+Directors → People, which is the leaders alone now and links to them. Scores
+/ Team / Raters at the top of the page, for Team Leads and up (`pscTeamShown`,
+`siLeadOrUp`; Tim's pick); Levelset's board is hidden, never reloaded, under
+the other two. They read the hub's synced ratings, not the live board. A
+manager session has them in the saved `pea` section; a Team Lead's phone asks
+`/api/pea/team` (`pea_mine.team_view`: ratings with raters, no notes) and
+keeps it in memory (`tpLead`), drawn through `tpUsing` / `peaOverride`, never
+in `peaRatings`; Set Ups' cut-down lead copy is untouched. Team Leads read
+only: no notes (teamNotes and Levelset's notes stay with directors). Team has
+Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
+`tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
 ## View as
 
@@ -685,6 +724,50 @@ is. TX, GX and LX themselves stay as they are for now (Tim, Dec 4 2026:
 more content and graphics later). English only. Tests:
 `tests/test_celebrate.py`.
 
+## Scoreboard
+
+The store's 4DX scoreboard (Tim, Dec 4 2026: "Build the Scoreboard and Our
+Why pages as mocked up"; `scoreboard_api.py`, `static/js/scoreboard-week.js`,
+`static/css/scoreboard-week.css`, prefix `sbw`, Quarter's `sbq`): three tabs,
+This week, Quarter and Waste. On the simplified site the team still gets the
+Waste panel only (`sb-not-waste` hides the rest); a director opens on This
+week. This week: the Wildly Important Goal (`SBW_WIG`, $12M in sales by Dec
+31 2026; a new year is a new number there) from the year's sales the uploads
+hold (`rpWigPeriods`, else Guest Obsession's typed figure), with what it
+takes a selling day (Monday to Saturday, not Thanksgiving or Christmas) only
+while the figure is under a week old; six lead measures the hub keeps by
+itself, added up on the server by the store's week for the quarter
+(`/api/scoreboard`, Team Leads and up and the manager PIN; read only,
+nothing stored): PEAs a day (Levelset, the PEA Scores page's read), Zone
+Reset items ticked on finished days (the ticks, else `lists/tally`), timer
+cycles on time, pre-huddles written out of the dayparts started (Front and
+Kitchen), days with a finished food safety walkthrough, finished days under
+the waste limit. Each tile shows this week, the last six weeks as bars and a
+tap to its page. `GOALS` are the hub's starting numbers except the PEAs'
+(pillar 2: 15 a day) until Tim sets his own. Guest: OSAT, speed of service
+and DT rank from the uploads, each with its date, red past 14 days; they and
+"All of Guest Obsession's numbers" open the Guest Obsession panel (no tab
+of its own now, a "‹ Scoreboard" back). Quarter: the measures week by week
+(this week first), LX's Business Metrics (moved from the LX tab, same ids,
+lx-quarters.js) and the cards that were on Waste but aren't waste (safe
+count, zone resets, food safety, custom scoreboards). The TX tab (two links)
+and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
+English only. Tests: `tests/test_scoreboard_week.py`.
+
+## Our Why
+
+Who we are and how we win (Tim, Dec 4 2026; `/our-why`, `static/js/our-why.js`,
+`static/css/our-why.css`, prefix `ow`), People in Hub and Our Why in the
+computer's Experience menu, for everyone, a signed-out device too (the
+Vision, Mission and Values were on everyone's Home until Nov 2026). Nothing
+is typed or saved here: Vision, Mission and Values are Manage → Home Page's
+(`homeData`, "***Headline***" then the rest; a headline in capitals reads in
+sentence case), the six pillars LX's (`lxPillars`; three first, a tap shows a
+pillar's focus and initiatives), Wave Theory Guest Obsession's four, and Your
+next role the growth track's (`eoiRoles`, `growthTrack`), opening on the role
+after your own. The Expression of Interest form stays on TX, for directors.
+English only. Tests: `tests/test_scoreboard_week.py`.
+
 ## Trials
 
 The Trainer and Team Lead trial trackers, rebuilt from scratch (Tim, Dec 3
@@ -790,6 +873,17 @@ person's card, which lists the six weeks. 60 days here; the
 "New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
 `tests/test_trainee_hours.py`.
 
+A person's card reads top to bottom (Tim, Dec 4 2026: "easy for the human
+eye to decipher quickly"; `thPersonHtml`): the name with one pill (On
+track, N missed weeks, Plan done); This week, the position in big type
+with its PEA and the week's shifts as dots (on it, another position, no
+spot, call-in or no-show, still to come; `thSplit` makes them add up) and
+one plain sentence; three tiles (weeks done, PEAs, hours); the shifts
+without a PEA, three in sight and the rest folded; the plan a line a week,
+folded shut with Change plan inside (Tim, Dec 4 2026: "a dropdown so it
+takes up less space"); hours at each position. Days with a PEA, days not counted, notes and day
+by day are folded. Two columns from 760px. Nothing on it is new data.
+
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with
 `/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside
@@ -816,6 +910,33 @@ seeing the published one. Shifts live one record each under
 rule change under `sched/rulesLog`, remembered name matches under
 `sched/names`: never a saved-state section, so it never touches
 `/api/state/sync`. A save sends only the shifts that changed.
+
+Three asks from Tim on Dec 4 2026 (tests: `tests/test_schedule_edits.py`,
+the page's own logic run in node). **All**: a first tab beside Front, Kitchen
+and Truck & office with everyone's shifts on one grid ("a way to see
+everyones shifts on one tab"), each person once, under the side most of their
+hours are on (`sdHomeTab`), a shift on another side tagged with it; a day on
+All lists each side under its name, and with a forecast shows Front and
+Kitchen together (`snDaySide`). The tab last open is kept on the device
+(`cfaBudaBuilderSide`); a device that never chose opens on Front. **Drag and
+drop**: on the week's grid a shift is dragged to another day or another
+person (`sdMoveShift`; pointer events, so a mouse drags once it moves and a
+finger after a short hold, and a swipe still scrolls); a tap still opens it.
+Handed to someone else the shift is theirs (a Team Leader's only if they are
+one). The last move has Undo on a strip over the week, and a shift's sheet
+has its day, so a phone can move one too. **A published week asks first**
+("clear confirmation when beginning an edit and then publishing a new
+version... failsafes"): once a week is published nothing in it changes until
+the builder says yes to "Edit this week" (`sdLocked`, `sdEdit`: a tap on a
+shift, an add, a drag, Bring in and Copy last week all go through it; asked
+once a visit and again after a publish, a discard or another week). The strip
+says where the week stands (published, changes not published, editing).
+Publishing over a published week is "Publish a new version?" and lists every
+change, what was removed first; Discard changes (`/api/schedule/discard`)
+puts the draft back to the published week and never touches what the team
+sees. The lock is the page's, a guard against a slip, not a permission: the
+server takes a builder's change to any week. Not built: going back to the
+version before the last publish.
 
 Bring in a schedule reads a spreadsheet or a paste (`sdiRead`): a row a
 person and a column a day ("6a-2p", "6-10 / 2-6", "OFF"; a row that only says

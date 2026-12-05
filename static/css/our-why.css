@@ -1,0 +1,54 @@
+/* Our Why (our-why.js; Tim, Dec 4 2026). The Trials page's tr- pieces for
+   the head, cards and labels; this adds the page's own. Red names the
+   values and half of Wave Theory (the brand's), navy numbers the pillars,
+   ink is the role picked. Line icons only. */
+#ourWhyRoot{max-width:760px;}
+.ow-kicker{display:block;font-size:14px;font-weight:700;color:var(--eyebrow);}
+.ow-block{padding:0 0 16px;border-top:1px solid var(--border);}
+.ow-block:first-child{border-top:0;}
+.ow-big{margin:2px 16px 0;font-family:var(--font-display);font-weight:700;font-size:26px;line-height:1.15;color:var(--text-primary);}
+.ow-body{margin:6px 16px 0;font-size:15px;line-height:1.45;color:var(--text-secondary);}
+.ow-pad{padding:0 0 4px;}
+.ow-values{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 16px 0;}
+.ow-value{padding:11px 10px;border-radius:14px;background:var(--inset);}
+.ow-value b{display:block;font-family:var(--font-display);font-size:19px;color:var(--cfa-red);}
+.ow-value span{display:block;margin-top:3px;font-size:12.5px;line-height:1.35;color:var(--text-secondary);}
+
+.ow-pillar{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 16px;border:0;border-top:1px solid var(--border);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.tr-eyebrow + .ow-pillar{border-top:0;}
+.ow-pillar:active{background:var(--inset-faint);}
+.ow-pillar:focus-visible,.ow-ladder button:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:-2px;}
+.ow-n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--cfa-navy);color:#fff;font-weight:700;font-size:14px;}
+.ow-t{display:block;font-weight:700;font-size:16px;line-height:1.25;color:var(--text-primary);}
+.ow-m{display:block;margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--text-secondary);}
+.ow-more{display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--inset);font-size:13.5px;line-height:1.45;color:var(--text-secondary);}
+.ow-more p{margin:0;}
+.ow-more p + p{margin-top:6px;}
+.ow-more b{color:var(--text-primary);}
+.ow-chev{margin-top:4px;transition:transform .15s;}
+.ow-pillar.is-open .ow-chev{transform:rotate(180deg);}
+.ow-toggle{margin:4px 0 6px 16px;text-align:left;}
+
+.ow-wave{display:flex;flex-wrap:wrap;gap:7px;padding:12px 16px 6px;}
+.ow-wave span{padding:8px 13px;border-radius:20px;background:var(--cfa-red);color:#fff;font-size:14px;font-weight:700;}
+.ow-wave span:nth-child(even){background:var(--cfa-navy);}
+.ow-inout{padding:4px 16px 14px;font-size:14px;line-height:1.45;color:var(--text-secondary);}
+.ow-inout p{margin:4px 0 0;}
+.ow-inout b{color:var(--text-primary);}
+
+.ow-ladder{display:flex;gap:6px;padding:4px 16px 4px;overflow-x:auto;}
+.ow-ladder button{flex:1;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:var(--inset);color:var(--text-secondary);font:700 14px var(--font-ui);white-space:nowrap;cursor:pointer;}
+.ow-ladder button.is-on{background:var(--text-primary);color:#fff;}
+.ow-role{padding:6px 0 14px;}
+.ow-req-h{margin:12px 16px 0;font-weight:700;font-size:15px;color:var(--text-primary);}
+.ow-req{margin:6px 16px 0;padding-left:20px;font-size:14.5px;line-height:1.5;color:var(--text-primary);}
+.ow-ask{margin-top:10px;}
+
+@media (max-width:420px){
+  .ow-values{grid-template-columns:1fr;}
+  .ow-value{display:flex;align-items:baseline;gap:10px;}
+  .ow-value span{margin-top:0;}
+}
+
+html[data-theme="dark"] .ow-ladder button.is-on{color:var(--cfa-bg);}
+html[data-theme="dark"] #ourwhyView .tr-link{color:var(--eyebrow);}

@@ -7,6 +7,8 @@ function activateView(view){
     view = 'forms';
     if(typeof fmMode !== 'undefined' && typeof fmUniformsShown === 'function' && fmUniformsShown()){ fmFrom = 'fill'; fmMode = 'uniforms'; }
   }
+  // CEM Insights is off the site for now (launch-mode.js CEM_SHOWN).
+  if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';
   if(view === 'directors' && typeof launchManager !== 'undefined' && !launchManager) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
@@ -27,7 +29,7 @@ function activateView(view){
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
-  // PEA Scores: everyone signed in, never a signed-out device (pea-board.js).
+  // PEAs: everyone signed in, never a signed-out device (pea-board.js).
   if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
@@ -50,6 +52,7 @@ function activateView(view){
     if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');
     renderScoreboardView(); renderOperationalIntelligence(); renderCustomScoreboards();
     renderGXScoreboard(); renderTXScoreboard(); renderLXScoreboard();
+    if(typeof sbwActivate === 'function') sbwActivate(opened);   // scoreboard-week.js: This week and Quarter
   }
   if(view === 'tx') renderTXScoreboard();
   if(view === 'lx') renderLXScoreboard();
@@ -67,6 +70,7 @@ function activateView(view){
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
+  if(view === 'ourwhy' && typeof owActivate === 'function') owActivate();   // our-why.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
@@ -99,6 +103,7 @@ document.querySelector('.sb-subtabs').addEventListener('click', function(e){
   if(!btn) return;
   sbShowPanel(btn.dataset.sbSubtab);
   if(btn.dataset.sbSubtab === 'waste') renderScoreboardView();
+  if(typeof sbwHead === 'function') sbwHead();
 });
 
 function clearActiveTabs(){

@@ -28,6 +28,14 @@
 //   path (weekly-roster-import.js wriApplyDay), today and later only, so a
 //   hand-added person, someone taken off a day and someone who has left are
 //   kept the same way. A week that was only drafted touches nothing.
+//   All (Tim, Dec 4 2026): a tab with everyone's shifts on one grid, each
+//   person once, under the side most of their hours are on.
+//   Drag and drop (Tim, Dec 4 2026): on the week's grid a shift is dragged to
+//   another day or another person; the last move can be undone.
+//   A published week asks first (Tim, Dec 4 2026: "clear confirmation when
+//   beginning an edit and then publishing a new version"): nothing in it
+//   changes until the builder says yes, every change is listed before the
+//   new version goes out, and the changes can be dropped.
 //
 // English only: the builder is the leadership team's.
 
@@ -36,15 +44,18 @@ const SD_ROOM = window.matchMedia ? window.matchMedia('(min-width: 940px)') : {m
 const SD_WEEKS_BACK = 9, SD_WEEKS_AHEAD = 16;        // schedule_api.py WEEKS_BACK / WEEKS_AHEAD
 const SD_SIDES = [['foh', 'Front'], ['boh', 'Kitchen'], ['truck', 'Truck'], ['office', 'Office']];
 const SD_SIDE_LABEL = {foh: 'Front', boh: 'Kitchen', truck: 'Truck', office: 'Office'};
-const SD_TABS = [['foh', 'Front'], ['boh', 'Kitchen'], ['other', 'Truck & office']];
+const SD_TABS = [['all', 'All'], ['foh', 'Front'], ['boh', 'Kitchen'], ['other', 'Truck & office']];   // All: everyone on one grid (Tim, Dec 4 2026)
+const SD_SIDE_KEY = 'cfaBudaBuilderSide';            // the tab last open, kept on the device
 const SD_ROLE = {member: 'Team Member', trainer: 'Trainer', lead: 'Team Lead', admin: 'Admin Team', director: 'Director'};
 const SD_LEVEL = {fix: 'Must fix', look: 'Worth a look', note: 'Good to know'};
 const SD_FIRST_HOUR = 5, SD_LAST_HOUR = 24;          // the hours the coverage bars show
 const SD_WEEK_KEY = 'cfaBudaBuilderWeek';
+const SD_DRAG_HOLD = 350, SD_DRAG_SLOP = 6;          // a finger picks a shift up after a hold (ms); a mouse once it has moved (px)
 
 let sdWeek = '';            // the Monday of the week open
 let sdData = null, sdLoading = false, sdError = '', sdDenied = false, sdBusy = '';
-let sdSide = 'foh';         // foh / boh / other
+let sdSide = 'foh';         // all / foh / boh / other
+try{ const kept = localStorage.getItem(SD_SIDE_KEY); if(SD_TABS.some(t => t[0] === kept)) sdSide = kept; }catch(e){ /* opens on Front */ }
 let sdMode = '';            // week / day ('' until the screen's width picks one)
 let sdDay = '';             // the day open in the day view
 let sdScreen = 'week';      // week / rules / bring / requests (the team's requests: schedule-requests.js) / numbers (schedule-numbers.js)
@@ -53,6 +64,10 @@ let sdRules = null;         // /api/schedule/rules
 let sdBring = null;         // bringing a schedule in: {step, read, file, names, sides, replace}
 let sdIdx = {flagOf: {}, people: new Map(), weekTone: {}};
 let sdStepChecked = '';     // the week whose taken-off records are in (roster-off.js)
+let sdEditing = '';         // the published week being edited: nothing in a published week changes until the builder says so
+let sdMoved = null;         // the last shift dragged, for Undo: {week, id, was, to, text}
+let sdDrag = null;          // a shift picked up on the week's grid
+let sdDragJust = 0;         // when a drag last ended: the click that follows a drop is not a tap
 
 function sdEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 const sdKey = name => String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -103,7 +118,9 @@ const SD_ICON = {
   inbox: '<path d="M4 13l2.5-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
-  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
 };
 function sdSvg(k, s){ return `<svg viewBox="0 0 24 24" width="${s || 18}" height="${s || 18}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SD_ICON[k]}</svg>`; }
 
@@ -146,10 +163,21 @@ function sdTake(data){
     if(!people.has(k)) people.set(k, {key: k, name: s.name, role: (data.roles || {})[k] || '', shifts: []});
     people.get(k).shifts.push(s);
   });
-  people.forEach(p => { p.minutes = sdMinutes(p.shifts); });
+  people.forEach(p => { p.minutes = sdMinutes(p.shifts); p.home = sdHomeTab(p.shifts); });
   sdIdx = {flagOf, people, weekTone};
+  if(sdMoved){            // Undo is for the last move only, while the shift is still where it was dropped
+    const now = (data.shifts || []).find(x => x.id === sdMoved.id);
+    if(data.week !== sdMoved.week || !now || now.date !== sdMoved.to.date || sdKey(now.name) !== sdKey(sdMoved.to.name)) sdMoved = null;
+  }
   if(!sdDay || !data.days.some(d => d.iso === sdDay)) sdDay = (data.days.find(d => d.iso >= data.today) || data.days[0]).iso;
   try{ sessionStorage.setItem(SD_WEEK_KEY, sdWeek); }catch(e){ /* this visit only */ }
+}
+const sdTabOf = side => side === 'truck' || side === 'office' ? 'other' : side;
+// Where someone is listed on All: the tab most of their hours are on.
+function sdHomeTab(shifts){
+  const by = {foh: 0, boh: 0, other: 0};
+  shifts.forEach(x => { by[sdTabOf(x.side)] += x.end - x.start; });
+  return ['foh', 'boh', 'other'].reduce((best, k) => by[k] > by[best] ? k : best, 'foh');
 }
 // Minutes scheduled, a stretch two shifts share counted once (schedule_api.py minutes_of).
 function sdMinutes(shifts){
@@ -246,29 +274,33 @@ function sdBack(){
 }
 
 // ----- the week -----
-function sdOnTab(s){ return sdSide === 'other' ? (s.side === 'truck' || s.side === 'office') : s.side === sdSide; }
+function sdOnTab(s){ return sdSide === 'all' || sdTabOf(s.side) === sdSide; }
+function sdTabName(){ return SD_TABS.find(t => t[0] === sdSide)[1]; }
 function sdDayShifts(iso, tab){
-  return (sdData.shifts || []).filter(s => s.date === iso && (tab === undefined ? sdOnTab(s) : tab === 'other' ? (s.side === 'truck' || s.side === 'office') : s.side === tab));
+  const t = tab === undefined ? sdSide : tab;
+  return (sdData.shifts || []).filter(s => s.date === iso && (t === 'all' || sdTabOf(s.side) === t));
 }
 function sdTone(s){ const f = sdIdx.flagOf[s.id]; return !f ? '' : f.level === 'fix' ? 'bad' : f.level === 'look' ? 'warn' : ''; }
-function sdTag(s, other){
+function sdTag(s, other, own){
   const f = sdIdx.flagOf[s.id];
   if(f && f.level !== 'note' && f.tag) return f.tag;
-  if(other) return SD_SIDE_LABEL[s.side];
-  if(sdSide === 'other') return SD_SIDE_LABEL[s.side];
+  if(other || sdTabOf(s.side) === 'other') return SD_SIDE_LABEL[s.side];
+  // On All someone is listed under the side most of their hours are on: a shift on the other side says so
+  // (own: the shift is drawn under its own side already).
+  if(sdSide === 'all' && !own){ const p = sdIdx.people.get(sdKey(s.name)); if(p && p.home !== s.side) return SD_SIDE_LABEL[s.side]; }
   return s.leader ? 'Team Leader' : s.training ? 'In training' : '';
 }
 // People on by the hour: [{hour, n, low}]; low marks an hour with no Team Leader or under the
 // side's floor (the rules' own gaps). An hour under its floor shows the fewest it has on.
 function sdCover(iso, tab){
-  const shifts = sdDayShifts(iso, tab);
-  const mine = (sdData.flags || []).filter(f => f.date === iso && f.side === (tab || sdSide));
+  const t = tab || sdSide, all = t === 'all', shifts = sdDayShifts(iso, t);
+  const mine = (sdData.flags || []).filter(f => f.date === iso && (all ? !!f.side : f.side === t));   // All: low where either side is
   const gaps = mine.filter(f => f.rule === 'leader').flatMap(f => f.gaps || []);
   const short = mine.filter(f => f.rule.startsWith('floor_')).flatMap(f => f.short || []);
   const out = [];
   for(let h = SD_FIRST_HOUR; h < SD_LAST_HOUR; h++){
     const a = h * 60, b = a + 60, under = short.filter(g => g[0] < b && g[1] > a);
-    out.push({hour: h, n: under.length ? Math.min(...under.map(g => g[2])) : shifts.filter(s => s.start < b && s.end > a).length,
+    out.push({hour: h, n: under.length && !all ? Math.min(...under.map(g => g[2])) : shifts.filter(s => s.start < b && s.end > a).length,
       low: under.length > 0 || gaps.some(g => g[0] < b && g[1] > a)});
   }
   return out;
@@ -281,7 +313,12 @@ function sdRowsFor(){
   const rows = [...sdIdx.people.values()].filter(p => p.shifts.some(sdOnTab));
   const leads = p => p.role === 'lead' || p.role === 'director' || p.shifts.some(s => s.leader && sdOnTab(s));
   rows.sort((a, b) => a.name.localeCompare(b.name));
-  return sdSide === 'other' ? [['', rows]] : [['Team Leads', rows.filter(leads)], ['Team', rows.filter(p => !leads(p))]].filter(g => g[1].length);
+  const split = (list, pre) => [[pre + 'Team Leads', list.filter(leads)], [pre + 'Team', list.filter(p => !leads(p))]];
+  if(sdSide === 'other') return [['', rows]];
+  // All: everyone once, under the side most of their hours are on.
+  if(sdSide === 'all') return [...split(rows.filter(p => p.home === 'foh'), 'Front · '), ...split(rows.filter(p => p.home === 'boh'), 'Kitchen · '),
+    ['Truck & office', rows.filter(p => p.home === 'other')]].filter(g => g[1].length);
+  return split(rows, '').filter(g => g[1].length);
 }
 function sdShiftChip(s, other){
   const tone = sdTone(s), tag = sdTag(s, other);
@@ -289,7 +326,7 @@ function sdShiftChip(s, other){
   return `<button type="button" class="sd-shift ${cls}" data-sd-shift="${sdEsc(s.id)}" aria-label="${sdEsc(`${s.name}, ${sdWeekday(s.date)} ${sdSpan(s)}${tag ? ', ' + tag : ''}`)}"><b>${sdSpan(s)}</b>${tag ? `<span>${sdEsc(tag)}</span>` : ''}</button>`;
 }
 function sdGridHtml(){
-  const d = sdData, groups = sdRowsFor(), tabName = SD_TABS.find(t => t[0] === sdSide)[1];
+  const d = sdData, groups = sdRowsFor(), tabName = sdTabName(), locked = sdLocked();
   const count = groups.reduce((n, g) => n + g[1].length, 0);
   let h = `<div class="sd-gh sd-gh-who"><span class="sd-small">${sdEsc(tabName)} · ${sdPlural(count, 'person', 'people')}</span></div>`;
   d.days.forEach(day => {
@@ -307,14 +344,16 @@ function sdGridHtml(){
       h += `<div class="sd-who"><span class="sd-ini${lead ? ' is-lead' : ''}">${sdEsc(sdInitials(p.name))}</span><span class="sd-who-n"><b>${sdEsc(p.name)}</b><span>${sdEsc(training ? 'In training' : SD_ROLE[p.role] || 'Not on the team list')}</span></span></div>`;
       d.days.forEach(day => {
         const mine = p.shifts.filter(s => s.date === day.iso).sort((a, b) => a.start - b.start);
-        h += `<div class="sd-cell">${mine.map(s => sdShiftChip(s, !sdOnTab(s))).join('')}${mine.length ? '' : `<button type="button" class="sd-cell-add" data-sd-add data-sd-name="${sdEsc(p.name)}" data-sd-date="${day.iso}" aria-label="${sdEsc(`Add a shift for ${p.name} on ${sdWeekday(day.iso)}`)}">${sdSvg('plus', 16)}</button>`}</div>`;
+        h += `<div class="sd-cell" data-sd-cell="${day.iso}" data-sd-who="${sdEsc(p.name)}">${mine.map(s => sdShiftChip(s, !sdOnTab(s))).join('')}${mine.length ? '' : `<button type="button" class="sd-cell-add" data-sd-add data-sd-name="${sdEsc(p.name)}" data-sd-date="${day.iso}" aria-label="${sdEsc(`Add a shift for ${p.name} on ${sdWeekday(day.iso)}`)}">${sdSvg('plus', 16)}</button>`}</div>`;
       });
       h += `<div class="sd-tot${tone === 'fix' ? ' is-bad' : tone === 'look' ? ' is-warn' : ''}">${sdHrs(p.minutes)}<small>h</small></div>`;
     });
   });
-  if(!count) h += `<p class="sd-empty">No ${sdEsc(tabName)} shifts in this week yet.</p>`;
+  if(!count) h += `<p class="sd-empty">${sdSide === 'all' ? 'No shifts in this week yet.' : `No ${sdEsc(tabName)} shifts in this week yet.`}</p>`;
   h += `<button type="button" class="sd-addrow" data-sd-add>${sdSvg('plus', 16)} Add someone to this week</button>`;
-  return `<div class="sd-grid-scroll"><div class="sd-grid" role="group" aria-label="${sdEsc(tabName)} shifts, ${sdEsc(sdWeekRange(d.week))}">${h}</div></div>`;
+  // A shift is dragged to another day or person; a published week first asks to be edited.
+  if(count && !locked) h += '<p class="sd-hint">Drag a shift to another day or another person to move it. On a touch screen, hold it first.</p>';
+  return `<div class="sd-grid-scroll"><div class="sd-grid${locked ? ' is-locked' : ''}" role="group" aria-label="${sdEsc(tabName)} shifts, ${sdEsc(sdWeekRange(d.week))}">${h}</div></div>`;
 }
 
 // ----- one day -----
@@ -323,18 +362,23 @@ function sdDayHtml(){
   const shifts = sdDayShifts(day.iso).sort((a, b) => a.start - b.start || a.end - b.end || a.name.localeCompare(b.name));
   const chips = `<div class="sd-chips" role="tablist" aria-label="Day">${d.days.map(x => `<button type="button" role="tab" aria-selected="${x.iso === day.iso}" class="sd-chip${x.iso === day.iso ? ' is-on' : ''}" data-sd-day="${x.iso}">${x.name}<small>${sdDate(x.iso).getDate()}</small></button>`).join('')}</div>`;
   if(!shifts.length){
-    return `${chips}<p class="sd-empty">Nobody on ${sdEsc(SD_TABS.find(t => t[0] === sdSide)[1])} on ${sdEsc(sdWeekday(day.iso))} yet.</p>
+    return `${chips}<p class="sd-empty">Nobody on ${sdSide === 'all' ? '' : sdEsc(sdTabName()) + ' on '}${sdEsc(sdWeekday(day.iso))} yet.</p>
       <button type="button" class="sd-addrow" data-sd-add data-sd-date="${day.iso}">${sdSvg('plus', 16)} Add someone to ${sdEsc(sdWeekday(day.iso))}</button>`;
   }
   const from = Math.max(SD_FIRST_HOUR, Math.floor(Math.min(...shifts.map(s => s.start)) / 60)), to = Math.min(SD_LAST_HOUR, Math.ceil(Math.max(...shifts.map(s => s.end)) / 60));
   const cover = sdCover(day.iso).filter(c => c.hour >= from && c.hour < to), top = Math.max(1, ...cover.map(c => c.n));
   const hourLabel = h => (h % 12 || 12) + (h === 12 ? 'p' : h === from ? (h < 12 ? 'a' : 'p') : '');
-  const flags = (d.flags || []).map((f, i) => [f, i]).filter(([f]) => f.date === day.iso && f.level !== 'note' && (f.shifts.length ? f.shifts.some(id => shifts.some(s => s.id === id)) : (!f.side || f.side === sdSide)));
+  const flags = (d.flags || []).map((f, i) => [f, i]).filter(([f]) => f.date === day.iso && f.level !== 'note' && (f.shifts.length ? f.shifts.some(id => shifts.some(s => s.id === id)) : (!f.side || sdSide === 'all' || f.side === sdSide)));
   const people = new Set(shifts.map(s => sdKey(s.name))).size;
   const span = (to - from) * 60;
   const hours = `${sdHrs(shifts.reduce((n, s) => n + s.end - s.start, 0))} h · ${sdPlural(people, 'person', 'people')}`;
   // A day with a sales forecast: people on against people needed every 15 minutes, its sales and its productivity (schedule-numbers.js).
   const numbers = typeof snDayTop === 'function' ? snDayTop(day.iso, hours) : '';
+  const bar = s => {
+    const tone = sdTone(s), tag = sdTag(s, false, true);
+    return `<button type="button" class="sd-bar" data-sd-shift="${sdEsc(s.id)}"><span class="sd-bar-t"><b>${sdEsc(s.name)}</b><span>${sdSpan(s)}${tag ? ' · ' + sdEsc(tag) : ''}</span></span>
+        <span class="sd-track"><i class="${tone ? 'is-' + tone : s.leader ? 'is-lead' : ''}" style="left:${Math.max(0, (s.start - from * 60) / span * 100).toFixed(1)}%;width:${Math.min(100, (s.end - s.start) / span * 100).toFixed(1)}%"></i></span></button>`;
+  };
   return `${chips}
     ${numbers || `<p class="sd-day-sum"><b>${sdEsc(sdLong(day.iso))}</b> · ${hours}</p>
     <div class="sd-cov-wrap"><span class="sd-small">People on, by hour</span>
@@ -342,11 +386,12 @@ function sdDayHtml(){
       <div class="sd-hours" aria-hidden="true">${cover.map((c, i) => `<span>${i % 2 === 0 ? hourLabel(c.hour) : ''}</span>`).join('')}</div>
     </div>`}
     ${flags.map(([f, i]) => sdFlagRow(f, i)).join('')}
-    <div class="sd-bars">${shifts.map(s => {
-      const tone = sdTone(s), tag = sdTag(s);
-      return `<button type="button" class="sd-bar" data-sd-shift="${sdEsc(s.id)}"><span class="sd-bar-t"><b>${sdEsc(s.name)}</b><span>${sdSpan(s)}${tag ? ' · ' + sdEsc(tag) : ''}</span></span>
-        <span class="sd-track"><i class="${tone ? 'is-' + tone : s.leader ? 'is-lead' : ''}" style="left:${Math.max(0, (s.start - from * 60) / span * 100).toFixed(1)}%;width:${Math.min(100, (s.end - s.start) / span * 100).toFixed(1)}%"></i></span></button>`;
-    }).join('')}</div>
+    <div class="sd-bars">${sdSide === 'all'
+      ? SD_TABS.slice(1).map(([k, label]) => {          // All: the day under each side's name
+        const list = shifts.filter(s => sdTabOf(s.side) === k);
+        return list.length ? `<div class="sd-grp"><span class="sd-small">${label} · ${sdPlural(new Set(list.map(s => sdKey(s.name))).size, 'person', 'people')}</span></div>${list.map(bar).join('')}` : '';
+      }).join('')
+      : shifts.map(bar).join('')}</div>
     <button type="button" class="sd-addrow" data-sd-add data-sd-date="${day.iso}">${sdSvg('plus', 16)} Add someone to ${sdEsc(sdWeekday(day.iso))}</button>`;
 }
 
@@ -373,13 +418,66 @@ function sdRailHtml(){
 }
 const sdShowAll = {look: false, note: false};
 
+const sdDayShort = iso => sdDate(iso).toLocaleDateString('en-US', {weekday: 'short'});
+// One change in words: "added 6:00a–2:00p", "removed (was 6:00a–2:00p)", "6:00a–2:00p (was Tue, Leo Park’s)".
+function sdChangeLine(c){
+  if(c.kind === 'add') return `added ${c.now}`;
+  if(c.kind === 'remove') return `removed (was ${c.was})`;
+  const was = [[c.wasDate ? sdDayShort(c.wasDate) : '', c.was || ''].filter(Boolean).join(' '), c.wasName ? `${c.wasName}’s` : ''].filter(Boolean).join(', ');
+  return was ? `${c.now} (was ${was})` : `${c.now}, changed`;
+}
+const sdChangeRow = c => `<p class="sd-change"><b>${sdEsc(c.name)} · ${sdEsc(sdDayShort(c.date))}</b> ${sdEsc(sdChangeLine(c))}</p>`;
 function sdChangesHtml(){
   const ch = sdData.changes || [];
   if(sdData.status !== 'changed' || !ch.length) return '';
-  const line = c => c.kind === 'add' ? `added ${c.now}` : c.kind === 'remove' ? `removed (was ${c.was})` : c.was ? `${c.now} (was ${c.was})` : `${c.now}, changed`;
   return `<section class="sd-card"><h2 class="sd-eyebrow">Not published yet<span class="sd-count">${ch.length}</span></h2>
-    ${ch.slice(0, 10).map(c => `<p class="sd-change"><b>${sdEsc(c.name)} · ${sdEsc(sdDate(c.date).toLocaleDateString('en-US', {weekday: 'short'}))}</b> ${sdEsc(line(c))}</p>`).join('')}
+    ${ch.slice(0, 10).map(sdChangeRow).join('')}
     ${ch.length > 10 ? `<p class="sd-change">and ${ch.length - 10} more</p>` : ''}</section>`;
+}
+// Every change, what was removed first: what the builder reads before a new version goes out, or before the changes are dropped.
+function sdChangeListHtml(){
+  const ch = sdData.changes || [];
+  return `<div class="sd-chlist" role="group" aria-label="What changes">${[['remove', 'Removed'], ['change', 'Changed'], ['add', 'Added']].map(([k, label]) => {
+    const list = ch.filter(c => c.kind === k);
+    return list.length ? `<p class="sd-chlist-h${k === 'remove' ? ' is-bad' : ''}">${label}<span class="sd-count">${list.length}</span></p>${list.map(sdChangeRow).join('')}` : '';
+  }).join('')}</div>`;
+}
+
+// ----- a published week: nothing changes until the builder says so (Tim, Dec 4 2026) -----
+function sdPublished(){ return !!sdData && (sdData.status === 'published' || sdData.status === 'changed'); }
+function sdLocked(){ return sdPublished() && sdEditing !== sdData.week; }
+// A change runs now, or once the builder has said yes to editing the published week.
+function sdEdit(run, shift){
+  if(!sdLocked()){ run(); return; }
+  sdSheet = {type: 'edit', run, shift: shift || '', error: ''};
+  sdDrawSheet();
+}
+function sdStartEdit(){
+  const run = sdSheet && sdSheet.run;
+  sdEditing = sdData.week;
+  sdCloseSheet();
+  sdRender();
+  if(run) run();
+}
+// The strip over the week: published and locked, changes waiting, or an edit under way; and the last move, with Undo.
+function sdEditBandHtml(){
+  const d = sdData, n = (d.changes || []).length;
+  let h = '';
+  if(sdMoved && sdMoved.week === d.week){
+    h += `<div class="sd-strip is-moved" role="status"><span>${sdSvg('check', 16)}<span><b>Moved.</b> ${sdEsc(sdMoved.text)}</span></span>
+      <span class="sd-strip-r"><button type="button" class="sd-btn is-quiet is-small" data-sd-undo${sdBusy ? ' disabled' : ''}>${sdSvg('undo', 16)} Undo</button></span></div>`;
+  }
+  if(!sdPublished()) return h;
+  const discard = `<button type="button" class="sd-btn is-quiet is-small" data-sd-discard>Discard ${sdPlural(n, 'change')}</button>`;
+  if(sdLocked()){
+    return h + (n
+      ? `<div class="sd-strip is-warn"><span>${sdSvg('lock', 16)}<span><b>${sdPlural(n, 'change')} not published.</b> The team still sees the published week.</span></span>
+          <span class="sd-strip-r">${discard}<button type="button" class="sd-btn is-quiet is-small" data-sd-edit>${sdSvg('pencil', 16)} Keep editing</button></span></div>`
+      : `<div class="sd-strip"><span>${sdSvg('lock', 16)}<span><b>Published.</b> The team sees this week. Nothing changes until you start an edit.</span></span>
+          <span class="sd-strip-r"><button type="button" class="sd-btn is-quiet is-small" data-sd-edit>${sdSvg('pencil', 16)} Edit this week</button></span></div>`);
+  }
+  return h + `<div class="sd-strip is-edit"><span>${sdSvg('pencil', 16)}<span><b>Editing the published week${n ? ` · ${sdPlural(n, 'change')}` : ''}.</b> The team keeps the published one until you publish ${n ? 'the' : 'a'} new version.</span></span>
+    <span class="sd-strip-r">${n ? discard : ''}<button type="button" class="sd-btn is-quiet is-small" data-sd-stop-edit>${n ? 'Stop editing' : 'Done'}</button></span></div>`;
 }
 
 // ----- Set Ups: the published week in the rosters it reads -----
@@ -471,7 +569,7 @@ function sdWeekScreen(){
   if(!sdData) return `${sdHeadHtml()}<section class="sd-card"><p class="sd-empty">${sdError ? sdEsc(sdError) : 'Loading the schedule…'}</p>${sdError ? '<p class="sd-pad sd-center"><button type="button" class="sd-btn is-quiet" data-sd-reload>Try again</button></p>' : ''}</section>`;
   return `${sdHeadHtml()}${sdError ? `<p class="sd-err" role="alert">${sdEsc(sdError)}</p>` : ''}
     <div class="sd-cols">
-      <div class="sd-main">${sdTilesHtml()}
+      <div class="sd-main">${sdTilesHtml()}${sdEditBandHtml()}
         <section class="sd-card"><div class="sd-card-h">${sdSeg(SD_TABS, sdSide, 'data-sd-side')}${sdSeg([['week', 'Week'], ['day', 'Day']], sdMode, 'data-sd-mode')}</div>
           ${sdMode === 'day' ? sdDayHtml() : sdGridHtml()}</section></div>
       <aside class="sd-rail" aria-label="Rules check">${sdRailHtml()}</aside>
@@ -521,9 +619,17 @@ function sdOpenShift(id){
     leader: !!s.leader, training: !!s.training, note: s.note || '', sure: false, error: ''};
   sdDrawSheet();
 }
+// The side a new shift starts on: the tab's, and on All the side that person is already on.
+function sdNewSide(name){
+  if(sdSide === 'other') return 'truck';
+  if(sdSide !== 'all') return sdSide;
+  const p = name ? sdIdx.people.get(sdKey(name)) : null;
+  if(!p) return 'foh';
+  return p.home === 'other' ? (p.shifts.find(x => sdTabOf(x.side) === 'other') || {side: 'truck'}).side : p.home;
+}
 function sdNewShift(name, date, more){
   const person = name ? sdPerson(name) : null;
-  const side = (more && more.side) || (sdSide === 'other' ? 'truck' : sdSide);
+  const side = (more && more.side) || sdNewSide(name);
   const day = date || (sdMode === 'day' ? sdDay : (sdData.days.find(d => d.iso >= sdData.today) || sdData.days[0]).iso);
   sdSheet = {type: 'shift', id: '', name: name || '', fixedName: !!name, date: day, days: [day], side, start: '', end: '',
     leader: !!(person && person.role === 'lead') && (side === 'foh' || side === 'boh'), training: false, note: '', sure: false, error: ''};
@@ -572,7 +678,7 @@ function sdSheetHtml(){
       <div class="sd-sheet-gap">${sdSeg(SD_SIDES, s.side, 'data-sd-pick-side', true)}</div>
       ${floor ? `<button type="button" class="sd-sw" role="switch" aria-checked="${s.leader}" data-sd-tog="leader"><span>Team Leader<small>Counts for leader coverage and Lead Captain</small></span><i class="sd-tog${s.leader ? ' is-on' : ''}"></i></button>
       <button type="button" class="sd-sw" role="switch" aria-checked="${s.training}" data-sd-tog="training"><span>In training<small>Tagged on Set Ups</small></span><i class="sd-tog${s.training ? ' is-on' : ''}"></i></button>` : ''}
-      ${s.id ? '' : `<div class="sd-sheet-gap"><span class="sd-small">On</span><div class="sd-chips" role="group" aria-label="Days">${d.days.map(x => `<button type="button" class="sd-chip${s.days.includes(x.iso) ? ' is-on' : ''}" aria-pressed="${s.days.includes(x.iso)}" data-sd-also="${x.iso}">${x.name}<small>${sdDate(x.iso).getDate()}</small></button>`).join('')}</div></div>`}
+      <div class="sd-sheet-gap"><span class="sd-small">${s.id ? 'Day' : 'On'}</span><div class="sd-chips" role="group" aria-label="${s.id ? 'Day' : 'Days'}">${d.days.map(x => `<button type="button" class="sd-chip${s.days.includes(x.iso) ? ' is-on' : ''}" aria-pressed="${s.days.includes(x.iso)}" data-sd-also="${x.iso}">${x.name}<small>${sdDate(x.iso).getDate()}</small></button>`).join('')}</div></div>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
       <button type="button" class="sd-btn is-red is-wide" data-sd-save-shift${read.ok && s.name.trim() && s.days.length && sdBusy !== 'shift' ? '' : ' disabled'}>${sdBusy === 'shift' ? 'Saving…' : s.id ? 'Save shift' : s.days.length > 1 ? `Add ${s.days.length} shifts` : 'Add shift'}</button>
       ${s.id ? `<div class="sd-sheet-links"><button type="button" class="sd-link" data-sd-second>Add a second shift this day</button><button type="button" class="sd-link is-bad" data-sd-remove>${s.sure ? 'Tap again to remove' : 'Remove shift'}</button></div>`
@@ -581,15 +687,39 @@ function sdSheetHtml(){
   if(s.type === 'publish'){
     const c = d.counts, t = d.totals, days = d.days.filter(x => x.iso >= d.today).length;
     const first = lv => (d.flags || []).filter(f => f.level === lv).slice(0, 3).map(f => `${f.title}: ${f.text}`).join(' ');
-    return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))}</span>
-      <h2 class="sd-sheet-title" id="sdSheetTitle">Publish this week?</h2>
-      <p class="sd-sheet-sub">${days ? `The team sees it on Schedule right away, and Set Ups gets ${days === 6 ? 'each day’s roster' : `the roster for the ${sdPlural(days, 'day')} still to come`}.` : 'This week is over, so Set Ups and the team’s Schedule keep what they have.'}</p>
+    // A week that is already out: a new version, with every change listed before it replaces what the team sees.
+    const again = d.status === 'changed', n = (d.changes || []).length, gone = (d.changes || []).filter(x => x.kind === 'remove').length;
+    return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))}${again && d.meta.publishedAt ? ` · published ${sdEsc(sdWhen(d.meta.publishedAt))}` : ''}</span>
+      <h2 class="sd-sheet-title" id="sdSheetTitle">${again ? 'Publish a new version?' : 'Publish this week?'}</h2>
+      <p class="sd-sheet-sub">${days ? `The team sees ${again ? 'the new version' : 'it'} on Schedule right away, and Set Ups gets ${days === 6 ? 'each day’s roster' : `the roster for the ${sdPlural(days, 'day')} still to come`}.` : 'This week is over, so Set Ups and the team’s Schedule keep what they have.'}</p>
       <div class="sd-tiles is-three"><div class="sd-tile is-inset"><span class="sd-small">People</span><b>${t.people}</b></div><div class="sd-tile is-inset"><span class="sd-small">Shifts</span><b>${t.shifts}</b></div><div class="sd-tile is-inset"><span class="sd-small">Hours</span><b>${sdHrs(t.minutes)}</b></div></div>
+      ${again ? `${gone ? `<p class="sd-note is-bad"><b>${sdPlural(gone, 'shift')} removed</b>Check each one below was meant.</p>` : ''}${sdChangeListHtml()}` : ''}
       ${c.fix ? `<p class="sd-note is-bad"><b>${c.fix} still to fix</b>${sdEsc(first('fix'))}${c.fix > 3 ? ' …' : ''}</p>` : ''}
       ${c.look ? `<p class="sd-note is-warn"><b>${c.look} worth a look</b>${sdEsc(first('look'))}${c.look > 3 ? ' …' : ''}</p>` : ''}
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
-      <button type="button" class="sd-btn is-red is-wide" data-sd-do-publish${sdBusy === 'publish' ? ' disabled' : ''}>${sdBusy === 'publish' ? 'Publishing…' : c.fix ? `Publish with ${c.fix} to fix` : 'Publish'}</button>
+      <button type="button" class="sd-btn is-red is-wide" data-sd-do-publish${sdBusy === 'publish' ? ' disabled' : ''}>${sdBusy === 'publish' ? 'Publishing…' : `${again ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}${c.fix ? ` with ${c.fix} to fix` : ''}`}</button>
       <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Back to the week</button>`;
+  }
+  if(s.type === 'edit'){
+    const sh = s.shift ? d.shifts.find(x => x.id === s.shift) : null, n = (d.changes || []).length;
+    const flags = sh ? (d.flags || []).filter(f => f.level !== 'note' && f.shifts.includes(sh.id)) : [];
+    return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))} · published ${sdEsc(sdWhen(d.meta.publishedAt))}</span>
+      <h2 class="sd-sheet-title" id="sdSheetTitle">${sh ? sdEsc(sh.name) : 'Edit the published week?'}</h2>
+      ${sh ? `<p class="sd-sheet-sub">${sdEsc(`${sdLong(sh.date)} · ${sdSpan(sh)} · ${SD_SIDE_LABEL[sh.side]}${sh.leader ? ' · Team Leader' : sh.training ? ' · In training' : ''}`)}</p>
+        ${flags.map(f => `<p class="sd-note is-${f.level === 'fix' ? 'bad' : 'warn'}"><b>${sdEsc(f.label)}</b>${sdEsc(f.text)}</p>`).join('')}` : ''}
+      <p class="sd-note is-quiet"><b>${sh ? 'This week is published' : 'The team keeps the published week'}</b>What you change is kept as a draft. The team and Set Ups keep the published schedule until you publish a new version, and every change is listed before you do.${n ? ` ${sdPlural(n, 'change')} ${n === 1 ? 'is' : 'are'} in the draft already.` : ''}</p>
+      <button type="button" class="sd-btn is-red is-wide" data-sd-do-edit>${n ? 'Keep editing this week' : 'Edit this week'}</button>
+      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>${sh ? 'Close' : 'Cancel'}</button>`;
+  }
+  if(s.type === 'discard'){
+    const n = (d.changes || []).length;
+    return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))}</span>
+      <h2 class="sd-sheet-title" id="sdSheetTitle">Discard ${sdPlural(n, 'change')}?</h2>
+      <p class="sd-sheet-sub">The draft goes back to the week as it was published ${sdEsc(sdWhen(d.meta.publishedAt))}. The team’s schedule and Set Ups don’t change.</p>
+      ${sdChangeListHtml()}
+      ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
+      <button type="button" class="sd-btn is-red is-wide" data-sd-do-discard${sdBusy === 'discard' ? ' disabled' : ''}>${sdBusy === 'discard' ? 'Discarding…' : `Discard ${sdPlural(n, 'change')}`}</button>
+      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Keep them</button>`;
   }
   if(s.type === 'copy'){
     const from = sdAddDays(d.week, -7);
@@ -894,6 +1024,8 @@ async function sdDoPublish(){
   try{
     sdTake(await sdApi('publish', {week: sdData.week, anyway: true}));     // the sheet is the second ask
     sdCloseSheet();
+    sdEditing = '';                // published: the week asks again before its next change
+    sdMoved = null;
     let days = 0;
     try{ days = await sdSendToSetUps(); }catch(e){ sdError = 'Published. Set Ups didn’t take the roster yet: use “Send the schedule to Set Ups”.'; }
     if(typeof showToast === 'function') showToast(days ? `Published · Set Ups has ${sdPlural(days, 'day')}` : 'Published');
@@ -916,19 +1048,160 @@ async function sdDoCopy(){
   sdBusy = '';
   sdRender();
 }
+async function sdDoDiscard(){
+  sdBusy = 'discard';
+  sdDrawSheet();
+  try{
+    sdTake(await sdApi('discard', {week: sdData.week}));
+    sdCloseSheet();
+    sdEditing = '';
+    sdMoved = null;
+    if(typeof showToast === 'function') showToast('Back to the published week');
+  }catch(err){
+    if(sdSheet) sdSheet.error = err.message;
+  }
+  sdBusy = '';
+  sdRender();
+}
+
+// ----- drag a shift to another day or another person (the week's grid; Tim, Dec 4 2026) -----
+// What a shift becomes where it is dropped. With the same person only the day changes; handed to someone
+// else it is theirs: a Team Leader's if they are one, in training if they are.
+function sdMovedShift(s, name, date){
+  const same = sdKey(name) === sdKey(s.name), floor = s.side === 'foh' || s.side === 'boh';
+  const person = same ? null : sdPerson(name), on = same ? null : sdIdx.people.get(sdKey(name));
+  return {id: s.id, date, name: same ? s.name : person ? person.name : name, side: s.side, start: s.start, end: s.end,
+    leader: floor && (same ? !!s.leader : !!(person && person.role === 'lead')),
+    training: floor && (same ? !!s.training : !!(on && on.shifts.some(x => x.training))), note: s.note || ''};
+}
+function sdMoveText(was, to){
+  const day = iso => sdWeekday(iso), same = sdKey(was.name) === sdKey(to.name);
+  if(same) return `${to.name}’s ${sdSpan(to)} went from ${day(was.date)} to ${day(to.date)}.`;
+  return was.date === to.date ? `${day(to.date)} ${sdSpan(to)} went from ${was.name} to ${to.name}.`
+    : `${sdSpan(to)} went from ${was.name} on ${day(was.date)} to ${to.name} on ${day(to.date)}.`;
+}
+// back: the shift as it was, to undo the last move.
+async function sdMoveShift(id, name, date, back){
+  const s = (sdData.shifts || []).find(x => x.id === id);
+  if(!s || sdBusy || sdLocked()) return;
+  if(!back && sdKey(name) === sdKey(s.name) && date === s.date) return;
+  const was = {id, date: s.date, name: s.name, side: s.side, start: s.start, end: s.end, leader: !!s.leader, training: !!s.training, note: s.note || ''};
+  const shift = back || sdMovedShift(s, name, date);
+  sdBusy = 'move';
+  try{
+    sdTake(await sdApi('shifts', {week: sdData.week, ops: [{op: 'set', shift}]}));
+    sdError = '';
+    sdMoved = back ? null : {week: sdData.week, id, was, to: shift, text: sdMoveText(was, shift)};
+    const now = sdData.shifts.find(x => x.id === id), fix = now && sdTone(now) === 'bad';
+    if(typeof showToast === 'function') showToast(back ? 'Put back' : fix ? 'Moved · 1 to fix' : 'Moved');
+  }catch(err){
+    sdError = err.message;
+  }
+  sdBusy = '';
+  sdRender();
+}
+function sdDragOk(){ return !!sdData && sdScreen === 'week' && sdMode !== 'day' && !sdSheet && !sdBusy && !sdLocked(); }
+function sdDragSame(cell){
+  const s = sdDrag && (sdData.shifts || []).find(x => x.id === sdDrag.id);
+  return !s || (cell.dataset.sdCell === s.date && sdKey(cell.dataset.sdWho) === sdKey(s.name));
+}
+function sdDragBegin(){
+  const d = sdDrag, r = d.chip.getBoundingClientRect();
+  d.on = true;
+  d.dx = d.x0 - r.left;
+  d.dy = d.y0 - r.top;
+  const g = d.ghost = d.chip.cloneNode(true);
+  g.removeAttribute('data-sd-shift');
+  g.classList.add('sd-ghost');
+  g.style.width = r.width + 'px';
+  document.body.appendChild(g);
+  d.chip.classList.add('is-lifted');
+  document.documentElement.classList.add('sd-dragging');
+  if(d.touch && navigator.vibrate){ try{ navigator.vibrate(10); }catch(e){ /* no buzz on this phone */ } }
+  sdDragMove();
+  d.tick = requestAnimationFrame(sdDragTick);
+}
+function sdDragMove(){
+  const d = sdDrag;
+  d.ghost.style.transform = `translate(${Math.round(d.x - d.dx)}px,${Math.round(d.y - d.dy)}px)`;
+  const under = document.elementFromPoint(d.x, d.y);
+  const cell = under && under.closest ? under.closest('#builderRoot .sd-cell[data-sd-cell]') : null;
+  if(cell === d.cell) return;
+  if(d.cell) d.cell.classList.remove('is-drop');
+  d.cell = cell;
+  if(cell && !sdDragSame(cell)) cell.classList.add('is-drop');
+}
+// Near an edge the page (or the grid, sideways) scrolls under the shift being carried.
+function sdDragTick(){
+  const d = sdDrag;
+  if(!d || !d.on) return;
+  const edge = 70, step = 14, box = document.querySelector('#builderRoot .sd-grid-scroll');
+  let moved = false;
+  if(d.y < edge){ window.scrollBy(0, -step); moved = true; }
+  else if(d.y > window.innerHeight - edge){ window.scrollBy(0, step); moved = true; }
+  if(box){
+    const r = box.getBoundingClientRect();
+    if(d.x > r.right - 40 && box.scrollLeft < box.scrollWidth - box.clientWidth){ box.scrollLeft += step; moved = true; }
+    else if(d.x < r.left + 240 && box.scrollLeft > 0){ box.scrollLeft -= step; moved = true; }
+  }
+  if(moved) sdDragMove();
+  d.tick = requestAnimationFrame(sdDragTick);
+}
+function sdDragEnd(drop){
+  const d = sdDrag;
+  if(!d) return;
+  clearTimeout(d.timer);
+  sdDrag = null;
+  if(!d.on) return;                 // never picked up: a tap, and the click opens the shift
+  cancelAnimationFrame(d.tick);
+  d.ghost.remove();
+  d.chip.classList.remove('is-lifted');
+  if(d.cell) d.cell.classList.remove('is-drop');
+  document.documentElement.classList.remove('sd-dragging');
+  sdDragJust = Date.now();
+  const s = (sdData.shifts || []).find(x => x.id === d.id);
+  if(drop && d.cell && s && !(d.cell.dataset.sdCell === s.date && sdKey(d.cell.dataset.sdWho) === sdKey(s.name))) sdMoveShift(d.id, d.cell.dataset.sdWho, d.cell.dataset.sdCell);
+}
+document.addEventListener('pointerdown', e => {
+  if(sdDrag || (e.pointerType === 'mouse' && e.button !== 0) || !e.target.closest) return;
+  const chip = e.target.closest('#builderRoot .sd-grid .sd-shift[data-sd-shift]');
+  if(!chip || !sdDragOk()) return;
+  const d = sdDrag = {id: chip.dataset.sdShift, chip, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType === 'touch', cell: null, ghost: null, timer: 0, tick: 0};
+  if(d.touch) d.timer = setTimeout(() => { if(sdDrag === d) sdDragBegin(); }, SD_DRAG_HOLD);
+});
+document.addEventListener('pointermove', e => {
+  const d = sdDrag;
+  if(!d || e.pointerId !== d.pid) return;
+  d.x = e.clientX;
+  d.y = e.clientY;
+  if(!d.on){
+    const far = Math.hypot(d.x - d.x0, d.y - d.y0) > (d.touch ? 10 : SD_DRAG_SLOP);
+    if(far && d.touch) sdDragEnd(false);          // a swipe before the hold: the page scrolls
+    else if(far) sdDragBegin();
+    return;
+  }
+  e.preventDefault();
+  sdDragMove();
+});
+document.addEventListener('pointerup', e => { if(sdDrag && e.pointerId === sdDrag.pid) sdDragEnd(true); });
+document.addEventListener('pointercancel', e => { if(sdDrag && e.pointerId === sdDrag.pid) sdDragEnd(false); });
+// A finger carrying a shift doesn't scroll the page, and a hold opens no menu.
+document.addEventListener('touchmove', e => { if(sdDrag && sdDrag.on && e.cancelable) e.preventDefault(); }, {passive: false});
+document.addEventListener('contextmenu', e => { if(sdDrag && sdDrag.touch) e.preventDefault(); });
+
 function sdOpenFlag(i){
   const f = (sdData.flags || [])[i];
   if(!f) return;
   const s = f.shifts.length ? sdData.shifts.find(x => x.id === f.shifts[0]) : null;
   const side = s ? s.side : f.side;
-  if(side) sdSide = side === 'truck' || side === 'office' ? 'other' : side;
+  if(side && sdSide !== 'all') sdSide = sdTabOf(side);            // All shows every side already
   if(s || f.date){ sdDay = s ? s.date : f.date; if(!s) sdMode = 'day'; }
   else if(f.name){
     const p = sdIdx.people.get(sdKey(f.name));
     if(p && !p.shifts.some(sdOnTab)){ const first = p.shifts[0].side; sdSide = first === 'truck' || first === 'office' ? 'other' : first; }
   }
   sdRender();
-  if(s) sdOpenShift(s.id);
+  if(s) sdEdit(() => sdOpenShift(s.id), s.id);
   else if(!SD_WIDE.matches){ const card = document.querySelector('#builderRoot .sd-main .sd-card'); if(card) card.scrollIntoView({block: 'start'}); }
 }
 
@@ -936,29 +1209,37 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-sd-open]')){ if(typeof launchShowTab === 'function') launchShowTab('builder'); window.scrollTo(0, 0); return; }
   const inPage = e.target.closest('#builderRoot'), inSheet = e.target.closest('#builderModal');
   if(!inPage && !inSheet) return;
+  if(inPage && Date.now() - sdDragJust < 400 && e.target.closest('.sd-grid')) return;        // the click that ends a drag
   const q = sel => e.target.closest(sel);
   let b;
   if(q('[data-sd-close]')){ sdCloseSheet(); return; }
   if(q('[data-sd-schedule]')){ if(typeof launchShowTab === 'function') launchShowTab('schedule'); window.scrollTo(0, 0); return; }
   if(q('[data-sd-back]')){ if(sdScreen === 'bring') sdBring = null; sdBack(); return; }
   if(q('[data-sd-reload]')){ sdLoad(true); return; }
-  if((b = q('[data-sd-step]')) && !b.disabled){ sdWeek = sdAddDays(sdWeek, 7 * +b.dataset.sdStep); sdData = null; sdDay = ''; sdError = ''; sdCloseSheet(); sdLoad(false); return; }
+  if((b = q('[data-sd-step]')) && !b.disabled){ sdWeek = sdAddDays(sdWeek, 7 * +b.dataset.sdStep); sdData = null; sdDay = ''; sdError = ''; sdEditing = ''; sdMoved = null; sdCloseSheet(); sdLoad(false); return; }
   if(!sdData) return;
   if(q('[data-sd-rules]')){ sdGo('rules'); sdLoadRules(); return; }
   if(q('[data-sd-requests]')){ sdGo('requests'); sqLoadRequests(); return; }
-  if(q('[data-sd-bring]')){ sdBring = {step: 'pick', error: '', paste: ''}; sdGo('bring'); return; }
-  if(q('[data-sd-copy]')){ sdSheet = {type: 'copy', error: ''}; sdDrawSheet(); return; }
+  // Anything that changes a published week first asks to edit it (sdEdit).
+  if(q('[data-sd-bring]')){ sdEdit(() => { sdBring = {step: 'pick', error: '', paste: ''}; sdGo('bring'); }); return; }
+  if(q('[data-sd-copy]')){ sdEdit(() => { sdSheet = {type: 'copy', error: ''}; sdDrawSheet(); }); return; }
+  if(q('[data-sd-edit]')){ sdEdit(() => {}); return; }
+  if(q('[data-sd-do-edit]')){ sdStartEdit(); return; }
+  if(q('[data-sd-stop-edit]')){ sdEditing = ''; sdRender(); return; }
+  if(q('[data-sd-discard]')){ sdSheet = {type: 'discard', error: ''}; sdDrawSheet(); return; }
+  if((b = q('[data-sd-do-discard]')) && !b.disabled){ sdDoDiscard(); return; }
+  if((b = q('[data-sd-undo]')) && !b.disabled){ if(sdMoved) sdMoveShift(sdMoved.id, sdMoved.was.name, sdMoved.was.date, sdMoved.was); return; }
   if((b = q('[data-sd-publish]')) && !b.disabled){ sdSheet = {type: 'publish', error: ''}; sdDrawSheet(); return; }
   if(q('[data-sd-send]')){
     sdBusy = 'send'; sdRender();
     sdSendToSetUps().then(n => { if(typeof showToast === 'function') showToast(`Set Ups has ${sdPlural(n, 'day')}`); }).catch(() => { sdError = 'Set Ups didn’t take the roster. Try again.'; }).then(() => { sdBusy = ''; sdRender(); });
     return;
   }
-  if((b = q('[data-sd-side]'))){ sdSide = b.dataset.sdSide; sdRender(); return; }
+  if((b = q('[data-sd-side]'))){ sdSide = b.dataset.sdSide; try{ localStorage.setItem(SD_SIDE_KEY, sdSide); }catch(err){ /* this visit only */ } sdRender(); return; }
   if((b = q('[data-sd-mode]'))){ sdMode = b.dataset.sdMode; sdRender(); return; }
   if((b = q('[data-sd-all]'))){ sdShowAll[b.dataset.sdAll] = true; sdRender(); return; }
-  if((b = q('[data-sd-shift]'))){ sdOpenShift(b.dataset.sdShift); return; }
-  if((b = q('[data-sd-add]'))){ sdNewShift(b.dataset.sdName || '', b.dataset.sdDate || ''); return; }
+  if((b = q('[data-sd-shift]'))){ const id = b.dataset.sdShift; sdEdit(() => sdOpenShift(id), id); return; }
+  if((b = q('[data-sd-add]'))){ const name = b.dataset.sdName || '', date = b.dataset.sdDate || ''; sdEdit(() => sdNewShift(name, date)); return; }
   if((b = q('[data-sd-flag]'))){ sdOpenFlag(+b.dataset.sdFlag); return; }
   if((b = q('[data-sd-day]'))){ sdDay = b.dataset.sdDay; sdMode = 'day'; sdRender(); return; }
   // Rules.
@@ -987,6 +1268,7 @@ document.addEventListener('click', e => {
   if((b = q('[data-sd-tog]'))){ sdSheet[b.dataset.sdTog] = !sdSheet[b.dataset.sdTog]; sdDrawSheet(); return; }
   if((b = q('[data-sd-also]'))){
     const iso = b.dataset.sdAlso, at = sdSheet.days.indexOf(iso);
+    if(sdSheet.id){ sdSheet.date = iso; sdSheet.days = [iso]; sdSheet.sure = false; sdDrawSheet(); return; }     // a shift already on the week moves to that day
     if(at < 0) sdSheet.days.push(iso); else sdSheet.days.splice(at, 1);
     sdSheet.days.sort();
     sdDrawSheet();
@@ -1041,6 +1323,7 @@ document.addEventListener('change', e => {
   if(type === 'drop' && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) sdReadFile(e.dataTransfer.files[0]);
 }));
 document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && sdDrag){ sdDragEnd(false); return; }
   if(e.key === 'Escape' && sdSheet){ sdCloseSheet(); return; }
   if(e.key === 'Enter' && sdSheet && e.target.matches && e.target.matches('#builderModal input')){
     const btn = document.querySelector('#builderModal [data-sd-save-shift], #builderModal [data-sd-save-val], #builderModal [data-sn-save]');

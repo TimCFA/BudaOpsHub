@@ -288,6 +288,8 @@ def board(idx, person, today_iso, earned=None, now_ms=0):
             changed = True
         if TIER_OF_WHO[b['who']] > tier and not level and not c[b['id']]:
             continue
+        if b['id'] == 'elite' and not pass_api.SHOWN and not level and not c[b['id']]:
+            continue      # Tasks is off every tab for now (pass_api.SHOWN)
         nxt = next((t for t in b['levels'] if t > c[b['id']]), None) if level < len(b['levels']) else None
         at = (earned.get(bk) or {}).get('at') if level else None
         shown.append({'id': b['id'], 'name': b['name'], 'what': b['what'], 'unit': b['unit'], 'kind': b['kind'],

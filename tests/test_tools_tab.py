@@ -27,7 +27,7 @@ class Tools(unittest.TestCase):
         tab = re.search(r'<button[^>]*data-views="prepboard knownumbers forecast cem"[^>]*>Tools <span class="sub"><i>Herramientas</i></span>', PAGE)
         self.assertTrue(tab)
         self.assertIn('class="tab full-only"', tab.group(0))
-        self.assertNotIn('data-view="prepboard">Prep Board', PAGE)                  # no tab of its own any more
+        self.assertNotIn('class="tab" role="tab" aria-selected="false" aria-controls="prepboardView" data-view="prepboard">Prep Board', PAGE)   # no tab of its own any more
         self.assertIn("const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];", LAUNCH)
         self.assertIn("'prepboard'", LAUNCH.split('const LAUNCH_VIEWS')[1].split(';')[0])
         self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn() && LAUNCH_FULL_ONLY_VIEWS.includes(view)) view = 'home';", read('static', 'js', 'navigation.js'))
@@ -36,8 +36,10 @@ class Tools(unittest.TestCase):
         """Tim, Oct 28 2026: "Can we add prep board to the lists tab?" A pill
         in Lists on the simplified site; the full site keeps it in Tools."""
         self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard">Lists', PAGE)
+        # The full site keeps it in Tools, or in the Lists menu while the Tools
+        # tab is off (Tim, Dec 4 2026; tests/test_tasks_hidden.py).
         self.assertNotIn('class="tab-dropdown-item" role="menuitem" aria-controls="prepboardView"', PAGE)
-        self.assertNotIn('data-view="forecast">Forecast', PAGE)
+        self.assertIn('class="tab-dropdown-item tools-moved" role="menuitem" aria-controls="prepboardView"', PAGE)
         lists = LAUNCH[LAUNCH.index('const LAUNCH_LISTS'):LAUNCH.index('const LAUNCH_TOOLS')]
         self.assertIn("{view: 'prepboard', label: 'Prep Board', sub: 'Preparación', launch: true}", lists)
         self.assertIn('const group = LAUNCH_SUBNAVS.find(g => g.some(l => l.view === view && !(l.launch && !launchIsOn())));', LAUNCH)
