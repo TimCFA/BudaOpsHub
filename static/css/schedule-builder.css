@@ -280,6 +280,44 @@ html[data-theme="dark"] .sd-tog.is-on::after{background:var(--cfa-bg);}
 }
 @media (prefers-reduced-motion:reduce){ .sd-tog::after,.sd-page.is-loading .sd-cols{transition:none;} }
 
+/* Everyone on one tab, a shift dragged, and a published week that asks first
+   (Tim, Dec 4 2026). The strip over the week says where a published week
+   stands: pale inset while it is locked, amber while changes wait, ink edge
+   while it is being edited (ink is "selected"). A shift being carried is the
+   chip itself, lifted; the cell it would land in wears the ink ring. Tokens
+   only, so the dark page needs no twin. */
+.sd-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:0 0 14px;padding:10px 12px 10px 14px;border-radius:14px;background:var(--inset);color:var(--text-secondary);font-size:14px;line-height:1.35;}
+.sd-strip > span:first-child{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1 1 280px;}
+.sd-strip > span:first-child svg{flex:none;margin-top:2px;color:var(--sd-navy);}
+.sd-strip b{color:var(--text-primary);}
+.sd-strip-r{display:flex;flex-wrap:wrap;gap:8px;}
+.sd-strip.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
+.sd-strip.is-warn b,.sd-strip.is-warn > span:first-child svg{color:var(--warn-ink);}
+.sd-strip.is-edit{background:var(--cfa-white);box-shadow:inset 0 0 0 2px var(--text-primary),var(--card-shadow);}
+.sd-strip.is-edit > span:first-child svg{color:var(--text-primary);}
+.sd-strip.is-moved{background:var(--good-fill);color:var(--good-ink);}
+.sd-strip.is-moved b,.sd-strip.is-moved > span:first-child svg{color:var(--good-ink);}
+.sd-btn.is-small{min-height:38px;padding:0 12px;border-radius:10px;font-size:13.5px;}
+.sd-hint{grid-column:1 / -1;margin:0;padding:0 16px 14px;font-size:13px;color:var(--text-tertiary);}
+.sd-grid .sd-shift{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.sd-grid:not(.is-locked) .sd-shift{cursor:grab;}
+.sd-shift.is-lifted{opacity:.35;}
+.sd-cell.is-drop{background:var(--inset);box-shadow:inset 0 0 0 2px var(--text-primary);border-radius:10px;}
+.sd-ghost{--sd-navy:var(--cfa-navy);font-family:var(--font-ui);position:fixed;left:0;top:0;z-index:4000;margin:0;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;cursor:grabbing;}
+html[data-theme="dark"] .sd-ghost{--sd-navy:var(--ink-navy);}
+html.sd-dragging,html.sd-dragging *{cursor:grabbing !important;-webkit-user-select:none;user-select:none;}
+.sd-bars .sd-grp{border-top:1px solid var(--border);}
+.sd-chlist{max-height:38vh;margin-top:12px;overflow-y:auto;border-radius:14px;background:var(--inset-faint);}
+.sd-chlist .sd-change{padding:8px 13px;}
+.sd-chlist-h{display:flex;align-items:center;justify-content:space-between;margin:0;padding:10px 13px 6px;font:800 11.5px var(--font-ui);letter-spacing:0.12em;text-transform:uppercase;color:var(--eyebrow);}
+.sd-chlist-h.is-bad{color:var(--bad-ink);}
+.sd-chlist-h + .sd-change{border-top:0;}
+@media (max-width:1099px){ .sd-cols .sd-strip{order:2;margin:0;} }      /* one column: the strip stays over the week */
+@media (max-width:700px){
+  .sd-strip-r{width:100%;}
+  .sd-strip-r .sd-btn{flex:1;}
+}
+
 /* The team's requests (schedule-requests.js; Tim, Dec 3 2026: phase 2, from
    the mock-ups he picked). On the team's Schedule page: a released shift's
    row sits on the pale inset with its pill, open shifts and time off are

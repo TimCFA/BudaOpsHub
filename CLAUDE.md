@@ -852,6 +852,33 @@ rule change under `sched/rulesLog`, remembered name matches under
 `sched/names`: never a saved-state section, so it never touches
 `/api/state/sync`. A save sends only the shifts that changed.
 
+Three asks from Tim on Dec 4 2026 (tests: `tests/test_schedule_edits.py`,
+the page's own logic run in node). **All**: a first tab beside Front, Kitchen
+and Truck & office with everyone's shifts on one grid ("a way to see
+everyones shifts on one tab"), each person once, under the side most of their
+hours are on (`sdHomeTab`), a shift on another side tagged with it; a day on
+All lists each side under its name, and with a forecast shows Front and
+Kitchen together (`snDaySide`). The tab last open is kept on the device
+(`cfaBudaBuilderSide`); a device that never chose opens on Front. **Drag and
+drop**: on the week's grid a shift is dragged to another day or another
+person (`sdMoveShift`; pointer events, so a mouse drags once it moves and a
+finger after a short hold, and a swipe still scrolls); a tap still opens it.
+Handed to someone else the shift is theirs (a Team Leader's only if they are
+one). The last move has Undo on a strip over the week, and a shift's sheet
+has its day, so a phone can move one too. **A published week asks first**
+("clear confirmation when beginning an edit and then publishing a new
+version... failsafes"): once a week is published nothing in it changes until
+the builder says yes to "Edit this week" (`sdLocked`, `sdEdit`: a tap on a
+shift, an add, a drag, Bring in and Copy last week all go through it; asked
+once a visit and again after a publish, a discard or another week). The strip
+says where the week stands (published, changes not published, editing).
+Publishing over a published week is "Publish a new version?" and lists every
+change, what was removed first; Discard changes (`/api/schedule/discard`)
+puts the draft back to the published week and never touches what the team
+sees. The lock is the page's, a guard against a slip, not a permission: the
+server takes a builder's change to any week. Not built: going back to the
+version before the last publish.
+
 Bring in a schedule reads a spreadsheet or a paste (`sdiRead`): a row a
 person and a column a day ("6a-2p", "6-10 / 2-6", "OFF"; a row that only says
 FOH or Kitchen heads the people under it; "Leo Park (TL)" is a Team Leader),
