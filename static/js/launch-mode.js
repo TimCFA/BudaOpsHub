@@ -18,6 +18,16 @@
 // locking reloads the page to clear it from the device.
 
 const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'roles'];
+// Tasks (the Pass, pass.js) is off every tab for now (Tim, Dec 4 2026: "No
+// one is using it right now so its just taking up precious realestate ... It
+// will definitely be a future feature so we can still keep it in the hub,
+// just not on any tabs"). Off: no tab, no bar button, no Hub row, no Home
+// lines, no Edit Home choice, no Profiles line, no ticket badge, and no
+// calls to /api/pass for any of them. The page, its code, its address
+// (/tasks) and every ticket are kept as they are. true brings it all back;
+// pass_api.SHOWN must say the same (tests/test_tasks_hidden.py).
+const TASKS_SHOWN = false;
+function tasksShown(){ return TASKS_SHOWN; }
 // Off the simplified site (Tim, Oct 27 2026): a link to one opens Home.
 const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
 // The Leader Transition List had a pill here (it shared Zone Resets' view)

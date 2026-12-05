@@ -746,7 +746,8 @@
   window.psOpenTicket = openTicket;
   window.psActivate = activate;
   window.psSync = sync;
-  if(document.getElementById('tasksTabBadge')){
+  // Tasks off every tab for now (TASKS_SHOWN, launch-mode.js): no count to fetch.
+  if(document.getElementById('tasksTabBadge') && (typeof tasksShown !== 'function' || tasksShown())){
     const later = typeof window.afterIdle === 'function' ? window.afterIdle : fn => setTimeout(fn, 1500);
     later(badge);
   }

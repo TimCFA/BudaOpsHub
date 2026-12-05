@@ -62,7 +62,9 @@ with a dot on Hub when one waits); Team Leads get Home, Set Ups, Lists,
 Tasks; directors, the Admin
 Team and the manager PIN get Home, Set Ups, Tasks, Talent (Tim, Dec 2 2026:
 in place of Our Team, which stays in Hub and on Talent; Calendar if no Talent
-page is theirs); a signed-out kitchen iPad (Right Now on Back) gets Home,
+page is theirs). While Tasks is off (see Tasks) Team Leads get Home, Set
+Ups, Lists, Talent (Waste if no Talent page is theirs) and directors Home,
+Set Ups, Lists, Talent; a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
 sheet: recent pages, a search ("Find a page"), every other page in five groups
 named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
@@ -283,6 +285,17 @@ and the initials badge sit on the band as they always did. The title
 cream back: the ground is the cool grey, cards are white, tints are the cool `--inset` family.
 
 ## Tasks
+
+Off every tab for now (Tim, Dec 4 2026: "No one is using it right now so
+its just taking up precious realestate ... It will definitely be a future
+feature so we can still keep it in the hub, just not on any tabs"). One
+switch, `TASKS_SHOWN` in launch-mode.js (`pass_api.SHOWN` says the same),
+takes off the computer's tab (`tasks-off`), the bar, Hub, Home's ticket
+lines and their Edit Home choice, Profiles' Tasks line, the badge count and
+its calls to `/api/pass`, and the Elite Ticket badge for anyone who hasn't
+earned it. The page, its address (`/tasks`), the API and every ticket are
+kept; `true` brings it all back as it was. Tests:
+`tests/test_tasks_hidden.py`.
 
 The Tasks tab is the Pass (`pass_api.py`, `static/js/pass-engine.js`,
 `static/js/pass.js`, `static/css/pass.css`; Tim, Oct 28 2026, from the "The

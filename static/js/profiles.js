@@ -136,7 +136,7 @@ async function pfLoadPerson(name){
   }
   if(pfLeadUp() || (typeof vaActive === 'function' && vaActive())) pfLoadTrials(false).then(() => { if(pfDataFor === name){ pfTrial = pfTrialOf(who); pfRender(); } });
   else if(mine) pfGet('/api/trials/mine').then(t => { if(pfDataFor === name){ pfTrial = t && t.trial ? t.trial : null; pfRender(); } }).catch(() => {});
-  if(mine) pfGet('/api/pass/count').then(j => { if(pfDataFor === name){ pfTickets = j.count || 0; pfRender(); } }).catch(() => {});
+  if(mine && pfTasksShown()) pfGet('/api/pass/count').then(j => { if(pfDataFor === name){ pfTickets = j.count || 0; pfRender(); } }).catch(() => {});
 }
 function pfTrialOf(name){ return (pfTrials || []).find(t => pfSame(t.name, name)) || null; }
 
@@ -437,10 +437,12 @@ function pfPermitLine(d){
   const tone = days < 0 ? 'bad' : days <= 30 ? 'warn' : '';
   return `<div class="pf-line"><span class="pf-ico${tone ? ' is-' + tone : ''}">${pfSvg('cert')}</span><span class="pf-grow"><span class="pf-k">Food handler permit${pfEs('Food handler permit')}</span><span class="pf-v${tone ? ' is-' + tone : ''}">${days < 0 ? `Expired ${pfH(mpDateSafe(d.permitExpires))}` : `Expires ${pfH(mpDateSafe(d.permitExpires))}${days <= 30 ? ` · ${days} day${days === 1 ? '' : 's'}` : ''}`}</span></span></div>`;
 }
+// Tasks is off every tab for now (TASKS_SHOWN, launch-mode.js), so no line for it.
+const pfTasksShown = () => typeof tasksShown !== 'function' || tasksShown();
 // Your own: tasks, permit, PTO, uniforms (the Me page's "My stuff").
 function pfStuffHtml(d){
   const lines = [];
-  lines.push(`<button type="button" class="pf-line is-go" data-pf-go="tasks"><span class="pf-ico">${pfSvg('tasks')}</span><span class="pf-grow"><span class="pf-k">Tasks${pfEs('Tasks')}</span><span class="pf-v">${pfTickets === null ? '…' : pfTickets ? `${pfTickets} waiting on you` : 'Nothing waiting on you'}</span></span><span class="pf-chev">${pfSvg('chev')}</span></button>`);
+  if(pfTasksShown()) lines.push(`<button type="button" class="pf-line is-go" data-pf-go="tasks"><span class="pf-ico">${pfSvg('tasks')}</span><span class="pf-grow"><span class="pf-k">Tasks${pfEs('Tasks')}</span><span class="pf-v">${pfTickets === null ? '…' : pfTickets ? `${pfTickets} waiting on you` : 'Nothing waiting on you'}</span></span><span class="pf-chev">${pfSvg('chev')}</span></button>`);
   lines.push(pfPermitLine(d));
   if(d.pto && d.pto.allowance && !d.pto.off){
     const used = d.pto.allowance ? Math.min(100, d.pto.used / d.pto.allowance * 100) : 0;
