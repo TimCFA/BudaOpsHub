@@ -81,7 +81,7 @@
     celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx'},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off'},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer'},
-    pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent', find: 'pea levelset positional excellence scoreboard ratings crushing it'},
+    pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression'},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
     scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard'},
     knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools'},
@@ -168,7 +168,7 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
-    // A Talent page (New Hires, PEA Scores, Profiles, TX) lights Talent when it's on the bar.
+    // A Talent page (New Hires, PEAs, Profiles, TX) lights Talent when it's on the bar.
     if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
@@ -269,7 +269,7 @@
   const leadUp = () => !(typeof scHidden === 'function' && scHidden());
   const TALENT = [
     {key: 'newhires', about: 'Hours at each position in their first 60 days'},
-    {key: 'pea', about: 'Live PEA scores from Levelset'},
+    {key: 'pea', about: 'Live PEA scores from Levelset, the team’s progress and the raters’ board'},
     {key: 'guides', about: 'What good looks like at every position: its card and its guide'},
     {key: 'trials', about: 'Trainers and Team Leads on their way to certified'},
     {key: 'attendance', label: 'Attendance', icon: 'schedule', about: 'Call-ins and no-shows over the last 7, 30 or 90 days',

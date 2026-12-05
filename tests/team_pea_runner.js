@@ -42,5 +42,7 @@ vm.runInContext(`
 vm.runInContext(js('directors.js'), ctx);
 vm.runInContext(js('leaders.js'), ctx);
 vm.runInContext(js('team-pea.js'), ctx);
+// The PEAs page that holds Team and Raters since Dec 4 2026 (pea-board.js).
+vm.runInContext(js('pea-board.js'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify(input.cases.map(c => vm.runInContext(`(${c.op})`, ctx)(c))));

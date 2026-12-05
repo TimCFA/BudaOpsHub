@@ -2369,6 +2369,18 @@ def setups_pea():
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
+@app.route('/api/pea/team')
+def pea_team():
+    """The ratings behind the Team and Raters boards on the PEAs page, for a
+    Team Lead (Tim, Dec 4 2026: "Team Leads and up"; pea_mine.team_view). A
+    manager session has them already in the saved 'pea' section. Read from
+    the kept copy of the saved state, so it costs the database nothing."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    resp = jsonify(pea_mine.team_view((_read_sections() or {}).get('pea')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 NEW_HIRE_DAYS = 30
 
 NEW_HIRE_HOME_DAYS = 60   # Home's "new hires on today" line; the New Hires page's window (trainee_hours.TRAINEE_DAYS)

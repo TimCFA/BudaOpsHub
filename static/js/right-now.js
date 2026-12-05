@@ -1136,7 +1136,7 @@ const RN_ITEM_LABELS = {
   tickets: 'Your tickets', trial: 'Your trial', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
   week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review', credit: 'Uniform credit',
-  peascores: 'PEA scores', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  peascores: 'PEAs', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
 };
 const RN_LEADER_LABELS = {zone: 'Zone resets', tickets: 'Tickets waiting on you'};
 const RN_DIRECTOR_LABELS = {openspots: 'Staffed now', breaks: 'Breaks left'};

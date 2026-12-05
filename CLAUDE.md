@@ -475,9 +475,9 @@ in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
 on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
-## PEA Scores
+## PEAs
 
-The live PEA scoreboard has its own page (`/pea`, Hub → Talent, a tab after
+The live PEA scoreboard has its own page (named PEAs since Dec 4 2026; it was PEA Scores) (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
 information more"), for everyone signed in by name or a manager PIN (Tim,
 Dec 2 2026: "accessible by all team members"; `pscShown` / `scSignedOut`,
@@ -509,7 +509,22 @@ new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
 tagged In training, with their day number; it opens New Hires for those who
 can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
-this page's is `psc`. Tests: `tests/test_pea_board.py`.
+this page's is `psc`.
+
+Team and Raters (Tim, Dec 4 2026: he loved them "to track upward and
+downward progression of our people and also how well leaders and trainers
+are doing with their submissions"; team-pea.js, `tp`) moved here from
+Directors → People, which is the leaders alone now and links to them. Scores
+/ Team / Raters at the top of the page, for Team Leads and up (`pscTeamShown`,
+`siLeadOrUp`; Tim's pick); Levelset's board is hidden, never reloaded, under
+the other two. They read the hub's synced ratings, not the live board. A
+manager session has them in the saved `pea` section; a Team Lead's phone asks
+`/api/pea/team` (`pea_mine.team_view`: ratings with raters, no notes) and
+keeps it in memory (`tpLead`), drawn through `tpUsing` / `peaOverride`, never
+in `peaRatings`; Set Ups' cut-down lead copy is untouched. Team Leads read
+only: no notes (teamNotes and Levelset's notes stay with directors). Team has
+Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
+`tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
 ## View as
 

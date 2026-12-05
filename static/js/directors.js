@@ -43,29 +43,33 @@ let dirWeekOffset = dirDefaultWeekOffset();   // 0 = this week, 1 = next
 let dirDayOpen = null;   // the day whose timeline shows under the week ('' = none open; null = today's, or the first day needing a look)
 let dirNeedsAll = false; // "This week needs you" past its first few lines
 // Four destinations, one level (Tim, Oct 19 2026): Brief, People (the
-// leaders, the team and the raters, leaders.js + team-pea.js), Report
-// (leader-report.js) and Points (points.js). The old 'leaders' and 'team'
-// views map onto People so saved links and older code keep working.
+// leaders, leaders.js), Report (leader-report.js) and Points (points.js).
+// People's Team and Raters boards (team-pea.js) moved to the PEAs page (Tim,
+// Dec 4 2026), for the same people; an old link to either opens them there.
+// The old 'leaders' view maps onto People so saved links keep working.
 let dirView = 'brief';      // 'brief' | 'people' | 'report' | 'points'
-let dirPeople = 'leaders';  // 'leaders' | 'team' | 'raters'
+let dirPeople = 'leaders';  // People is the leaders alone now
 const DIR_VIEWS = ['brief', 'people', 'report', 'points'];
 function dirSetView(v){
   if(v === 'leaders'){ dirView = 'people'; dirPeople = 'leaders'; return; }
-  if(v === 'team'){ dirView = 'people'; dirPeople = typeof tpTab !== 'undefined' && tpTab === 'team' ? 'team' : 'raters'; return; }
+  if(v === 'team'){ dirToPeas(typeof tpTab !== 'undefined' && tpTab === 'team' ? 'team' : 'raters'); return; }
   dirView = DIR_VIEWS.includes(v) ? v : 'brief';
 }
+// Team or Raters: on the PEAs page now (pea-board.js pscOpenTeam).
+function dirToPeas(which){
+  dirView = 'people'; dirPeople = 'leaders';
+  if(typeof pscOpenTeam === 'function') pscOpenTeam(which === 'team' ? 'team' : 'raters');
+}
 function dirSetPeople(which){
-  dirView = 'people';
-  dirPeople = ['leaders', 'team', 'raters'].includes(which) ? which : 'leaders';
-  if(dirPeople !== 'leaders' && typeof tpTab !== 'undefined') tpTab = dirPeople;
+  if(which === 'team' || which === 'raters'){ dirToPeas(which); return; }
+  dirView = 'people'; dirPeople = 'leaders';
 }
 function dirNormalizeView(){
   if(dirView === 'leaders' || dirView === 'team') dirSetView(dirView);
   if(!DIR_VIEWS.includes(dirView)) dirView = 'brief';
-  if(dirView === 'people' && dirPeople !== 'leaders' && typeof tpTab !== 'undefined') tpTab = dirPeople;
+  dirPeople = 'leaders';
 }
-function dirShowsLeaders(){ dirNormalizeView(); return dirView === 'people' && dirPeople === 'leaders'; }
-function dirShowsTeam(){ dirNormalizeView(); return dirView === 'people' && dirPeople !== 'leaders'; }
+function dirShowsLeaders(){ dirNormalizeView(); return dirView === 'people'; }
 
 function dirList(){ return Array.isArray(directors) ? directors : DIRECTORS_SEED; }
 function dirEnsureOwn(){ if(!Array.isArray(directors)) directors = JSON.parse(JSON.stringify(DIRECTORS_SEED)); }
@@ -302,9 +306,10 @@ function dirQuarterSelect(){
   const on = ldQuarterOn();
   return dirPickHtml('dirQuarter', 'Quarter', ldQuarters().map(q => ({value: q, on: q === on, label: ldQuarterBounds(q).label + (q === ldQuarterNow() ? ' (now)' : '')})));
 }
+// Where Team and Raters went, for directors used to finding them here.
 function dirPeopleChipsHtml(){
-  const c = (id, label) => `<button type="button" class="ld-chip" data-dir-people="${id}" aria-pressed="${dirPeople === id ? 'true' : 'false'}">${label}</button>`;
-  return `<div class="ld-chips dir-people-chips" role="tablist" aria-label="People">${c('leaders', 'Leaders')}${typeof tpBodyHtml === 'function' ? c('team', 'Team') + c('raters', 'Raters') : ''}</div>`;
+  return typeof pscOpenTeam === 'function' && typeof tpPeopleHtml === 'function'
+    ? `<p class="dir-note dir-moved">Team and Raters are on PEAs now: <button type="button" class="ld-link" data-dir-people="team">Team</button> · <button type="button" class="ld-link" data-dir-people="raters">Raters</button></p>` : '';
 }
 function dirShareToggle(btn){
   const menu = btn.nextElementSibling;
@@ -390,15 +395,11 @@ function dirRender(){
     return;
   }
   if(peopleOn){
-    const leaders = dirPeople === 'leaders';
-    const team = !leaders && typeof tpPeopleHtml === 'function';
-    const body = leaders ? ldBodyHtml() : team ? tpPeopleHtml() : ldBodyHtml();
-    const profile = leaders ? !!ldOpen : team ? !!tpOpen : false;
-    const b = ldQuarterBounds(leaders ? ldQuarterOn() : tpQuarterOn());
+    const body = ldBodyHtml();
+    const profile = !!ldOpen;
+    const b = ldQuarterBounds(ldQuarterOn());
     const sub = profile ? `${escapeHtml(b.label)} · ${escapeHtml(b.span)}` : 'PEA development';
-    const share = leaders
-      ? (ldOpen ? [{attr: 'data-ld-copy', label: 'Copy profile'}] : (typeof ldiCardHtml === 'function' ? [{attr: 'data-ldi-open', label: ldiOpen ? 'Close import' : 'Bring notes in'}] : []))
-      : (tpOpen ? [{attr: 'data-tp-copy', label: 'Copy profile'}, {attr: 'data-tp-pdf', label: 'PDF'}] : [{attr: 'data-tp-copy', label: 'Copy board'}]);
+    const share = ldOpen ? [{attr: 'data-ld-copy', label: 'Copy profile'}] : (typeof ldiCardHtml === 'function' ? [{attr: 'data-ldi-open', label: ldiOpen ? 'Close import' : 'Bring notes in'}] : []);
     root.innerHTML = `${dirHeadHtml('People', sub, dirQuarterSelect(), share)}${profile ? '' : nav + dirPeopleChipsHtml()}${body}`;
     return;
   }
@@ -562,9 +563,9 @@ document.addEventListener('click', e => {
     if([...item.attributes].some(a => copies.test(a.name))) setTimeout(() => dirShareClose(menu), 1700); else dirShareClose(menu);
   }
   const vw = t.closest('[data-dir-view]');
-  if(vw){ dirSetView(vw.dataset.dirView); if(vw.dataset.dirPeople) dirSetPeople(vw.dataset.dirPeople); renderDirectorsView(); window.scrollTo(0, 0); return; }
+  if(vw){ dirSetView(vw.dataset.dirView); if(vw.dataset.dirPeople) dirSetPeople(vw.dataset.dirPeople); if(!vw.dataset.dirPeople || vw.dataset.dirPeople === 'leaders') renderDirectorsView(); window.scrollTo(0, 0); return; }
   const who = t.closest('[data-dir-people]');
-  if(who){ dirSetPeople(who.dataset.dirPeople); renderDirectorsView(); return; }
+  if(who){ dirSetPeople(who.dataset.dirPeople); if(who.dataset.dirPeople === 'leaders') renderDirectorsView(); return; }
   const day = t.closest('[data-dir-day]');
   if(day){
     // A tile opens its day (a second tap closes it); a needs-you line opens its day and goes to it.

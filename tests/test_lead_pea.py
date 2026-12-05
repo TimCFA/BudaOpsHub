@@ -135,8 +135,8 @@ class Page(unittest.TestCase):
 
     def test_a_manager_s_own_ratings_win(self):
         src = js('pea-ratings.js')
-        self.assertIn('function peaShown(){ return peaLead && !peaRatings.rows.length ? peaLead.ratings : peaRatings; }', src)
-        self.assertIn('function peaAliasesShown(){ return peaLead && !peaRatings.rows.length ? peaLead.aliases : peaNameAliases; }', src)
+        self.assertIn('function peaShown(){ return peaOverride ? peaOverride.ratings : peaLead && !peaRatings.rows.length ? peaLead.ratings : peaRatings; }', src)
+        self.assertIn('function peaAliasesShown(){ return peaOverride ? peaOverride.aliases : peaLead && !peaRatings.rows.length ? peaLead.aliases : peaNameAliases; }', src)
 
     def test_set_ups_reads_through_the_copy(self):
         self.assertIn('source || peaShown()', js('pea-ratings.js'))

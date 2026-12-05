@@ -980,6 +980,7 @@ const ES = {
   'N walkthroughs': n => `${n} ${n === 1 ? 'recorrido' : 'recorridos'}`,
   // ----- PEA Scores (static/js/pea-board.js; the kitchen's side) -----
   'PEA Scores': 'Puntajes PEA',
+  'PEAs': 'Evaluaciones PEA',
   'People': 'Personas',
   'Positions': 'Puestos',
   'In the hub, by side and position': 'En el hub, por lado y puesto',
