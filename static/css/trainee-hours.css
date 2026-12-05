@@ -248,3 +248,14 @@
 .th-body .th-side{margin-top:4px;}
 .th-body .th-days{margin-top:6px;}
 .th-fold .th-notes{margin:0 0 6px;}
+
+/* The training plan folds (Tim, Dec 4 2026: "a dropdown so it takes up
+   less space"): one line with where they are, a chevron, the list inside. */
+.th-plan-fold{border-top:1px solid var(--inset-line);padding-top:2px;}
+.th-plan-fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;}
+.th-plan-fold > summary::-webkit-details-marker{display:none;}
+.th-plan-fold > summary .th-sec-k{margin:0;}
+.th-plan-sum{margin-left:auto;font-size:13px;font-weight:700;color:var(--text-secondary);}
+.th-plan-fold > summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--cfa-navy);border-bottom:2px solid var(--cfa-navy);margin-right:6px;transform:rotate(45deg) translateY(-2px);transition:transform .15s;}
+.th-plan-fold[open] > summary::after{transform:rotate(-135deg) translateY(-2px);}
+.th-plan-fold .th-plan-k{display:flex;justify-content:flex-end;margin:2px 0 4px;}

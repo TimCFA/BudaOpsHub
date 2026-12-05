@@ -47,6 +47,7 @@ const TH_CORE = {
 const TH_SIDE_LABEL = {foh: 'Front of house', boh: 'Kitchen'};
 
 let thData = null, thAt = 0, thLoading = false, thError = '';
+const thPlanOpen = new Set();   // whose training plan is unfolded
 let thEdit = null;   // {name, side, weeks, saving, error} while a plan is being changed
 
 function thShown(){ return typeof hcAllowed === 'function' && hcAllowed(); }
@@ -365,13 +366,18 @@ function thPlanHtml(p){
     return `${count}${w.pea ? thPea(w.pea) : ''}`;
   };
   const why = w => (w.status === 'done' || w.status === 'behind') ? thWeekPlain(w, false) : '';
-  return `<section class="th-sec"><div class="th-sec-k th-plan-k"><span>Training plan${p.ownPlan ? '' : ' · default order'}</span>
-      <button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
+  // Folded shut (Tim, Dec 4 2026: "make each of their training plans a
+  // dropdown so it takes up less space"); This week above already says
+  // where they are. Kept open across a redraw once someone opens it.
+  const n = p.plan.length;
+  return `<details class="th-sec th-plan-fold" data-th-plan="${thEsc(p.name)}"${thPlanOpen.has(p.name) ? ' open' : ''}>
+    <summary><span class="th-sec-k">Training plan</span><span class="th-plan-sum">${p.week > n ? 'Done' : `Week ${p.week} of ${n}`}${p.ownPlan ? '' : ' · default order'}</span></summary>
+    <div class="th-plan-k"><button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
     <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}">
       <span class="th-plan-ic" aria-hidden="true">${TH_ICON[w.status] || w.week}</span>
       <span class="th-plan-main"><span class="th-plan-pos">${thEsc(w.position)}</span><small>Wk ${w.week} · ${thEsc(thRange(w.from, w.to))}${w.status === 'behind' ? ' · <b>Missed</b>' : ''}${why(w) ? ` · ${why(w)}` : ''}</small></span>
       <span class="th-plan-st">${right(w)}</span>
-    </li>`).join('')}</ol></section>`;
+    </li>`).join('')}</ol></details>`;
 }
 
 // Change plan: a position a week, from the side's choices (Drinks 1/3 and
@@ -488,6 +494,13 @@ function thRender(){
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
 }
+
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if(!d || !d.matches || !d.matches('[data-th-plan]')) return;
+  const name = d.getAttribute('data-th-plan');
+  if(d.open) thPlanOpen.add(name); else thPlanOpen.delete(name);
+}, true);
 
 document.addEventListener('change', e => {
   const sel = e.target.closest && e.target.closest('[data-th-ed-week]');

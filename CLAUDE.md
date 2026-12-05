@@ -796,8 +796,9 @@ track, N missed weeks, Plan done); This week, the position in big type
 with its PEA and the week's shifts as dots (on it, another position, no
 spot, call-in or no-show, still to come; `thSplit` makes them add up) and
 one plain sentence; three tiles (weeks done, PEAs, hours); the shifts
-without a PEA, three in sight and the rest folded; the plan a line a week;
-hours at each position. Days with a PEA, days not counted, notes and day
+without a PEA, three in sight and the rest folded; the plan a line a week,
+folded shut with Change plan inside (Tim, Dec 4 2026: "a dropdown so it
+takes up less space"); hours at each position. Days with a PEA, days not counted, notes and day
 by day are folded. Two columns from 760px. Nothing on it is new data.
 
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
