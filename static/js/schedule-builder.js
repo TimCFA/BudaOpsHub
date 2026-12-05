@@ -47,7 +47,7 @@ let sdData = null, sdLoading = false, sdError = '', sdDenied = false, sdBusy = '
 let sdSide = 'foh';         // foh / boh / other
 let sdMode = '';            // week / day ('' until the screen's width picks one)
 let sdDay = '';             // the day open in the day view
-let sdScreen = 'week';      // week / rules / bring / requests (the team's requests: schedule-requests.js)
+let sdScreen = 'week';      // week / rules / bring / requests (the team's requests: schedule-requests.js) / numbers (schedule-numbers.js)
 let sdSheet = null;         // the sheet up: {type, ...}
 let sdRules = null;         // /api/schedule/rules
 let sdBring = null;         // bringing a schedule in: {step, read, file, names, sides, replace}
@@ -100,7 +100,10 @@ const SD_ICON = {
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   rules: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
   send: '<path d="M4 12h14M13 6l6 6-6 6"/>',
-  inbox: '<path d="M4 13l2.5-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/>'
+  inbox: '<path d="M4 13l2.5-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'
 };
 function sdSvg(k, s){ return `<svg viewBox="0 0 24 24" width="${s || 18}" height="${s || 18}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SD_ICON[k]}</svg>`; }
 
@@ -182,6 +185,7 @@ async function sdLoad(force){
     sdRender();
   }
   sdCheckStep();
+  if(sdData && typeof snAfterLoad === 'function') snAfterLoad();      // the week's sales (schedule-numbers.js)
 }
 // Whoever a leader took off a day stays off it (roster-off.js): those
 // records have to be in before the page can say whether Set Ups is in step.
@@ -204,10 +208,11 @@ function sdActivate(){
   sdLoad(false);
   if(sdScreen === 'rules' && !sdRules) sdLoadRules();
   if(sdScreen === 'requests' && typeof sqLoadRequests === 'function') sqLoadRequests();
+  if(sdScreen === 'numbers') snLoadInfo();
   sdRender();
 }
 
-// ----- the address: /schedule/build#rules, #bring and #requests, a step back undoes -----
+// ----- the address: /schedule/build#rules, #bring, #requests and #numbers, a step back undoes -----
 function sdAddress(screen, how){
   if(!window.history || !history.pushState || !sdOnPage()) return;
   if(typeof PL_PATHS !== 'undefined' && location.pathname.replace(/\/+$/, '') !== PL_PATHS.builder) return;
@@ -217,7 +222,8 @@ function sdAddress(screen, how){
 }
 function sdFromAddress(){
   const h = location.hash.slice(1);
-  sdScreen = h === 'rules' ? 'rules' : h === 'requests' && typeof sqRequestsScreen === 'function' ? 'requests' : h === 'bring' && sdBring ? 'bring' : 'week';
+  sdScreen = h === 'rules' ? 'rules' : h === 'requests' && typeof sqRequestsScreen === 'function' ? 'requests'
+    : h === 'numbers' && typeof snScreen === 'function' ? 'numbers' : h === 'bring' && sdBring ? 'bring' : 'week';
 }
 window.addEventListener('popstate', () => {
   if(!sdOnPage()) return;
@@ -225,6 +231,7 @@ window.addEventListener('popstate', () => {
   sdCloseSheet();
   if(sdScreen === 'rules' && !sdRules) sdLoadRules();
   if(sdScreen === 'requests') sqLoadRequests();
+  if(sdScreen === 'numbers') snLoadInfo();
   sdRender();
 });
 function sdGo(screen){
@@ -288,7 +295,7 @@ function sdGridHtml(){
   d.days.forEach(day => {
     const shifts = sdDayShifts(day.iso), people = new Set(shifts.map(s => sdKey(s.name))).size;
     h += `<button type="button" class="sd-gh${day.iso === d.today ? ' is-today' : ''}" data-sd-day="${day.iso}" aria-label="${sdEsc(sdLong(day.iso))}: open the day">
-      <b>${day.name}<small>${sdDate(day.iso).getDate()}</small></b><em>${shifts.length ? `${sdHrs(shifts.reduce((n, s) => n + s.end - s.start, 0))} h · ${sdPlural(people, 'person', 'people')}` : 'No shifts'}</em>${sdSpark(day.iso)}</button>`;
+      <b>${day.name}<small>${sdDate(day.iso).getDate()}</small></b><em>${shifts.length ? `${sdHrs(shifts.reduce((n, s) => n + s.end - s.start, 0))} h · ${sdPlural(people, 'person', 'people')}` : 'No shifts'}</em>${sdSpark(day.iso)}${typeof snGridHead === 'function' ? snGridHead(day.iso) : ''}</button>`;
   });
   h += '<div class="sd-gh sd-gh-tot"><span class="sd-small">Hours</span></div>';
   groups.forEach(([label, rows]) => {
@@ -325,12 +332,15 @@ function sdDayHtml(){
   const flags = (d.flags || []).map((f, i) => [f, i]).filter(([f]) => f.date === day.iso && f.level !== 'note' && (f.shifts.length ? f.shifts.some(id => shifts.some(s => s.id === id)) : (!f.side || f.side === sdSide)));
   const people = new Set(shifts.map(s => sdKey(s.name))).size;
   const span = (to - from) * 60;
+  const hours = `${sdHrs(shifts.reduce((n, s) => n + s.end - s.start, 0))} h · ${sdPlural(people, 'person', 'people')}`;
+  // A day with a sales forecast: people on against people needed every 15 minutes, its sales and its productivity (schedule-numbers.js).
+  const numbers = typeof snDayTop === 'function' ? snDayTop(day.iso, hours) : '';
   return `${chips}
-    <p class="sd-day-sum"><b>${sdEsc(sdLong(day.iso))}</b> · ${sdHrs(shifts.reduce((n, s) => n + s.end - s.start, 0))} h · ${sdPlural(people, 'person', 'people')}</p>
+    ${numbers || `<p class="sd-day-sum"><b>${sdEsc(sdLong(day.iso))}</b> · ${hours}</p>
     <div class="sd-cov-wrap"><span class="sd-small">People on, by hour</span>
       <div class="sd-cov" role="img" aria-label="People on each hour, ${hourLabel(from)} to ${hourLabel(to)}">${cover.map(c => `<i class="${c.low ? 'is-low' : ''}" style="height:${Math.round(c.n / top * 100)}%"><s>${c.n || ''}</s></i>`).join('')}</div>
       <div class="sd-hours" aria-hidden="true">${cover.map((c, i) => `<span>${i % 2 === 0 ? hourLabel(c.hour) : ''}</span>`).join('')}</div>
-    </div>
+    </div>`}
     ${flags.map(([f, i]) => sdFlagRow(f, i)).join('')}
     <div class="sd-bars">${shifts.map(s => {
       const tone = sdTone(s), tag = sdTag(s);
@@ -417,6 +427,8 @@ function sdStatusLine(){
   return `Published ${sdWhen(m.publishedAt)}${m.publishedBy ? ` by ${m.publishedBy}` : ''}. The team sees it on Schedule.`;
 }
 function sdTilesHtml(){
+  const withSales = typeof snTilesHtml === 'function' ? snTilesHtml() : '';     // a week with a sales forecast (schedule-numbers.js)
+  if(withSales) return withSales;
   const t = sdData.totals, m = sdData.meta || {};
   const diff = t.lastWeek === null || t.lastWeek === undefined ? null : Math.round((t.minutes - t.lastWeek) / 6) / 10;
   return `<div class="sd-tiles">
@@ -426,8 +438,14 @@ function sdTilesHtml(){
     <div class="sd-tile"><span class="sd-small">Last week</span><b>${diff === null ? '–' : sdHrs(t.lastWeek)}</b><span>${diff === null ? 'no schedule in the hub' : !t.shifts ? 'hours scheduled' : diff === 0 ? 'the same hours' : `${sdNum(Math.abs(diff))} h ${diff > 0 ? 'more' : 'fewer'} this week`}</span></div>
   </div>`;
 }
+function sdWeekStepHtml(){
+  const off = sdWeekOff(sdWeek);
+  return `<span class="sd-week"><button type="button" data-sd-step="-1" aria-label="The week before"${off <= -SD_WEEKS_BACK ? ' disabled' : ''}>${sdSvg('back', 18)}</button>
+        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc(sdWeekName(sdWeek))}</small></span>
+        <button type="button" data-sd-step="1" aria-label="The week after"${off >= SD_WEEKS_AHEAD ? ' disabled' : ''}>${sdSvg('chev', 18)}</button></span>`;
+}
 function sdHeadHtml(){
-  const d = sdData, off = sdWeekOff(sdWeek);
+  const d = sdData;
   const n = d ? (d.changes || []).length : 0;
   const publish = !d ? '' : d.status === 'published'
     ? `<button type="button" class="sd-btn is-quiet" disabled>${sdSvg('check', 16)} Published</button>`
@@ -436,10 +454,9 @@ function sdHeadHtml(){
     <div class="sd-top-l"><button type="button" class="sd-crumb" data-sd-schedule>${sdSvg('back', 16)} Schedule</button>
       <h1 class="sd-h1">Schedule Builder</h1><p class="sd-sub">${d ? sdEsc(sdStatusLine()) : ''}</p></div>
     <div class="sd-top-r">
-      <span class="sd-week"><button type="button" data-sd-step="-1" aria-label="The week before"${off <= -SD_WEEKS_BACK ? ' disabled' : ''}>${sdSvg('back', 18)}</button>
-        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc(sdWeekName(sdWeek))}</small></span>
-        <button type="button" data-sd-step="1" aria-label="The week after"${off >= SD_WEEKS_AHEAD ? ' disabled' : ''}>${sdSvg('chev', 18)}</button></span>
-      ${d ? `<button type="button" class="sd-btn is-quiet" data-sd-bring>${sdSvg('up', 16)} Bring in a schedule</button>
+      ${sdWeekStepHtml()}
+      ${d ? `${typeof snScreen === 'function' ? `<button type="button" class="sd-btn is-quiet" data-sn-open>${sdSvg('chart', 16)} Numbers</button>` : ''}
+      <button type="button" class="sd-btn is-quiet" data-sd-bring>${sdSvg('up', 16)} Bring in a schedule</button>
       <button type="button" class="sd-btn is-quiet" data-sd-copy>${sdSvg('copy', 16)} Copy last week</button>
       <button type="button" class="sd-btn is-quiet" data-sd-rules>${sdSvg('rules', 16)} Rules</button>
       ${typeof sqRequestsScreen === 'function' ? `<button type="button" class="sd-btn is-quiet" data-sd-requests>${sdSvg('inbox', 16)} Requests${d.requests ? ` <span class="sd-pill is-bad">${d.requests}</span>` : ''}</button>` : ''}${publish}` : ''}
@@ -466,7 +483,7 @@ function sdRender(){
   if(!sdMode) sdMode = SD_ROOM.matches ? 'week' : 'day';
   root.className = `sd-page is-${sdScreen}${sdLoading ? ' is-loading' : ''}`;
   root.innerHTML = sdScreen === 'rules' ? sdRulesScreen() : sdScreen === 'requests' && typeof sqRequestsScreen === 'function' ? sqRequestsScreen()
-    : sdScreen === 'bring' && sdBring ? sdBringScreen() : sdWeekScreen();
+    : sdScreen === 'numbers' && typeof snScreen === 'function' ? snScreen() : sdScreen === 'bring' && sdBring ? sdBringScreen() : sdWeekScreen();
   sdDrawSheet();
 }
 
@@ -533,6 +550,7 @@ function sdBreakNote(){
 }
 function sdSheetHtml(){
   const s = sdSheet, d = sdData;
+  if(String(s.type).startsWith('sn')) return typeof snSheetHtml === 'function' ? snSheetHtml() : '';      // the numbers' own sheets
   if(s.type === 'shift'){
     const person = s.name ? sdPerson(s.name) : null, onWeek = sdIdx.people.get(sdKey(s.name));
     const floor = s.side === 'foh' || s.side === 'boh';
@@ -588,11 +606,11 @@ function sdSheetHtml(){
     const read = sdValRead();
     const input = v.type === 'monthday' ? `<input class="sd-input" type="date" data-sd-f="text" value="${sdEsc(s.text)}">`
       : v.type === 'time' ? `<input class="sd-input" type="text" data-sd-f="text" autocomplete="off" autocapitalize="off" value="${sdEsc(s.text)}" placeholder="7p">`
-      : `<input class="sd-input" type="number" inputmode="decimal" min="0" step="${v.type === 'minutes' ? 5 : v.type === 'count' ? 1 : 0.25}" data-sd-f="text" value="${sdEsc(s.text)}">`;
+      : `<input class="sd-input" type="number" inputmode="decimal" min="0" step="${v.type === 'minutes' ? 5 : v.type === 'count' || v.type === 'money' ? 1 : 0.25}" data-sd-f="text" value="${sdEsc(s.text)}">`;
     return `<span class="sd-small">${sdEsc(rule.label)}</span>
       <h2 class="sd-sheet-title" id="sdSheetTitle">${sdEsc(v.label)}</h2>
       <p class="sd-sheet-sub">${sdEsc(rule.about || '')}</p>
-      <label class="sd-field sd-field-wide"><span>${v.type === 'time' ? 'Time' : v.type === 'monthday' ? 'Date' : v.type === 'minutes' ? 'Minutes' : v.type === 'count' ? 'How many' : 'Hours'}</span>${input}</label>
+      <label class="sd-field sd-field-wide"><span>${v.type === 'time' ? 'Time' : v.type === 'monthday' ? 'Date' : v.type === 'minutes' ? 'Minutes' : v.type === 'count' ? 'How many' : v.type === 'money' ? 'Dollars' : 'Hours'}</span>${input}</label>
       <p class="sd-read${read.bad ? ' is-bad' : ''}" id="sdRead">${sdEsc(read.text)}</p>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
       <button type="button" class="sd-btn is-red is-wide" data-sd-save-val${read.ok && sdBusy !== 'val' ? '' : ' disabled'}>${sdBusy === 'val' ? 'Saving…' : 'Save'}</button>
@@ -608,6 +626,7 @@ function sdValText(v, val){
   if(v.type === 'hours') return `${sdNum(x)} h`;
   if(v.type === 'minutes') return `${sdNum(x)} min`;
   if(v.type === 'count') return sdNum(x);
+  if(v.type === 'money') return `$${sdNum(x)}`;
   return new Date(2024, +String(x).slice(0, 2) - 1, +String(x).slice(3)).toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
 }
 // What's typed for a rule's number, as the server takes it.
@@ -628,7 +647,7 @@ function sdValRead(){
     return {ok: true, value: min, text: sdClock(min)};
   }
   const n = Number(text);
-  const top = v.type === 'minutes' ? 120 : v.type === 'count' ? 60 : 80;
+  const top = v.top || (v.type === 'minutes' ? 120 : v.type === 'count' ? 60 : v.type === 'money' ? 2000 : 80);      // schedule_api.py clean_val
   if(!isFinite(n) || n < 0 || n > top || (v.type === 'count' && n % 1)) return {ok: false, bad: true, text: v.type === 'count' ? `A whole number up to ${top}.` : `Between 0 and ${top}.`};
   return {ok: true, value: n, text: sdValText(v, n)};
 }
@@ -991,6 +1010,7 @@ document.addEventListener('input', e => {
   if(!sdSheet || !el.closest('#builderModal')) return;
   sdSheet[el.dataset.sdF] = el.value;
   sdSheet.sure = false;
+  if(String(sdSheet.type).startsWith('sn')){ if(typeof snSheetInput === 'function') snSheetInput(); return; }
   // Only the words under the boxes and the button change; a redraw would lose the keyboard.
   const sheet = document.querySelector('#builderModal .sheet'), read = sdSheet.type === 'val' ? sdValRead() : sdReadLine();
   const line = sheet.querySelector('#sdRead');
@@ -1023,7 +1043,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape' && sdSheet){ sdCloseSheet(); return; }
   if(e.key === 'Enter' && sdSheet && e.target.matches && e.target.matches('#builderModal input')){
-    const btn = document.querySelector('#builderModal [data-sd-save-shift], #builderModal [data-sd-save-val]');
+    const btn = document.querySelector('#builderModal [data-sd-save-shift], #builderModal [data-sd-save-val], #builderModal [data-sn-save]');
     if(btn && !btn.disabled){ e.preventDefault(); btn.click(); }
   }
 });

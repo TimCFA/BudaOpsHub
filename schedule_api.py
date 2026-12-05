@@ -22,6 +22,8 @@ Storage, never a saved-state section, so it never touches /api/state/sync:
   sched/names/<key>                       a spreadsheet's spelling matched to a person, once
   sched/log/<id>                          each publish
   sched/requests/...                      the team's requests (schedule_requests.py)
+  sched/weeks/<monday>/numbers            the week's sales forecast (schedule_numbers.py)
+  sched/sales15/...                       days of 15-minute sales (schedule_numbers.py)
 A change writes only the shifts it names, so two people building the same
 week never write over each other's shifts.
 
@@ -43,6 +45,8 @@ which only the builder's people read.
   POST /api/schedule/publish  {week}
   GET  /api/schedule/rules                    the rules, their numbers and every change
   POST /api/schedule/rules    {rule, on?, vals?}
+  /api/schedule/numbers, /api/schedule/sales15   the week's sales and their shape (schedule_numbers.py),
+                                              whose two rules (`prod`, `sales_need`) are on the list here
 """
 import re
 import secrets
@@ -155,8 +159,11 @@ def _short(iso):
 # Commission, Texas Child Labor Law); 16 and 17 have no limit on hours or
 # times. The break is his own policy (break-planner.js).
 
-def _v(k, label, typ, v):
-    return {'k': k, 'label': label, 'type': typ, 'v': v}
+def _v(k, label, typ, v, top=None):
+    spec = {'k': k, 'label': label, 'type': typ, 'v': v}
+    if top is not None:
+        spec['top'] = top               # the most this number can be, where the type's own isn't it
+    return spec
 
 
 RULES = (
@@ -232,6 +239,19 @@ RULES = (
               _v('lateLatest', 'Friday and Saturday', 'time', 23 * 60 + 30))},
     {'id': 'permit', 'group': 'The floor', 'label': 'Food handler permit', 'level': 'look', 'on': True,
      'about': 'Nobody scheduled after their permit runs out. Dates come from Profiles.', 'vals': ()},
+    # What a week is built from (schedule_numbers.py; Tim, Dec 4 2026: "Build the numbers first"). The store's
+    # own builds hold every day to $92 of forecast sales a labour hour and aim the week at $98, counting the
+    # hours set aside for senior leaders (Casey, Dec 2 2026: 160 to 180 a week, and it varies).
+    {'id': 'prod', 'group': 'The numbers', 'label': 'Productivity', 'level': 'look', 'on': True,
+     'about': 'Forecast sales for each labour hour: the paid hours on the schedule plus the hours set aside for senior leaders, '
+              'a sixth of them a day. A day under the floor is flagged; the goal is what the week aims for.',
+     'vals': (_v('goal', 'Goal, a labour hour', 'money', 98), _v('floor', 'Floor, a labour hour', 'money', 92),
+              _v('senior', 'Senior leaders, a week', 'hours', 160, top=400))},
+    {'id': 'sales_need', 'group': 'The numbers', 'label': 'People for the sales', 'level': 'note', 'on': True,
+     'about': 'Where the forecast calls for more people than the fewest the floor allows: one more person for each '
+              'of these in sales an hour. Needs the 15-minute sales on file. The starting numbers sit just over the '
+              'busiest quarter hour of the store’s own build, so lower them to have sales ask for more people.',
+     'vals': (_v('foh', 'Front, sales an hour for each person', 'money', 375), _v('boh', 'Kitchen, sales an hour for each person', 'money', 700))},
     {'id': 'left', 'group': 'The team', 'label': 'Someone who has left', 'level': 'fix', 'on': True,
      'about': 'No shift after a person’s last day.', 'vals': ()},
     {'id': 'team', 'group': 'The team', 'label': 'Not on the team list', 'level': 'look', 'on': True,
@@ -266,7 +286,7 @@ def clean_val(spec, raw):
         if not 0 <= raw <= LATEST_END or int(raw) != raw:
             raise Refused('That time isn’t one the hub can read.')
         return int(raw)
-    top = 120 if typ == 'minutes' else 60 if typ == 'count' else 80
+    top = spec.get('top') or (120 if typ == 'minutes' else 60 if typ == 'count' else 2000 if typ == 'money' else 80)
     if not 0 <= raw <= top or (typ == 'count' and int(raw) != raw):
         raise Refused(f'Between 0 and {top}.')
     return int(raw) if int(raw) == raw else round(float(raw), 2)
@@ -301,6 +321,8 @@ def val_text(spec, v=None):
         return f'{v:g} min'
     if spec['type'] == 'count':
         return f'{v:g}'
+    if spec['type'] == 'money':
+        return f'${v:g}'
     return f"{_date(2024, int(v[:2]), int(v[3:])).strftime('%b')} {int(v[3:])}"
 
 
@@ -500,17 +522,23 @@ def floor_need(side, v, weekday, t, close, cleanup):
     return need
 
 
+def on_count(on_side, t, trainees):
+    """The people a side has on for the whole 15 minutes from `t`. A person
+    is one body however many shifts overlap; people in training count up to
+    `trainees`."""
+    here = [s for s in on_side if s['start'] <= t and s['end'] >= t + SLOT]
+    staff = len({key(s['name']) for s in here if not s.get('training')})
+    new = len({key(s['name']) for s in here if s.get('training')})
+    return staff + min(new, trainees)
+
+
 def floor_gaps(on_side, v, weekday, close, cleanup, side):
     """Where a side's day sits under its floor, and over its most:
     ([[from, to, on, needed]], [[from, to, on, most]]), stretches of 15-minute
-    slots with the same count. A person is one body however many shifts
-    overlap; people in training count up to the rule's number."""
+    slots with the same count."""
     short, over = [], []
     for t in range(FLOOR_FROM, close + cleanup, SLOT):
-        here = [s for s in on_side if s['start'] <= t and s['end'] >= t + SLOT]
-        staff = len({key(s['name']) for s in here if not s.get('training')})
-        new = len({key(s['name']) for s in here if s.get('training')})
-        n, need = staff + min(new, v['trainees']), floor_need(side, v, weekday, t, close, cleanup)
+        n, need = on_count(on_side, t, v['trainees']), floor_need(side, v, weekday, t, close, cleanup)
         for out, limit, off in ((short, need, n < need), (over, v.get('most'), 'most' in v and t < close and n > v['most'])):
             if off:
                 if out and out[-1][1] == t and out[-1][2:] == [n, limit]:
@@ -522,12 +550,14 @@ def floor_gaps(on_side, v, weekday, close, cleanup, side):
 
 # ----- The rules check -----
 
-def check(shifts, monday, rules, team, asks=None):
+def check(shifts, monday, rules, team, asks=None, numbers=None):
     """What the rules flag in a week's shifts: [{id, rule, label, level, name,
     date, side, shifts: [ids], tag, title, text}], what must be fixed first.
     A side with no leader also carries `gaps`, the stretches as minutes.
     `asks` is what the team asked for and had approved (schedule_requests.py):
-    {'off': {team name's key: [(first day, last day)]}, 'avail': {key: {mon: {kind, from, to}}}}."""
+    {'off': {team name's key: [(first day, last day)]}, 'avail': {key: {mon: {kind, from, to}}}}.
+    `numbers` is the week worked out against its sales (schedule_numbers.work):
+    what it flags is listed with the rest."""
     asks = asks or {}
     days = week_days(monday)
     on = {r['id']: {v['k']: v['v'] for v in r['vals']} for r in rules if r['on']}
@@ -784,6 +814,10 @@ def check(shifts, monday, rules, team, asks=None):
             if by_day[d] and not any(s['side'] == 'truck' for s in by_day[d]):
                 flag('truck', '', d, day_name(d), 'No Truck shift on the schedule.', tag='No truck')
 
+    for f in (numbers or {}).get('flags') or ():
+        if f['rule'] in on:
+            flag(**f)
+
     rank = {lv: i for i, lv in enumerate(LEVELS)}
     flags.sort(key=lambda f: (rank[f['level']], f['date'] or days[0], f['name'], f['rule']))
     return flags
@@ -886,7 +920,7 @@ class Store:
             have = monday in self.weeks
             if not force and have and time.time() - self.read_at.get(monday, 0) <= self.SYNC_SECONDS:
                 return self.weeks[monday]
-            mark = lambda m: tuple((m or {}).get(k) for k in ('changedAt', 'publishedAt')) if isinstance(m, dict) or m is None else None
+            mark = lambda m: tuple((m or {}).get(k) for k in ('changedAt', 'publishedAt', 'numbersAt')) if isinstance(m, dict) or m is None else None
             try:
                 if have and not force and mark(self._get(f'weeks/{monday}/meta')) == mark(self.weeks[monday].get('meta')):
                     self.read_at[monday] = time.time()
@@ -957,7 +991,8 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
     store = Store(ref)
     app.extensions['schedule_store'] = store
     team_memo = {'at': 0, 'team': None}
-    hooks = {'asks': None, 'waiting': None}       # the team's requests, once schedule_requests.py is registered
+    hooks = {'asks': None, 'waiting': None,       # the team's requests, once schedule_requests.py is registered
+             'numbers': None}                     # the week against its sales, once schedule_numbers.py is
 
     def who():
         p = me()
@@ -1001,7 +1036,8 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
         rules = rules_now(small['rules'])
         team = the_team()
         shifts = sorted(draft.values(), key=_order)
-        flags = check(shifts, monday, rules, team, asked())
+        nums = numbers(shifts, monday, rules, tree)
+        flags = check(shifts, monday, rules, team, asked(), nums)
         diff = changes(draft, live) if meta.get('publishedAt') else []
         status = 'none' if not draft and not meta.get('publishedAt') else 'draft' if not meta.get('publishedAt') else 'changed' if diff else 'published'
         prior = (_date.fromisoformat(monday) - timedelta(days=7)).isoformat()
@@ -1027,6 +1063,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
             'breakRule': {'from': brk['vals'][0]['v'], 'minutes': brk['vals'][1]['v']} if brk['on'] else None,
             'may': {'rules': p['role'] in RULE_OWNERS},
             'requests': waiting(),
+            'numbers': nums['view'] if nums else None,
         }
 
     def asked():
@@ -1039,6 +1076,13 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
     def waiting():
         try:
             return hooks['waiting']() if hooks['waiting'] else None
+        except Unavailable:
+            return None
+
+    def numbers(shifts, monday, rules, tree):
+        """The week against its sales (schedule_numbers.py); nothing while the sales can't be read."""
+        try:
+            return hooks['numbers'](shifts, monday, rules, tree) if hooks['numbers'] else None
         except Unavailable:
             return None
 
@@ -1151,7 +1195,8 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
             draft = shifts_of(tree.get('draft'), days)
             if not draft:
                 raise Refused('There are no shifts in this week to publish.')
-            flags = check(list(draft.values()), monday, rules_now(store.rest()['rules']), the_team(force=True), asked())
+            rules = rules_now(store.rest()['rules'])
+            flags = check(list(draft.values()), monday, rules, the_team(force=True), asked(), numbers(list(draft.values()), monday, rules, tree))
             fix = sum(1 for f in flags if f['level'] == 'fix')
             if fix and b.get('anyway') is not True:
                 raise Refused(f"{fix} still to fix. Publish anyway?", 409)
@@ -1212,4 +1257,4 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
                     store.put(f'rulesLog/{eid}', dict(e, at=at, by=p['name'], rule=spec['id'], label=spec['label']))
             return jsonify(dict(rules_view(p), ok=True))
 
-    return {'store': store, 'hooks': hooks, 'team': the_team, 'body': body, 'stamp': stamp}
+    return {'store': store, 'hooks': hooks, 'team': the_team, 'body': body, 'stamp': stamp, 'who': who, 'the_week': the_week, 'view': view}

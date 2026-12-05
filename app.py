@@ -4043,6 +4043,14 @@ _schedule = schedule_api.register(app, me=_pass_me, ref=lambda path: db.referenc
 import schedule_requests
 schedule_requests.register(app, me=_pass_me, ref=lambda path: db.reference(path), today=_badges_today, sched=_schedule)
 
+# The numbers a week is built from (Tim, Dec 4 2026: "Build the numbers
+# first"; phase 3 of the scheduler, part 1): each day's sales forecast, the
+# store's 15-minute sales, the people needed and productivity
+# (schedule_numbers.py; the pages are static/js/schedule-numbers.js). Under
+# sched/ in Firebase, never a saved-state section.
+import schedule_numbers
+schedule_numbers.register(app, sched=_schedule, today=_badges_today)
+
 # ===== HOME: EACH PERSON'S OWN (Tim, Nov 25 2026) =====
 # What someone keeps on their Home and in what order (right-now.js rnPrefs,
 # home-edit.js): one record a person under homePrefs/<Pass id> in Firebase,

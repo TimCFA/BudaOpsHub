@@ -355,3 +355,110 @@ html[data-theme="dark"] :is(.sq-add,.sq-link,.sq-line small.sq-wait){color:var(-
 .sq-done span{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--text-secondary);}
 .sq-files{display:flex;flex-wrap:wrap;gap:8px;}
 .sq-files .sd-btn{text-decoration:none;white-space:normal;text-align:left;}
+
+/* ===== The numbers (schedule-numbers.js; Tim, Dec 4 2026): the week's sales, people needed and productivity ===== */
+/* Tokens only, so dark follows. Red is under the fewest the rules allow; amber is short of what sales call for. */
+.sn-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--border);}
+.sn-day{min-width:0;padding:12px 12px 14px;border-left:1px solid var(--border);}
+.sn-day:first-child{border-left:0;}
+.sn-day > b{display:block;font:700 15px var(--font-ui);}
+.sn-day > b small{margin-left:4px;font:500 13px var(--font-ui);color:var(--text-secondary);}
+.sn-money{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;margin-top:6px;padding:5px 8px;border:1.5px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:700 22px/1.1 var(--font-display);text-align:left;cursor:pointer;}
+.sn-money svg{flex:none;margin-left:auto;color:var(--text-tertiary);}
+.sn-money.is-changed{border-color:var(--text-primary);}
+.sn-money:disabled{border-color:transparent;background:var(--inset-faint);cursor:default;}
+.sn-money:focus-visible,.sn-add:focus-within{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.sn-none{font:600 14px var(--font-ui);color:var(--text-secondary);}
+.sn-ly{display:block;margin-top:5px;font-size:12.5px;color:var(--text-secondary);}
+.sn-curve{display:flex;align-items:flex-end;gap:1px;height:46px;margin-top:10px;}
+.sn-curve i{flex:1;min-height:1px;border-radius:1px 1px 0 0;background:var(--inset-track);}
+.sn-curve i.is-b{background:var(--inset-line);}
+.sn-curve.is-none{align-items:center;justify-content:center;border-radius:8px;background:var(--inset-faint);font-size:12.5px;color:var(--text-tertiary);}
+.sn-parts{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--text-secondary);}
+.sn-parts li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;}
+.sn-parts li b{font-weight:700;color:var(--text-primary);}
+.sn-day .sd-pill{margin-top:8px;white-space:normal;}
+.sn-foot{margin:0;padding:11px 16px 13px;border-top:1px solid var(--border);font-size:13.5px;color:var(--text-secondary);line-height:1.4;}
+.sn-quiet{margin:10px 0 12px;font-size:13.5px;line-height:1.4;color:var(--text-secondary);}
+
+/* people needed and people on: a column every 15 minutes, a line where "needed" sits */
+.sn-need{padding:2px 16px 4px;}
+.sn-need-parts{padding-bottom:0;}
+.sn-need-parts .sn-need-h{margin:2px 0 8px;}
+.sn-need-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin:10px 0 0;}
+.sn-need-h b{font:700 15px var(--font-ui);}
+.sn-need-h span{font-size:13px;color:var(--text-secondary);}
+.sn-plot{position:relative;display:flex;align-items:flex-end;gap:1px;height:96px;margin-top:8px;border-bottom:1px solid var(--border);}
+.sn-plot.is-tall{height:150px;}
+.sn-plot.is-small{height:60px;}
+.sn-plot > span{flex:1;position:relative;height:100%;display:flex;align-items:flex-end;min-width:0;}
+.sn-plot i{flex:1;position:relative;min-height:1px;border-radius:2px 2px 0 0;background:var(--inset-track);}
+.sn-plot i.is-up,.sn-plot.is-on i{background:var(--cfa-navy);}
+html[data-theme="dark"] .sn-plot i.is-up,html[data-theme="dark"] .sn-plot.is-on i{background:var(--ink-navy);}
+.sn-plot i.is-sales{background:var(--inset-strong);}
+.sn-plot.is-on i.is-short,html[data-theme="dark"] .sn-plot.is-on i.is-short{background:var(--warn);}
+.sn-plot.is-on i.is-low,html[data-theme="dark"] .sn-plot.is-on i.is-low{background:var(--bad);}
+.sn-plot u{position:absolute;left:-1px;right:0;height:2.5px;margin-bottom:-1px;background:var(--text-primary);text-decoration:none;}
+.sn-axis{display:flex;margin:3px 0 0;font:600 10.5px var(--font-ui);color:var(--text-tertiary);}
+.sn-axis span{flex:1;min-width:0;white-space:nowrap;}
+.sn-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px;font-size:12.5px;color:var(--text-secondary);}
+.sn-key span{display:inline-flex;align-items:center;gap:6px;}
+.sn-key i{display:inline-block;width:12px;height:10px;border-radius:2px;background:var(--inset-track);}
+.sn-key i.is-on{background:var(--cfa-navy);}
+html[data-theme="dark"] .sn-key i.is-on{background:var(--ink-navy);}
+.sn-key i.is-line{height:2.5px;background:var(--text-primary);}
+.sn-key i.is-low{background:var(--bad);}
+.sn-key i.is-short{background:var(--warn);}
+
+/* a table that reads like the cards' rows */
+.sn-table{width:100%;border-collapse:collapse;font-size:14px;}
+.sn-table th{padding:8px 10px;font:800 11.5px var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary);text-align:right;background:var(--inset-faint);border-top:1px solid var(--border);}
+.sn-table td{padding:10px 10px;border-top:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;}
+.sn-table th:first-child,.sn-table td:first-child{padding-left:16px;text-align:left;}
+.sn-table th:last-child,.sn-table td:last-child{padding-right:16px;}
+.sn-table td:first-child{font-weight:700;}
+
+/* what it reads */
+.sn-src{display:flex;align-items:flex-start;gap:10px;padding:10px 16px;border-top:1px solid var(--border);}
+.sd-eyebrow + .sn-src{border-top:0;}
+.sn-src > svg{flex:none;margin-top:2px;color:var(--good);}
+.sn-src.is-warn > svg{color:var(--warn);}
+.sn-src > span{min-width:0;}
+.sn-src b{display:block;font:700 14.5px var(--font-ui);}
+.sn-src span span{display:block;margin-top:1px;font-size:13px;color:var(--text-secondary);line-height:1.35;}
+.sn-src .sd-link,.sn-add{display:inline-flex;align-items:center;min-height:32px;margin-top:2px;padding:0;font:600 13px var(--font-ui);}
+.sn-add{color:var(--sd-navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.sn-src span span.sn-bad{color:var(--bad-ink);}
+.sn-vals{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 12px;}
+.sn-file{display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--border);}
+.sd-eyebrow + .sn-file{border-top:0;}
+.sn-file > span{flex:1;min-width:0;}
+.sn-file b{display:block;font:700 14px var(--font-ui);font-variant-numeric:tabular-nums;}
+.sn-file span span{display:block;font-size:12.5px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sn-file .sd-link{flex:none;min-height:36px;font-size:13px;}
+
+/* on the builder: a day's sales and what it comes to, under its name; the week's in the tiles */
+.sn-gh-sales{display:block;margin-top:4px;font:500 12px var(--font-ui);color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.sn-prod{display:inline-flex;align-items:center;margin-top:3px;padding:2px 8px;border-radius:999px;font:700 12px var(--font-ui);font-variant-numeric:tabular-nums;background:var(--good-fill);color:var(--good-ink);}
+.sn-prod.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
+.sn-prod.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
+.sd-tile b.sn-fig.is-warn,.sn-inline.is-warn{color:var(--warn-ink);}
+.sd-tile b.sn-fig.is-bad,.sn-inline.is-bad{color:var(--bad-ink);}
+.sd-tile b.sn-inline{margin:0;font:700 13px var(--font-ui);}
+.sn-parts4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 16px 14px;}
+.sn-parts4 .sd-tile b{font-size:22px;}
+
+@media (max-width:1099px){
+  .sn-days{grid-template-columns:1fr;}
+  .sn-day{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;border-left:0;border-top:1px solid var(--border);}
+  .sn-day:first-child{border-top:0;}
+  .sn-day > b,.sn-day > .sd-pill{grid-column:1 / -1;justify-self:start;}
+  .sn-day .sn-curve{grid-column:2;grid-row:2 / 4;margin-top:6px;height:58px;}
+  .sn-day .sn-parts{display:none;}
+  .sn-parts4{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .sn-table{font-size:13px;}
+  .sn-table .is-wide{display:none;}
+  .sn-table th{letter-spacing:.06em;padding:8px 6px;}
+  .sn-table td{padding:10px 6px;}
+  .sn-table td:first-child{white-space:nowrap;}
+}
