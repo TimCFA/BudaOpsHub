@@ -71,19 +71,54 @@ class StoryTests(unittest.TestCase):
         for name in RATERS + ['Person 2', 'Person 1']:
             self.assertNotIn(name, text)
 
-    def test_leads_get_names_not_calibration(self):
+    def test_leads_get_names_and_calibration(self):
+        # Tim, Dec 4 2026: rater variance "potentially only seen by team leads and directors".
         s = pea_insights.story(self.rows, today=TODAY, level='lead')
         self.assertTrue(card(s, 'reach')['names'])
         self.assertIsNotNone(card(s, 'givers'))
         self.assertIn('upNames', card(s, 'people'))
-        self.assertIsNone(card(s, 'calibration'))
+        self.assertIsNotNone(card(s, 'calibration'))
 
-    def test_directors_get_calibration(self):
+    def test_calibration(self):
         s = pea_insights.story(self.rows, today=TODAY, level='director')
         cal = card(s, 'calibration')
-        self.assertEqual(cal['raters'][0]['name'], 'Lead Delta')
-        self.assertGreater(cal['raters'][0]['gap'], 0.35)
+        top = cal['raters'][0]
+        self.assertEqual(top['name'], 'Lead Delta')
+        self.assertGreater(top['gap'], 0.35)
+        self.assertGreater(top['sameGap'], 0.3)       # same person, same position, within two weeks
+        self.assertEqual(top['lean'], 'generous')
         self.assertEqual(cal['tone'], 'bad')
+        self.assertIn('Lead D.', cal['headline'])
+        self.assertIn('more generous', cal['headline'])
+        # Most generous first; the others in step.
+        self.assertTrue(all(r['lean'] == 'even' for r in cal['raters'][1:]))
+        # One to one is symmetric and needs PAIR_N comparisons.
+        vs = {(r['name'], v['name']): v for r in cal['raters'] for v in r['vs']}
+        for (a, b), v in vs.items():
+            self.assertGreaterEqual(v['n'], pea_insights.PAIR_N)
+            if (b, a) in vs:
+                self.assertAlmostEqual(v['gap'], -vs[(b, a)]['gap'], places=2)
+                self.assertEqual(v['n'], vs[(b, a)]['n'])
+        self.assertTrue(all(v['gap'] > 0 for k, v in vs.items() if k[0] == 'Lead Delta'))
+        # Each pair once, the higher rater first.
+        self.assertTrue(all(p['gap'] >= 0 for p in cal['pairs']))
+        self.assertEqual(cal['pairs'][0]['a'], 'Lead Delta')
+
+    def test_calibration_compares_the_same_person_only_close_in_time(self):
+        base = {'employee': 'P', 'position': 'OMD', 'area': 'FOH', 'criteria': [2] * 5}
+        rows = []
+        for i in range(10):
+            rows.append(dict(base, at=f'2026-11-{10 + i:02d}T12:00', leader='Rater A', overall=3))
+            rows.append(dict(base, at=f'2026-11-{10 + i:02d}T13:00', leader='Rater B', overall=2))
+        # Rater C rated P on OMD, but months earlier: no one to one.
+        rows += [dict(base, at=f'2026-09-{10 + i:02d}T12:00', leader='Rater C', overall=1) for i in range(10)]
+        cal = card(pea_insights.story(rows, today=TODAY, level='lead'), 'calibration')
+        by = {r['name']: r for r in cal['raters']}
+        self.assertEqual(by['Rater A']['sameGap'], 1.0)
+        self.assertEqual(by['Rater B']['sameGap'], -1.0)
+        self.assertIsNone(by['Rater C']['sameGap'])
+        self.assertEqual([v['name'] for v in by['Rater A']['vs']], ['Rater B'])
+        self.assertEqual(by['Rater A']['vs'][0]['gap'], 1.0)
 
     def test_unknown_level_is_team(self):
         s = pea_insights.story(self.rows, today=TODAY, level='owner')

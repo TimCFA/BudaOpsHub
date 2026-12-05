@@ -17,7 +17,11 @@ Who sees what follows the page's rules (app.py passes `level`):
   'lead'      Team Leads and up (as Team and Raters, Tim's pick Dec 4 2026):
               also who is waiting longest for a PEA, who climbed or slipped,
               and who gives the PEAs;
-  'director'  a manager session: also how each rater scores against the team.
+  'director'  a manager session (as 'lead' for now: rater calibration went to
+              Team Leads and up, Tim's "potentially only seen by team leads
+              and directors", Dec 4 2026).
+Rater calibration: Team Leads and up, each rater against the rest and one to
+one.
 A score is a position's average over a person's latest five ratings, its
 tier as everywhere in the hub (pea_mine).
 """
@@ -33,6 +37,9 @@ MOVE_MIN = 0.15             # a position's average moved this much to count as m
 MOVE_N = 4                  # ratings it needs in each window to count
 CAL_GAP = 0.35              # a rater this far from the team on the same positions
 CAL_N = 8                   # ... over at least this many PEAs
+CAL_STEP = 0.15             # this far either way reads as stricter or more generous
+PAIR_DAYS = 14              # two PEAs of one person on one position this close compare
+PAIR_N = 3                  # comparisons a one-to-one needs
 # Know the Numbers' four dayparts (huddle_api.DAYPARTS), by the minute a PEA
 # was entered; before 6:00 counts as the night before's Dinner.
 DAYPARTS = (('Breakfast', 6 * 60), ('Lunch', 10 * 60 + 30), ('Afternoon', 14 * 60), ('Dinner', 17 * 60))
@@ -373,34 +380,91 @@ def _people_moving(rows, today, level):
 
 
 def _calibration(rows, today):
-    """Directors: raters who score well above or below the team on the same positions."""
+    """Team Leads and up (Tim, Dec 4 2026: "We want to rate very similarly to
+    each other ... one-to-one tracking to see how much variance exists, whether
+    being stricter than average or more generous than average"; anyone who
+    gives a PEA). Over 90 days, each rater three ways:
+      gap      their PEAs against everyone's average on the same positions;
+      sameGap  against the other raters' PEAs of the same person on the same
+               position within PAIR_DAYS (the fairest test: same person, same
+               job, about the same time);
+      vs       one to one: against each other rater on the same people, with
+               how many PEAs each comparison rests on.
+    Self-ratings never count."""
     since = today - timedelta(days=90)
     recent = [r for r in rows if _day(r) >= since and r.get('leader') and r['leader'] != r['employee']]
     pos_avg = {}
     for r in recent:
         pos_avg.setdefault(r['position'], []).append(float(r['overall']))
     pos_avg = {p: sum(v) / len(v) for p, v in pos_avg.items()}
-    by = {}
+    by, same, pair = {}, {}, {}
+    cell = {}
     for r in recent:
         by.setdefault(r['leader'], []).append(float(r['overall']) - pos_avg[r['position']])
+        cell.setdefault((r['employee'], r['position']), []).append(r)
+    for list_ in cell.values():
+        for r in list_:
+            d = _day(r)
+            near = [o for o in list_ if o['leader'] != r['leader'] and abs((_day(o) - d).days) <= PAIR_DAYS]
+            if not near:
+                continue
+            mine = float(r['overall'])
+            same.setdefault(r['leader'], []).append(mine - sum(float(o['overall']) for o in near) / len(near))
+            others = {}
+            for o in near:
+                others.setdefault(o['leader'], []).append(float(o['overall']))
+            for who, v in others.items():
+                pair.setdefault((r['leader'], who), []).append(mine - sum(v) / len(v))
+    # One to one both ways, so A against B is always minus B against A.
+    both = {}
+    for (a, b), v in pair.items():
+        both.setdefault((a, b), []).extend(v)
+        both.setdefault((b, a), []).extend(-x for x in v)
+    pair = both
     out = []
     for who, gaps in by.items():
-        if len(gaps) >= CAL_N:
-            g = sum(gaps) / len(gaps)
-            out.append({'name': who, 'gap': round(g, 2), 'n': len(gaps)})
+        if len(gaps) < CAL_N:
+            continue
+        g = sum(gaps) / len(gaps)
+        s = same.get(who, [])
+        sg = sum(s) / len(s) if len(s) >= PAIR_N else None
+        lean = sg if sg is not None else g
+        vs = [{'name': b, 'gap': round(sum(v) / len(v), 2), 'n': len(v)}
+              for (a, b), v in pair.items() if a == who and len(v) >= PAIR_N]
+        vs.sort(key=lambda x: (-abs(x['gap']), x['name']))
+        out.append({'name': who, 'gap': round(g, 2), 'n': len(gaps),
+                    'sameGap': round(sg, 2) if sg is not None else None, 'sameN': len(s),
+                    'lean': 'generous' if lean >= CAL_STEP else 'strict' if lean <= -CAL_STEP else 'even',
+                    'vs': vs[:8]})
     if not out:
         return None
-    out.sort(key=lambda x: -abs(x['gap']))
-    far = [x for x in out if abs(x['gap']) >= CAL_GAP]
+    key = lambda x: x['sameGap'] if x['sameGap'] is not None else x['gap']
+    out.sort(key=lambda x: (-key(x), x['name']))
+    far = sorted((x for x in out if abs(key(x)) >= CAL_GAP), key=lambda x: -abs(key(x)))
+    spread = round(key(out[0]) - key(out[-1]), 2)
     if far:
         x = far[0]
-        way = 'higher' if x['gap'] > 0 else 'lower'
-        head = f'{_short(x["name"])} scores {abs(x["gap"]):.2f} {way} than the team on the same positions'
+        way = 'higher: more generous' if key(x) > 0 else 'lower: stricter'
+        head = f'{_short(x["name"])} rates {abs(key(x)):.2f} points {way} than the other raters'
         tone = 'bad'
+    elif len(out) > 1:
+        head, tone = f'Raters are within {spread:.2f} points of each other', 'good'
     else:
-        head, tone = 'Raters score within a third of a point of each other', 'good'
-    detail = f'Each rater’s PEAs against the team’s average on the same positions, last 90 days, {CAL_N} PEAs or more. Directors only.'
-    return _card('calibration', 'scores', tone, head, detail, raters=out[:8])
+        head, tone = f'{_short(out[0]["name"])} is the only rater with {CAL_N} PEAs or more', 'info'
+    gen = sum(1 for x in out if x['lean'] == 'generous')
+    strict = sum(1 for x in out if x['lean'] == 'strict')
+    detail = (f'{len(out)} raters with {CAL_N} PEAs or more in 90 days: {strict} stricter than the rest, '
+              f'{gen} more generous, {len(out) - gen - strict} in step. Each is measured on the same person and '
+              f'position, rated by someone else within {PAIR_DAYS} days, where there are {PAIR_N} or more of those; '
+              'else on the same positions. Tap a rater to see them one to one.')
+    pairs = []
+    for (a, b), v in pair.items():
+        g = sum(v) / len(v) if v else 0
+        if g > 0 or (g == 0 and a < b):    # each pair once, the higher rater first
+            if len(v) >= PAIR_N:
+                pairs.append({'a': a, 'b': b, 'gap': round(g, 2), 'n': len(v)})
+    pairs.sort(key=lambda x: -abs(x['gap']))
+    return _card('calibration', 'scores', tone, head, detail, raters=out, spread=spread, pairs=pairs[:5])
 
 
 def story(ratings, today=None, level='team', labels=None):
@@ -419,7 +483,7 @@ def story(ratings, today=None, level='team', labels=None):
             cards.append(_givers(here, today))
         cards += [_direction(here, today), _movers(here, today), _holding_back(here, today, labels or {}),
                   _people_moving(here, today, level)]
-        if level == 'director':
+        if level != 'team':
             cards.append(_calibration(here, today))
         cards = [c for c in cards if c]
         # The one-glance summary: what needs someone first, then what is going well.

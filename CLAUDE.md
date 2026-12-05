@@ -548,8 +548,16 @@ each position back, tier moves, rater calibration): a sentence a card, a
 small chart, a line of evidence. The server writes it (`pea_insights.py`,
 `insights` on `/api/pea/board`, nothing stored). Names follow Team and
 Raters: everyone signed in reads counts and positions, nobody named; Team
-Leads and up also who is waiting, who moved a tier, who gives the PEAs;
-directors (a manager session) also how each rater scores against the team.
+Leads and up also who is waiting, who moved a tier, who gives the PEAs, and
+Rater calibration (Tim, Dec 4 2026: "We want to rate very similarly to each
+other ... one-to-one tracking ... stricter than average or more generous";
+"potentially only seen by team leads and directors"; anyone who gives a
+PEA): each rater from stricter to more generous, measured against others
+rating the same person on the same position within two weeks (`PAIR_DAYS`,
+three such at least, `PAIR_N`), else against everyone's average on the same
+positions, 8 PEAs at least in 90 days; a tap opens them one to one against
+each other rater (symmetric: A against B is minus B against A), and the
+pairs furthest apart are listed. Self-ratings never count.
 The old board (sides, tiers, People / Positions / Compare, the kitchen's
 Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
 back. Insights are English only for now. Home's line still reads `month`.

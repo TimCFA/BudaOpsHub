@@ -326,8 +326,8 @@ function pscCompareHtml(side){
 // `insights`): a sentence a card, a line of evidence, a tone and the numbers
 // for a small chart. Everyone signed in reads the store's and the positions'
 // story with no one named; Team Leads and up also see who is waiting, who
-// moved a tier and who gives the PEAs; directors also see how each rater
-// scores against the team. All / Front / Kitchen. English only for now.
+// moved a tier and who gives the PEAs, and Rater calibration: each rater
+// stricter or more generous than the rest, and one to one (Tim, Dec 4 2026). All / Front / Kitchen. English only for now.
 const PSC_BOARD_SHOWN = false;
 const PSC_SCOPE_KEY = 'cfaBudaPeaScope';
 const PSC_SCOPES = [{key: 'all', label: 'All'}, {key: 'foh', label: 'Front'}, {key: 'boh', label: 'Kitchen'}];
@@ -366,6 +366,8 @@ function pscNames(list, note, more){
   return `<ul class="psi-names">${list.map(x => `<li><span class="psc-init">${pscEsc(pscInitials(x.name))}</span><span class="psi-name">${pscEsc(x.name)}</span><small>${pscEsc(note(x))}</small></li>`).join('')}</ul>
     ${more ? `<p class="psi-more">and ${more} more</p>` : ''}`;
 }
+let pscOpenRater = '';   // the rater open one to one on Rater calibration
+function pscShortName(n){ const w = String(n || '').split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : (w[0] || ''); }
 function pscSigned(n){ return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2); }
 
 // What each card draws under its sentence.
@@ -412,9 +414,35 @@ function pscEvidence(c){
         + (c.upNames && c.upNames.length ? `<div class="psi-sub">Moved up</div>${pscNames(c.upNames, tierNote)}` : '')
         + (c.downNames && c.downNames.length ? `<div class="psi-sub">Moved down</div>${pscNames(c.downNames, tierNote)}` : '');
     }
-    case 'calibration':
-      return `<ul class="psi-moves">${(c.raters || []).map(r => `<li class="${Math.abs(r.gap) >= 0.35 ? 'is-warn' : ''}"><span class="psi-name">${pscEsc(r.name)}<small>${r.n} PEAs</small></span>
-          <span class="psi-from">${r.gap > 0 ? 'scores higher' : r.gap < 0 ? 'scores lower' : 'level'}</span><span class="psi-delta">${pscSigned(r.gap)}</span></li>`).join('')}</ul>`;
+    case 'calibration': {
+      // Each rater on a line from stricter to more generous, a tap opens them
+      // one to one against each other rater (Tim, Dec 4 2026).
+      const lean = {strict: 'Stricter', even: 'In step', generous: 'More generous'};
+      const of = r => r.sameGap != null ? r.sameGap : r.gap;
+      const span = Math.max(0.6, ...(c.raters || []).map(r => Math.abs(of(r))));
+      const bar = g => {
+        const w = Math.min(50, Math.abs(g) / span * 50);
+        return `<span class="psi-div" aria-hidden="true"><i class="${Math.abs(g) >= 0.15 ? 'is-lean' : ''}" style="${g < 0 ? `right:50%` : `left:50%`};width:${w}%"></i></span>`;
+      };
+      const rows = (c.raters || []).map(r => {
+        const open = pscOpenRater === r.name;
+        const basis = r.sameGap != null ? `${r.sameN} side-by-side PEAs` : `${r.n} PEAs, same positions`;
+        return `<li class="psi-rater${open ? ' is-open' : ''}">
+          <button type="button" class="psi-rater-row" data-psi-rater="${pscEsc(r.name)}" aria-expanded="${open}">
+            <span class="psi-name">${pscEsc(r.name)}<small>${pscEsc(basis)}</small></span>
+            ${bar(of(r))}
+            <span class="psi-lean is-${r.lean}">${lean[r.lean]}<b>${pscSigned(of(r))}</b></span>
+          </button>
+          ${open ? `<div class="psi-vs">${r.vs && r.vs.length ? `<div class="psi-sub">One to one, on the same people</div><ul>${r.vs.map(v => `<li><span class="psi-name">${pscEsc(v.name)}<small>${v.n} comparisons</small></span>${bar(v.gap)}<span class="psi-lean is-${v.gap >= 0.15 ? 'generous' : v.gap <= -0.15 ? 'strict' : 'even'}">${v.gap >= 0.15 ? 'Higher' : v.gap <= -0.15 ? 'Lower' : 'Alike'}<b>${pscSigned(v.gap)}</b></span></li>`).join('')}</ul>`
+            : '<p class="psi-more">Not enough of the same people rated by both yet.</p>'}
+            <p class="psi-more">${r.n} PEAs in 90 days. ${pscSigned(r.gap)} against everyone's average on the same positions${r.sameGap != null ? `; ${pscSigned(r.sameGap)} against others rating the same person on the same position within two weeks` : ''}.</p></div>` : ''}
+        </li>`;
+      }).join('');
+      const pairs = (c.pairs || []).filter(p => Math.abs(p.gap) >= 0.15);
+      return `<div class="psi-rater-row psi-div-key" aria-hidden="true"><span></span><span class="psi-div-words"><span>‹ Stricter</span><span>Generous ›</span></span><span class="psi-lean"></span></div>
+        <ul class="psi-raters">${rows}</ul>
+        ${pairs.length ? `<div class="psi-sub">Furthest apart, one to one</div><ul class="psi-moves">${pairs.map(p => `<li><span class="psi-name">${pscEsc(p.a)} and ${pscEsc(p.b)}<small>${p.n} comparisons on the same people</small></span><span class="psi-from">${pscEsc(pscShortName(p.a))} higher</span><span class="psi-delta">${pscSigned(p.gap)}</span></li>`).join('')}</ul>` : ''}`;
+    }
   }
   return '';
 }
@@ -522,6 +550,8 @@ document.addEventListener('click', e => {
     try{ localStorage.setItem(PSC_SIDE_KEY, pscSide); }catch(err){ /* this visit only */ }
     return pscRender();
   }
+  const rater = e.target.closest('[data-psi-rater]');
+  if(rater){ pscOpenRater = pscOpenRater === rater.dataset.psiRater ? '' : rater.dataset.psiRater; return pscRender(); }
   const scope = e.target.closest('[data-psc-scope]');
   if(scope){
     pscScope = scope.dataset.pscScope;
