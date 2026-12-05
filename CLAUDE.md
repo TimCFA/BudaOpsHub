@@ -558,6 +558,16 @@ three such at least, `PAIR_N`), else against everyone's average on the same
 positions, 8 PEAs at least in 90 days; a tap opens them one to one against
 each other rater (symmetric: A against B is minus B against A), and the
 pairs furthest apart are listed. Self-ratings never count.
+Shorter by choice (Tim, Dec 5 2026: "its a lot of information so we might
+want a way to minimize it per the preference of whoever is using it"):
+Overview / Completions / Scores / Who rates (`givers` and `calibration`,
+Team Leads and up; not "Raters", the board at the top) under All / Front /
+Kitchen. Overview is the banner and every card's sentence by tab, a tap
+opening that card in its tab; a tab with a card that needs someone has a
+red dot. Each card folds to its label and sentence, Open all / Fold all per
+tab, and the tab and the cards someone opened are kept on the device
+(`cfaBudaPeaInsTab`, `cfaBudaPeaInsOpen`); everything starts folded on
+Overview.
 The old board (sides, tiers, People / Positions / Compare, the kitchen's
 Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
 back. Insights are English only for now. Home's line still reads `month`.

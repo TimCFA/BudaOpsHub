@@ -446,12 +446,36 @@ function pscEvidence(c){
   }
   return '';
 }
+// Shorter by choice (Tim, Dec 5 2026: "its a lot of information so we might
+// want a way to minimize it per the preference of whoever is using it"):
+// tabs, Overview first (the banner and every card's sentence, a tap opens
+// that card where it lives), then Completions, Scores and Raters (who gives
+// the PEAs and Rater calibration, Team Leads and up); each card folds to its
+// sentence, and the tab and the cards someone opened are kept on the device.
+const PSC_INS_TAB_KEY = 'cfaBudaPeaInsTab';
+const PSC_INS_OPEN_KEY = 'cfaBudaPeaInsOpen';
+const PSC_INS_TABS = [
+  {key: 'overview', label: 'Overview'},
+  {key: 'completions', label: 'Completions'},
+  {key: 'scores', label: 'Scores'},
+  {key: 'raters', label: 'Who rates'}   // not "Raters": that is the board at the top
+];
+const PSC_RATER_CARDS = ['givers', 'calibration'];
+let pscInsTab = (() => { try{ return localStorage.getItem(PSC_INS_TAB_KEY) || 'overview'; }catch(e){ return 'overview'; } })();
+let pscInsOpen = (() => { try{ const v = JSON.parse(localStorage.getItem(PSC_INS_OPEN_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
+function pscInsSave(){
+  try{ localStorage.setItem(PSC_INS_TAB_KEY, pscInsTab); localStorage.setItem(PSC_INS_OPEN_KEY, JSON.stringify(pscInsOpen)); }catch(e){ /* this visit only */ }
+}
+function pscTabOf(c){ return PSC_RATER_CARDS.includes(c.key) ? 'raters' : c.chapter; }
 function pscInsightCard(c){
-  return `<article class="psi-card is-${c.tone}" data-psi="${pscEsc(c.key)}">
-      <div class="psi-k"><span>${pscEsc(PSC_CARD_LABELS[c.key] || c.key)}</span><em>${PSC_TONE_WORD[c.tone] || ''}</em></div>
-      <h4 class="psi-head">${pscEsc(c.headline)}</h4>
-      <div class="psi-ev">${pscEvidence(c)}</div>
-      <p class="psi-detail">${pscEsc(c.detail)}</p>
+  const open = pscInsOpen.includes(c.key);
+  return `<article class="psi-card is-${c.tone}${open ? ' is-open' : ''}" data-psi="${pscEsc(c.key)}">
+      <button type="button" class="psi-fold" data-psi-toggle="${pscEsc(c.key)}" aria-expanded="${open}">
+        <span class="psi-k"><span>${pscEsc(PSC_CARD_LABELS[c.key] || c.key)}</span><em>${PSC_TONE_WORD[c.tone] || ''}</em></span>
+        <span class="psi-head">${pscEsc(c.headline)}</span>
+        <span class="psi-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      ${open ? `<div class="psi-ev">${pscEvidence(c)}</div><p class="psi-detail">${pscEsc(c.detail)}</p>` : ''}
     </article>`;
 }
 function pscInsightsHtml(d){
@@ -461,16 +485,31 @@ function pscInsightsHtml(d){
   if(!here || !here.cards || !here.cards.length){
     return `${scopes}<div class="psc-banner"><span class="psc-k">The story</span><b class="psi-quiet">No PEAs here in the last 90 days</b></div>`;
   }
-  const summary = `<div class="psc-banner psi-summary"><span class="psc-k">The story right now</span>
-      <ul>${here.summary.map(s => `<li class="is-${s.tone}"><i aria-hidden="true"></i>${pscEsc(s.text)}</li>`).join('')}</ul>
-      <span>${here.ratings} PEAs in the last 90 days</span></div>`;
-  const chapters = PSC_CHAPTERS.map(ch => {
-    const cards = here.cards.filter(c => c.chapter === ch.key);
-    if(!cards.length) return '';
-    return `<section class="psi-chapter"><div class="psi-ch-head"><h3>${ch.label}</h3><p>${ch.sub}</p></div>
-      <div class="psi-grid">${cards.map(pscInsightCard).join('')}</div></section>`;
-  }).join('');
-  return scopes + summary + chapters;
+  const tabs = PSC_INS_TABS.filter(t => t.key === 'overview' || here.cards.some(c => pscTabOf(c) === t.key));
+  if(!tabs.some(t => t.key === pscInsTab)) pscInsTab = 'overview';
+  const tabRow = `<div class="psi-tabs" role="tablist" aria-label="Insights">${tabs.map(t => {
+      const bad = t.key !== 'overview' && here.cards.some(c => pscTabOf(c) === t.key && c.tone === 'bad');
+      return `<button type="button" role="tab" data-psi-tab="${t.key}" aria-selected="${t.key === pscInsTab}" class="${t.key === pscInsTab ? 'is-on' : ''}">${t.label}${bad ? '<i class="psi-dot" aria-label="needs someone"></i>' : ''}</button>`;
+    }).join('')}</div>`;
+  if(pscInsTab === 'overview'){
+    const summary = `<div class="psc-banner psi-summary"><span class="psc-k">The story right now</span>
+        <ul>${here.summary.map(s => `<li class="is-${s.tone}"><i aria-hidden="true"></i>${pscEsc(s.text)}</li>`).join('')}</ul>
+        <span>${here.ratings} PEAs in the last 90 days</span></div>`;
+    const groups = tabs.filter(t => t.key !== 'overview').map(t => {
+      const cards = here.cards.filter(c => pscTabOf(c) === t.key);
+      return `<section class="psi-ov"><h3>${t.label}</h3><ul>${cards.map(c => `<li><button type="button" class="psi-ov-row is-${c.tone}" data-psi-go="${pscEsc(c.key)}" data-psi-to="${t.key}">
+          <i aria-hidden="true"></i><span><small>${pscEsc(PSC_CARD_LABELS[c.key] || c.key)}</small>${pscEsc(c.headline)}</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></li>`).join('')}</ul></section>`;
+    }).join('');
+    return scopes + tabRow + summary + `<div class="psi-ov-wrap">${groups}</div>`;
+  }
+  const cards = here.cards.filter(c => pscTabOf(c) === pscInsTab);
+  const allOpen = cards.every(c => pscInsOpen.includes(c.key));
+  const sub = {completions: 'Are PEAs getting done, on whom, where and when', scores: 'Where the scores are heading and why',
+    raters: 'Who gives the PEAs, and how alike they rate'}[pscInsTab] || '';
+  return scopes + tabRow + `<div class="psi-ch-head psi-ch-bar"><p>${sub}</p>
+      <button type="button" class="psc-refresh psi-all" data-psi-all="${allOpen ? 'fold' : 'open'}">${allOpen ? 'Fold all' : 'Open all'}</button></div>
+    <div class="psi-grid">${cards.map(pscInsightCard).join('')}</div>`;
 }
 
 function pscRender(){
@@ -549,6 +588,31 @@ document.addEventListener('click', e => {
     pscSide = side.dataset.pscSide; pscOpenPos = '';
     try{ localStorage.setItem(PSC_SIDE_KEY, pscSide); }catch(err){ /* this visit only */ }
     return pscRender();
+  }
+  const tab = e.target.closest('[data-psi-tab]');
+  if(tab){ pscInsTab = tab.dataset.psiTab; pscInsSave(); return pscRender(); }
+  const toggle = e.target.closest('[data-psi-toggle]');
+  if(toggle){
+    const k = toggle.dataset.psiToggle;
+    pscInsOpen = pscInsOpen.includes(k) ? pscInsOpen.filter(x => x !== k) : pscInsOpen.concat(k);
+    pscInsSave(); return pscRender();
+  }
+  const go = e.target.closest('[data-psi-go]');
+  if(go){
+    const k = go.dataset.psiGo;
+    pscInsTab = go.dataset.psiTo;
+    if(!pscInsOpen.includes(k)) pscInsOpen = pscInsOpen.concat(k);
+    pscInsSave(); pscRender();
+    const el = document.querySelector(`[data-psi="${k}"]`);
+    if(el && el.scrollIntoView) el.scrollIntoView({block: 'start', behavior: 'smooth'});
+    return;
+  }
+  const allBtn = e.target.closest('[data-psi-all]');
+  if(allBtn){
+    const here = pscData && pscData.insights && pscData.insights[pscScope];
+    const keys = here ? here.cards.filter(c => pscTabOf(c) === pscInsTab).map(c => c.key) : [];
+    pscInsOpen = allBtn.dataset.psiAll === 'open' ? Array.from(new Set(pscInsOpen.concat(keys))) : pscInsOpen.filter(x => !keys.includes(x));
+    pscInsSave(); return pscRender();
   }
   const rater = e.target.closest('[data-psi-rater]');
   if(rater){ pscOpenRater = pscOpenRater === rater.dataset.psiRater ? '' : rater.dataset.psiRater; return pscRender(); }

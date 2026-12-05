@@ -199,6 +199,17 @@ class WiringTests(unittest.TestCase):
             self.assertRegex(self.js, rf"\b{k}: '")
             self.assertIn(f"case '{k}':", self.js)
 
+    def test_shorter_by_choice(self):
+        # Tim, Dec 5 2026: "a way to minimize it per the preference of whoever is using it".
+        for bit in ("{key: 'overview', label: 'Overview'}", "label: 'Who rates'", 'data-psi-toggle', 'data-psi-go',
+                    'data-psi-all', "PSC_INS_TAB_KEY = 'cfaBudaPeaInsTab'", "PSC_INS_OPEN_KEY = 'cfaBudaPeaInsOpen'",
+                    "const PSC_RATER_CARDS = ['givers', 'calibration'];"):
+            self.assertIn(bit, self.js)
+        # A folded card draws no chart; an open one does.
+        card = self.js[self.js.index('function pscInsightCard'):]
+        card = card[:card.index('\n}\n')]
+        self.assertIn("${open ? `<div class=\"psi-ev\">${pscEvidence(c)}</div>", card)
+
     def test_home_line_still_reads_the_month(self):
         self.assertIn('const m = pscData.month;', self.js)
 
