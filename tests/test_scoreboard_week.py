@@ -180,6 +180,12 @@ class Page(unittest.TestCase):
         self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()) return;", js)
         self.assertIn('fetch(`${API_BASE}/api/scoreboard`', js)
 
+    def test_tx_has_no_connecteam_form_links(self):
+        # Tim, Dec 4 2026: the forms live in the hub's Forms now.
+        tx = read('cfa-buda-ops-hub-complete.html').split('id="txView"')[1].split('<div class="view"')[0]
+        self.assertNotIn('connecteam.com', tx)
+        self.assertIn('id="growthTrack"', tx)
+
     def test_wig_reads_the_uploads(self):
         js = read('static', 'js', 'scoreboard-week.js')
         self.assertIn("goal: 12000000", js)
