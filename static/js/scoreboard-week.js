@@ -29,7 +29,7 @@ const SBW_WIG = {goal: 12000000, from: '2026-01-01', by: '2026-12-31', label: 'b
 let sbwData = null, sbwAt = 0, sbwLoading = false, sbwError = '', sbwDenied = false;
 
 const SBW_MEASURES = {
-  pea: {label: 'PEAs given', go: 'pea', link: 'PEA Scores'},
+  pea: {label: 'PEAs given', go: 'pea', link: 'PEAs'},
   zones: {label: 'Zone Resets finished', go: 'zonereset', link: 'Zone Resets'},
   timers: {label: 'Timers on time', go: 'timers', link: 'Timers'},
   huddles: {label: 'Huddles held', go: 'huddle', link: 'Huddle'},
