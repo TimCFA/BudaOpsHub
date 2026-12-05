@@ -109,7 +109,7 @@ function thPositionRows(p){
       </li>`);
     const gaps = TH_CORE[side].filter(pos => !have.has(pos));
     return `<div class="th-side">
-      <div class="th-side-k">${TH_SIDE_LABEL[side]}</div>
+      ${sides.length > 1 ? `<div class="th-side-k">${TH_SIDE_LABEL[side]}</div>` : ''}
       <ul class="th-pos-list">${rows.join('')}</ul>
       ${gaps.length ? `<p class="th-gaps"><span>Not yet</span> ${gaps.map(g => `<em>${thEsc(g)}</em>`).join('')}</p>` : ''}
     </div>`;
@@ -119,7 +119,7 @@ function thPositionRows(p){
 function thDaysHtml(p){
   if(!p.days.length) return '';
   const line = d => d.positions.map(x => `${x.position || 'Not on Set Ups'} ${thHours(x.minutes)}`).join(' · ');
-  return `<details class="th-days"><summary>By day</summary><ol>${p.days.map(d => `<li>
+  return `<details class="th-days th-fold"><summary>Day by day</summary><ol>${p.days.map(d => `<li>
       <span class="th-day-k">Day ${d.day}<small>${thEsc(thDate(d.date, true))}</small></span>
       <span class="th-day-v">${thEsc(line(d))}${d.source === 'history' ? ' <small>(est.)</small>' : ''}</span>
     </li>`).join('')}</ol></details>`;
@@ -207,28 +207,39 @@ const TH_SKIP = {nospot: 'on the schedule, no spot on Set Ups', off: 'came off t
 function thPeaSkippedHtml(p){
   const s = p.peaSkipped || [];
   if(!s.length) return '';
-  return `<p class="th-peas-skip">Not counted: ${s.map(x => `Day ${x.day} (${thEsc(thDate(x.date, true))}, ${TH_SKIP[x.skip] || x.skip})`).join('; ')}.</p>`;
+  return `<details class="th-fold"><summary>${thPlural(s.length, 'day')} not counted</summary><ol class="th-peas-list">${s.map(x => `<li>
+      <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
+      <span class="th-day-v">${thEsc(TH_SKIP[x.skip] || x.skip)}</span></li>`).join('')}</ol></details>`;
 }
+// A PEA each shift, in the order the eye wants it (Tim, Dec 4 2026: "easy
+// for the human eye to decipher quickly"): the count is the tile at the top
+// of the card; here are the days that still need one, newest first, three
+// in sight and the rest folded; the days that have one and the days not
+// counted fold under them.
+const TH_MISS_SHOWN = 3;
 function thPeaShiftsHtml(p){
   if(!thHasPeaCheck(p)) return '';
   const list = p.peaShifts, total = list.length;
-  const head = '<div class="th-side-k">PEA each shift</div>';
-  if(!total) return `<div class="th-side th-peas">${head}<p class="th-none">No finished shifts on Set Ups yet.</p>${thPeaSkippedHtml(p)}</div>`;
-  const done = total - p.peaMissing;
   const missing = list.filter(x => !x.peas.length), had = list.filter(x => x.peas.length);
   const who = x => x.peas.map(e => `${thEsc(e.position)}${e.by ? ` · ${thEsc(e.by)}` : ''}`).join('; ');
-  return `<div class="th-side th-peas">${head}
-    <div class="th-peas-sum ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${done} of ${total}</b><span>shifts have a PEA${p.peaMissing ? ` · <em>${p.peaMissing} missing</em>` : ''}</span>
-      <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></div>
+  const missRow = x => `<li>
+      <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
+      <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))}</small></span></li>`;
+  const head = missing.length
+    ? `<div class="th-sec-k is-bad">${thPlural(missing.length, 'shift')} without a PEA</div>`
+    : '<div class="th-sec-k">PEA each shift</div>';
+  const body = !total ? '<p class="th-none">No finished shifts on Set Ups yet.</p>'
+    : !missing.length ? `<p class="th-allgood">${TH_CHECK} Every shift has a PEA</p>`
+    : `<ol class="th-peas-list is-missing" aria-label="Shifts without a PEA">${missing.slice(0, TH_MISS_SHOWN).map(missRow).join('')}</ol>
+      ${missing.length > TH_MISS_SHOWN ? `<details class="th-fold is-bad"><summary>${missing.length - TH_MISS_SHOWN} more without a PEA</summary><ol class="th-peas-list is-missing">${missing.slice(TH_MISS_SHOWN).map(missRow).join('')}</ol></details>` : ''}`;
+  return `<section class="th-sec th-peas">${head}
     ${p.peaName ? '' : `<p class="th-peas-note">No PEA in Levelset under “${thEsc(p.name)}” yet. If they’ve had one, Levelset spells their name differently: link it in Manage → Levelset → Name Matching.</p>`}
-    ${missing.length ? `<ol class="th-peas-list is-missing" aria-label="Shifts without a PEA">${missing.map(x => `<li>
-        <span class="th-day-k">Day ${x.day}<small>${thEsc(thDate(x.date, true))}</small></span>
-        <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))}</small></span></li>`).join('')}</ol>` : ''}
-    ${thPeaSkippedHtml(p)}
-    ${had.length ? `<details class="th-days th-peas-had"><summary>${thPlural(had.length, 'shift')} with a PEA</summary><ol class="th-peas-list">${had.map(x => `<li>
-        <span class="th-day-k">Day ${x.day}<small>${thEsc(thDate(x.date, true))}</small></span>
+    ${body}
+    ${had.length ? `<details class="th-fold"><summary>${thPlural(had.length, 'shift')} with a PEA</summary><ol class="th-peas-list">${had.map(x => `<li>
+        <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
         <span class="th-day-v"><b>${TH_CHECK} ${who(x)}</b><small>${thEsc(thPeaWhen(x))}</small></span></li>`).join('')}</ol></details>` : ''}
-  </div>`;
+    ${thPeaSkippedHtml(p)}
+  </section>`;
 }
 
 function thBoardHtml(people, plan){
@@ -257,19 +268,110 @@ function thRange(a, b){
   return x.split(' ')[0] === y.split(' ')[0] ? `${x}–${y.split(' ')[1]}` : `${x}–${y}`;
 }
 
+// ----- The person's card, read top to bottom (Tim, Dec 4 2026: "make it
+// more intuitive and easy for the human eye to decipher quickly") -----
+// 1. Who and one word on how the plan is going (On track / N missed weeks).
+// 2. This week: the position in big type, its PEA, and the week's shifts as
+//    a row of dots (on the position, elsewhere, no spot, missed, to come)
+//    with one plain sentence under them.
+// 3. Three numbers: weeks done, PEA each shift, hours.
+// 4. What needs someone: the shifts without a PEA.
+// 5. The plan, a line a week (the week's position first, its dates small).
+// 6. Hours at each position; then what is folded (by day, notes).
+// Nothing here is new data: every number is the one the server already sent.
+
+const thMissedN = w => (w.missed || []).reduce((s, x) => s + x[1], 0);
+// The week's scheduled shifts split so they add up: on the position, on
+// other positions only, worked with no spot on Set Ups, came off the
+// roster, still to come.
+function thSplit(w){
+  const missed = thMissedN(w), toCome = w.toCome || 0, nospot = w.notPlaced || 0, on = w.shifts || 0;
+  const other = Math.max(0, (w.scheduled || 0) - on - nospot - missed - toCome);
+  return {on, other, nospot, missed, toCome, total: Math.max(w.scheduled || 0, on + other + nospot + missed + toCome)};
+}
+// The same week in plain words: "2 on OMD · 1 no-show · 1 still to come".
+function thWeekPlain(w, withOn){
+  const s = thSplit(w), bits = [];
+  if(withOn && s.on) bits.push(`${s.on} on ${w.flex ? 'the floor' : thEsc(w.position)}`);
+  (w.elsewhere || []).forEach(x => bits.push(`${x[1]} on ${thEsc(x[0])}`));
+  (w.missed || []).forEach(x => bits.push(`${x[1]} ${thEsc(TH_MISSED_SHORT[x[0]] || x[0])}`));
+  if(s.nospot) bits.push(`${s.nospot} with no spot on Set Ups`);
+  if(s.toCome) bits.push(`${s.toCome} still to come`);
+  return bits.join(' · ');
+}
+function thDots(w){
+  const s = thSplit(w);
+  const dot = (n, cls) => `<i class="${cls}"></i>`.repeat(n);
+  return `<span class="th-dots" aria-hidden="true">${dot(s.on, 'is-on')}${dot(s.other, 'is-other')}${dot(s.nospot, 'is-nospot')}${dot(s.missed, 'is-missed')}${dot(s.toCome, 'is-tocome')}</span>`;
+}
+
+function thPill(p){
+  if(!p.plan || !p.plan.length) return '';
+  if(p.behind) return `<span class="th-pill is-bad">${thPlural(p.behind, 'missed week')}</span>`;
+  if(p.week > p.plan.length) return `<span class="th-pill is-good">${TH_CHECK} Plan done</span>`;
+  return `<span class="th-pill is-good">On track</span>`;
+}
+
+function thNowHtml(p){
+  if(!p.plan || !p.plan.length) return '';
+  const w = p.plan.find(x => x.status === 'now');
+  if(!w) return '';
+  const s = thSplit(w);
+  const pos = w.flex ? 'any position' : w.position;
+  const head = s.total > s.on ? `${s.on} of ${thPlural(s.total, 'shift')}` : thPlural(s.on, 'shift');
+  const rest = thWeekPlain(w, false);
+  return `<div class="th-now">
+    <div class="th-now-k">This week · Week ${w.week} of ${p.plan.length} · ${thEsc(thRange(w.from, w.to))}</div>
+    <div class="th-now-row">
+      <b class="th-now-pos">${thEsc(w.position)}</b>
+      ${w.pea ? `<span class="th-now-pea">${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small></span>` : ''}
+    </div>
+    ${s.total ? thDots(w) : ''}
+    <p class="th-now-line"><b>${head} on ${thEsc(pos)}</b>${rest ? ` <span>· ${rest}</span>` : ''}</p>
+  </div>`;
+}
+
+function thStatsHtml(p){
+  const tiles = [];
+  if(p.plan && p.plan.length){
+    const done = p.plan.filter(w => w.status === 'done').length;
+    tiles.push(`<div class="th-stat${p.behind ? ' is-bad' : ''}"><span class="th-stat-k">Weeks done</span><b>${done}<small> of ${p.plan.length}</small></b>
+      <span class="th-stat-v">${p.behind ? `${p.behind} missed` : 'None missed'}</span></div>`);
+  }
+  if(thHasPeaCheck(p) && p.peaShifts.length){
+    const total = p.peaShifts.length, done = total - p.peaMissing;
+    tiles.push(`<div class="th-stat ${p.peaMissing ? 'is-bad' : 'is-good'}"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
+      <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}</span>
+      <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></div>`);
+  }
+  tiles.push(`<div class="th-stat"><span class="th-stat-k">Hours</span><b>${thHours(p.minutes)}</b>
+    <span class="th-stat-v">${thPlural(p.shifts, 'shift')}</span></div>`);
+  return `<div class="th-stats">${tiles.join('')}</div>`;
+}
+
+const TH_ICON = {
+  done: TH_CHECK,
+  behind: '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
+  now: '', next: ''
+};
 function thPlanHtml(p){
   if(thEdit && thEdit.name === p.name) return thEditHtml(p);
   if(!p.plan || !p.plan.length) return '';
-  const n = p.plan.length;
-  return `<div class="th-side"><div class="th-side-k th-plan-k"><span>Training plan · ${p.week > n ? 'done' : `Week ${p.week} of ${n}`}${p.ownPlan ? '' : ' · default order'}</span>
+  const right = w => {
+    if(w.status === 'next') return w.scheduled ? `<small>${w.scheduled} scheduled</small>` : '';
+    if(w.status === 'now') return '<em>This week</em>';
+    const s = thSplit(w);
+    const count = `<span>${s.total > s.on ? `${s.on} of ${s.total}` : thPlural(s.on, 'shift')}</span>`;
+    return `${count}${w.pea ? thPea(w.pea) : ''}`;
+  };
+  const why = w => (w.status === 'done' || w.status === 'behind') ? thWeekPlain(w, false) : '';
+  return `<section class="th-sec"><div class="th-sec-k th-plan-k"><span>Training plan${p.ownPlan ? '' : ' · default order'}</span>
       <button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
-    <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}">
-      <span class="th-plan-wk">Wk ${w.week}<small>${thEsc(thRange(w.from, w.to))}</small></span>
-      <span class="th-plan-pos">${thEsc(w.position)}</span>
-      <span class="th-plan-st">${TH_STATUS[w.status]}${w.status === 'next' ? '' : `<small>${thShifts(w.shifts)}${w.minutes ? ` · ${thHours(w.minutes)}` : ''}</small>`}</span>
-      <span class="th-plan-pea">${w.pea ? `${thPea(w.pea)}<small>${thEsc(w.pea.label)}</small>` : (w.status === 'next' || w.flex ? '' : '<small>No PEA</small>')}</span>
-      ${thWeekDetail(w) ? `<span class="th-plan-why">${thEsc(thWeekDetail(w))}</span>` : ''}
-    </li>`).join('')}</ol></div>`;
+    <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}">
+      <span class="th-plan-ic" aria-hidden="true">${TH_ICON[w.status] || w.week}</span>
+      <span class="th-plan-main"><span class="th-plan-pos">${thEsc(w.position)}</span><small>Wk ${w.week} · ${thEsc(thRange(w.from, w.to))}${w.status === 'behind' ? ' · <b>Missed</b>' : ''}${why(w) ? ` · ${why(w)}` : ''}</small></span>
+      <span class="th-plan-st">${right(w)}</span>
+    </li>`).join('')}</ol></section>`;
 }
 
 // Change plan: a position a week, from the side's choices (Drinks 1/3 and
@@ -314,27 +416,34 @@ async function thSavePlan(body){
 }
 
 function thPersonHtml(p){
-  const pct = Math.min(100, Math.round(p.day / p.of * 100));
   const notes = [];
   if(p.noHireDate) notes.push('No hire date in Our Team, so Day 1 is their first shift on the schedule');
   if(p.unseen) notes.push('Not found on the schedule under this name. Check that their name in Our Team matches HotSchedules');
   if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
-  return `<li class="th-person" id="${thEsc(thId(p.name))}">
+  // A name that can't be found on the schedule is a fix, so it stays in sight.
+  const warn = p.unseen ? `<p class="th-peas-note">${thEsc(notes.find(n => n.startsWith('Not found')))}.</p>` : '';
+  return `<li class="th-person${p.behind ? ' is-behind' : ''}" id="${thEsc(thId(p.name))}">
     <div class="th-top">
       <span class="th-init" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
       <div class="th-who">
         <div class="th-name">${thEsc(p.name)}</div>
-        <div class="th-dayline"><span>Day ${p.day} of ${p.of}</span><span class="th-track is-day" aria-hidden="true"><i style="width:${pct}%"></i></span></div>
+        <div class="th-dayline"><span>Day ${p.day} of ${p.of} · ${TH_SIDE_LABEL[p.side] || ''}</span></div>
       </div>
-      <div class="th-total"><b>${thHours(p.minutes)}</b><small>${thPlural(p.shifts, 'shift')}</small></div>
+      ${thPill(p)}
     </div>
-    ${thPlanHtml(p)}
-    ${thPeaShiftsHtml(p)}
-    ${thPositionRows(p)}
-    ${notes.length ? `<ul class="th-notes">${notes.map(n => `<li>${thEsc(n)}</li>`).join('')}</ul>` : ''}
-    ${thDaysHtml(p)}
+    ${warn}
+    ${thNowHtml(p)}
+    ${thStatsHtml(p)}
+    <div class="th-body">
+      <div class="th-col">${thPeaShiftsHtml(p)}${thPlanHtml(p)}</div>
+      <div class="th-col">
+        <section class="th-sec"><div class="th-sec-k">Hours at each position</div>${thPositionRows(p)}</section>
+        ${notes.length ? `<details class="th-fold"><summary>${thPlural(notes.length, 'note')} on these hours</summary><ul class="th-notes">${notes.map(n => `<li>${thEsc(n)}</li>`).join('')}</ul></details>` : ''}
+        ${thDaysHtml(p)}
+      </div>
+    </div>
   </li>`;
 }
 
