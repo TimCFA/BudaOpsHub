@@ -55,8 +55,11 @@ let peaRatings = emptyPeaRatings();
 // and never in peaRatings, so it can't be saved back or left on the phone.
 // Everything Set Ups reads goes through peaShown() / peaAliasesShown().
 let peaLead = null;      // {ratings, aliases}
-function peaShown(){ return peaLead && !peaRatings.rows.length ? peaLead.ratings : peaRatings; }
-function peaAliasesShown(){ return peaLead && !peaRatings.rows.length ? peaLead.aliases : peaNameAliases; }
+// While a Team Lead's Team or Raters board draws on the PEAs page, the copy
+// the server sent for it (team-pea.js tpUsing; Dec 4 2026), never saved.
+let peaOverride = null;  // {ratings, aliases}
+function peaShown(){ return peaOverride ? peaOverride.ratings : peaLead && !peaRatings.rows.length ? peaLead.ratings : peaRatings; }
+function peaAliasesShown(){ return peaOverride ? peaOverride.aliases : peaLead && !peaRatings.rows.length ? peaLead.aliases : peaNameAliases; }
 async function peaLeadLoad(){
   const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
   const lead = !!id.name && id.role === 'lead' && !(typeof launchManager !== 'undefined' && launchManager);

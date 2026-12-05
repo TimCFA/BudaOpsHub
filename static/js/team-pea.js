@@ -1,4 +1,4 @@
-// ===== TEAM (Directors → Team) =====
+// ===== TEAM and RATERS (PEAs → Team / Raters; Directors → People until Dec 4 2026) =====
 // The whole team's PEA development in one place (Tim, Oct 2026), built from
 // the Levelset ratings the hub already holds (Manage → PEA) and the
 // directors' notes on each team member:
@@ -23,7 +23,9 @@
 //
 // teamNotes lives in the private people section: {name: [{text, by, ts,
 // date, type, tags: ['iPOS:2']}]}, a tag being position:criterion index.
-// Everything here is managers only (the Directors tab).
+// Everything here is managers only: directors, the Admin Team and the
+// manager PIN. It moved from Directors → People to the PEAs page (Tim, Dec 4
+// 2026; pea-board.js pscTeamShown), for the same people.
 //
 // The notes raters write on a PEA in Levelset are for DIRECTORS only (Tim,
 // Oct 14 2026): the server keeps them from each Levelset sync and hands one
@@ -35,10 +37,42 @@ let tpOpen = '';          // the profile open ('' = the boards)
 let tpQuarter = '';       // quarter on screen ('' = the current one)
 let tpSide = '';          // team scoreboard filter: '' | 'foh' | 'boh' | 'lead'
 let tpSearch = '';        // team scoreboard search
+let tpMove = '';          // team scoreboard by movement: '' | 'up' | 'down' | 'due' (Dec 4 2026)
 let tpPos = '';           // position whose criteria are open on the profile
 let tpNoteOpen = false;   // the add-a-note form is open
 let tpHide = {};          // note types hidden on the profile {id: true}
 let tpTag = '';           // tag the notes are filtered to ('iPOS:2')
+
+// A Team Lead sees both boards too (Tim, Dec 4 2026: "Team Leads and up"),
+// read only: the ratings come from /api/pea/team (pea_mine.team_view) into
+// memory only, never into peaRatings, so nothing can be saved back or left
+// on the phone; no notes of any kind, and no "Add a note".
+let tpLead = null;             // {ratings, aliases, at} for a Team Lead
+let tpLeadState = '';          // '' | 'loading' | 'error'
+const TP_LEAD_FRESH_MS = 5 * 60 * 1000;
+const tpManager = () => typeof launchManager === 'undefined' || !!launchManager;   // as directors.js dirShown
+// Draws with the Team Lead's copy in place of the saved ratings, if that is
+// what this phone has; the name matches are cleared either side of it.
+function tpUsing(fn){
+  const own = typeof peaRatings === 'object' && peaRatings && Array.isArray(peaRatings.rows) && peaRatings.rows.length;
+  if(tpManager() || own || !tpLead || typeof peaOverride === 'undefined') return fn();
+  const was = peaOverride, clear = () => { if(typeof peaNameMatchCache !== 'undefined') peaNameMatchCache.clear(); };
+  clear(); peaOverride = tpLead;
+  try{ return fn(); }finally{ peaOverride = was; clear(); }
+}
+async function tpLeadLoad(force){
+  if(tpManager() || tpLeadState === 'loading' || (!force && tpLeadState === 'error')) return;   // a failed read waits for the page to open again
+  if(!force && tpLead && Date.now() - tpLead.at < TP_LEAD_FRESH_MS) return;
+  tpLeadState = 'loading';
+  try{
+    const r = await fetch(`${API_BASE}/api/pea/team`, {credentials: 'same-origin', cache: 'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    tpLead = {ratings: normalizePeaRatings(d.peaRatings), aliases: d.peaNameAliases && typeof d.peaNameAliases === 'object' ? d.peaNameAliases : {}, at: Date.now()};
+    tpLeadState = '';
+  }catch(e){ tpLeadState = tpLead ? '' : 'error'; }
+  tpRender();
+}
 
 let tpDirector = false;        // this session signed in with the director PIN
 let tpDirectorPinSet = false;  // a director PIN exists on the server
@@ -189,9 +223,20 @@ function tpTeam(q){
     allGreen: people.filter(p => p.allGreen).length, stale: people.filter(p => p.stale).length, unrated: people.length - rated.length,
     positions: people.reduce((s, p) => s + p.positions, 0), green: people.reduce((s, p) => s + p.green, 0)};
 }
+// Moving up, slipping (Tim, Dec 4 2026: "to track upward and downward
+// progression of our people"): a position gone green or the average up this
+// quarter, a position slipped from green or the average down; due a PEA as
+// the row says.
+const TP_MOVES = [{key: 'up', label: 'Moving up'}, {key: 'down', label: 'Slipping'}, {key: 'due', label: 'Due a PEA'}];
+function tpMoveOf(p, key){
+  if(key === 'up') return p.gained.length > 0 || (p.change != null && p.change > 0.05 && !p.lost.length);
+  if(key === 'down') return p.lost.length > 0 || (p.change != null && p.change < -0.05 && !p.gained.length);
+  if(key === 'due') return !!p.stale;
+  return true;
+}
 function tpTeamShown(T){
   const q = dirKey(tpSearch);
-  return T.people.filter(p => (!tpSide || (tpSide === 'lead' ? p.leader : p.sides.includes(tpSide))) && (!q || dirKey(p.name).includes(q)));
+  return T.people.filter(p => (!tpSide || (tpSide === 'lead' ? p.leader : p.sides.includes(tpSide))) && tpMoveOf(p, tpMove) && (!q || dirKey(p.name).includes(q)));
 }
 
 // ----- A team member's profile -----
@@ -261,7 +306,7 @@ function tpRaterRow(r, R){
     ${tpRankBadge(r.rank)}
     <span class="tp-row-name"><b>${escapeHtml(ldShort(r.name))}</b><span>${escapeHtml(r.role)}${r.last ? ` · last PEA ${escapeHtml(ldDate(r.last))}` : ' · none this quarter'}${r.streak > 1 ? ` · <em class="ld-streak">${LD_ICON_FLAME}${r.streak} wk</em>` : ''}</span></span>
     <span class="tp-row-pts"><b>${r.points}</b><span>pts</span></span>
-    <span class="tp-row-mix" title="PEAs · people · positions"><span>${r.count} <small>PEA${r.count === 1 ? '' : 's'}</small></span><span>${r.people} <small>${r.people === 1 ? 'person' : 'people'}</small></span><span>${r.positions} <small>pos.</small></span></span>
+    <span class="tp-row-mix" title="PEAs given · people rated · positions rated"><span>${r.count} <small>PEA${r.count === 1 ? '' : 's'}</small></span><span>${r.people} <small>${r.people === 1 ? 'person' : 'people'}</small></span><span>${r.positions} <small>position${r.positions === 1 ? '' : 's'}</small></span></span>
     <span class="tp-row-goal">${ldPips(r.count, r.goal)}${ldStatusChip(r.status)}</span>
   </button>`;
 }
@@ -302,6 +347,7 @@ function tpTeamHtml(){
       <p class="dir-note">Everyone with a Levelset rating, ranked on growth this quarter: positions gone green since ${escapeHtml(ldDate(T.quarter.from))} first, then the change in average score. A position’s score is its latest ${PEA_RECENT_RATINGS} ratings; green is Crushing It (2.75+).</p>
       <div class="ld-stats tp-stats">${stat(T.peas, `PEAs in ${T.quarter.label}`)}${stat(`${T.rated} of ${T.people.length}`, 'people rated')}${stat(`+${T.gained}${T.lost ? ` / −${T.lost}` : ''}`, 'positions green')}${stat(`${T.green} of ${T.positions}`, 'positions green now')}${stat(T.allGreen, 'all green')}${T.current ? stat(T.stale, 'due a PEA') : ''}</div>
       <div class="tp-filters"><div class="ld-chips">${[['', 'All'], ['foh', 'FOH'], ['boh', 'BOH'], ['lead', 'Leaders']].map(([k, l]) => `<button type="button" class="ld-chip" data-tp-side="${k}" aria-pressed="${tpSide === k ? 'true' : 'false'}">${l}</button>`).join('')}</div>
+        <div class="ld-chips tp-moves" role="group" aria-label="Movement">${TP_MOVES.map(m => `<button type="button" class="ld-chip is-${m.key}" data-tp-move="${m.key}" aria-pressed="${tpMove === m.key ? 'true' : 'false'}">${m.label} <b>${T.people.filter(p => tpMoveOf(p, m.key) && (m.key !== 'due' || T.current)).length}</b></button>`).join('')}</div>
         <input type="search" id="tpSearch" class="tp-search" placeholder="Find a name" value="${escapeHtml(tpSearch)}" aria-label="Find a name" autocomplete="off"></div>
       ${shown.length ? `<div class="tp-board">${shown.map(tpTeamRow).join('')}</div>` : `<p class="dir-empty">${T.people.length ? 'Nobody matches.' : 'No ratings yet. Sync Levelset in Manage → Levelset.'}</p>`}
     </section>`;
@@ -334,7 +380,7 @@ function tpProfileHtml(){
   const tagOptions = P.positions.map(x => `<optgroup label="${escapeHtml(x.pos)}">${x.criteria.map(c => `<option value="${escapeHtml(`${x.pos}:${c.i}`)}">${escapeHtml(c.label)}</option>`).join('')}</optgroup>`).join('');
   const R = P.rater;
   return `
-    <button type="button" class="ld-back" data-tp-back>← People</button>
+    <button type="button" class="ld-back" data-tp-back>← ${tpTab === 'team' ? 'Team' : 'Raters'}</button>
     <section class="dir-card ld-profile">
       <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(tpWhoText({role: P.role, leader: P.leaderProfile, sides: P.sides}) || 'Team member')} · ${escapeHtml(b.label)}${cert ? ` · ${escapeHtml(cert)}` : ''}</p></div>${row && row.allGreen ? '<span class="ld-status is-done">All green</span>' : row && row.stale ? `<span class="ld-status is-behind">Due a PEA</span>` : ''}</div>
       ${stats.length ? `<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div>` : '<p class="dir-empty">No Levelset rating on this name yet.</p>'}
@@ -349,7 +395,7 @@ function tpProfileHtml(){
         <div class="ld-score-weeks">${ldWeekBars(R, P)}<div class="ld-stats">${[[R.streak > 1 ? `${R.streak} weeks` : R.streak === 1 ? '1 week' : '—', 'Streak'], [R.best || '—', 'Best week'], [R.avg != null ? R.avg.toFixed(2) : '—', 'Avg given'], [R.rank ? `#${R.rank}` : '—', 'Rank']].map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div></div></div>
       ${R.log.length ? `<details class="tp-log"><summary>${ldPlural(R.log.length, 'PEA')} given this quarter</summary><ul class="dir-list dir-list-sm">${R.log.slice().reverse().map(l => `<li><span>${escapeHtml(ldDate(l.date))} · <button type="button" class="ld-link" data-tp-open="${escapeHtml(l.employee)}">${escapeHtml(ldShort(l.employee))}</button> on ${escapeHtml(l.position)} (${l.overall})</span><span class="dir-muted">+${l.pts}${l.why.length ? ` · ${escapeHtml(l.why.join(', '))}` : ''}</span></li>`).join('')}</ul></details>` : ''}
     </section>` : ''}
-    <section class="dir-card"><div class="ld-row"><h3>Notes</h3><button type="button" class="btn ${tpNoteOpen ? 'btn-ghost' : 'btn-primary'} dir-btn" data-tp-note-open>${tpNoteOpen ? 'Close' : 'Add a note'}</button></div>
+    ${tpManager() ? `<section class="dir-card"><div class="ld-row"><h3>Notes</h3><button type="button" class="btn ${tpNoteOpen ? 'btn-ghost' : 'btn-primary'} dir-btn" data-tp-note-open>${tpNoteOpen ? 'Close' : 'Add a note'}</button></div>
       ${tpNoteOpen ? `<form class="ld-note-form" id="tpNoteForm">
         <div class="ld-note-row"><label>Date <input type="date" id="tpNoteDate" value="${today}" max="${today}" required></label><div class="ld-type-pick" role="radiogroup" aria-label="Type">${LD_TYPES.map((t, i) => `<label class="ld-type is-${t.id}" title="${escapeHtml(t.hint)}"><input type="radio" name="tpType" value="${t.id}" ${i === 0 ? 'checked' : ''}><span>${escapeHtml(t.label)}</span></label>`).join('')}</div></div>
         <textarea id="tpNoteText" rows="3" maxlength="1000" placeholder="What did you see or say? The moment, the position, what changed." required></textarea>
@@ -357,7 +403,7 @@ function tpProfileHtml(){
         <button type="submit" class="btn btn-primary dir-btn">Save note</button></form>` : ''}
       ${P.notes.length ? `<div class="ld-chips">${LD_TYPES.map(t => `<button type="button" class="ld-chip is-${t.id}" data-tp-type="${t.id}" aria-pressed="${tpHide[t.id] ? 'false' : 'true'}">${escapeHtml(t.label)} <b>${counts[t.id]}</b></button>`).join('')}${tpTag ? `<span class="dir-muted">Tagged <b>${escapeHtml(tpTagLabel(tpTag))}</b> <button type="button" class="ld-link" data-tp-tag="">Show all</button></span>` : ''}</div>` : ''}
       ${P.notes.length ? (shown.length ? months : '<p class="dir-empty">No notes match the filters.</p>') : '<p class="dir-empty">No notes yet. Log a win, a coaching moment, something to watch, or a conversation.</p>'}
-    </section>
+    </section>` : ''}
     ${tpLsCardHtml(P.peaName)}
     ${P.ratings.length ? `<section class="dir-card"><h3>${escapeHtml(b.label)} ratings</h3>
       <ul class="dir-list dir-list-sm tp-timeline">${P.ratings.map(r => { const noGoal = P.leaderProfile && dirIsDirector(r.leader) && typeof ldCountsForGoal === 'function' && !ldCountsForGoal(r); return `<li class="${noGoal ? 'is-nogoal' : ''}"><span>${escapeHtml(ldDate(r.date))} · <b>${escapeHtml(r.position)}</b>${r.leader ? ` by ${escapeHtml(ldShort(r.leader))}` : ''}${noGoal ? ' <em class="tp-nogoal">not toward the goal</em>' : ''}</span><span><span class="tp-tier is-${peaTierFor(+r.overall || 0).key}">${r.overall}</span> <small class="dir-muted">${escapeHtml(r.criteria.map(c => c === '' || c == null ? '–' : c).join(' · '))}</small></span></li>`; }).join('')}</ul>
@@ -517,7 +563,7 @@ function tpSetDirector(isDirector, pinSet){
   tpDirectorPinSet = !!pinSet || tpDirector;
   tpLs = {};
   tpRenderDirectorPin();
-  if(typeof dirShowsTeam === 'function' && dirShowsTeam() && tpOpen && !document.getElementById('tpNoteForm')) tpRender();
+  if(typeof pscTeamOn === 'function' && pscTeamOn() && tpOpen && !document.getElementById('tpNoteForm')) tpRender();
 }
 async function tpRefreshDirector(){
   try{
@@ -532,7 +578,7 @@ function tpRenderDirectorPin(){
   if(!root) return;
   const form = label => `<div class="tp-dpin"><input type="password" id="tpDirectorPin" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="12" placeholder="New director PIN" aria-label="New director PIN"><button type="button" class="btn btn-primary dir-btn" data-tp-dpin-save>${label}</button></div><p class="dir-note" id="tpDirectorPinMsg" role="status"></p>`;
   root.innerHTML = `<h4>Director PIN</h4>` + (tpDirector
-    ? `<p class="dir-note">This device is signed in as a director. The director PIN opens everything the manager PIN does, plus the raters’ Levelset notes on each team member (Directors → Team). Change it here; it has to differ from the manager PIN.</p>${form('Change')}`
+    ? `<p class="dir-note">This device is signed in as a director. The director PIN opens everything the manager PIN does, plus the raters’ Levelset notes on each team member (PEAs → Team). Change it here; it has to differ from the manager PIN.</p>${form('Change')}`
     : tpDirectorPinSet
       ? '<p class="dir-note">Set. Directors type it on the PIN screen instead of the manager PIN to see the raters’ Levelset notes. Only a director can change it.</p>'
       : `<p class="dir-note">The raters’ Levelset notes on each team member are for directors only. Set a director PIN (different from the manager PIN) and share it with the directors; they type it on the PIN screen instead of the manager PIN. Once set, only a director can change it.</p>${form('Set the director PIN')}`);
@@ -559,8 +605,8 @@ function tpBodyHtml(){
   if(tpOpen){ const P = tpPerson(tpOpen); if(!P.positions.length && !P.notes.length && !P.rater) tpOpen = ''; }
   return tpOpen ? tpProfileHtml() : tpBoardsHtml();
 }
-// Inside Directors → People the Team / Raters chips in the page frame pick
-// the board, so the body is the board alone (or the open profile).
+// On the PEAs page its Team / Raters views pick the board, so the body is the
+// board alone (or the open profile).
 function tpPeopleHtml(){
   if(tpOpen){ const P = tpPerson(tpOpen); if(!P.positions.length && !P.notes.length && !P.rater) tpOpen = ''; }
   if(tpOpen) return tpProfileHtml();
@@ -602,8 +648,9 @@ function tpProfileText(name){
   return out.join('\n');
 }
 
-// ----- Events (inside #directorsRoot, Team view) -----
-function tpRender(){ if(typeof renderDirectorsView === 'function') renderDirectorsView(); }
+// ----- Events (inside the PEAs page, Team or Raters on: pea-board.js) -----
+const tpOnScreen = t => !!t.closest('#peaRoot') && typeof pscTeamOn === 'function' && pscTeamOn();
+function tpRender(){ if(typeof pscRender === 'function') pscRender(); }
 function tpOpenProfile(name){
   tpOpen = name; tpPos = ''; tpTag = ''; tpHide = {}; tpNoteOpen = false; tpLs = {}; tpLsTag = null;
   tpRender(); window.scrollTo(0, 0);
@@ -611,12 +658,14 @@ function tpOpenProfile(name){
 
 document.addEventListener('click', e => {
   const t = e.target && e.target.closest ? e.target : null;
-  if(!t || !t.closest('#directorsRoot') || !(typeof dirShowsTeam === 'function' && dirShowsTeam())) return;
+  if(!t || !tpOnScreen(t)) return;
   const open = t.closest('[data-tp-open]');
   if(open){ tpOpenProfile(open.dataset.tpOpen); return; }
   if(t.closest('[data-tp-back]')){ tpOpen = ''; tpRender(); return; }
   const tab = t.closest('[data-tp-tab]');
   if(tab){ tpTab = tab.dataset.tpTab; tpRender(); return; }
+  const move = t.closest('[data-tp-move]');
+  if(move){ tpMove = tpMove === move.dataset.tpMove ? '' : move.dataset.tpMove; tpRender(); return; }
   const side = t.closest('[data-tp-side]');
   if(side){ tpSide = side.dataset.tpSide; tpRender(); return; }
   const pos = t.closest('[data-tp-pos]');
@@ -629,7 +678,7 @@ document.addEventListener('click', e => {
   if(q){ tpQuarter = q.dataset.tpQuarter; tpRender(); return; }
   if(t.closest('[data-tp-note-open]')){ tpNoteOpen = !tpNoteOpen; tpRender(); const ta = document.getElementById('tpNoteText'); if(ta) ta.focus(); return; }
   const del = t.closest('[data-tp-note-del]');
-  if(del){
+  if(del && tpManager()){
     const key = tpNoteKey(tpOpen), list = tpNotes()[key] || [], n = list[+del.dataset.tpNoteDel];
     if(!n || !confirm('Delete this note?')) return;
     list.splice(+del.dataset.tpNoteDel, 1);
@@ -637,11 +686,11 @@ document.addEventListener('click', e => {
     tpRender(); saveState(); return;
   }
   const copy = t.closest('[data-tp-copy]');
-  if(copy){ dirCopy(copy, tpOpen ? tpProfileText(tpOpen) : tpBoardText()); return; }
-  if(t.closest('[data-tp-pdf]')){ dirPdf(tpProfileText(tpOpen), `team-${dirKey(tpOpen).replace(/\s+/g, '-')}-${tpQuarterOn()}.pdf`); }
+  if(copy){ dirCopy(copy, tpUsing(() => tpOpen ? tpProfileText(tpOpen) : tpBoardText())); return; }
+  if(t.closest('[data-tp-pdf]')){ dirPdf(tpUsing(() => tpProfileText(tpOpen)), `team-${dirKey(tpOpen).replace(/\s+/g, '-')}-${tpQuarterOn()}.pdf`); }
 });
 document.addEventListener('change', e => {
-  if(e.target && e.target.id === 'tpQuarter'){ tpQuarter = e.target.value; tpRender(); }
+  if(e.target && e.target.id === 'tpQuarter'){ tpQuarter = e.target.value; if(typeof ldQuarter !== 'undefined') ldQuarter = e.target.value; tpRender(); }
 });
 document.addEventListener('input', e => {
   if(!e.target || e.target.id !== 'tpSearch') return;
@@ -657,7 +706,7 @@ document.addEventListener('submit', e => {
   const date = document.getElementById('tpNoteDate').value || today;
   const typeEl = e.target.querySelector('input[name="tpType"]:checked');
   const tagEl = document.getElementById('tpNoteTag');
-  if(!text || !tpOpen) return;
+  if(!text || !tpOpen || !tpManager()) return;
   const note = {text: text.slice(0, 1000), by: (typeof getInitials === 'function' && getInitials()) || '', ts: Date.now(), date, type: typeEl ? typeEl.value : 'win'};
   if(tagEl && tagEl.value) note.tags = [tagEl.value];
   tpSaveNote(tpOpen, note);

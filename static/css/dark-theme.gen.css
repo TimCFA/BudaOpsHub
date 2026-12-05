@@ -181,7 +181,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .pt-step{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .pt-error{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .pt-confirm{background:#302426;}
-:where(html[data-theme="dark"]) #directorsRoot{--su-unrated:#2A3138;}
+:where(html[data-theme="dark"]) #directorsRoot,:where(html[data-theme="dark"]) #peaRoot{--su-unrated:#2A3138;}
 :where(html[data-theme="dark"]) .tp-row.is-done{background:#2D2425;}
 :where(html[data-theme="dark"]) .tp-stale{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .tp-row-growth.is-up{background:#273829;}

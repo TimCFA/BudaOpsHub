@@ -129,8 +129,8 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
       <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). The Schedule Builder (schedule-builder.js) is under it for those who build it. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule" data-views="builder">Schedule <span class="sub"><i>Horario</i></span></button>
-      <!-- PEA Scores (pea-board.js; Tim, Dec 1 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEA Scores <span class="sub"><i>PEA</i></span></button>
+      <!-- PEAs (pea-board.js; Tim, Dec 1 2026; "PEA Scores" until Dec 4 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEAs <span class="sub"><i>PEA</i></span></button>
       <!-- Tasks: The Pass (pass_api.py, static/js/pass.js): tickets handed from a leader to one owner, said back, checked in, turned in and verified. The count is what's waiting on whoever is signed in. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>
       <!-- Forms (forms.js; Tim, Oct 21 2026): everyone fills them out; Submissions for directors, managers and the Admin Team. -->
@@ -508,7 +508,7 @@
     <div class="pg-page" id="guidesRoot"></div>
   </div>
 
-  <!-- PEA Scores: the live PEA scoreboard (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
+  <!-- PEAs: the live PEA scoreboard, and Team and Raters for a manager session (team-pea.js) (pea_board.py, /api/pea/board, static/js/pea-board.js), Team Leads and up; read from Levelset when the view opens (navigation.js pscActivate). -->
   <div class="view" id="peaView">
     <div class="psc-page" id="peaRoot"></div>
   </div>

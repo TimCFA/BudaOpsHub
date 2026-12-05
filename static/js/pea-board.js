@@ -1,4 +1,4 @@
-// ===== PEA SCORES (Tim, Dec 1 2026) =====
+// ===== PEAs (Tim, Dec 1 2026; "PEA Scores" until Dec 4 2026) =====
 // "I need a live pea scoreboard more easily accessible than hiding in the TX
 // scoreboard because i want my leaders accessing this information more."
 //
@@ -16,6 +16,15 @@
 // person with their positions as chips) or Positions (each with a bar of its
 // tiers, opening to its people). The kitchen's side carries Spanish from the
 // glossary's PEA Scores section; FOH stays English.
+//
+// Team and Raters (Tim, Dec 4 2026: "change PEA Scores to just PEAs and move
+// a few things there ... I loved the team and raters pages to track upward
+// and downward progression of our people and also how well leaders and
+// trainers are doing with their submissions"): the two boards that sat in
+// Directors → People (team-pea.js) are views of this page now, for whoever
+// could open them there (a manager session: directors, the Admin Team, the
+// manager PIN; `pscTeamShown`). They read the hub's synced ratings, not the
+// live board, so they need nothing from /api/pea/board.
 
 const PSC_FRESH_MS = 90 * 1000;          // pea_board: PEA_BOARD_FRESH
 const PSC_SIDE_KEY = 'cfaBudaPeaSide';
@@ -37,6 +46,7 @@ let pscError = '';
 let pscMode = 'people';    // 'people' | 'positions' | 'compare'
 let pscQuery = '';
 let pscOpenPos = '';       // the position whose people are open
+let pscView = 'scores';   // 'scores' | 'team' | 'raters' (pscTeamShown only)
 let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
 
 // Compare (Tim, Dec 3 2026: "selecting certain positions, analyzing PEA
@@ -49,6 +59,50 @@ function pscTierOf(avg){ return avg >= PSC_CRUSHING ? 'crushing' : avg >= PSC_RI
 
 // Everyone signed in by name or a manager PIN (navigation.js, bottom-nav.js can()).
 function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }   // everyone signed in (Tim, Dec 2 2026)
+// Team and Raters: Team Leads and up (Tim, Dec 4 2026, his pick; they were a
+// manager session's in Directors). A Team Lead's are read only (team-pea.js).
+function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }
+// One of them is on screen (team-pea.js draws into this page then).
+function pscTeamOn(){ return pscView !== 'scores' && pscTeamShown(); }
+const PSC_VIEWS = [
+  {key: 'scores', label: 'Scores'},
+  {key: 'team', label: 'Team'},
+  {key: 'raters', label: 'Raters'}
+];
+function pscViewsHtml(){
+  return `<div class="psc-views" role="tablist" aria-label="View">${PSC_VIEWS.map(v => `<button type="button" role="tab" data-psc-view="${v.key}" aria-selected="${pscView === v.key}" class="${pscView === v.key ? 'is-on' : ''}">${v.label}</button>`).join('')}</div>`;
+}
+// Open Team or Raters (and a person's profile on it) from elsewhere: an old
+// Directors link, Profiles' "Add a note".
+function pscOpenTeam(which, name){
+  if(!pscTeamShown()) return;
+  pscView = which === 'team' ? 'team' : 'raters';
+  if(typeof tpOpen !== 'undefined') tpOpen = '';
+  if(typeof launchShowTab === 'function') launchShowTab('pea');
+  if(name && typeof tpOpenProfile === 'function') tpOpenProfile(name);
+  else pscRender();
+  if(typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+}
+// Team or Raters, in this page: the quarter and Copy over the board, or Copy
+// and PDF over an open profile (team-pea.js tpActionsHtml).
+function pscTeamHtml(){
+  if(typeof tpTab !== 'undefined') tpTab = pscView;
+  // A Team Lead's phone asks the server for the ratings first (team-pea.js tpLeadLoad).
+  const lead = typeof tpManager === 'function' && !tpManager() && typeof tpLeadLoad === 'function';
+  if(lead){
+    tpLeadLoad(false);
+    if(!tpLead) return tpLeadState === 'error'
+      ? '<div class="psc-banner is-bad"><span class="psc-k">PEAs</span><b>Couldn’t load the boards</b><span>Check the signal and open the page again.</span></div>'
+      : '<div class="psc-banner is-loading"><span class="psc-k">PEAs</span><b>Reading the hub’s PEAs…</b></div>';
+  }
+  return typeof tpUsing === 'function' ? tpUsing(pscTeamParts) : pscTeamParts();
+}
+function pscTeamParts(){
+  const body = tpPeopleHtml();
+  const sub = typeof tpHeadSub === 'function' ? tpHeadSub() : '';
+  return `<div class="psc-tp-head"><p class="psc-tp-sub">${sub}</p><div class="psc-tp-acts">${tpActionsHtml()}</div></div>
+    <div class="psc-tp">${body}</div>`;
+}
 
 function pscEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 // A phrase, and its Spanish on the kitchen's side.
@@ -140,6 +194,8 @@ function pscLevelsetSlot(slot, d){
 
 // The page opened (navigation.js).
 function pscActivate(){
+  if(typeof tpLeadState !== 'undefined' && tpLeadState === 'error') tpLeadState = '';   // try the Team Lead's read again
+  if(pscView !== 'scores' && !pscTeamShown()) pscView = 'scores';
   pscRender();
   if(pscShown()) pscLoad(false);
 }
@@ -261,7 +317,7 @@ function pscRender(){
   const root = document.getElementById('peaRoot');
   if(!root) return;
   if(!pscShown()){
-    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores</h2></div><p class="psc-none">Sign in with your clock-in PIN to see the PEA scores.</p>`;
+    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs</h2></div><p class="psc-none">Sign in with your clock-in PIN to see the PEAs.</p>`;
     return;
   }
   const d = pscData;
@@ -272,7 +328,7 @@ function pscRender(){
   if(!d){
     body = pscError
       ? `<div class="psc-banner is-bad"><span class="psc-k">Levelset</span><b>Couldn’t load the scores</b><span>${pscEsc(pscError)}</span></div>`
-      : '<div class="psc-banner is-loading"><span class="psc-k">PEA Scores</span><b>Reading Levelset…</b></div>';
+      : '<div class="psc-banner is-loading"><span class="psc-k">PEAs</span><b>Reading Levelset…</b></div>';
   } else {
     const c = side.counts, n = c.crushing + c.rise + c.notyet;
     const share = n ? Math.round(c.crushing / n * 100) : 0;
@@ -302,9 +358,16 @@ function pscRender(){
     head = root.children[0]; ls = root.children[1]; main = root.children[2];
     pscLevelsetDrawn = '';
   }
-  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEA Scores${pscL('PEA Scores')}</h2>
-      <button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button></div>`;
+  const team = pscTeamOn();
+  if(!pscTeamShown()) pscView = 'scores';
+  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
+      ${team ? '' : `<button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button>`}</div>
+    ${pscTeamShown() && !(team && typeof tpOpen !== 'undefined' && tpOpen) ? pscViewsHtml() : ''}`;
+  // Levelset's board stays in its slot under Team and Raters, only hidden,
+  // so coming back to Scores never reloads it.
+  ls.hidden = team;
   pscLevelsetSlot(ls, d);
+  if(team){ main.innerHTML = pscTeamHtml(); return; }
   main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}
     <div class="psc-sides" role="tablist" aria-label="Side">${sides.map(s => `<button type="button" role="tab" data-psc-side="${s.key}" aria-selected="${s.key === pscSide}" class="${s.key === pscSide ? 'is-on' : ''}">${s.label}${s.key === 'boh' && typeof esHtml === 'function' ? esHtml('Kitchen') : ''}</button>`).join('')}</div>
     ${body}
@@ -320,6 +383,15 @@ document.addEventListener('click', e => {
     try{ localStorage.setItem(PSC_SIDE_KEY, pscSide); }catch(err){ /* this visit only */ }
     return pscRender();
   }
+  const view = e.target.closest('[data-psc-view]');
+  if(view){
+    pscView = view.dataset.pscView;
+    if(typeof tpOpen !== 'undefined') tpOpen = '';
+    pscRender();
+    if(pscView === 'scores') pscLoad(false);
+    return;
+  }
+  if(pscTeamOn()) return;   // team-pea.js answers its own taps
   const mode = e.target.closest('[data-psc-mode]');
   if(mode){ pscMode = mode.dataset.pscMode; return pscRender(); }
   const pos = e.target.closest('[data-psc-pos]');

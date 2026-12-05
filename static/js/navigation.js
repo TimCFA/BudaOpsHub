@@ -29,7 +29,7 @@ function activateView(view){
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
-  // PEA Scores: everyone signed in, never a signed-out device (pea-board.js).
+  // PEAs: everyone signed in, never a signed-out device (pea-board.js).
   if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';

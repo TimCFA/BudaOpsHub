@@ -479,7 +479,7 @@ function pfPeaHtml(d){
           <span class="pf-bar"><i style="width:${Math.max(4, Math.min(100, Number(p.avg) / 3 * 100)).toFixed(0)}%"></i><s></s></span>
           <span class="pf-score">${Number(p.avg).toFixed(2)}</span></div>`).join('')
         : `<p class="pf-note pf-pad">No PEA ratings yet.${pfEs('No PEA ratings yet')}</p>`}
-      ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEA Scores</button></div>` : ''}
+      ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEAs</button></div>` : ''}
     </section>`;
 }
 function pfTrialHtml(){
@@ -570,7 +570,7 @@ function pfRecordHtml(d){
     ${notes.length || typeof tpOpenProfile === 'function' ? `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">Notes</span><small>leadership only</small></div>
       ${notes.map(n => `<div class="pf-note-row"><span class="pf-m"><span class="pf-pill is-${n.type === 'win' ? 'good' : 'quiet'}">${pfH(typeLabel(n))}</span> ${pfH(n.by || '')}${n.date ? ` · ${pfH(mpDateSafe(n.date))}` : ''}</span><p>${pfH(n.text || '')}</p></div>`).join('') || '<p class="pf-note pf-pad">No notes yet.</p>'}
-      ${typeof tpOpenProfile === 'function' && typeof launchManager !== 'undefined' && launchManager ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-notes="${pfH(d.name)}">Add a note in Directors → Team</button></div>` : ''}
+      ${typeof tpOpenProfile === 'function' && typeof launchManager !== 'undefined' && launchManager ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-notes="${pfH(d.name)}">Add a note in PEAs → Team</button></div>` : ''}
     </section>` : ''}
     <div class="pf-foot pf-end"><button type="button" class="btn btn-ghost" data-pf-depart="${pfH(d.name)}">Log a departure</button></div>`;
 }
@@ -688,9 +688,7 @@ if(pfRoot){
     }
     if(t.dataset.pfNotes){
       const name = t.dataset.pfNotes;
-      if(typeof launchShowTab === 'function') launchShowTab('directors');
-      if(typeof dirSetPeople === 'function') dirSetPeople('team');
-      if(typeof tpOpenProfile === 'function') tpOpenProfile(name);
+      if(typeof pscOpenTeam === 'function') pscOpenTeam('team', name);
       return;
     }
     if(t.dataset.pfDepart){

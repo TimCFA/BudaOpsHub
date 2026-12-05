@@ -1869,11 +1869,14 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .pt-grid > *{min-width:0;}
 .pt-field input,.pt-field select{width:100%;box-sizing:border-box;min-width:0;}
 
-/* ----- Directors → Team (team-pea.js): the rater leaderboard, the team scoreboard, profiles ----- */
-#directorsRoot{--su-crushing:var(--good); --su-rise:var(--warn); --su-rise-ink:#FFFFFF; --su-notyet:var(--bad-ink); --su-unrated:#E1E6EC;}
+/* ----- PEAs → Team and Raters (team-pea.js; Directors → People until Dec 4 2026): the rater leaderboard, the team scoreboard, profiles ----- */
+#directorsRoot,#peaRoot{--su-crushing:var(--good); --su-rise:var(--warn); --su-rise-ink:#FFFFFF; --su-notyet:var(--bad-ink); --su-unrated:#E1E6EC;}
 .tp-tabs{margin-bottom:10px;}
 .tp-stats{margin:0 0 10px;}
 .tp-filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;}
+/* Moving up / Slipping / Due a PEA (Dec 4 2026): the status colours, the row's own arrows. */
+.tp-moves .ld-chip.is-up{--c:var(--good-ink);} .tp-moves .ld-chip.is-down{--c:var(--bad-ink);} .tp-moves .ld-chip.is-due{--c:var(--warn-ink);}
+.tp-moves .ld-chip b{color:var(--c);}
 .tp-filters .ld-chips{margin:0;}
 .tp-search{min-height:38px;min-width:0;flex:1 1 160px;max-width:260px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border);border-radius:999px;font-family:var(--font-ui);font-size:14px;background:var(--cfa-white);}
 .tp-board{display:grid;gap:6px;}
@@ -2788,7 +2791,7 @@ body.rn-evs-on{overflow:hidden;}
 .wd-bar-row.is-wide{grid-template-columns:96px 1fr 92px;}
 /* Safe Count: hidden from Team Members and Trainers (fohoe-and-safecount.js scSyncVisibility) */
 body.sc-hidden [data-view="safecount"]{display:none !important;}
-body.sc-signed-out .tab[data-view="pea"]{display:none !important;}   /* PEA Scores: everyone signed in (pea-board.js) */
+body.sc-signed-out .tab[data-view="pea"]{display:none !important;}   /* PEAs: everyone signed in (pea-board.js) */
 
 /* Waste Summary: correct an entry logged as the wrong item (waste-dash.js) */
 .wd-entry-go{display:inline-flex;align-items:center;gap:6px;flex:none;}

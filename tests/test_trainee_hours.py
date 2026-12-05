@@ -545,7 +545,7 @@ class Page(unittest.TestCase):
         bn = read('static', 'js', 'bottom-nav.js')
         self.assertIn("{key: 'talent', label: 'Talent', es: 'Talento'}", bn)
         self.assertIn("newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent'", bn)
-        self.assertIn("pea: {label: 'PEA Scores', es: 'Puntajes PEA', group: 'talent'", bn)
+        self.assertIn("pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent'", bn)
         self.assertIn("case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));", bn)
         self.assertIn("if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';", read('static', 'js', 'navigation.js'))
         pl = read('static', 'js', 'page-links.js')
