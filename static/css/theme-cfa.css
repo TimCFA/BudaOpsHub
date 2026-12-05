@@ -3050,6 +3050,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .du-feeds-line svg{flex:0 0 auto;width:14px;height:14px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .du-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;}
 .du-row-actions .du-sync-btn{margin-top:8px;}
+.du-row-actions .du-builder-link{min-height:40px;padding:0 16px;margin-top:8px;}
 .du-row-upload svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
 .du-row.is-overdue .du-row-upload{background:var(--cfa-red);border-color:var(--cfa-red);color:#fff;}
 .du-row.is-overdue .du-row-upload:hover{background:var(--bad);}

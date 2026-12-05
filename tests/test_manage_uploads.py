@@ -197,5 +197,57 @@ class BirthdaySheetGoesToProfiles(unittest.TestCase):
         self.assertIn('data-du-team-dates', DU)
 
 
+class RosterFromTheScheduleBuilder(unittest.TestCase):
+    """Tim, Dec 4 2026: a schedule published in the Schedule Builder fills the
+    week's rosters by itself, so nobody uploads it a second time in Manage.
+    Publishing already did; the roster row here now says so."""
+
+    DATES = DU[DU.index('function duStartOfDay'):DU.index('function duPeriods')]
+    STATE = ('const RP_KEYS = []; const duFreq = () => "weekly"; const duLastLog = () => null; let fohRoster = {}, bohRoster = {};'
+             + DATES + js_fn(DU, 'duBuilds') + js_fn(DU, 'duRosterWeekLoaded') + js_fn(DU, 'duAutoState'))
+
+    def state(self, builder, rosters, now):
+        return run_node(self.STATE + ';' + ('const sdShown = () => true;' if builder else '')
+                        + f'fohRoster = {json.dumps(rosters)}; const st = duAutoState({{key: "roster"}}, new Date("{now}"));'
+                        + 'console.log(JSON.stringify([st.status, st.cover, st.note]));')
+
+    def test_a_published_week_counts_with_no_upload(self):
+        # Friday Dec 4: this week is in, next week came from the builder's publish (the same rosters).
+        both = {'2026-12-02': [{'name': 'Leo Park'}], '2026-12-08': [{'name': 'Leo Park', 'source': 'import'}]}
+        status, cover, note = self.state(True, both, '2026-12-04T15:00:00')
+        self.assertEqual(status, 'fresh')
+        self.assertIn('next week ✓', cover)
+        self.assertEqual(note, '')
+
+    def test_the_row_points_its_builders_to_the_schedule_builder(self):
+        this_week = {'2026-12-02': [{'name': 'Leo Park'}]}
+        status, _cover, note = self.state(True, this_week, '2026-12-04T15:00:00')
+        self.assertEqual(status, 'due')
+        self.assertEqual(note, 'Upload next week’s roster before Monday, or publish it in the Schedule Builder.')
+        status, _cover, note = self.state(True, {}, '2026-12-04T15:00:00')
+        self.assertEqual(status, 'overdue')
+        self.assertIn('publish the week in the Schedule Builder', note)
+        # Someone who can't open the builder is never sent there.
+        _status, _cover, note = self.state(False, this_week, '2026-12-04T15:00:00')
+        self.assertEqual(note, 'Upload next week’s roster before Monday.')
+
+    def test_the_row_opens_the_builder_and_says_where_the_roster_came_from(self):
+        row = js_fn(DU, 'duRowHtml')
+        self.assertIn('data-sd-open>Open the Schedule Builder</button>', row)
+        self.assertIn("src.key === 'roster' && duBuilds()", row)
+        self.assertIn("log.file === 'Schedule Builder'", row)
+        self.assertIn('published from the Schedule Builder', row)
+        sb = read('static', 'js', 'schedule-builder.js')
+        self.assertIn("e.target.closest('[data-sd-open]')", sb)                      # the builder's own way in, from any page
+        send = js_fn(sb, 'sdSendToSetUps')
+        self.assertIn("duRecord('roster', {file: 'Schedule Builder'", send)          # the name the row looks for
+        self.assertIn('wriApplyDay(iso, sdData.roster.days[iso])', send)             # the road the Manage upload takes
+        self.assertIn('await saveState()', send)
+        publish = js_fn(sb, 'sdDoPublish')
+        self.assertIn('await sdSendToSetUps()', publish)                             # Publish does it; no second step
+        how = next(x for x in re.findall(r"how: '([^']+)'", DU) if 'Weekly Roster CSV' in x)
+        self.assertIn('A week published in the Schedule Builder fills these rosters on its own', how)
+
+
 if __name__ == '__main__':
     unittest.main()

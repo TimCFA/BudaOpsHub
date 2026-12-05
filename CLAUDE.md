@@ -754,8 +754,11 @@ Kitchen: Primary, Secondary, Machines, Breader, Prep, Fries). A week names one
 of `PLAN_CHOICES` (Drinks 1/3 and Drinks 2 are separate weeks; Tim, Dec 2 2026) or the flex week
 (`WEAKEST`, picked at the Week 5 touchpoint; counts any shift until then).
 Behind on a position? Add it again (up to `MAX_WEEKS`). Weeks are the
-store's calendar weeks, Monday to Sunday, Week 1 the one Day 1 falls in
-(Journey page: Week 1 Dec 1-5, Week 2 Dec 7-12). A board a side: a row a new
+store's calendar weeks, Monday to Sunday, Week 1 the one their first shift
+on or after Day 1 falls in (`plan_start`; Dec 4 2026: the December class was
+hired Nov 24 with no shifts until Nov 30, and an empty Week 1 put every
+position a week late, on the board and on Set Ups) (Journey page: Week 1
+Dec 1-5, Week 2 Dec 7-12). A board a side: a row a new
 hire, a column a week, the week's position by its full name in its cell (the board scrolls sideways on a phone, names pinned). It tracks true
 shifts worked, not hours (Tim, Dec 2 2026): a week that ended is done with
 at least one shift on its position, missed (red) with none; the running week
@@ -855,7 +858,11 @@ so the rosters, the team's Schedule page, New Hires and the PEA-per-shift
 check all read it as they always have. A day that has passed is never
 rewritten. A HotSchedules import after that still overwrites those days;
 the builder then says Set Ups is out of step and offers to send the
-schedule again. Later phases, each its own change: building from the
+schedule again. Nobody uploads a published week a second time
+in Manage (Tim, Dec 4 2026): the roster row in Uploads reads the rosters
+themselves, so a published week counts, and for those who build the
+schedule it says so, opens the builder (`duBuilds` in data-uploads.js) and
+names the builder as where the roster last came from. Later phases, each its own change: building from the
 numbers, Set Ups from the schedule, notifications (phase 2, the team's
 requests, is the next section). English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
