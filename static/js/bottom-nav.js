@@ -145,7 +145,8 @@
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
       case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
-      case 'roles': return typeof rlShown === 'function' && rlShown();
+      case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
+      case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)

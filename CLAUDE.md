@@ -297,6 +297,17 @@ earned it. The page, its address (`/tasks`), the API and every ticket are
 kept; `true` brings it all back as it was. Tests:
 `tests/test_tasks_hidden.py`.
 
+Roles and the computer's Tools tab went the same way that night (Tim:
+"lets hide roles as well ... Same with tools"): `ROLES_SHOWN` takes Roles
+off its tab and Hub (the page and `/roles` stay, Team Leads and up);
+`TOOLS_TAB_SHOWN` hides the Tools tab, and while it's off its pages sit
+where the Hub keeps them (`tools-moved`): the Prep Board in the Lists menu,
+Know the Numbers and the Forecast in a Scoreboard menu with the Scoreboard.
+CEM Insights is off the site (`CEM_SHOWN`; "we don't need that
+functionality at all right now"): no pill, no Hub row, no Guest Obsession
+link, and `/numbers/cem` opens Home; its code, the CEM uploads in Manage and
+the saved months (`cemEntries`) are kept. Each switch's `true` brings it back.
+
 The Tasks tab is the Pass (`pass_api.py`, `static/js/pass-engine.js`,
 `static/js/pass.js`, `static/css/pass.css`; Tim, Oct 28 2026, from the "The
 Pass" design): a leader hands a ticket to one owner with what done looks

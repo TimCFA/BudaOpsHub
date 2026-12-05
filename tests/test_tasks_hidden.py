@@ -87,3 +87,42 @@ class EliteBadge(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RolesToolsCem(unittest.TestCase):
+    """Tim, Dec 4 2026: "lets hide roles as well ... Same with tools. We can
+    actually remove CEM insights from the website for now." """
+
+    def setUp(self):
+        self.launch = read('static', 'js', 'launch-mode.js')
+        self.page = read('cfa-buda-ops-hub-complete.html')
+        self.css = read('static', 'css', 'theme-cfa.css')
+
+    def test_switches_off_for_now(self):
+        for name in ('ROLES_SHOWN', 'TOOLS_TAB_SHOWN', 'CEM_SHOWN'):
+            self.assertIn(f'const {name} = false;', self.launch)
+
+    def test_roles_off_the_tab_and_hub_but_kept(self):
+        self.assertIn("if(tab) tab.style.display = rlShown() && !off ? '' : 'none';", read('static', 'js', 'roles.js'))
+        self.assertIn("case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));",
+                      read('static', 'js', 'bottom-nav.js'))
+        self.assertIn('<div class="view" id="rolesView">', self.page)
+
+    def test_tools_pages_move_so_none_is_lost(self):
+        self.assertIn('body.tools-off .tab[data-views~="knownumbers"],', self.css)
+        self.assertIn('body:not(.tools-off) .tools-moved{display:none !important;}', self.css)
+        lists = self.page[self.page.index('data-group="oe"'):self.page.index('data-group="experience"')]
+        self.assertIn('class="tab-dropdown-item tools-moved" role="menuitem" aria-controls="prepboardView" data-view="prepboard">Prep Board', lists)
+        numbers = self.page[self.page.index('data-group="numbers"'):]
+        numbers = numbers[:numbers.index('</div>\n      </div>')]
+        for view in ('scoreboard', 'knownumbers', 'forecast'):
+            self.assertIn(f'data-view="{view}"', numbers)
+        self.assertIn('class="tab-group full-only tools-moved" data-group="numbers"', self.page)
+
+    def test_cem_off_the_site_data_kept(self):
+        self.assertIn("if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';", read('static', 'js', 'navigation.js'))
+        self.assertIn("case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));", read('static', 'js', 'bottom-nav.js'))
+        self.assertIn('|| offForNow(l.view)', self.launch)                     # no pill
+        self.assertIn('body.cem-off .gx-cem-link{display:none !important;}', self.css)   # no link from Guest Obsession
+        self.assertIn('<div class="view" id="cemView">', self.page)
+        self.assertIn("'cem': ['cemEntries'],", read('app.py'))               # the saved months stay

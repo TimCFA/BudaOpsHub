@@ -92,6 +92,8 @@
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="foodsafetyView" data-view="foodsafety">Food Safety <span class="sub-inline">Seguridad Alimentaria</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="wastelogView" data-view="wastelog">Waste <span class="sub-inline">Desperdicio</span></button>
           <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="safecountView" data-view="safecount">Safe Count <span class="sub-inline">Caja Fuerte</span></button>
+          <!-- In the Lists menu while the Tools tab is off (launch-mode.js TOOLS_TAB_SHOWN). -->
+          <button type="button" class="tab-dropdown-item tools-moved" role="menuitem" aria-controls="prepboardView" data-view="prepboard">Prep Board <span class="sub-inline">Preparación</span></button>
         </div>
       </div>
 
@@ -112,6 +114,15 @@
       </div>
 
       <button type="button" class="tab full-only" role="tab" aria-selected="false" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub"><i>Tableros</i></span></button>
+      <!-- While the Tools tab is off (launch-mode.js TOOLS_TAB_SHOWN) Scoreboard is a menu that also holds Know the Numbers and the Forecast. -->
+      <div class="tab-group full-only tools-moved" data-group="numbers">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Scoreboard <span class="chevron-mini">▾</span></button>
+        <div class="tab-dropdown" role="menu">
+          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub-inline">Tableros</span></button>
+          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="knownumbersView" data-view="knownumbers">Know the Numbers <span class="sub-inline">Números</span></button>
+          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="forecastView" data-view="forecast">Forecast <span class="sub-inline">Pronóstico</span></button>
+        </div>
+      </div>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
       <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). The Schedule Builder (schedule-builder.js) is under it for those who build it. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule" data-views="builder">Schedule <span class="sub"><i>Horario</i></span></button>
