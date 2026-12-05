@@ -213,16 +213,25 @@ function snGridHead(iso){
   return `<span class="sn-gh-sales">${snMoney(d.sales)}</span>${d.prod == null ? '' : `<span class="sn-prod${snTone(d.tone)}" title="Sales for each labour hour, the whole store">${snCents(d.prod)}</span>`}`;
 }
 // A day on Front or Kitchen that has a forecast: '' leaves the builder its own "people on, by hour".
+// On All it is Front and Kitchen together: a quarter hour is red or amber when either side is.
+function snDaySide(sl){
+  if(sdSide !== 'all') return sl[sdSide] ? Object.assign({label: SD_SIDE_LABEL[sdSide]}, sl[sdSide], {tone: sl[sdSide].on.map((v, i) => v < sl[sdSide].fewest[i] ? 'low' : v < sl[sdSide].need[i] ? 'short' : '')}) : null;
+  const f = sl.foh, b = sl.boh;
+  if(!f || !b) return null;
+  const add = k => f[k].map((v, i) => v + b[k][i]), tone = (x, i) => x.on[i] < x.fewest[i] ? 2 : x.on[i] < x.need[i] ? 1 : 0;
+  return {label: 'Front and Kitchen', on: add('on'), need: add('need'), fewest: add('fewest'), tone: f.on.map((v, i) => ['', 'short', 'low'][Math.max(tone(f, i), tone(b, i))])};
+}
 function snDayTop(iso, hours){
   const n = snN(), d = n && n.days[iso], sl = n && n.slots[iso];
-  if(!d || d.sales == null || !sl || !sl[sdSide]) return '';
-  const s = sl[sdSide], top = Math.max(1, ...s.on, ...s.need);
-  const low = s.on.some((v, i) => v < s.fewest[i]), short = s.on.some((v, i) => v >= s.fewest[i] && v < s.need[i]);
-  const cols = s.on.map((v, i) => `<span><i class="${v < s.fewest[i] ? 'is-low' : v < s.need[i] ? 'is-short' : ''}" style="height:${(v / top * 100).toFixed(1)}%"></i>${s.need[i] ? `<u style="bottom:${(s.need[i] / top * 100).toFixed(1)}%"></u>` : ''}</span>`).join('');
-  return `<p class="sd-day-sum"><b>${sdEsc(sdLong(iso))}</b> · ${SD_SIDE_LABEL[sdSide]} ${hours} · forecast ${snMoney(d.sales)}${d.prod == null ? '' : ` · ${snCents(d.prod)} a labour hour for the day`}</p>
+  const s = d && d.sales != null && sl ? snDaySide(sl) : null;
+  if(!s) return '';
+  const top = Math.max(1, ...s.on, ...s.need);
+  const low = s.tone.includes('low'), short = s.tone.includes('short');
+  const cols = s.on.map((v, i) => `<span><i class="${s.tone[i] ? 'is-' + s.tone[i] : ''}" style="height:${(v / top * 100).toFixed(1)}%"></i>${s.need[i] ? `<u style="bottom:${(s.need[i] / top * 100).toFixed(1)}%"></u>` : ''}</span>`).join('');
+  return `<p class="sd-day-sum"><b>${sdEsc(sdLong(iso))}</b> · ${sdSide === 'all' ? '' : s.label + ' '}${hours} · forecast ${snMoney(d.sales)}${d.prod == null ? '' : ` · ${snCents(d.prod)} a labour hour for the day`}</p>
     <div class="sn-need">
       <div class="sn-need-h"><b>People on against people needed</b><span>every 15 minutes</span></div>
-      <div class="sn-plot is-on is-tall" role="img" aria-label="${sdEsc(`${SD_SIDE_LABEL[sdSide]}: people on and people needed each 15 minutes${low ? ', under the fewest the rules allow at times' : short ? ', short of what sales call for at times' : ', never short'}`)}">${cols}</div>
+      <div class="sn-plot is-on is-tall" role="img" aria-label="${sdEsc(`${s.label}: people on and people needed each 15 minutes${low ? ', under the fewest the rules allow at times' : short ? ', short of what sales call for at times' : ', never short'}`)}">${cols}</div>
       ${snAxis(sl)}
       <div class="sn-key"><span><i class="is-on"></i>On the schedule</span><span><i class="is-line"></i>Needed</span>${low ? '<span><i class="is-low"></i>Under the fewest the rules allow</span>' : ''}${short ? '<span><i class="is-short"></i>Short of what sales call for</span>' : ''}</div>
       ${sl.sales ? `<div class="sn-need-h"><b>Sales forecast</b><span>busiest quarter hour ${snMoney(Math.max(...sl.sales))}</span></div>${snSalesPlot(sl, true)}${snAxis(sl)}`
