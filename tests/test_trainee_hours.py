@@ -564,6 +564,18 @@ class Page(unittest.TestCase):
         self.assertIn('id="talentRoot"', html)
         self.assertIn('data-view="talent" data-views="newhires trials guides"', html)
 
+    def test_the_card_reads_top_to_bottom(self):
+        # Tim, Dec 4 2026: "easy for the human eye to decipher quickly": who
+        # and how the plan is going, this week, three numbers, the shifts
+        # without a PEA, the plan, then hours; the rest folded.
+        js = read('static', 'js', 'trainee-hours.js')
+        body = js[js.index('function thPersonHtml(p){'):js.index('function thRender(){')]
+        order = ['thPill(p)', 'thNowHtml(p)', 'thStatsHtml(p)', 'thPeaShiftsHtml(p)', 'thPlanHtml(p)', 'thPositionRows(p)', 'thDaysHtml(p)']
+        self.assertEqual([body.index(x) for x in order], sorted(body.index(x) for x in order))
+        self.assertIn('const TH_MISS_SHOWN = 3;', js)
+        # The week's shifts add up: on it, elsewhere, no spot, off the roster, to come.
+        self.assertIn('const other = Math.max(0, (w.scheduled || 0) - on - nospot - missed - toCome);', js)
+
     def test_no_hire_dates_and_no_new_colours(self):
         js = read('static', 'js', 'trainee-hours.js')
         self.assertNotIn('hireDate', js)
