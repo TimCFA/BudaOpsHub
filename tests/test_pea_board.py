@@ -148,6 +148,9 @@ class Route(unittest.TestCase):
             self.as_(user=user)
             body = self.c.get('/api/pea/board').get_json()
             self.assertIn('Lee Park', json.dumps(body))
+            # Insights: the team's level, no rater named (pea_insights).
+            self.assertEqual(body['insightsLevel'], 'team')
+            self.assertNotIn('Dana Reyes', json.dumps(body))
             self.assertTrue(body['levelsetUrl'].endswith('/public/positional-excellence/TOKEN123'))
 
     def test_a_lead_sees_every_score_and_levelsets_board(self):
@@ -157,9 +160,14 @@ class Route(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.headers['Cache-Control'], 'no-store')
         text = res.get_data(as_text=True)
-        # The hub's board names no rater; Levelset's own board is a link.
-        for gone in ('Dana Reyes', 'a private note'):
-            self.assertNotIn(gone, text)
+        # The hub's board names no rater and no note; Levelset's own board is
+        # a link. Insights name raters to Team Leads and up (as Raters does;
+        # pea_insights), never a note.
+        self.assertNotIn('a private note', text)
+        body = res.get_json()
+        self.assertEqual(body['insightsLevel'], 'lead')
+        rest = dict(body); rest.pop('insights')
+        self.assertNotIn('Dana Reyes', json.dumps(rest))
         self.assertIn('Lee Park', text)
         body = res.get_json()
         self.assertIn('TOKEN123', body['levelsetUrl'])
