@@ -360,6 +360,89 @@ function renderWastePeriod(){
     <div class="wp-view">${waiting ? '' : wpViewHtml(S, range)}</div>
     <div class="wp-foot">The last ${WASTE_DAYS_KEPT_CLIENT} days are kept, from ${wpMd(oldest)}.</div>
   </section>`;
+  if(!waiting) renderWastePatterns(rows, oldest);
+}
+
+// ---------- Streaks and patterns ----------
+// Under the card, in its language (Tim, Dec 6 2026: the foot of Waste still
+// had the old look). It took the place of Active Streaks (rings), Waste Trend
+// (this week and month against the last, which the card above already does
+// at the same point; the month one set a month so far against a whole one)
+// and Day-of-Week Patterns. The streak is the one Waste always kept
+// (`wasteStreak`, storage.js); a manager also sees Food Safety's (hidden on
+// the simplified site, like the rest of what isn't waste). The OE
+// Walkthrough's streak is gone with the walkthrough (hidden since Sept 2026).
+// The weekdays are every finished day logged in the kept 90 days, on the
+// side picked above.
+function wpWeekdays(rows, side, todayIso, oldest){
+  const byDay = {};
+  rows.forEach(r => {
+    if(r[0] >= todayIso || r[0] < oldest || (side !== 'all' && r[1] !== side)) return;
+    byDay[r[0]] = (byDay[r[0]] || 0) + (Number(r[6]) || 0);
+  });
+  const days = [1, 2, 3, 4, 5, 6].map(dow => ({dow, sum: 0, n: 0}));
+  Object.keys(byDay).forEach(d => {
+    const dow = wpDow(d);
+    if(dow === 0 || !(byDay[d] > 0)) return;
+    days[dow - 1].sum += byDay[d]; days[dow - 1].n += 1;
+  });
+  days.forEach(w => { w.avg = w.n ? w.sum / w.n : 0; });
+  return days;
+}
+
+const WP_DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function wpPatternsHtml(rows, oldest){
+  const limit = Number(wasteTarget) || 0;
+  const streak = typeof wasteStreak === 'number' ? wasteStreak : 0;
+  const fs = typeof foodSafetyStreak === 'number' ? foodSafetyStreak : 0;
+  const inRow = n => n === 1 ? 'day in a row' : 'days in a row';
+  const tile = (k, n, sub, cls) => `<div class="wp-streak${cls ? ' ' + cls : ''}"><small>${k}</small><b>${n}</b><span>${sub}</span></div>`;
+  const streaks = `<div class="wp-streaks">
+    ${tile('Under the limit' + wpEs('Under the limit'), streak, inRow(streak) + wpEs(inRow(streak)), streak > 0 ? 'is-good' : '')}
+    ${tile('Food safety', fs, inRow(fs), 'sb-not-waste' + (fs > 0 ? ' is-good' : ''))}
+  </div>`;
+
+  const days = wpWeekdays(rows, wpSide, today, oldest);
+  const logged = days.reduce((s, w) => s + w.n, 0);
+  const side = {all: '', foh: ' · Front', boh: ' · Kitchen'}[wpSide] || '';
+  let week = '';
+  if(logged){
+    const showLimit = wpSide === 'all' && limit > 0;
+    const top = Math.max(1, ...days.map(w => w.avg), showLimit ? limit * 1.1 : 0);
+    const seen = days.filter(w => w.n);
+    const hi = seen.reduce((a, b) => b.avg > a.avg ? b : a), lo = seen.reduce((a, b) => b.avg < a.avg ? b : a);
+    const title = 'An average day';
+    week = `<div class="wp-trend wp-week">
+      <div class="wp-k">${title}${wpEs(title)}${side}${showLimit ? `<span class="wp-k-limit">- - Daily limit ${wpMoney0(limit)}</span>` : ''}</div>
+      <div class="wp-bars${showLimit ? ' has-limit' : ''}" style="--n:6;--y:${showLimit ? (limit / top * 100).toFixed(1) : 0}%">
+        ${days.map(w => {
+          const over = showLimit && w.avg > limit;
+          const h = w.avg > 0 ? Math.max(3, w.avg / top * 100) : 0;
+          const tip = `${WP_DAY_LONG[w.dow]}: ${wpMoney(w.avg)} on an average day, ${w.n} logged`;
+          return `<div class="wp-bar${w === hi && seen.length > 1 ? ' is-hi' : ''}${over ? ' is-over' : ''}" role="img" aria-label="${tip}" title="${tip}">
+            <span class="wp-bar-v">${w.n ? wpMoney0(w.avg) : ''}</span>
+            <span class="wp-bar-col"><i style="height:${h.toFixed(1)}%"></i></span>
+            <span class="wp-bar-l">${WP_DAY[w.dow]}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <p class="wp-week-say">${seen.length > 1 && hi.avg > lo.avg
+        ? `<b>${WP_DAY_LONG[hi.dow]}s</b> run highest, ${wpMoney(hi.avg)} on an average day; ${WP_DAY_LONG[lo.dow]}s lowest, ${wpMoney(lo.avg)}.`
+        : `${wpMoney(hi.avg)} on an average ${WP_DAY_LONG[hi.dow]}.`} From ${logged} logged ${logged === 1 ? 'day' : 'days'} in the last ${WASTE_DAYS_KEPT_CLIENT}, today left out.</p>
+    </div>`;
+  }
+  return `<section class="wp-card wp-patterns standup-card" aria-label="Streaks and patterns">
+    <div class="wp-head"><h3>Streaks and patterns${wpEs('Streaks and patterns')}</h3></div>
+    ${streaks}
+    ${week}
+  </section>`;
+}
+
+function renderWastePatterns(rows, oldest){
+  const root = document.getElementById('wastePatternsRoot');
+  if(!root) return;
+  root.innerHTML = wpPatternsHtml(rows, oldest);
 }
 
 (function(){

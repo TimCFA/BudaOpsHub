@@ -101,20 +101,26 @@ class PageWiring(unittest.TestCase):
         self.assertEqual(hidden, ['Safe Count Variance', 'Zone Reset Completion', 'Food Safety Compliance', 'Food Safety: Coached &amp; Corrected'])
         self.assertIn('<div class="sb-panel sb-not-waste" id="sbPanelQuarter">', page)
         self.assertIn('<div class="sb-panel active sb-not-waste" id="sbPanelWeek">', page)
-        kept = re.findall(r'class="standup-card">\s*<h3>([^<]+)</h3>', panel)
-        self.assertEqual(kept, ['Active Streaks', 'Waste Trend', 'Day-of-Week Patterns'])
+        # The old cards at its foot gave way to Streaks and patterns (Tim,
+        # Dec 6 2026), drawn by waste-period.js under Waste by period.
+        self.assertEqual(re.findall(r'class="standup-card">\s*<h3>([^<]+)</h3>', panel), [])
+        self.assertIn('<div id="wastePeriodRoot"></div>\n\n    <div id="wastePatternsRoot"></div>\n\n    <div id="wasteDashRoot"></div>', panel)
         self.assertIn('<nav class="sb-subtabs sb-not-waste">', page)
-        self.assertEqual(panel.count('class="streak-display sb-not-waste"'), 2)     # Food Safety and OE; Under Limit stays
+        wp = read('static', 'js', 'waste-period.js')
+        self.assertIn("tile('Food safety', fs, inRow(fs), 'sb-not-waste'", wp)     # Under the limit stays for everyone
+        self.assertNotIn('OE Walkthrough', panel)
         self.assertIn('<div id="customScoreboardContainer" class="sb-not-waste"></div>', page)
         self.assertIn('body.launch-mode .sb-not-waste{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
         nav = read('static', 'js', 'navigation.js')
         self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');", nav)
 
-    def test_trend_cards_read_day_totals(self):
+    def test_old_trend_cards_are_gone(self):
         oi = read('static', 'js', 'operational-intelligence.js')
-        self.assertIn("fetch(`${API_BASE}/api/waste/days`)", oi)
-        self.assertIn('const byDay = wasteTotalsByDay();', oi)
-        self.assertIn('const byDate = wasteTotalsByDay();', oi)
+        for gone in ('renderWasteTrendCard', 'renderDayOfWeekCard', '/api/waste/days'):
+            self.assertNotIn(gone, oi)
+        page = read('cfa-buda-ops-hub-complete.html')
+        for gone in ('oiWasteTrend', 'oiDayOfWeek', 'sbStreakGrid', '>Insights<'):
+            self.assertNotIn(gone, page)
         # The dashboard with its delete buttons and export stays a manager's.
         self.assertIn("if(typeof launchManager === 'undefined' || !launchManager){ root.innerHTML = ''; return; }", read('static', 'js', 'waste-dash.js'))
 

@@ -2243,6 +2243,7 @@ def pea_levelset_sync():
 # see every score, leaders' included (Tim, Dec 1 2026: "Everything Levelset
 # shows"); no one gets raters or notes.
 import pea_board
+import pea_insights
 PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
 PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
 _pea_board_cache = {'at': 0.0, 'ratings': None}
@@ -2285,6 +2286,16 @@ def pea_board_get():
     # to raters and notes). Only from here, so the share code is never in the
     # page's source for a signed-out device.
     out['levelsetUrl'] = f'https://app.levelset.io/public/positional-excellence/{token}'
+    # Insights in place of the hub's own board (Tim, Dec 4 2026): the story the
+    # ratings tell. Names only for Team Leads and up, raters' calibration for
+    # directors (pea_insights). Labels are the saved section's, already cached.
+    level = 'director' if session.get('manager') else 'lead' if _lead_or_up() else 'team'
+    try:
+        labels = ((((_read_sections() or {}).get('pea') or {}).get('peaRatings') or {}).get('labels')) or {}
+    except Exception:
+        labels = {}
+    out['insights'] = pea_insights.story(ratings, today=today, level=level, labels=labels)
+    out['insightsLevel'] = level
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp

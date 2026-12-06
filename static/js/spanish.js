@@ -243,6 +243,12 @@ const ES = {
   'Two weeks': 'Dos semanas',
   'Last 13 weeks': 'Últimas 13 semanas',
   'Nothing logged.': 'No hay nada registrado.',
+  // Streaks and patterns, under it (Dec 6 2026)
+  'Streaks and patterns': 'Rachas y patrones',
+  'Under the limit': 'Bajo el límite',
+  'day in a row': 'día seguido',
+  'days in a row': 'días seguidos',
+  'An average day': 'Un día promedio',
 
   // ----- Lists -----
   'Leads sign in hint': 'Líderes de equipo: inicia sesión con tu PIN para la Reunión y el Conteo de la Caja Fuerte.',
