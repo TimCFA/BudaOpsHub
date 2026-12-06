@@ -125,6 +125,19 @@ def _can_read(meta, form_id=''):
     return who == 'admin' and form_id in ADMIN_READS_SENSITIVE
 
 
+def waiting_count():
+    """How many submissions the person asking can read are still 'new' (Home's
+    line for the Admin Team, home_lines.py, which keeps the answer half an
+    hour: this reads every submission)."""
+    allforms = db.reference(SUBS).get() or {}
+    n = 0
+    for form_id, recs in (allforms.items() if isinstance(allforms, dict) else []):
+        meta = _meta(form_id)
+        if meta and _can_read(meta, form_id) and isinstance(recs, dict):
+            n += sum(1 for r in recs.values() if isinstance(r, dict) and r.get('status') == 'new')
+    return n
+
+
 # ----- forms -----
 
 def _custom_defs():

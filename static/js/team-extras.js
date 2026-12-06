@@ -244,7 +244,7 @@ function apRightNowRows(){
   if(!m) return rows;
   const row = (n, text, es, go, tone) => ({n, text, es: es || '', go: go || '', tone: tone || ''});
   if(m.toReview) rows.push(row(String(m.toReview), `uniform credit request${m.toReview === 1 ? '' : 's'} to review`, '', 'headcount', 'warn'));
-  if(m.credit) rows.push(row(apMoney(m.credit.left), `uniform credit left in ${m.year}${m.credit.pending ? `, ${apMoney(m.credit.pending)} waiting` : ''}`, '', 'credit', ''));
+  // "Uniform credit left" is off Home (Tim, Dec 6 2026): it is on the Me page and in Forms.
   return rows;
 }
 

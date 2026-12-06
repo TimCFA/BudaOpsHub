@@ -1,0 +1,200 @@
+// Home's lines that the phone can't work out by itself (Tim, Dec 6 2026: "I'd
+// like to be really intentional with the home page"; the list he ticked,
+// home_lines.py has the server's side). One read, /api/home/lines, at most
+// every HL_EVERY while Home is up, for whoever is signed in; right-now.js
+// asks each builder below for its rows and simply has none until the answer
+// is in, or offline. Loaded with the late scripts: Home is drawn first.
+//
+//   everyone by name   what's being celebrated about them today, and their
+//                      shout-outs of the last three days
+//   a new hire         today's position, a tap to its Training Guide, and
+//                      this week's position on their plan
+//   a Trainer          who they're training today, the PEA for each (never
+//                      "owed": Tim found that "judicial and negative"), and
+//                      their own PEAs given this month
+//   a Team Lead        their huddle: when the pre-huddle opens, then to close it
+//   a director         the day's huddles set and closed, the Scoreboard
+//   the Admin Team     forms waiting in the inbox, celebrations coming up
+//
+// View as (Tim only) shows none of them: the server would answer for him.
+// Tests: tests/test_home_lines.py.
+const HL_EVERY = 10 * 60 * 1000;
+let hlState = {who: '', at: 0, plan: false, data: null};
+let hlPlanWanted = false, hlScoreAsked = 0;
+
+function hlRedraw(){
+  const home = document.getElementById('homeView');
+  if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
+}
+function hlWho(){
+  if(typeof rnViewer !== 'function' || (typeof vaActive === 'function' && vaActive())) return '';
+  const v = rnViewer();
+  return v.role === 'none' ? '' : v.role + '|' + v.name;
+}
+// What the server said for the person on this phone now, or null.
+function hlGet(){
+  const who = hlWho();
+  if(!who){ if(hlState.who) hlState = {who: '', at: 0, plan: false, data: null}; return null; }
+  const stale = hlState.who !== who || Date.now() - hlState.at >= HL_EVERY || (hlPlanWanted && !hlState.plan);
+  if(stale && typeof fetch === 'function'){
+    const plan = hlPlanWanted;
+    hlState = {who, at: Date.now(), plan, data: hlState.who === who ? hlState.data : null};
+    const base = typeof API_BASE === 'string' ? API_BASE : '';
+    fetch(`${base}/api/home/lines${plan ? '?plan=1' : ''}`, {credentials: 'same-origin', cache: 'no-store'})
+      .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => {
+        if(hlState.who !== who || !d) return;
+        hlState.data = d;
+        hlRedraw();
+      });
+  }
+  return hlState.who === who ? hlState.data : null;
+}
+// A new hire's Home asks for their plan week too (right-now.js rnNewHireCard).
+function hlWantPlan(){ hlPlanWanted = true; }
+
+const hlFirst = n => String(typeof suDisplayName === 'function' ? suDisplayName(n) : n || '').trim().split(/\s+/)[0] || '';
+const hlEs = (boh, key, ...args) => (boh && typeof esText === 'function' ? esText(key, ...args) : '');
+function hlClock(ms){ const d = new Date(ms); return rnClock(d.getHours() * 60 + d.getMinutes()); }
+
+// ----- celebrations -----
+// Theirs first (a birthday, a work anniversary, a shout-out: `mine`), then
+// for those who plan them, how many are coming this week.
+function hlCelebrateRows(v, card){
+  const d = hlGet(), rows = [];
+  if(!d) return rows;
+  const boh = card.side === 'boh';
+  const c = d.celebrate;
+  if(c){
+    const first = rnFirst(v.name);
+    (c.mine || []).forEach(m => {
+      if(m.kind === 'birthday') rows.push(rnWith(rnRow('', `Happy birthday, ${first}!`, hlEs(boh, 'Happy birthday, NAME', first), 'celebrate', 'ok'), {icon: 'gift', mine: true}));
+      else if(m.kind === 'anniversary') rows.push(rnWith(rnRow('', `Happy work anniversary: ${m.years} year${m.years === 1 ? '' : 's'} with us today`, hlEs(boh, 'Happy work anniversary, N years', m.years), 'celebrate', 'ok'), {icon: 'gift', mine: true}));
+    });
+    (c.shouts || []).forEach(s => {
+      const text = String(s.text || '').trim(), short = text.length > 90 ? text.slice(0, 88).trim() + '…' : text;
+      rows.push(rnWith(rnRow('', `Shout-out from ${hlFirst(s.by) || 'a leader'}: ${s.value}${short ? ` · “${short}”` : ''}`, hlEs(boh, 'Shout-out from NAME', hlFirst(s.by)), 'celebrate', 'ok'), {icon: 'heart', mine: true}));
+    });
+  }
+  const p = d.planner;
+  if(p && p.count){
+    const kind = k => (k === 'birthday' ? 'birthday' : 'anniversary');
+    const when = iso => (iso === today ? 'today' : new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short'}));
+    const names = (p.next || []).map(x => `${hlFirst(x.name)}’s ${kind(x.kind)} ${when(x.date)}`).join(', ');
+    const row = rnRow(String(p.count), `celebration${p.count === 1 ? '' : 's'} this week: ${names}${p.count > (p.next || []).length ? '…' : ''}`, '', 'celebrate', '');
+    // A director's sits under More about today unless one is today.
+    if(card.fold && !(p.next || []).some(x => x.date === today)) row.more = true;
+    rows.push(row);
+  }
+  return rows;
+}
+
+// ----- a new hire -----
+function hlNewHireRows(v, boh, date){
+  const rows = [];
+  const mine = date === today && typeof pgToday === 'function' ? pgToday() : [];
+  if(mine.length){
+    const g = mine[0];
+    rows.push(rnWith(rnRow('', `Today’s position: ${g.name} · open its Training Guide`, hlEs(boh, 'Today’s position, open its Training Guide'), `guide:${g.key}`), {icon: 'book'}));
+  }
+  const d = hlGet(), plan = d && d.plan;
+  if(plan && plan.position){
+    const key = typeof PG_OF_POSITION !== 'undefined' && PG_OF_POSITION[plan.position] ? PG_OF_POSITION[plan.position] : '';
+    rows.push(rnWith(rnRow('', `Week ${plan.week}: ${plan.position} · your training plan this week`, hlEs(boh, 'Your training plan this week, week N', plan.week), `plan:${key}`), {icon: 'flag'}));
+  }
+  return rows;
+}
+
+// ----- a Trainer -----
+function hlTrainerRows(v, card, day){
+  const d = hlGet(), rows = [];
+  if(!d) return rows;
+  const boh = card.side === 'boh';
+  const given = d.given || null;
+  if(!day.closed) (d.trainees || []).forEach(t => {
+    const on = rnOnRoster(t.name, today);
+    if(!on.length) return;
+    const name = on[0].entry.name, who = hlFirst(name);
+    const spots = rnSpotsFor([name], today);
+    const spot = spots.find(s => daypartTimeWindow(suDaypartsFor(s.side), s.dpIndex).endMin > day.now) || spots[0];
+    const at = spot ? ` on ${spot.slot}` : '';
+    rows.push(rnWith(rnRow('', `Training today: ${who}${at}${t.day ? ` · Day ${t.day}` : ''}`, hlEs(boh, 'Training today'), `training:${spot ? spot.side + '|' + spot.dp.name : on[0].side + '|'}`), {who: name}));
+    if(!given) return;
+    const done = (given.today || []).some(n => rnSame(n, name));
+    rows.push(rnWith(rnRow('', done ? `Today’s PEA: ${who} · given, thank you` : `Today’s PEA: ${who}${at}`, hlEs(boh, done ? 'Today’s PEA, given' : 'Today’s PEA'), 'givepea', done ? 'ok' : ''), {icon: done ? 'check' : 'chart'}));
+  });
+  if(given && given.days){
+    const per = given.given / given.days;
+    rows.push(rnRow(String(given.given), `PEAs you’ve given this month · ${per >= 10 ? Math.round(per) : per.toFixed(1)} a day`, hlEs(boh, 'PEAs you have given this month'), 'givepea', ''));
+  }
+  return rows;
+}
+
+// ----- a Team Lead's huddle -----
+// The dayparts on their side that their shift touches: the one to close (its
+// pre-huddle is written and it has started), and the next one to write.
+function hlHuddleRows(on, day){
+  const d = hlGet();
+  if(!d || !Array.isArray(d.huddles)) return [];
+  const floor = on.filter(o => RN_FLOOR.includes(o.side));
+  if(!floor.length) return [];
+  const sides = [...new Set(floor.map(o => o.side))], both = sides.length > 1;
+  const base = new Date(today + 'T00:00:00').getTime(), now = Date.now();
+  const spans = floor.flatMap(o => (o.entry.blocks && o.entry.blocks.length ? o.entry.blocks : [o.entry]).map(b => [parseShiftTimeToMinutes(b.start), parseShiftTimeToMinutes(b.end)]))
+    .filter(([s, e]) => s !== null && e !== null).map(([s, e]) => [base + s * 60000, base + (e <= s ? e + 1440 : e) * 60000]);
+  const mine = d.huddles.filter(h => sides.includes(h.side) && spans.some(([s, e]) => h.start < e && h.end > s));
+  const label = h => h.name + (both ? ` (${h.side === 'boh' ? 'Kitchen' : 'Front'})` : '');
+  const rows = [];
+  const close = mine.filter(h => h.pre && !h.post && h.start <= now).pop();
+  if(close) rows.push(rnWith(rnRow('', `Close your huddle: ${label(close)} · ${now >= close.end ? 'the daypart is over' : 'ends at ' + hlClock(close.end)}`, hlEs(close.side === 'boh', 'Close your huddle'), 'huddle', ''), {icon: 'huddle'}));
+  const next = mine.find(h => !h.pre && h.end > now);
+  if(next) rows.push(rnWith(rnRow('', `Pre-huddle: ${label(next)} · ${now < next.preOpens ? 'opens at ' + hlClock(next.preOpens) : 'open now'}`, hlEs(next.side === 'boh', 'Pre-huddle'), 'huddle', ''), {icon: 'huddle'}));
+  return rows;
+}
+
+// ----- a director -----
+// The day's huddles (both sides, of the dayparts that have started) and the
+// Scoreboard: the lead measures on track this week and the year's sales
+// against the goal (scoreboard-week.js holds both).
+function hlDirectorRows(day){
+  const rows = [], d = hlGet();
+  if(d && Array.isArray(d.huddles) && !day.closed){
+    const started = d.huddles.filter(h => h.start <= Date.now());
+    if(started.length){
+      const set = started.filter(h => h.pre).length, closed = started.filter(h => h.post).length;
+      rows.push(rnRow(`${set}/${started.length}`, `huddles set today · ${closed} closed`, '', 'huddle', set === started.length ? 'ok' : ''));
+    }
+  }
+  const sb = hlScoreboardRow();
+  if(sb) rows.push(sb);
+  return rows;
+}
+function hlScoreboardRow(){
+  if(typeof sbwLoad !== 'function' || !hlWho()) return null;
+  if((!sbwData || Date.now() - sbwAt >= HL_EVERY) && !sbwLoading && Date.now() - hlScoreAsked >= HL_EVERY){
+    hlScoreAsked = Date.now();
+    sbwLoad().then(hlRedraw).catch(() => {});
+  }
+  let ytd = null;
+  try{ ytd = sbwYtd(); }catch(e){ /* no figure */ }
+  const goal = ytd ? `${sbwMoney(ytd.total)} of ${sbwMoney(SBW_WIG.goal)} ${SBW_WIG.label}` : '';
+  const cur = sbwData && Array.isArray(sbwData.weeks) && sbwData.weeks.length ? sbwData.weeks[sbwData.weeks.length - 1] : null;
+  const ms = cur ? (sbwData.measures || []).map(k => cur.measures[k]).filter(m => m && m.value != null) : [];
+  if(ms.length){
+    const on = ms.filter(m => m.tone === 'good').length;
+    return rnRow(`${on}/${ms.length}`, `lead measures on track this week${goal ? ' · ' + goal : ''}`, '', 'scoreboard', '');
+  }
+  return ytd ? rnRow(sbwMoney(ytd.total), `in sales this year · goal ${sbwMoney(SBW_WIG.goal)} ${SBW_WIG.label}`, '', 'scoreboard', '') : null;
+}
+
+// ----- the Admin Team -----
+function hlAdminRows(){
+  const d = hlGet(), rows = [];
+  if(d && d.forms){
+    const n = Number(d.forms.waiting) || 0;
+    rows.push(rnRow(String(n), n ? `form${n === 1 ? '' : 's'} waiting in the inbox` : 'forms waiting · the inbox is clear', '', 'forms', n ? 'warn' : 'ok'));
+  }
+  return rows;
+}
+
+// Home drew before this file came in: draw it again with these lines.
+hlRedraw();

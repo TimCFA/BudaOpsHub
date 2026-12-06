@@ -73,6 +73,9 @@ function rnSame(a, b){
 
 function rnViewer(){
   const role = typeof acUser !== 'undefined' && acUser ? acUser.role : '';
+  // The Admin Team's sign-in is a manager session too (so Manage opens), but
+  // their Home is their own (Tim, Dec 6 2026; it was the director's card).
+  if(role === 'admin') return {role, name: acUser.name || ''};
   if(typeof launchManager !== 'undefined' && launchManager) return {role: role === 'manager' ? 'manager' : 'director', name: (acUser && acUser.name) || ''};
   if(['lead', 'trainer', 'member', 'admin'].includes(role)) return {role, name: acUser.name || ''};
   return {role: 'none', name: ''};
@@ -229,6 +232,31 @@ function rnShiftProgress(on, now){
   return {bar: (now - start) / (end - start), end, note: `${rnDur(end - now)} left`, es: esText('TIME left', rnDur(end - now))};
 }
 
+// A day off (Tim, Dec 6 2026: "Enjoy your day off, here's your next shift"):
+// the banner for someone who isn't on `date`, with their next shift from the
+// schedules this phone holds (two weeks), or that none is on it yet.
+const RN_NEXT_SHIFT_DAYS = 14;
+function rnNextShift(name, after){
+  for(let i = 1; i <= RN_NEXT_SHIFT_DAYS; i++){
+    const date = rnAddDays(after, i), on = rnOnRoster(name, date);
+    if(on.length) return {date, on, text: rnShiftsText(on), soon: i === 1};
+  }
+  return null;
+}
+function rnDayOff(name, date, label){
+  const nx = rnNextShift(name, date);
+  const k = label ? `Off ${label}` : 'Off today';
+  if(!nx){
+    // No shift in sight could be a schedule that hasn't come in: no "day off" then.
+    return rnHead({text: `You’re not on ${label ? label + '’s' : 'today’s'} schedule. Your next shift isn’t on the schedule yet.`, es: esText('Not on the schedule, no shift yet')},
+      label || 'Today', 'No shift on the schedule', 'Your next shift isn’t on it yet');
+  }
+  const day = rnWeekday(nx.date);
+  return rnHead({text: `${label ? `You’re off ${label}` : 'Enjoy your day off'}. Your next shift is ${day}, ${nx.text}.`,
+    es: esText('Enjoy your day off, next shift DAY TIME', esWeekday(day), nx.text), go: `myweek:${nx.date}`},
+    k, 'Enjoy your day off', `Next shift ${day}, ${nx.text}`);
+}
+
 // ----- Per role -----
 // A Trainer's card is a Team Member's (Tim, Nov 23 2026: trainers don't
 // need the count of open spots on their side).
@@ -246,7 +274,7 @@ function rnPersonCard(v, day){
   if(day.closed){
     const dayName = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
     if(!on.length){
-      first = {text: `You’re not on ${dayName}’s schedule.`, es: esText('Not on the schedule')};
+      first = rnDayOff(v.name, date, dayName);
     } else {
       const s = spots[0];
       first = s
@@ -275,7 +303,7 @@ function rnPersonCard(v, day){
   const prog = on.length ? rnShiftProgress(on, day.now) : null;   // how far through today's shift
 
   if(!on.length && !spots.length){
-    first = {text: 'You’re not on today’s schedule.', es: esText('Not on the schedule')};
+    first = rnDayOff(v.name, today, '');
   } else if(onBreak){
     const back = rnClock(day.now + Math.round((brkUntil - serverNow()) / 60000));
     first = {text: `On break, back at ${back}.`, es: esText('On break, back at TIME', back), until: brkUntil, back};
@@ -332,7 +360,7 @@ function rnPersonCard(v, day){
   // go when the zone is reset.
   myZones.forEach(z => rows.push(rnRow(`${z.checked}/${z.total}`, `your zone: ${z.zone} · ${hand.title} at ${rnClock(hand.at)}`, '', `myzone:${hand.name}|${z.zone}`, z.done ? 'ok' : '')));
   rnTicketRows(day).forEach(r => rows.push(r));
-  return {side, first, rows, team: true, title: `Hi, ${first1}`, pea: rnMine.pea && rnMine.pea.positions && rnMine.pea.positions.length ? rnMine.pea : null};
+  return {side, first, rows, team: true, title: `Hi, ${first1}`};
 }
 
 // The Lead Captain(s) on Set Ups for a side's daypart.
@@ -433,14 +461,14 @@ function rnTicketRows(day){
   if(list.length > RN_TICKETS_SHOWN) rows.push(rnRow(`+${list.length - RN_TICKETS_SHOWN}`, 'more tickets on the Tasks tab', esText('More tickets'), 'tickets', ''));
   return rows;
 }
-function rnPeaHtml(pea, boh){
-  if(!pea) return '';
-  const es = t => boh && t ? esSpan(t, false) : '';
-  return `<section class="rn-pea" aria-label="Your PEA scores">
-      <div class="rn-pea-head"><span>${RN_SEC_ICONS.pea}Your PEA${es(esText('Your PEA'))}</span><small>latest ${PEA_RECENT_RATINGS_RN} ratings per position${es(esText('Latest ratings per position'))}</small></div>
-      <div class="rn-pea-grid">${pea.positions.map(p => `<div class="rn-pea-cell is-${escapeHtml(p.tier)}" title="${escapeHtml(`${p.total} rating${p.total === 1 ? '' : 's'}, last ${p.last}`)}">
-          <span>${escapeHtml(p.position)}</span><b>${escapeHtml(Number(p.avg).toFixed(2))}</b><small>${escapeHtml(p.tierLabel)}${es(esText(p.tierLabel))}</small></div>`).join('')}</div>
-    </section>`;
+// Their PEA as one line: their best position, its score and tier, and how
+// many positions they're rated on. A tap opens every score on their profile.
+function rnPeaRow(boh){
+  const pea = rnMine.pea;
+  if(!pea || !pea.positions.length) return null;
+  const best = pea.positions.slice().sort((a, b) => Number(b.avg) - Number(a.avg))[0], n = pea.positions.length;
+  return rnWith(rnRow('', `Your PEA: ${best.position} ${Number(best.avg).toFixed(2)} · ${best.tierLabel}${n > 1 ? ` · ${n} positions rated, see them all` : ''}`,
+    boh ? esText('Your PEA, N positions', n) : '', 'mypea', ''), {icon: 'chart'});
 }
 const PEA_RECENT_RATINGS_RN = 5;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
 
@@ -456,6 +484,10 @@ function rnLeadCard(v, day, store){
   const sides = store || !onFloor.length ? ['foh', 'boh'] : [...new Set(onFloor.map(o => o.side))];
   const rows = rnWeekRows();
   let first = null;
+  // A Team Lead's own day first (Tim, Dec 6 2026): their shift, the dayparts
+  // they are Lead Captain for and their huddle. No time left: "people don't
+  // necessarily need to see time left on their homepage".
+  if(!store && v.name) rnLeadOwnRows(v, on, day.closed ? day.next : today, day).forEach(r => rows.push(r));
 
   if(day.closed){
     const date = day.next;
@@ -531,10 +563,11 @@ function rnLeadCard(v, day, store){
   // The new hires on today, first 60 days (new-hires.js; Tim, Dec 2 2026).
   const nh = typeof nhHomeRow === 'function' ? nhHomeRow(sides, sides.length === 1 && sides[0] === 'boh') : null;
   if(nh) rows.push(nh);
-  // The director's extras: the leaders on, and under "More about today" the
-  // rest of the day, waste and Food Safety (a Team Lead's card has neither:
-  // Tim, Nov 18 2026).
+  // The director's extras: the day's huddles and the Scoreboard (home-lines.js;
+  // Tim, Dec 6 2026), the leaders on, and under "More about today" the rest
+  // of the day and Food Safety (a Team Lead's card has neither: Tim, Nov 18 2026).
   if(store){
+    (typeof hlDirectorRows === 'function' ? hlDirectorRows(day) : []).forEach(r => rows.push(r));
     const later = [];
     sides.forEach(side => suDaypartsFor(side).forEach((dp, i) => {
       if(parseDaypartTimeToMinutes(dp.time) <= day.now) return;
@@ -545,8 +578,7 @@ function rnLeadCard(v, day, store){
     rows.push(rnRow(String(leaders.length), leaders.length ? `leader${leaders.length === 1 ? '' : 's'} on: ${leaders.slice(0, 4).map(suDisplayName).join(', ')}${leaders.length > 4 ? '…' : ''}` : 'leaders on the schedule right now', '', '', leaders.length ? '' : 'bad'));
     const more = r => { r.more = true; rows.push(r); };
     if(later.length) more(rnRow(String(later.reduce((s, x) => s + x.n, 0)), `open later today: ${later.slice(0, 3).map(x => `${rnShort(x.dp.name)} ${x.side.toUpperCase()} ${x.n}`).join(', ')}`, '', `setups:${later[0].side}|${today}|${later[0].dp.name}`, 'warn'));
-    const w = rnWaste();
-    more(rnWith(rnRow(rnMoney(w.total), `waste today, limit ${rnMoney(w.limit)}`, '', 'waste', w.over ? 'bad' : w.near ? 'warn' : 'ok'), w.limit ? {bar: Math.min(1, w.total / w.limit)} : {}));
+    // Waste is off Home (Tim, Dec 6 2026): it has the chip in the header and its own scoreboard.
     const fs = rnFoodSafety();
     more(rnRow(fs ? `${fs.done}/${fs.total}` : '0', 'Food Safety walkthrough today', '', 'foodsafety', fs && fs.done === fs.total ? 'ok' : ''));
   }
@@ -555,6 +587,25 @@ function rnLeadCard(v, day, store){
     first = rnHead({text: `${rnShort(dp.name)} is covered. Go catch someone doing it right.`, es: sides.length === 1 && sides[0] === 'boh' ? esText('Everything is covered for DP', esDaypart(dp.name)) : ''}, '', `${rnShort(dp.name)} is covered`, 'Go catch someone doing it right', 'ok');
   }
   return {side: sides.length === 1 ? sides[0] : 'foh', first, rows, fold: !!store, title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
+}
+
+// A Team Lead's own lines: their shift (a tap opens their week), the
+// dayparts Set Ups has them as Lead Captain, and their huddle (home-lines.js).
+function rnLeadOwnRows(v, on, date, day){
+  const rows = [], mine = r => rnWith(r, {mine: true});
+  if(!on.length && date !== today) on = rnOnRoster(v.name, date);
+  if(!on.length) return rows;
+  const names = [v.name, ...on.map(o => o.entry.name)];
+  const boh = on.every(o => o.side === 'boh');
+  const dayName = date === today ? '' : ' ' + rnWeekday(date);
+  rows.push(mine(rnWith(rnRow('', `Your shift${dayName}: ${rnShiftsText(on)}`, boh ? esText('Your shift') : '', `myweek:${date}`), {icon: 'clock'})));
+  const cap = [];
+  ['foh', 'boh'].forEach(side => suDaypartsFor(side).forEach((dp, i) => {
+    if(rnLeading(side, date, i).some(n => names.some(x => rnSame(n, x)))) cap.push({side, dp});
+  }));
+  if(cap.length) rows.push(mine(rnWith(rnRow('', `Lead Captain: ${cap.map(c => rnShort(c.dp.name)).join(', ')}`, '', `setups:${cap[0].side}|${date}|${cap[0].dp.name}`), {icon: 'flag'})));
+  if(date === today && !day.closed && typeof hlHuddleRows === 'function') hlHuddleRows(on, day).forEach(r => rows.push(mine(r)));
+  return rows;
 }
 
 // ----- The day's roster -----
@@ -616,28 +667,34 @@ function rnRosterHead(date, day){
           sub: d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})};
 }
 
-// Admin Team: the day at a glance, the roster a tap away on the Schedule tab
-// (Tim, Oct 25 2026; it was the card).
+// Admin Team: their own Home (Tim, Dec 6 2026; it was the director's card,
+// because their sign-in is a manager session): the day's schedule on the
+// banner, then what waits on them: forms in the inbox and celebrations
+// coming up (home-lines.js), uniform credit to review (team-extras.js) and
+// who's in next. No floor tiles.
 function rnAdminCard(v, day){
   const date = day.closed ? day.next : today;
   const dayName = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
   const groups = rnDayRoster(date, day.closed ? null : day.now);
   const total = rnHeadcount(groups);
-  const rows = [];
+  const rows = typeof hlAdminRows === 'function' ? hlAdminRows() : [];
+  const go = `schedule:${date}`;
   let first;
   if(!total){
-    first = {text: `No schedule for ${day.closed ? dayName : 'today'} yet. It comes in with the HotSchedules roster.`};
+    first = rnHead({text: `No schedule for ${day.closed ? dayName : 'today'} yet. It comes in with the roster.`}, day.closed ? dayName : 'Today', 'No schedule yet', 'It comes in with the roster');
   } else if(day.closed){
-    first = {text: `${total} on the schedule ${dayName}.`};
+    first = rnHead({text: `${total} on the schedule ${dayName}.`, go}, `${dayName}’s schedule`, `${total} people`, 'See who’s working');
   } else {
     const onNow = rnHeadcount(groups, 'now');
     const next = groups.flatMap(g => g.people.filter(p => p.state === 'later' && p.start !== null && p.start > day.now).map(p => ({...p, label: g.label})))
       .sort((a, b) => a.start - b.start)[0];
-    first = {text: day.now < day.opensAt && !onNow ? `${total} on today, first in at ${rnClock(groups.flatMap(g => g.people).reduce((m, p) => p.start !== null && p.start < m ? p.start : m, 1440))}.`
-      : `${onNow} on the clock now, ${total} on today.`};
-    if(next) rows.push(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', '', ''));
+    const firstIn = rnClock(groups.flatMap(g => g.people).reduce((m, p) => p.start !== null && p.start < m ? p.start : m, 1440));
+    first = day.now < day.opensAt && !onNow
+      ? rnHead({text: `${total} on today, first in at ${firstIn}.`, go}, 'On the schedule today', `${total} people`, `first in at ${firstIn}`)
+      : rnHead({text: `${onNow} on the clock now, ${total} on today.`, go}, 'On the clock now', `${onNow} people`, `${total} on today`);
+    if(next) rows.push(rnWith(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', go, ''), {quiet: true}));
   }
-  return {side: 'foh', first, rows, kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
+  return {side: 'foh', first, rows, floorTitle: 'Today', kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
 }
 
 // Directors', the Admin Team's and Team Leads' cards: the day's roster is a
@@ -648,7 +705,12 @@ function rnWithRoster(card, day){
   const total = rnHeadcount(rnDayRoster(date, null));
   if(!total) return card;
   const when = day.closed ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'}) : 'today';
-  const row = rnRow(String(total), `on the schedule ${when} · see who’s working`, '', `schedule:${date}`, '');
+  // A Team Lead's is a quiet line, not a tile (Tim, Dec 6 2026); the Admin
+  // Team's banner already says it.
+  if(card.floorTitle) return card;
+  const row = card.quietRoster
+    ? rnWith(rnRow('', `On the schedule ${when}: ${total} ${total === 1 ? 'person' : 'people'} · see who’s working`, '', `schedule:${date}`, ''), {icon: 'team'})
+    : rnRow(String(total), `on the schedule ${when} · see who’s working`, '', `schedule:${date}`, '');
   if(card.fold) row.more = true;
   card.rows.push(row);
   return card;
@@ -771,8 +833,23 @@ function rnKitchenCard(day){
 // kitchen's card on a kitchen iPad.
 function rnTeamCard(day){
   if(rnDeviceSide() === 'boh') return rnKitchenCard(day);
-  const rows = (day.closed ? [] : rnTimerRows()).concat([rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', '')]);
-  return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true};
+  // The front counter (Tim, Dec 6 2026; it was the timers alone): who's
+  // leading the shift, where the zone handoff stands (a count, never red:
+  // what's wrong is the leaders'), the timers, and the day's events after.
+  const rows = [];
+  if(!day.closed){
+    const i = rnDaypartIndex('foh', day.now), dp = fohDayparts[i];
+    const hand = rnHandoff(today);
+    if(hand){
+      const done = hand.zones.filter(z => z.done).length;
+      rows.push(rnRow(`${done}/${hand.zones.length}`, `zones reset · ${hand.title} at ${rnClock(hand.at)}`, '', `zone:${hand.name}`, done === hand.zones.length ? 'ok' : ''));
+    }
+    rnTimerRows().forEach(r => rows.push(r));
+    const lead = day.now >= day.opensAt ? rnLeading('foh', today, i) : [];
+    if(lead.length) rows.push(rnWith(rnRow('', `Leading the shift: ${lead.map(suDisplayName).join(', ')}`, '', `setups:foh|${today}|${dp.name}`), {who: lead[0]}));
+  }
+  rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', ''));
+  return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
 }
 
 // The counter tablet's timers on the signed-out Front card (Tim, Nov 18
@@ -819,7 +896,20 @@ function rnCardFor(v, day){
   // what's next, a tap to their trial (trials.js; Tim, Dec 3 2026).
   const trial = card.team && typeof trHomeRow === 'function' ? trHomeRow(v, card.side === 'boh') : null;
   if(trial) card.rows.push(trial);
-  if(v.name && typeof apRightNowRows === 'function') card.rows = card.rows.concat(apRightNowRows().map(r => (card.fold && r.go === 'credit' ? {...r, more: true} : r)));
+  const own = card.team && !card.sideSwitch;
+  // A Trainer's new hires today, the PEA for each and their own PEAs given
+  // (home-lines.js; Tim, Dec 6 2026).
+  if(own && v.role === 'trainer' && typeof hlTrainerRows === 'function') hlTrainerRows(v, card, day).forEach(r => card.rows.push(r));
+  // Their PEA: one line that opens all their scores (Tim, Dec 6 2026; it
+  // was a grid of every position).
+  const pea = own ? rnPeaRow(card.side === 'boh') : null;
+  if(pea) card.rows.push(pea);
+  // What's being celebrated about them today, first; a planner's count of
+  // what's coming (home-lines.js).
+  const cel = v.name && typeof hlCelebrateRows === 'function' ? hlCelebrateRows(v, card) : [];
+  card.rows = cel.filter(r => r.mine).concat(card.rows);
+  if(v.name && typeof apRightNowRows === 'function') card.rows = card.rows.concat(apRightNowRows());
+  card.rows = card.rows.concat(cel.filter(r => !r.mine));
   // The day's events: quiet lines after the person's own, above the way to
   // sign in on a signed-out card. Not on a new hire's card.
   if(!card.newHire){
@@ -882,6 +972,9 @@ function rnNewHireCard(card, v, day){
   const mine = n => names.some(x => rnSame(n, x));
   const boh = card.side === 'boh';
   const rows = [];
+  // Today's position opens its Training Guide, and this week's position on
+  // their plan (home-lines.js; Tim, Dec 6 2026: "Yes definitely").
+  if(typeof hlNewHireRows === 'function') hlNewHireRows(v, boh, date).forEach(r => rows.push(r));
   // Who's on their spot with them, now or at their next one: their trainer, most days.
   const spots = rnSpotsFor(names, date);
   const at = s => parseDaypartTimeToMinutes(s.dp.time);
@@ -918,6 +1011,7 @@ function rnNewHireCard(card, v, day){
   card.rows = card.rows.slice(0, cut).concat(rows, card.rows.slice(cut));
   card.title = `Welcome, ${rnFirst(v.name)}`;
   card.newHire = {day: nh.day, of: RN_NEW_DAYS, before: before ? rnBeforeShift(boh) : null};
+  if(typeof hlWantPlan === 'function') hlWantPlan();
   return card;
 }
 function rnNewHireHtml(nh, boh){
@@ -935,7 +1029,7 @@ function rnNewHireHtml(nh, boh){
 function rnCardForRole(v, day){
   if(v.role === 'member') return rnNewHireCard(rnPersonCard(v, day), v, day);
   if(v.role === 'trainer') return rnPersonCard(v, day);
-  if(v.role === 'lead') return rnWithRoster(rnLeadCard(v, day, false), day);
+  if(v.role === 'lead') return rnWithRoster(Object.assign(rnLeadCard(v, day, false), {quietRoster: true}), day);
   if(v.role === 'admin') return rnWithRoster(rnAdminCard(v, day), day);
   if(v.role === 'director' || v.role === 'manager') return rnWithRoster(rnLeadCard(v, day, true), day);
   return rnTeamCard(day);
@@ -1124,11 +1218,11 @@ function rnBadgeRow(card){
 // default. Each line's section comes from where it taps through to
 // (rnItemOf); a line that fits none always shows.
 const RN_LAYOUTS = {
-  team: ['spots', 'shift', 'leading', 'zone', 'tickets', 'trial', 'pea', 'badge', 'cal'],
-  lead: ['openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'roster', 'badge', 'cal'],
-  admin: ['roster', 'review', 'credit', 'badge', 'cal'],
+  team: ['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal'],
+  lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'roster', 'badge', 'cal'],
+  admin: ['celebrate', 'forms', 'review', 'coming', 'roster', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
-  director: ['week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'waste', 'foodsafety', 'roster', 'credit'],
+  director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
 };
 // Tasks off every tab for now (TASKS_SHOWN, launch-mode.js): no ticket lines
 // on the card, so no "Your tickets" on Edit Home either. A saved order that
@@ -1141,8 +1235,11 @@ const RN_ITEM_LABELS = {
   spots: 'Your spots', shift: 'Your shift', leading: 'Who’s leading the shift', zone: 'Your zone reset',
   tickets: 'Your tickets', trial: 'Your trial', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
-  week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review', credit: 'Uniform credit',
-  peascores: 'PEAs', newhires: 'New hires on today', later: 'Open later today', waste: 'Waste today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review',
+  peascores: 'PEAs', newhires: 'New hires on today', later: 'Open later today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  // Dec 6 2026 (Tim's list): uniform credit and waste are off Home.
+  celebrate: 'Celebrating you', guide: 'Today’s training guide', plan: 'Your training plan', training: 'Who you’re training', given: 'PEAs you’ve given',
+  captain: 'Lead Captain', huddle: 'Your huddle', huddles: 'Huddles today', scoreboard: 'Scoreboard', forms: 'Forms waiting', coming: 'Celebrations coming up',
 };
 const RN_LEADER_LABELS = {zone: 'Zone resets', tickets: 'Tickets waiting on you'};
 const RN_DIRECTOR_LABELS = {openspots: 'Staffed now', breaks: 'Breaks left'};
@@ -1186,7 +1283,16 @@ function rnItemOf(r, card){
   if(/^event:/.test(g)) return 'cal';
   if(/^tickets?(:|$)/.test(g)) return 'tickets';
   if(g === 'mine') return 'badge';
-  if(g === 'credit') return 'credit';
+  if(g === 'mypea') return 'pea';
+  if(g === 'celebrate') return r.mine ? 'celebrate' : 'coming';
+  if(/^guide:/.test(g)) return 'guide';
+  if(/^plan:/.test(g)) return 'plan';
+  if(/^training:/.test(g)) return 'training';
+  if(g === 'givepea') return 'given';
+  if(g === 'forms') return 'forms';
+  if(g === 'huddle') return r.mine ? 'huddle' : 'huddles';
+  if(g === 'scoreboard') return 'scoreboard';
+  if(/^Lead Captain: /.test(t)) return 'captain';
   if(g === 'headcount') return 'review';
   if(g === 'week') return 'week';
   if(/^myweek:/.test(g)) return 'shift';
@@ -1195,7 +1301,6 @@ function rnItemOf(r, card){
   if(g === 'pea') return 'peascores';           // the PEA scoreboard's line (pea-board.js)
   if(/^newhires(:|$)/.test(g)) return 'newhires';   // the new hires on today (new-hires.js)
   if(/^breaks:/.test(g)) return 'breaks';
-  if(g === 'waste') return 'waste';
   if(g === 'foodsafety') return 'foodsafety';
   if(/^schedule:/.test(g)) return 'roster';
   if(/^Leading the shift: /.test(t)) return 'leading';
@@ -1204,6 +1309,34 @@ function rnItemOf(r, card){
   if(/^leaders? (on|on the schedule)\b/.test(t)) return 'leaders';
   if(/^(setups|spot):/.test(g)) return card.team ? 'spots' : 'openspots';
   return '';
+}
+// Each role's default Home (Tim, Dec 6 2026: directors "set (and lock)
+// each role's default Home"; home-edit.js draws the sheet, app.py keeps it
+// under homeDefaults/<layout>): a director picks the order, what is hidden
+// and what is locked for Team Members and Trainers, Team Leads, the Admin
+// Team and directors. A person's own choice still goes over their role's
+// default; a locked section stays as the director set it, shown or hidden.
+// The server's copy rides on /api/me/home's read and is kept on the phone.
+const RN_ROLE_KEY = 'hubHomeRoles';
+function rnRoleDefaults(){
+  try{ const all = JSON.parse(localStorage.getItem(RN_ROLE_KEY) || '{}'); return all && typeof all === 'object' ? all : {}; }catch(e){ return {}; }
+}
+function rnRoleKeep(roles){
+  try{ localStorage.setItem(RN_ROLE_KEY, JSON.stringify(roles && typeof roles === 'object' ? roles : {})); }catch(e){ /* private mode: this visit only */ }
+}
+function rnRoleOf(layout){
+  const r = rnRoleDefaults()[layout];
+  return r && Array.isArray(r.order) ? {order: r.order, hidden: r.hidden || [], locked: r.locked || []} : null;
+}
+// What a Home goes by: the person's own choice (`mine`, or none) over their role's default.
+function rnEffectivePrefs(v, mine){
+  const layout = rnLayoutOf(v), role = rnRoleOf(layout);
+  const own = mine && (mine.order.length || (mine.hidden || []).length) ? mine : null;
+  if(!role) return own;
+  const order = rnOrderOf(own && own.order.length ? own.order : role.order, RN_LAYOUTS[layout]);
+  const hidden = (own ? own.hidden || [] : role.hidden).filter(k => !role.locked.includes(k)).concat(role.hidden.filter(k => role.locked.includes(k)));
+  // The layout's own order is kept as none: the lines stay as the card made them.
+  return {order: JSON.stringify(order) === JSON.stringify(RN_LAYOUTS[layout]) ? [] : order, hidden};
 }
 // Hide, then order: lines by their section's place, keeping their own order
 // inside it; a line of no section stays after the one before it. On a
@@ -1224,7 +1357,6 @@ function rnApplyPrefs(card, v, prefs){
   });
   card.rows = ranked.filter(x => !(x.k && hidden.has(x.k) && !RN_NEEDS.includes(x.r.tone)))
     .sort((a, b) => (own ? a.rank - b.rank : 0) || a.i - b.i).map(x => x.r);
-  if(hidden.has('pea')) card.pea = null;
   if(own) card.order = order;
   return card;
 }
@@ -1241,7 +1373,8 @@ function renderRightNow(){
     rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
-    if(rnMayEdit(v)) rnApplyPrefs(card, v, rnPrefsFor(v.name));
+    // Their own Home over their role's default; View as shows the role's.
+    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null));
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';
@@ -1253,7 +1386,6 @@ function renderRightNow(){
   const dp = day.closed ? null : suDaypartsFor(card.side)[rnDaypartIndex(card.side, day.now)];
   const kicker = card.kicker ? `Next up · ${card.kicker}` : day.closed ? 'The store is closed' : day.now < day.opensAt ? `Before open · ${rnShort(dp.name)} at ${rnClock(day.opensAt)}` : `Right now · ${rnShort(dp.name)}`;
   const kickerEs = card.kicker || day.closed ? '' : esText('Right now') + ' · ' + esDaypart(dp.name);
-  // The Admin Team's card is the director's (Tim, Nov 18 2026: the same for now), under their own name.
   const roleLabel = card.newHire ? 'In training' : typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' ? RN_ROLE_LABELS.admin : RN_ROLE_LABELS[v.role];
   const es = t => boh && t ? esSpan(t, true) : '';
   const esIn = t => boh && t ? esSpan(t, false) : '';
@@ -1267,16 +1399,15 @@ function renderRightNow(){
   // Two columns on a tablet or a computer: what's theirs to do, then what's around it.
   const parts = {
     day: sec('day', 'Your day', lines(groups.day)),
-    floor: sec('floor', card.sideSwitch ? (boh ? 'Today' : 'Timers') : card.kicker ? 'Set Ups' : 'On the floor', (tiles.length ? `<div class="rn-tiles">${tiles.map(r => rnTileHtml(r, es, go)).join('')}</div>` : '') + lines(floorLines)),
+    floor: sec('floor', card.floorTitle || (card.sideSwitch ? 'Today' : card.kicker ? 'Set Ups' : 'On the floor'), (tiles.length ? `<div class="rn-tiles">${tiles.map(r => rnTileHtml(r, es, go)).join('')}</div>` : '') + lines(floorLines)),
     tix: sec('tix', 'Tickets', lines(groups.tix)),
-    pea: rnPeaHtml(card.pea, boh),
     cal: sec('cal', 'On the calendar', lines(groups.cal)),
   };
   // Someone's own order (rnApplyPrefs): the sections go by their first
   // line's place, the first of them in the left column.
-  let flow = ['day', 'floor', 'tix', 'pea', 'cal'], lead = 2;
+  let flow = ['day', 'floor', 'tix', 'cal'], lead = 2;
   if(card.order){
-    const place = k => k === 'pea' ? card.order.indexOf('pea') : Math.min(...groups[k].map(r => { const n = card.order.indexOf(rnItemOf(r, card)); return n < 0 ? 999 : n; }), 999);
+    const place = k => Math.min(...groups[k].map(r => { const n = card.order.indexOf(rnItemOf(r, card)); return n < 0 ? 999 : n; }), 999);
     flow = flow.filter(k => parts[k]).sort((a, b) => place(a) - place(b));
     lead = 1;
   }
@@ -1328,6 +1459,13 @@ const RN_ICONS = {
   pin: rnSvg('<path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>', 20, 2),
   check: rnSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 2.6),
   badge: rnSvg('<circle cx="12" cy="9.5" r="5.5"/><path d="M8.6 13.8L7 21l5-2.6 5 2.6-1.6-7.2"/>', 20, 2),
+  chart: rnSvg('<path d="M5 20V11M12 20V4M19 20v-6"/>', 20, 2.2),
+  flag: rnSvg('<path d="M5 21V4M5 4.5h11l-2 4 2 4H5"/>', 20, 2),
+  team: rnSvg('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.2c1.8.6 3 2.2 3.5 4.8"/>', 20, 2),
+  gift: rnSvg('<rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5.5 13v7h13v-7M12 9v11"/><path d="M12 9c-1.5-4-5.5-4-5.5-1.8S10 9 12 9zM12 9c1.5-4 5.5-4 5.5-1.8S14 9 12 9z"/>', 20, 2),
+  heart: rnSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', 20, 2),
+  book: rnSvg('<path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5z"/><path d="M4.5 20.5A2.5 2.5 0 0 1 7 18h12.5v3H7a2.5 2.5 0 0 1-2.5-.5z"/>', 20, 2),
+  huddle: rnSvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 20, 2),
 };
 let rnEnter = true, rnSeen = null, rnShownSide = 'foh';   // rnShownSide: the Edit Home sheet's Spanish follows the card
 function rnArrive(){ rnEnter = true; }       // navigation.js: Home was opened
@@ -1352,7 +1490,7 @@ function rnGroupOf(r, card){
   if(/^event:/.test(r.go)) return 'cal';
   if(/^tickets?(:|$)/.test(r.go)) return 'tix';
   if(r.go === 'signin') return 'cta';
-  return card.team && !card.sideSwitch ? 'day' : 'floor';
+  return r.mine || (card.team && !card.sideSwitch) ? 'day' : 'floor';
 }
 // A line's label, its words that matter, and the detail after.
 function rnParts(text){
@@ -1489,8 +1627,12 @@ function rnGo(g){
     if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
     else rnOpenSetups(rest === 'boh' ? 'boh' : 'foh', today, '');
   }
+  else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)
+  else if((what === 'guide' || what === 'plan') && typeof pgGo === 'function') pgGo(rest);   // a position's Training Guide (position-guides.js)
+  else if(what === 'training') rnOpenSetups(parts[0] === 'boh' ? 'boh' : 'foh', today, parts[1] || '');
+  else if(['celebrate', 'forms', 'huddle', 'scoreboard'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
+  else if(what === 'givepea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
-  else if(what === 'credit' && typeof apOpenCredit === 'function') apOpenCredit();
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }
   else if(what === 'week' && typeof dwShow === 'function') dwShow();
   else if(what === 'signin' && typeof siOpen === 'function') siOpen();

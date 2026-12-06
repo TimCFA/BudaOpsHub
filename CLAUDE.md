@@ -196,6 +196,37 @@ undoing one. Home is drawn in the first seconds of a load
 (`tests/test_first_load.py`), so anything new waits for the late scripts or
 is measured first.
 
+What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
+like to be really intentional with the home page"; he answered a list of 21,
+kept in project memory, `home-tiers`). What the phone can't work out comes
+from one read, `/api/home/lines` (`home_lines.py`, drawn by
+`static/js/home-lines.js`, a late script; at most every ten minutes a
+person, nothing stored, never under View as). Everyone by name: what is
+being celebrated about them today (birthday, work anniversary, a shout-out
+of the last three days) comes first, and a day off says "Enjoy your day
+off" with their next shift (`rnDayOff`; only when a next shift is on the
+schedule). Team Members and Trainers: "Your PEA" is one line, their best
+position, that opens all their scores (`rnPeaRow`; it was a grid). A new
+hire: today's position opens its Training Guide, and this week's position
+on their plan. A Trainer: who they're training today, "Today's PEA" for each
+(never "owed": Tim found it "judicial and negative") and their own PEAs
+given this month; the store's PEAs-a-day line stays the leaders'. A Team
+Lead: a "Your day" section with their shift (no time left: "people don't
+necessarily need to see time left on their homepage"), the dayparts they are
+Lead Captain for and their huddle (when the pre-huddle opens, then to close
+it), and the day's schedule as a quiet line. A director: huddles set and
+closed today, and the Scoreboard (lead measures on track this week, the
+year's sales against the goal). The Admin Team has its own Home (their
+sign-in is a manager session, so it used to be the director's): the day's
+schedule on the banner, forms waiting (counted at most every half hour: it
+reads every submission), uniform credit to review, celebrations coming up,
+no floor tiles. A signed-out front counter: the zone handoff as a count
+(never red), the timers, who's leading the shift. Off Home: "Uniform credit
+left" and "Waste today". Not built: late-break tracking (the store isn't
+scheduling breaks in the hub), an executive or operator tier (with the
+second store), directors setting each role's default Home (its own change).
+Tests: `tests/test_home_lines.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
@@ -215,6 +246,18 @@ themselves (`rnMayEdit`): not the shared PINs, a signed-out device or View
 as. Kept on the phone first (`hubHomePrefs`, marked unsent) and sent to
 `/api/me/home`, one record a person under `homePrefs/<Pass id>` in Firebase,
 never a saved-state section; the server's copy wins once nothing is unsent.
+Under each person's own sits their role's default (Tim, Dec 6 2026:
+directors "set (and lock) each role's default Home"): a director signed in
+by name, or the owner's Google sign-in, opens "Set each role's Home" at the
+foot of their own sheet and sets the order, what is hidden and what is
+locked for Team Members and Trainers, Team Leads, the Admin Team and
+directors (`/api/home/defaults`, one record a layout under
+`homeDefaults/<layout>`, never a saved-state section; it rides on
+`/api/me/home`'s read, kept on the phone as `hubHomeRoles`). A person's own
+order and switches still go over it (`rnEffectivePrefs`); a locked section
+stays as the director set it, on or off, and their sheet shows a lock in
+place of its switch. Reset to default goes back to the role's; View as
+shows the role's. No default set, nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
