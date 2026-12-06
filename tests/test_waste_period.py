@@ -111,6 +111,35 @@ class Periods(unittest.TestCase):
         self.assertEqual(r['months'], [['Sep', True], ['Oct', False], ['Nov', False], ['Dec', True]])
 
 
+    def test_streaks_and_patterns(self):
+        # Tim, Dec 6 2026: the foot of Waste in the card's language. An
+        # average for each weekday from finished logged days, on the side
+        # picked; today and closed Sundays left out; the highest named.
+        [r] = run("""function(){
+          const rows = [['2026-11-30', 'foh', 'a', 'A', 'pc', 1, 20, 40], ['2026-11-23', 'boh', 'a', 'A', 'pc', 1, 40, 40],
+                        ['2026-11-28', 'foh', 'a', 'A', 'pc', 1, 60, 40], ['2026-11-29', 'foh', 'a', 'A', 'pc', 1, 9, 40],
+                        ['2026-12-03', 'foh', 'a', 'A', 'pc', 1, 500, 40]];
+          const all = wpWeekdays(rows, 'all', '2026-12-03', '2026-09-04');
+          const front = wpWeekdays(rows, 'foh', '2026-12-03', '2026-09-04');
+          wasteStreak = 4; foodSafetyStreak = 0;
+          const html = wpPatternsHtml(rows, '2026-09-04');
+          return {all: all.map(w => [w.dow, w.n, w.avg]), monFront: front[0].avg, html};
+        }""")
+        self.assertEqual(r['all'][0], [1, 2, 30])        # Mondays: (20 + 40) / 2
+        self.assertEqual(r['all'][5], [6, 1, 60])        # Saturday
+        self.assertEqual(r['all'][3], [4, 0, 0])         # Thursday: today left out
+        self.assertEqual(r['monFront'], 20)
+        self.assertIn('<b>Saturdays</b> run highest', r['html'])
+        self.assertIn('<b>4</b><span>days in a row', r['html'])
+        self.assertIn("class=\"wp-streak sb-not-waste\"", r['html'])   # Food safety: hidden on the simplified site
+        self.assertIn('Daily limit $100', r['html'])
+        self.assertNotIn('OE', r['html'])
+
+    def test_patterns_spanish_in_the_glossary(self):
+        es = read('static', 'js', 'spanish.js')
+        for en in ('Streaks and patterns', 'Under the limit', 'day in a row', 'days in a row', 'An average day'):
+            self.assertIn(f"'{en}':", es)
+
 class WasteRowsRoute(unittest.TestCase):
     def setUp(self):
         now = datetime.now(levelset_sync.STORE_TZ)
@@ -146,7 +175,7 @@ class Wiring(unittest.TestCase):
     def test_on_the_waste_panel(self):
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('<div id="wastePeriodRoot"></div>', page)
-        self.assertLess(page.index('id="wastePeriodRoot"'), page.index('<h3>Active Streaks</h3>'))
+        self.assertLess(page.index('id="wastePeriodRoot"'), page.index('id="wastePatternsRoot"'))
         self.assertLess(page.index('/static/js/waste-dash.js'), page.index('/static/js/waste-period.js'))
         self.assertIn('<link rel="stylesheet" href="/static/css/waste-period.css">', page)
         self.assertIn("renderWastePeriod()", read('static', 'js', 'waste-log.js'))
