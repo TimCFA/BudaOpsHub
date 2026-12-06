@@ -71,7 +71,11 @@ named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
-says the same). A computer keeps the tab row at the top. It
+says the same). Every page also has one line on what it is for (`about` in
+`PAGES`; Tim, Dec 6 2026, from Levelset's menu): under its name in Hub, on
+Talent and in the computer's menus, and Hub's search finds it; a new page
+needs one (tests/test_bottom_nav.py). Hub's pages are full-width rows on a
+phone, two across from 640px. A computer keeps the tab row at the top. It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
 tablet on its side still gets the bar. The bar opens pages the one way the
 rest of the hub does (`launchShowTab`), so it and the top row never disagree. The bar stays clear of the browser's own

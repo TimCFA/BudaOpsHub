@@ -65,40 +65,40 @@
 
   // Every page, one name each, everywhere (the top row's menus use the same).
   const PAGES = {
-    home: {label: 'Home', es: 'Inicio'},
-    positions: {label: 'Set Ups', es: 'Configuración'},
-    hub: {label: 'Hub', es: 'Todo'},
-    zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff'},
-    timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe'},
-    huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe'},
-    foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe'},
-    safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money'},
-    hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin'},
-    wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste'},
-    prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools'},
-    tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
-    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working'},
-    builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules'},
-    calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door'},
-    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list'},
-    roles: {label: 'Roles', es: 'Roles', group: 'people'},
-    talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth'},
-    newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development'},
-    ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why'},
-    celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx'},
-    trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off'},
-    guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer'},
-    pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression'},
-    directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea'},
-    scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics'},
-    knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools'},
-    forecast: {label: 'Forecast', es: 'Pronóstico', group: 'numbers', find: 'tools'},
-    cem: {label: 'CEM', es: 'CEM', group: 'numbers', find: 'guest survey osat tools'},
-    gx: {label: 'Guest Obsession', es: 'Experiencia', group: 'numbers', find: 'gx experience'},
-    tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role'},
-    lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership'},
-    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request'},
-    manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin'}
+    home: {label: 'Home', es: 'Inicio', about: "Your day at a glance"},
+    positions: {label: 'Set Ups', es: 'Configuración', about: "Who's on which position, and breaks"},
+    hub: {label: 'Hub', es: 'Todo', about: "Every page in one place"},
+    zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff', about: "Each handoff's zones and their checklists"},
+    timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe', about: "Recurring tasks on the clock"},
+    huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe', about: "Pre- and post-shift huddles for leaders"},
+    foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe', about: "Temps and the food safety walkthrough"},
+    safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money', about: "Count the safe and order change"},
+    hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin', about: "The kits' monthly order and leaders' asks"},
+    wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
+    prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools', about: "What to prep now, from sales"},
+    tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
+    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working', about: "Who's working, by day"},
+    builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
+    calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
+    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list', about: "Everyone on the team, one by one"},
+    roles: {label: 'Roles', es: 'Roles', group: 'people', about: "Who does what on each shift"},
+    talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
+    newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
+    ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why', about: "Vision, values and how we win"},
+    celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx', about: "Birthdays, anniversaries and shout-outs"},
+    trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off', about: "Trainer and Team Lead trials"},
+    guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
+    pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression', about: "Live scores from Levelset, and trends"},
+    directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
+    scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics', about: "This week's goal, lead measures and waste"},
+    knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools', about: "Sales and productivity by daypart"},
+    forecast: {label: 'Forecast', es: 'Pronóstico', group: 'numbers', find: 'tools', about: "Sales ahead, by day and daypart"},
+    cem: {label: 'CEM', es: 'CEM', group: 'numbers', find: 'guest survey osat tools', about: "Guest survey results"},
+    gx: {label: 'Guest Obsession', es: 'Experiencia', group: 'numbers', find: 'gx experience', about: "OSAT, speed and the guest numbers"},
+    tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role', about: "Talent experience: next roles and events"},
+    lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership', about: "Leadership pillars and business metrics"},
+    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request', about: "Requests, orders and submissions"},
+    manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin', about: "Uploads, settings and store setup"}
   };
   const GROUPS = [
     {key: 'shift', label: 'Run the shift', es: 'El turno'},
@@ -221,13 +221,13 @@
   let query = '';
   function tile(view){
     const p = PAGES[view], n = badge(view);
-    return `<button type="button" class="hub-tile" data-hub-go="${view}"><span class="hub-ic">${svg(view, 19)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span><span class="hub-es">${esc(p.es)}</span></span></button>`;
+    return `<button type="button" class="hub-tile" data-hub-go="${view}"><span class="hub-ic">${svg(view, 19)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span></button>`;
   }
   function hubList(){
     const q = query.trim().toLowerCase();
     if(q){
       const hits = Object.keys(PAGES).filter(v => v !== 'hub' && can(v) &&
-        (PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].find || '')).toLowerCase().includes(q));
+        (PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || '')).toLowerCase().includes(q));
       return hits.length ? `<div class="hub-tiles">${hits.map(tile).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
@@ -240,7 +240,7 @@
       if(views.length) html += `<section class="hub-grp"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-tiles">${views.map(tile).join('')}</div></section>`;
     });
     const dark = document.documentElement.dataset.theme === 'dark';
-    html += `<section class="hub-grp"><h3 class="hub-h">Display <i>Pantalla</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-theme role="switch" aria-checked="${dark}"><span class="hub-ic">${svg('moon', 19)}</span><span class="hub-tx"><span class="hub-lb">Dark mode</span><span class="hub-es">${dark ? 'On' : 'Off'}</span></span></button></div></section>`;
+    html += `<section class="hub-grp"><h3 class="hub-h">Display <i>Pantalla</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-theme role="switch" aria-checked="${dark}"><span class="hub-ic">${svg('moon', 19)}</span><span class="hub-tx"><span class="hub-lb">Dark mode</span><span class="hub-about">${dark ? 'On' : 'Off'}</span></span></button></div></section>`;
     return html;
   }
   function renderHub(){
@@ -303,7 +303,7 @@
     const rows = TALENT.filter(talentShown);
     root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
-      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
+      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }
   document.addEventListener('click', e => {
@@ -349,6 +349,17 @@
   Object.values(BADGES).forEach(id => {
     const b = document.getElementById(id);
     if(b && typeof MutationObserver === 'function') new MutationObserver(sync).observe(b, {attributes: true, childList: true, characterData: true, subtree: true});
+  });
+  // A line under each page in the computer's tab menus saying what it is
+  // for (Tim, Dec 6 2026: Levelset's menu does this), from the same PAGES.
+  document.querySelectorAll('.tab-dropdown-item[data-view]').forEach(item => {
+    const p = PAGES[item.dataset.view];
+    if(!p || !p.about || item.querySelector('.tab-about')) return;
+    const line = document.createElement('span');
+    line.className = 'tab-about';
+    line.textContent = p.about;
+    item.appendChild(line);
+    item.classList.add('has-about');
   });
   window.bnavSync = sync;
   window.bnavPages = PAGES;

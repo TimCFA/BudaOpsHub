@@ -188,5 +188,33 @@ class Refresh(unittest.TestCase):
             self.assertIn(f'html[data-theme="dark"] {sel}', dark)
 
 
+class PageDescriptions(unittest.TestCase):
+    """Every page says what it is for, in Hub, on Talent and in the computer's
+    menus (Tim, Dec 6 2026: mini descriptors, from Levelset's menu)."""
+    def setUp(self):
+        self.js = read('static', 'js', 'bottom-nav.js')
+        self.css = read('static', 'css', 'theme-cfa.css')
+        self.page = read('cfa-buda-ops-hub-complete.html')
+        start = self.js.index('const PAGES = {')
+        self.pages = self.js[start:self.js.index('\n  };', start)]
+
+    def test_every_page_has_a_line(self):
+        rows = re.findall(r"\n    (\w+): \{label: [^\n]*\}", self.pages)
+        self.assertGreater(len(rows), 25)
+        for row in re.findall(r"\n    \w+: \{label: [^\n]*\}", self.pages):
+            m = re.search(r'about: "([^"]+)"', row)
+            self.assertTrue(m, row)
+            self.assertLessEqual(len(m.group(1)), 48, row)
+
+    def test_hub_talent_and_menus_show_it(self):
+        self.assertIn('<span class="hub-about">${esc(p.about)}</span>', self.js)
+        self.assertIn("t.about || PAGES[t.key].about", self.js)
+        self.assertIn("(PAGES[v].about || '')", self.js)   # search finds a page by what it's for
+        self.assertIn(".tab-dropdown-item[data-view]", self.js)
+        self.assertIn('.tab-dropdown-item .tab-about{', self.css)
+        for view in re.findall(r'class="tab-dropdown-item[^"]*"[^>]*data-view="(\w+)"', self.page):
+            self.assertIn(f"\n    {view}: {{label:", self.pages, view)
+
+
 if __name__ == '__main__':
     unittest.main()
