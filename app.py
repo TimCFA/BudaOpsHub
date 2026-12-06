@@ -2617,7 +2617,7 @@ def lists_tally():
 # The page is for those who see hire dates in Our Team (directors, the
 # manager PIN, the Admin Team); it shows day numbers, not the dates.
 import trainee_hours
-_trainee_kept = {'days': None, 'plans': None}
+_trainee_kept = {'days': None, 'plans': None, 'trainers': None}
 
 def _trainee_hours_kept(since=None):
     """The written days, from Firebase once and then in memory."""
@@ -2626,6 +2626,18 @@ def _trainee_hours_kept(since=None):
         _trainee_kept['days'] = got if isinstance(got, dict) else {}
     kept = _trainee_kept['days']
     return {d: r for d, r in kept.items() if not since or d >= since}
+
+def _trainee_trainers_kept():
+    """Who trained whom each written day, from Firebase once and then in memory."""
+    if _trainee_kept['trainers'] is None:
+        got = db.reference(trainee_hours.TRAINERS_PATH).get()
+        _trainee_kept['trainers'] = got if isinstance(got, dict) else {}
+    return _trainee_kept['trainers']
+
+def _train_pairs():
+    with _state_lock:
+        pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs')
+    return pairs if isinstance(pairs, dict) else {}
 
 def _trainee_plans():
     """Each new hire's own rotation, from Firebase once and then in memory."""
@@ -2648,6 +2660,11 @@ def _trainee_hours_upkeep(today):
     for day, rows in todo.items():
         db.reference(f'{trainee_hours.HOURS_PATH}/{day}').set(rows)
         kept[day] = rows
+    # Who trained whom, kept for good: Set Ups' day picks go after two weeks.
+    trainers = _trainee_trainers_kept()
+    for day, rec in trainee_hours.trainers_plan(_train_pairs(), set_ups, rosters, today, trainers).items():
+        db.reference(f'{trainee_hours.TRAINERS_PATH}/{day}').set(rec)
+        trainers[day] = rec
     return sorted(todo)
 
 def _new_hire_peas(pea):
@@ -2690,6 +2707,7 @@ def new_hire_hours():
         profiles = _profiles_all()
         kept = _trainee_hours_kept()
         plans = _trainee_plans()
+        kept_trainers = _trainee_trainers_kept()
     except Exception as e:
         print(f'[TRAINEE HOURS] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
@@ -2707,7 +2725,8 @@ def new_hire_hours():
             pass
     pea_of, pea_source = _new_hire_peas(pea)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
-                               off=off, plans=plans, pea_of=pea_of, pea_source=pea_source)
+                               off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
+                               pairs=_train_pairs(), kept_trainers=kept_trainers)
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'

@@ -482,6 +482,67 @@ class PeaEachShift(unittest.TestCase):
         self.assertIn('pfFull() ? pfNewHirePeaHtml(d)', pf)
 
 
+class TrainerOnTheDay(unittest.TestCase):
+    """Who was training a new hire on a day with no PEA (Tim, Dec 6 2026:
+    "which trainer missed submitting a pea"): Set Ups' pairing, the day's
+    pick first, else the standing trainer when both worked that side. Kept
+    for good, since Set Ups' day picks go after two weeks. Names made up."""
+    TODAY = '2026-12-04'
+
+    def rows(self, *names, side='foh'):
+        return [[n, side, 'OMD', 120, 0] for n in names]
+
+    def test_the_days_pick_wins_over_the_standing_trainer(self):
+        pairs = {'std||mara ortiz': 'Rae Lund', 'foh||2026-12-02||mara ortiz': 'Kit Moss'}
+        self.assertEqual(TH.day_trainers(pairs, self.rows('Mara Ortiz', 'Rae Lund', 'Kit Moss'), '2026-12-02'),
+                         [['Mara Ortiz', 'foh', 'Kit Moss']])
+
+    def test_the_standing_trainer_only_when_they_worked_that_side_that_day(self):
+        pairs = {'std||mara ortiz': 'Rae Lund'}
+        self.assertEqual(TH.day_trainers(pairs, self.rows('Mara Ortiz', 'Rae Lund'), '2026-12-01'),
+                         [['Mara Ortiz', 'foh', 'Rae Lund']])
+        self.assertEqual(TH.day_trainers(pairs, self.rows('Mara Ortiz'), '2026-12-01'), [])
+        self.assertEqual(TH.day_trainers(pairs, self.rows('Mara Ortiz') + self.rows('Rae Lund', side='boh'), '2026-12-01'), [])
+
+    def test_nobody_that_day_is_kept_as_nobody(self):
+        pairs = {'std||mara ortiz': 'Rae Lund', 'foh||2026-12-02||mara ortiz': ''}
+        got = TH.day_trainers(pairs, self.rows('Mara Ortiz', 'Rae Lund'), '2026-12-02')
+        self.assertEqual(got, [['Mara Ortiz', 'foh', '']])
+        self.assertEqual(TH.trainers_on('Mara Ortiz', '2026-12-02', [], {}, {'2026-12-02': {'day': '2026-12-02', 'pairs': got}}), [])
+
+    def test_a_kept_day_wins_over_todays_pairing(self):
+        kept = {'2026-11-20': {'day': '2026-11-20', 'pairs': [['Mara Ortiz', 'foh', 'Kit Moss']]}}
+        pairs = {'std||mara ortiz': 'Rae Lund'}
+        self.assertEqual(TH.trainers_on('Mara Ortiz', '2026-11-20', self.rows('Mara Ortiz', 'Rae Lund'), pairs, kept), ['Kit Moss'])
+        self.assertEqual(TH.trainers_on('Mara Ortiz', '2026-11-21', self.rows('Mara Ortiz', 'Rae Lund'), pairs, kept), ['Rae Lund'])
+
+    def test_finished_held_days_are_written_once_and_again_when_they_change(self):
+        set_ups = {k(LUNCH, 'OMD', day='2026-12-02'): 'Mara Ortiz', k(LUNCH, 'Host 1', day='2026-12-02'): 'Rae Lund',
+                   k(LUNCH, 'OMD', day=self.TODAY): 'Mara Ortiz'}
+        pairs = {'std||mara ortiz': 'Rae Lund'}
+        todo = TH.trainers_plan(pairs, set_ups, {}, self.TODAY, {})
+        self.assertEqual(todo, {'2026-12-02': {'day': '2026-12-02', 'pairs': [['Mara Ortiz', 'foh', 'Rae Lund']]}})
+        self.assertEqual(TH.trainers_plan(pairs, set_ups, {}, self.TODAY, todo), {})
+        self.assertIn('2026-12-02', TH.trainers_plan({}, set_ups, {}, self.TODAY, todo))
+
+    def test_each_shift_in_the_report_says_who_was_training(self):
+        prof = {'m': {'name': 'Mara Ortiz', 'hireDate': '2026-12-01'}}
+        set_ups = {k(LUNCH, 'OMD', day='2026-12-01'): 'Mara Ortiz', k(LUNCH, 'Host 1', day='2026-12-01'): 'Rae Lund',
+                   k(LUNCH, 'OMD', day='2026-12-02'): 'Mara Ortiz'}
+        pairs = {'std||mara ortiz': 'Rae Lund'}
+        out = TH.report(prof, set_ups, {}, {}, {}, self.TODAY, pea_of=lambda n: {'name': n, 'ratings': []},
+                        pea_source='levelset', pairs=pairs, kept_trainers={})
+        got = {x['date']: x['trainers'] for x in out['people'][0]['peaShifts']}
+        self.assertEqual(got, {'2026-12-01': ['Rae Lund'], '2026-12-02': []})
+
+    def test_upkeep_keeps_the_trainers_beside_the_hours(self):
+        src = read('app.py')
+        up = src[src.index('def _trainee_hours_upkeep'):src.index('def _new_hire_peas')]
+        self.assertIn('trainee_hours.trainers_plan(_train_pairs()', up)
+        self.assertIn("db.reference(f'{trainee_hours.TRAINERS_PATH}/{day}').set(rec)", up)
+        self.assertIn('pairs=_train_pairs(), kept_trainers=kept_trainers', src)
+
+
 class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['TESTING'] = True
@@ -502,6 +563,7 @@ class Route(unittest.TestCase):
         with mock.patch.object(appmod, '_ensure_cache', return_value=True), \
              mock.patch.object(appmod, '_trainee_hours_kept', return_value={}), \
              mock.patch.object(appmod, '_trainee_plans', return_value={}), \
+             mock.patch.object(appmod, '_trainee_trainers_kept', return_value={}), \
              mock.patch.object(appmod.db, 'reference', return_value=ref):
             r = self.client.get('/api/newhires/hours')
         self.assertEqual(r.status_code, 200)
@@ -532,6 +594,17 @@ class Route(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
+    def test_the_peas_tile_opens_the_days(self):
+        # Tim, Dec 6 2026: "click on that little card and see a visual".
+        js, css = read('static', 'js', 'trainee-hours.js'), read('static', 'css', 'trainee-hours.css')
+        self.assertIn('class="th-stat is-tap', js)
+        self.assertIn('data-th-peas="${thEsc(p.name)}"', js)
+        self.assertIn("el.className = 'overlay ro-overlay th-ps-overlay';", js)       # the hub's sheet
+        self.assertIn("'No trainer paired on Set Ups'", js)
+        for c in ('.th-cal-d.is-pea', '.th-cal-d.is-miss', '.th-cal-d.is-skip', '.th-ps-trainers'):
+            self.assertIn(c, css)
+        self.assertNotRegex(css[css.index('The PEAs tile opens'):], r'#[0-9a-fA-F]{3,6}\b')   # tokens only
+
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
         self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)

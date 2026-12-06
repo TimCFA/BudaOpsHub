@@ -884,6 +884,18 @@ folded shut with Change plan inside (Tim, Dec 4 2026: "a dropdown so it
 takes up less space"); hours at each position. Days with a PEA, days not counted, notes and day
 by day are folded. Two columns from 760px. Nothing on it is new data.
 
+The PEAs tile on the card opens the PEA days on a sheet (Tim, Dec 6 2026:
+"see a visual on which day's were completed or missed and which trainer
+missed submitting a pea"; `thPeaSheetOpen`): a calendar from Day 1 through
+yesterday (green PEA, red none, grey not counted, pale not on; a tap on a
+day says what happened), each trainer with their shifts and how many have
+no PEA, and the days without one. The trainer is Set Ups' pairing
+(`trainPairs`: the day's pick, else the standing trainer when both worked
+that side that day; `day_trainers`), kept for good beside the hours under
+`training/trainers/<date>` because day picks go after two weeks; a day
+with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
+that day still counts.
+
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with
 `/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside

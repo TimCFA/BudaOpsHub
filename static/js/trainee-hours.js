@@ -225,7 +225,7 @@ function thPeaShiftsHtml(p){
   const who = x => x.peas.map(e => `${thEsc(e.position)}${e.by ? ` · ${thEsc(e.by)}` : ''}`).join('; ');
   const missRow = x => `<li>
       <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
-      <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))}</small></span></li>`;
+      <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))} · ${thEsc(thTrainerLine(x))}</small></span></li>`;
   const head = missing.length
     ? `<div class="th-sec-k is-bad">${thPlural(missing.length, 'shift')} without a PEA</div>`
     : '<div class="th-sec-k">PEA each shift</div>';
@@ -242,6 +242,161 @@ function thPeaShiftsHtml(p){
     ${thPeaSkippedHtml(p)}
   </section>`;
 }
+
+// ----- The PEA days, on a sheet (Tim, Dec 6 2026: "click on that little
+// card and see a visual on which day's were completed or missed and which
+// trainer missed submitting a pea") -----
+// The PEAs tile opens it. Every day from Day 1 through yesterday on a
+// calendar, Monday to Sunday: green with a PEA, red without, grey when the
+// day isn't counted (on the schedule with no spot, or off the roster), pale
+// when they weren't on. A tap on a day says what happened; under it, each
+// trainer Set Ups paired them with and how many of those shifts have no PEA,
+// then the days without one. The trainer is Set Ups' pairing (the day's
+// pick, else the standing trainer when they worked that side that day), kept
+// for good by the server; a day nobody was paired says so. Nothing here is
+// new data beyond that: the days are the card's own.
+let thPeaSheet = null;   // {name, pick: date}
+
+function thTrainerLine(x){
+  const t = x.trainers || [];
+  return t.length ? `Trainer: ${t.join(' & ')}` : 'No trainer paired on Set Ups';
+}
+function thIsoAdd(iso, n){
+  const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// {date: {state, x}}: 'pea', 'miss', 'skip'; anything else wasn't a shift.
+function thPeaDays(p){
+  const by = {};
+  (p.peaShifts || []).forEach(x => { by[x.date] = {state: x.peas.length ? 'pea' : 'miss', x}; });
+  (p.peaSkipped || []).forEach(x => { if(!by[x.date]) by[x.date] = {state: 'skip', x}; });
+  return by;
+}
+function thDayOne(p){
+  const d = (p.days || [])[0] || (p.peaShifts || [])[0];
+  return d ? thIsoAdd(d.date, 1 - d.day) : '';
+}
+// Each trainer and the shifts they had with them: [{name, shifts, missing}],
+// the most missing first; shifts with nobody paired at the end.
+function thTrainerTally(p){
+  const out = [];
+  let none = 0, noneMissing = 0;
+  (p.peaShifts || []).forEach(x => {
+    const t = x.trainers || [];
+    if(!t.length){ none++; if(!x.peas.length) noneMissing++; return; }
+    t.forEach(n => {
+      let row = out.find(r => r.name.toLowerCase() === n.toLowerCase());
+      if(!row){ row = {name: n, shifts: 0, missing: 0}; out.push(row); }
+      row.shifts++;
+      if(!x.peas.length) row.missing++;
+    });
+  });
+  out.sort((a, b) => (b.missing - a.missing) || (b.shifts - a.shifts) || a.name.localeCompare(b.name));
+  return {rows: out, none, noneMissing};
+}
+
+const TH_PEA_STATE = {pea: 'PEA given', miss: 'No PEA', skip: 'Not counted'};
+function thPeaCalHtml(p, pick){
+  const one = thDayOne(p), through = thData.through || '';
+  if(!one || !through) return '';
+  const by = thPeaDays(p);
+  const dow = (new Date(one + 'T12:00').getDay() + 6) % 7;   // Monday first
+  const end = new Date(through + 'T12:00'), endDow = (end.getDay() + 6) % 7;
+  let d = thIsoAdd(one, -dow);
+  const last = thIsoAdd(through, 6 - endDow);
+  const cells = [];
+  for(; d <= last; d = thIsoAdd(d, 1)){
+    const n = +d.slice(8), got = by[d];
+    if(d < one || d > through){ cells.push(`<span class="th-cal-d is-out" aria-hidden="true"><b>${n}</b></span>`); continue; }
+    const state = got ? got.state : 'none';
+    const label = `${thDate(d, true)}: ${got ? TH_PEA_STATE[state] : 'not on'}`;
+    const mark = state === 'pea' ? TH_CHECK : state === 'miss' ? TH_ICON.behind : '';
+    cells.push(got
+      ? `<button type="button" class="th-cal-d is-${state}${pick === d ? ' is-pick' : ''}" data-th-peaday="${d}" aria-label="${thEsc(label)}" aria-pressed="${pick === d}"><b>${n}</b><i>${mark}</i></button>`
+      : `<span class="th-cal-d is-none" aria-label="${thEsc(label)}"><b>${n}</b></span>`);
+  }
+  const months = [...new Set([one, through].map(x => new Date(x + 'T12:00').toLocaleDateString('en-US', {month: 'long'})))].join(' – ');
+  return `<div class="th-cal">
+    <div class="th-cal-k">${thEsc(months)}</div>
+    <div class="th-cal-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span class="th-cal-h" aria-hidden="true">${x}</span>`).join('')}${cells.join('')}</div>
+    <p class="th-cal-legend"><span><i class="is-pea"></i>PEA</span><span><i class="is-miss"></i>No PEA</span><span><i class="is-skip"></i>Not counted</span><span><i class="is-none"></i>Not on</span></p>
+  </div>`;
+}
+function thPeaDayHtml(p, date){
+  const got = thPeaDays(p)[date];
+  if(!got) return '';
+  const x = got.x;
+  const head = `<span class="th-pd-k">${thEsc(thDate(date, true))} · Day ${x.day}</span>`;
+  if(got.state === 'skip') return `<div class="th-pd is-skip">${head}<b>Not counted</b><small>${thEsc(TH_SKIP[x.skip] || x.skip)}</small></div>`;
+  if(got.state === 'pea') return `<div class="th-pd is-pea">${head}<b>${TH_CHECK} ${x.peas.map(e => thEsc(e.position) + (e.by ? ` · ${thEsc(e.by)}` : '')).join('; ')}</b>
+    <small>${thEsc(thPeaWhen(x) || thWorked(x))}${(x.trainers || []).length ? ` · ${thEsc(thTrainerLine(x))}` : ''}</small></div>`;
+  return `<div class="th-pd is-miss">${head}<b>No PEA · ${thEsc(thTrainerLine(x))}</b><small>Worked ${thEsc(thWorked(x))}</small></div>`;
+}
+function thPeaSheetHtml(p){
+  const total = p.peaShifts.length, done = total - p.peaMissing;
+  const missing = p.peaShifts.filter(x => !x.peas.length);
+  const pick = thPeaSheet.pick;
+  const tally = thTrainerTally(p);
+  const trainerRows = tally.rows.map(r => `<li class="${r.missing ? 'is-bad' : ''}">
+      <span class="th-ps-init" aria-hidden="true">${thEsc(thInitials(r.name))}</span>
+      <span class="th-ps-who"><b>${thEsc(r.name)}</b><small>${thPlural(r.shifts, 'shift')} training them</small></span>
+      <span class="th-ps-n">${r.missing ? `${r.missing} without a PEA` : `${TH_CHECK} Every one`}</span></li>`).join('')
+    + (tally.none ? `<li class="is-none">
+      <span class="th-ps-init" aria-hidden="true">–</span>
+      <span class="th-ps-who"><b>No trainer paired</b><small>${thPlural(tally.none, 'shift')} with nobody paired on Set Ups</small></span>
+      <span class="th-ps-n">${tally.noneMissing ? `${tally.noneMissing} without a PEA` : `${TH_CHECK} Every one`}</span></li>` : '');
+  return `<div class="th-ps-head">
+      <span class="ro-initials" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
+      <div><h2 class="th-ps-title">${thEsc(p.name)}</h2><div class="th-ps-when">Day ${p.day} · PEAs on ${done} of ${thPlural(total, 'shift')}</div></div>
+      <button type="button" class="th-ps-x" data-th-peas-close aria-label="Close">×</button>
+    </div>
+    <div class="th-ps-banner ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${p.peaMissing ? thPlural(p.peaMissing, 'shift') + ' without a PEA' : 'A PEA every shift'}</b><span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / Math.max(total, 1) * 100)}%"></i></span></div>
+    ${thPeaCalHtml(p, pick)}
+    <div class="th-ps-day" aria-live="polite">${pick ? thPeaDayHtml(p, pick) : '<p class="th-ps-hint">Tap a day to see what happened.</p>'}</div>
+    ${p.peaShifts.length ? `<div class="ro-eyebrow">Who was training them</div><ul class="th-ps-trainers">${trainerRows}</ul>` : ''}
+    ${missing.length ? `<div class="ro-eyebrow">Days without a PEA</div><ol class="th-peas-list is-missing">${missing.map(x => `<li>
+      <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
+      <span class="th-day-v"><b>${thEsc(thTrainerLine(x))}</b><small>Worked ${thEsc(thWorked(x))}</small></span></li>`).join('')}</ol>` : ''}
+    <p class="th-ps-foot">The trainer is who Set Ups paired them with that day (the day’s pick, else their standing trainer when both worked that side). A PEA from anyone that day counts.</p>`;
+}
+function thPeaSheetDraw(){
+  const el = document.getElementById('thPeaModal');
+  const p = thPeaSheet && thData && (thData.people || []).find(x => x.name === thPeaSheet.name);
+  if(!el) return;
+  if(!p || !thHasPeaCheck(p)){ thPeaSheetClose(); return; }
+  el.querySelector('.sheet').innerHTML = thPeaSheetHtml(p);
+}
+function thPeaSheetOpen(name){
+  const p = thData && (thData.people || []).find(x => x.name === name);
+  if(!p || !thHasPeaCheck(p)) return;
+  const miss = p.peaShifts.find(x => !x.peas.length);   // newest without a PEA
+  thPeaSheet = {name, pick: miss ? miss.date : ''};
+  let el = document.getElementById('thPeaModal');
+  if(!el){
+    el = document.createElement('div');
+    el.className = 'overlay ro-overlay th-ps-overlay';
+    el.id = 'thPeaModal';
+    el.innerHTML = '<div class="sheet ro-sheet th-ps-sheet" role="dialog" aria-modal="true" aria-label="PEA days"></div>';
+    el.addEventListener('click', e => { if(e.target === el) thPeaSheetClose(); });
+    document.body.appendChild(el);
+  }
+  thPeaSheetDraw();
+  el.classList.add('active');
+}
+function thPeaSheetClose(){
+  const el = document.getElementById('thPeaModal');
+  if(el) el.classList.remove('active');
+  thPeaSheet = null;
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && thPeaSheet) thPeaSheetClose(); });
+document.addEventListener('click', e => {
+  const open = e.target.closest('[data-th-peas]');
+  if(open){ thPeaSheetOpen(open.getAttribute('data-th-peas')); return; }
+  if(!e.target.closest('#thPeaModal') || !thPeaSheet) return;
+  if(e.target.closest('[data-th-peas-close]')) return thPeaSheetClose();
+  const day = e.target.closest('[data-th-peaday]');
+  if(day){ thPeaSheet.pick = day.getAttribute('data-th-peaday'); thPeaSheetDraw(); }
+});
 
 function thBoardHtml(people, plan){
   return ['foh', 'boh'].map(side => {
@@ -341,9 +496,10 @@ function thStatsHtml(p){
   }
   if(thHasPeaCheck(p) && p.peaShifts.length){
     const total = p.peaShifts.length, done = total - p.peaMissing;
-    tiles.push(`<div class="th-stat ${p.peaMissing ? 'is-bad' : 'is-good'}"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
-      <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}</span>
-      <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></div>`);
+    // A tap opens the days, PEA or not, and who was training them (Tim, Dec 6 2026).
+    tiles.push(`<button type="button" class="th-stat is-tap ${p.peaMissing ? 'is-bad' : 'is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="PEAs: ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
+      <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}<span class="th-stat-go" aria-hidden="true">›</span></span>
+      <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></button>`);
   }
   tiles.push(`<div class="th-stat"><span class="th-stat-k">Hours</span><b>${thHours(p.minutes)}</b>
     <span class="th-stat-v">${thPlural(p.shifts, 'shift')}</span></div>`);
@@ -456,6 +612,7 @@ function thPersonHtml(p){
 function thRender(){
   const root = document.getElementById('newhiresRoot');
   if(!root) return;
+  if(thPeaSheet) thShown() ? thPeaSheetDraw() : thPeaSheetClose();   // fresh data, or the person can't see the page now
   if(!thShown()){
     root.innerHTML = '<p class="th-none">For directors and the Admin Team.</p>';
     return;
