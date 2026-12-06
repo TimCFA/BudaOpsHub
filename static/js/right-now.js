@@ -499,6 +499,9 @@ function rnLeadCard(v, day, store){
       if(!first && open) first = rnHead({text: `${dayName}’s ${side.toUpperCase()} Set Ups have ${open} open spot${open === 1 ? '' : 's'}.`, go: `setups:${side}|${date}|`}, `${dayName}’s ${side.toUpperCase()} Set Ups`, `${open} open spot${open === 1 ? '' : 's'}`, '', 'bad');
     });
     if(!first) first = rnHead({text: `${dayName}’s Set Ups are filled. Rest up.`}, '', `${dayName}’s Set Ups are filled`, 'Rest up', 'ok');
+    // The hospitality order isn't a shift's: it shows on a closed day too (hospitality.js).
+    const hsClosed = typeof hsHomeRow === 'function' ? hsHomeRow(sides.length === 1 && sides[0] === 'boh') : null;
+    if(hsClosed) rows.push(hsClosed);
     return {side: sides.length === 1 ? sides[0] : 'foh', first, rows, fold: !!store, kicker: `${dayName}`, title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Tomorrow'};
   }
 
@@ -563,6 +566,10 @@ function rnLeadCard(v, day, store){
   // The new hires on today, first 60 days (new-hires.js; Tim, Dec 2 2026).
   const nh = typeof nhHomeRow === 'function' ? nhHomeRow(sides, sides.length === 1 && sides[0] === 'boh') : null;
   if(nh) rows.push(nh);
+  // Hospitality Supplies (hospitality.js; Tim, Dec 6 2026): the order when
+  // it's due or asks wait (directors), an ask of theirs ordered or arrived.
+  const hs = typeof hsHomeRow === 'function' ? hsHomeRow(sides.length === 1 && sides[0] === 'boh') : null;
+  if(hs) rows.push(hs);
   // The director's extras: the day's huddles and the Scoreboard (home-lines.js;
   // Tim, Dec 6 2026), the leaders on, and under "More about today" the rest
   // of the day and Food Safety (a Team Lead's card has neither: Tim, Nov 18 2026).
@@ -694,6 +701,9 @@ function rnAdminCard(v, day){
       : rnHead({text: `${onNow} on the clock now, ${total} on today.`, go}, 'On the clock now', `${onNow} people`, `${total} on today`);
     if(next) rows.push(rnWith(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', go, ''), {quiet: true}));
   }
+  // The hospitality kits' order (hospitality.js): due, late or asks waiting.
+  const hs = typeof hsHomeRow === 'function' ? hsHomeRow(false) : null;
+  if(hs) rows.push(hs);
   return {side: 'foh', first, rows, floorTitle: 'Today', kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
 }
 
@@ -1219,10 +1229,10 @@ function rnBadgeRow(card){
 // (rnItemOf); a line that fits none always shows.
 const RN_LAYOUTS = {
   team: ['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal'],
-  lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'roster', 'badge', 'cal'],
-  admin: ['celebrate', 'forms', 'review', 'coming', 'roster', 'badge', 'cal'],
+  lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'roster', 'badge', 'cal'],
+  admin: ['celebrate', 'forms', 'hospitality', 'review', 'coming', 'roster', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
-  director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
+  director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
 };
 // Tasks off every tab for now (TASKS_SHOWN, launch-mode.js): no ticket lines
 // on the card, so no "Your tickets" on Edit Home either. A saved order that
@@ -1236,7 +1246,7 @@ const RN_ITEM_LABELS = {
   tickets: 'Your tickets', trial: 'Your trial', pea: 'Your PEA', badge: 'New badges', cal: 'On the calendar',
   openspots: 'Open spots', unplaced: 'On the clock with no spot', breaks: 'Breaks due', roster: 'Today’s schedule',
   week: 'Requests for your time', leaders: 'Leaders on', review: 'Uniform credit to review',
-  peascores: 'PEAs', newhires: 'New hires on today', later: 'Open later today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
+  peascores: 'PEAs', newhires: 'New hires on today', hospitality: 'Hospitality supplies', later: 'Open later today', foodsafety: 'Food Safety walkthrough', more: 'More about today',
   // Dec 6 2026 (Tim's list): uniform credit and waste are off Home.
   celebrate: 'Celebrating you', guide: 'Today’s training guide', plan: 'Your training plan', training: 'Who you’re training', given: 'PEAs you’ve given',
   captain: 'Lead Captain', huddle: 'Your huddle', huddles: 'Huddles today', scoreboard: 'Scoreboard', forms: 'Forms waiting', coming: 'Celebrations coming up',
@@ -1300,6 +1310,7 @@ function rnItemOf(r, card){
   if(g === 'trial') return 'trial';               // the person's own trial (trials.js)
   if(g === 'pea') return 'peascores';           // the PEA scoreboard's line (pea-board.js)
   if(/^newhires(:|$)/.test(g)) return 'newhires';   // the new hires on today (new-hires.js)
+  if(g === 'hospitality') return 'hospitality';     // the kits' order and the asks (hospitality.js)
   if(/^breaks:/.test(g)) return 'breaks';
   if(g === 'foodsafety') return 'foodsafety';
   if(/^schedule:/.test(g)) return 'roster';
@@ -1622,6 +1633,7 @@ function rnGo(g){
   else if(what === 'prepboard'){ launchShowTab('prepboard'); window.scrollTo({top: 0}); }
   else if(what === 'pea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'trial'){ launchShowTab('trials'); window.scrollTo({top: 0}); }
+  else if(what === 'hospitality'){ launchShowTab('hospitality'); window.scrollTo({top: 0}); }
   else if(what === 'newhires'){
     // Their hours at each position for those who can open the page; today's Set Ups otherwise.
     if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }

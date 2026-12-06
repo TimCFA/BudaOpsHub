@@ -397,6 +397,31 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Hospitality Supplies
+
+The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's
+"Hospitality Ordering" document; he approved the mock-up: "Yes build it
+please"): a page under Lists, `/lists/hospitality` (`hospitality_api.py`,
+`static/js/hospitality.js`, `static/css/hospitality.css`, prefix `hs`, drawn
+with trials.css's `tr-` pieces), for Team Leads and up (`hsShown`, Safe
+Count's rule). The orderers (`_turnover_access`: a director, the manager PIN,
+the Admin Team) get This month: the order for next month's kits, due on the
+order day (the 15th), every monthly item and every waiting ask as a line
+with a Buy button to its store page, a tick as each is bought (kept on the
+device, `cfaBudaHospDraft`, until it's placed), a tap to change how many or
+the price or skip it, the total against the budget, Mark the order placed,
+then what arrived. A placed month's later asks go on an extra order. Past
+orders; The list (items, prices, links, budget, kits, order day; the
+starting list is the document's, word for word: `STARTING_ITEMS`). Team Leads
+ask for the "as needed" items (or something else) and see where their asks
+stand; any of them marks what arrived. Home: one line (`hsHomeRow`, section
+`hospitality`) for the orderers from `remindDays` before the order is due
+(red once late) or while asks wait, and for whoever asked when it was
+ordered or arrived. Forms' Repair or Supply Request points leaders here
+(an `info` with `go`, `leaderOnly`). Events under `hospitality/events/<id>`
+in Firebase, one record each, never a saved-state section. English only;
+the Home line carries the kitchen's Spanish. Tests: `tests/test_hospitality.py`.
+
 ## Waste by period
 
 The Scoreboard's Waste panel has one card for everyone, under Today's Waste

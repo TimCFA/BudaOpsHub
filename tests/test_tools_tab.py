@@ -35,7 +35,7 @@ class Tools(unittest.TestCase):
     def test_the_prep_board_is_in_lists_on_the_simplified_site(self):
         """Tim, Oct 28 2026: "Can we add prep board to the lists tab?" A pill
         in Lists on the simplified site; the full site keeps it in Tools."""
-        self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard">Lists', PAGE)
+        self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard hospitality">Lists', PAGE)
         # The full site keeps it in Tools, or in the Lists menu while the Tools
         # tab is off (Tim, Dec 4 2026; tests/test_tasks_hidden.py).
         self.assertNotIn('class="tab-dropdown-item" role="menuitem" aria-controls="prepboardView"', PAGE)
