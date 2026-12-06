@@ -64,7 +64,7 @@ def card_with(role, name, prefs, extra=''):
       const v = rnViewer(), card = rnCardFor(v, rnDay());
       const before = card.rows.map(r => r.text);
       rnApplyPrefs(card, v, {json.dumps(prefs)});
-      return {{before, rows: card.rows.map(r => [rnItemOf(r, card), r.text, !!r.more]), order: card.order || null, pea: !!card.pea}};
+      return {{before, rows: card.rows.map(r => [rnItemOf(r, card), r.text, !!r.more]), order: card.order || null, pea: card.rows.some(r => r.go === 'mypea')}};
     }}"""
 
 
@@ -87,9 +87,9 @@ class Card(unittest.TestCase):
     def test_a_team_member_puts_their_shift_first(self):
         got = run({'op': card_with('member', 'Ana Ruiz', {'order': ['shift', 'spots', 'leading'], 'hidden': []})})[0]
         self.assertEqual(got['rows'][0][0], 'shift')
-        self.assertEqual(got['order'][:3], ['shift', 'spots', 'leading'])
+        self.assertEqual(got['order'][:3], ['celebrate', 'shift', 'spots'])   # what's celebrated about them stays first
         # What the saved order didn't name goes in at its default place.
-        self.assertEqual(sorted(got['order']), sorted(['spots', 'shift', 'leading', 'zone', 'tickets', 'trial', 'pea', 'badge', 'cal']))
+        self.assertEqual(sorted(got['order']), sorted(['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal']))
 
     def test_a_hidden_line_that_needs_someone_shows_anyway(self):
         """A lead who hides Open spots still sees one nobody is on."""
@@ -98,17 +98,19 @@ class Card(unittest.TestCase):
         self.assertIn('openspots', [r[0] for r in got[0]['rows']])         # 1 open: red, stays
         self.assertNotIn('openspots', [r[0] for r in got[1]['rows']])      # all covered: hidden
 
-    def test_a_director_moves_waste_up_and_breaks_down(self):
-        order = ['week', 'openspots', 'waste', 'unplaced', 'zone', 'tickets', 'leaders', 'review', 'badge', 'cal',
-                 'more', 'breaks', 'later', 'foodsafety', 'roster', 'credit']
+    def test_a_director_moves_food_safety_up_and_breaks_down(self):
+        order = ['week', 'openspots', 'foodsafety', 'unplaced', 'zone', 'tickets', 'leaders', 'review', 'badge', 'cal',
+                 'more', 'breaks', 'later', 'roster']
         got = run({'op': card_with('director', 'Tim Lane', {'order': order, 'hidden': []},
                                    extra="breaks.foh = [{name: 'Ana Ruiz Lopez', start: 19 * 60}];")})[0]
         rows = {r[0]: r[2] for r in got['rows']}
-        self.assertFalse(rows['waste'])          # out of More about today
-        self.assertTrue(rows['foodsafety'])      # still folded
+        self.assertFalse(rows['foodsafety'])     # out of More about today
+        self.assertTrue(rows['roster'])          # still folded
         self.assertTrue(rows['breaks'])          # folded now
         kinds = [r[0] for r in got['rows']]
-        self.assertLess(kinds.index('waste'), kinds.index('leaders'))
+        self.assertLess(kinds.index('foodsafety'), kinds.index('leaders'))
+        self.assertNotIn('waste', kinds)         # waste and uniform credit are off Home (Tim, Dec 6 2026)
+        self.assertNotIn('credit', kinds)
 
     def test_lines_from_the_other_open_prs_have_a_section(self):
         """Dec 1 2026: a team member's own zone opens over Home (myzone:), and

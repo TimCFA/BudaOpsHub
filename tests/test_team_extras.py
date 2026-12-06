@@ -258,12 +258,12 @@ def read(*parts):
 
 class Page(unittest.TestCase):
     def test_no_pto_on_the_home_card(self):
-        """Tim, Oct 30 2026: PTO comes off the Right Now card; the uniform
-        credit and the Admin Team's requests to review stay."""
+        """Tim, Oct 30 2026: PTO comes off the Right Now card. Dec 6 2026:
+        "uniform credit left" too; the Admin Team's requests to review stay."""
         js = read('static', 'js', 'team-extras.js')
         rows = js[js.index('function apRightNowRows(){'):js.index('\n}\n', js.index('function apRightNowRows(){'))]
         self.assertNotIn('pto', rows.lower())
-        self.assertIn('uniform credit left in', rows)
+        self.assertNotIn('uniform credit left in', rows)
         self.assertIn('to review', rows)
 
     def test_wired_in(self):

@@ -3903,6 +3903,67 @@ import celebrate_api
 celebrate_api.register(app, me=lambda: _pass_me(), people=lambda: _pass_people(), profiles=lambda: _profiles_all(),
                        planner=lambda: _turnover_access(), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
+# ===== HOME'S LINES (Dec 6 2026) =====
+# What a person's Home shows that their phone can't work out (home_lines.py;
+# drawn by static/js/home-lines.js): their own celebration and shout-outs, a
+# new hire's plan week, a Trainer's own PEAs given and new hires, the Forms
+# count for the Admin Team, today's huddles for leaders. One read, nothing
+# stored; every part comes from what the hub already holds.
+import home_lines
+
+def _home_celebrate(name, is_planner):
+    store = app.extensions['celebrate_store']
+    store.ensure()
+    state = celebrate_api.fold(store.events.values())
+    now = datetime.strptime(_badges_today(), '%Y-%m-%d').date()
+    crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
+    profs = [v for v in (_profiles_all() or {}).values() if isinstance(v, dict) and v.get('name')]
+    mine = home_lines.celebrate_mine(name, celebrate_api.occurrences(crew, profs, now, now), state['shouts'],
+                                     int(time.time() * 1000)) if name else None
+    coming = home_lines.planner_coming(celebrate_api.occurrences(crew, profs, now, now + timedelta(days=home_lines.PLAN_DAYS)),
+                                       state['marks'], celebrate_api.mark_key) if is_planner else None
+    return mine, coming
+
+def _home_plan(name):
+    if not _ensure_cache():
+        return None
+    today = _turnover_today()
+    set_ups, rosters, history = _trainee_hours_live()
+    people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                  plans=_trainee_plans())['people']
+    return home_lines.plan_this_week(name, people, datetime.strptime(today, '%Y-%m-%d').date())
+
+def _home_given(name):
+    token = levelset_sync.configured_token()
+    ratings = _pea_board_ratings(token)[0] if token else None
+    if ratings is None:
+        return None
+    return home_lines.pea_given(name, ratings, datetime.now(levelset_sync.STORE_TZ).date(), pea_board.open_days)
+
+def _home_trainees(name):
+    if not _ensure_cache():
+        return None
+    with _state_lock:
+        pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs') or {}
+    today = _turnover_today()
+    return home_lines.trainees_of(name, pairs, new_hire_days(_profiles_all(), today, NEW_HIRE_HOME_DAYS), today)
+
+def _home_huddles():
+    store = app.extensions['huddle_store']
+    store.ensure()
+    with store.lock:
+        folded = huddle_api.fold(store.events.values())['huddles']
+    tz = levelset_sync.STORE_TZ
+    day = datetime.now(tz).date()
+    wins = [(n, s, e, s - huddle_api.PRE_OPENS_MIN * huddle_api.MIN)
+            for n, s, e in huddle_api.windows(day, timers_api.DEFAULT_CONFIG['hours'], tz)]
+    return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
+
+home_lines.register(app, me=lambda: _pass_me(), sources={
+    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given,
+    'trainees': _home_trainees, 'huddles': _home_huddles,
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda: forms_api.waiting_count()})
+
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has
 # the rules): the list tally, Levelset PEAs, the Pass, Timers, Huddle and the
