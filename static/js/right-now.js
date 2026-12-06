@@ -1310,6 +1310,34 @@ function rnItemOf(r, card){
   if(/^(setups|spot):/.test(g)) return card.team ? 'spots' : 'openspots';
   return '';
 }
+// Each role's default Home (Tim, Dec 6 2026: directors "set (and lock)
+// each role's default Home"; home-edit.js draws the sheet, app.py keeps it
+// under homeDefaults/<layout>): a director picks the order, what is hidden
+// and what is locked for Team Members and Trainers, Team Leads, the Admin
+// Team and directors. A person's own choice still goes over their role's
+// default; a locked section stays as the director set it, shown or hidden.
+// The server's copy rides on /api/me/home's read and is kept on the phone.
+const RN_ROLE_KEY = 'hubHomeRoles';
+function rnRoleDefaults(){
+  try{ const all = JSON.parse(localStorage.getItem(RN_ROLE_KEY) || '{}'); return all && typeof all === 'object' ? all : {}; }catch(e){ return {}; }
+}
+function rnRoleKeep(roles){
+  try{ localStorage.setItem(RN_ROLE_KEY, JSON.stringify(roles && typeof roles === 'object' ? roles : {})); }catch(e){ /* private mode: this visit only */ }
+}
+function rnRoleOf(layout){
+  const r = rnRoleDefaults()[layout];
+  return r && Array.isArray(r.order) ? {order: r.order, hidden: r.hidden || [], locked: r.locked || []} : null;
+}
+// What a Home goes by: the person's own choice (`mine`, or none) over their role's default.
+function rnEffectivePrefs(v, mine){
+  const layout = rnLayoutOf(v), role = rnRoleOf(layout);
+  const own = mine && (mine.order.length || (mine.hidden || []).length) ? mine : null;
+  if(!role) return own;
+  const order = rnOrderOf(own && own.order.length ? own.order : role.order, RN_LAYOUTS[layout]);
+  const hidden = (own ? own.hidden || [] : role.hidden).filter(k => !role.locked.includes(k)).concat(role.hidden.filter(k => role.locked.includes(k)));
+  // The layout's own order is kept as none: the lines stay as the card made them.
+  return {order: JSON.stringify(order) === JSON.stringify(RN_LAYOUTS[layout]) ? [] : order, hidden};
+}
 // Hide, then order: lines by their section's place, keeping their own order
 // inside it; a line of no section stays after the one before it. On a
 // director's card the place of "more" says what folds.
@@ -1345,7 +1373,8 @@ function renderRightNow(){
     rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
-    if(rnMayEdit(v)) rnApplyPrefs(card, v, rnPrefsFor(v.name));
+    // Their own Home over their role's default; View as shows the role's.
+    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null));
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';

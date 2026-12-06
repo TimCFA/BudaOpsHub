@@ -549,6 +549,8 @@ const ES = {
   'Forms waiting': 'Formularios en espera',
   'Celebrations coming up': 'Celebraciones que vienen',
   // Edit Home (home-edit.js; each person's own Home, Nov 25 2026).
+  'Always on': 'Siempre visible',
+  'Off for your role': 'Apagado para tu puesto',
   'Edit Home': 'Editar inicio',
   'Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.': 'Elige qué se ve en tu inicio. Arrastra una fila por su agarradera para cambiar el orden. Lo que te necesite se ve de todos modos.',
   'Always first: the greeting, the quote and the banner': 'Siempre primero: el saludo, la frase y el aviso',

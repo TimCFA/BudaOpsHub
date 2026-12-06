@@ -246,6 +246,18 @@ themselves (`rnMayEdit`): not the shared PINs, a signed-out device or View
 as. Kept on the phone first (`hubHomePrefs`, marked unsent) and sent to
 `/api/me/home`, one record a person under `homePrefs/<Pass id>` in Firebase,
 never a saved-state section; the server's copy wins once nothing is unsent.
+Under each person's own sits their role's default (Tim, Dec 6 2026:
+directors "set (and lock) each role's default Home"): a director signed in
+by name, or the owner's Google sign-in, opens "Set each role's Home" at the
+foot of their own sheet and sets the order, what is hidden and what is
+locked for Team Members and Trainers, Team Leads, the Admin Team and
+directors (`/api/home/defaults`, one record a layout under
+`homeDefaults/<layout>`, never a saved-state section; it rides on
+`/api/me/home`'s read, kept on the phone as `hubHomeRoles`). A person's own
+order and switches still go over it (`rnEffectivePrefs`); a locked section
+stays as the director set it, on or off, and their sheet shows a lock in
+place of its switch. Reset to default goes back to the role's; View as
+shows the role's. No default set, nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.

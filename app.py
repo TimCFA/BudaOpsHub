@@ -4178,6 +4178,70 @@ def _home_me():
     p = _pass_me()
     return p if p and p.get('id') != 'director' and p.get('name') else None
 
+# Each role's default Home (Tim, Dec 6 2026: directors "set (and lock) each
+# role's default Home"): one record a layout under homeDefaults/<layout>
+# (team, lead, admin, director; right-now.js RN_LAYOUTS): the order, what is
+# hidden, and what is locked (a locked section stays as the director set it,
+# shown or hidden, for everyone on that role). It rides on /api/me/home's
+# read, so a phone asks nothing more; kept in memory HOME_DEFAULTS_KEEP
+# seconds. A director by name or the owner's Google sign-in sets it.
+HOME_DEFAULTS_PATH = 'homeDefaults'
+HOME_LAYOUTS = ('team', 'lead', 'admin', 'director')
+HOME_DEFAULTS_KEEP = 10 * 60
+_home_defaults_kept = {'at': 0.0, 'data': None}
+
+def _home_defaults_clean(rec):
+    rec = rec if isinstance(rec, dict) else {}
+    return {'order': _home_pref_ids(rec.get('order')) or [], 'hidden': _home_pref_ids(rec.get('hidden')) or [],
+            'locked': _home_pref_ids(rec.get('locked')) or [], 'at': int(rec.get('at') or 0), 'by': str(rec.get('by') or '')[:80]}
+
+def _home_defaults(fresh=False):
+    kept = _home_defaults_kept
+    if not fresh and kept['data'] is not None and time.time() - kept['at'] < HOME_DEFAULTS_KEEP:
+        return kept['data']
+    try:
+        got = db.reference(HOME_DEFAULTS_PATH).get()
+    except Exception as e:
+        print(f'[HOME] role defaults not read: {type(e).__name__}')
+        return kept['data'] or {}
+    got = got if isinstance(got, dict) else {}
+    data = {k: _home_defaults_clean(got[k]) for k in HOME_LAYOUTS if isinstance(got.get(k), dict) and got[k].get('at')}
+    kept.update(at=time.time(), data=data)
+    return data
+
+def _home_sets_defaults():
+    if session.get('manager') and session.get('director'):
+        return True
+    p = _pass_me()
+    return bool(p and p.get('role') == 'director' and p.get('id') != 'director')
+
+@app.route('/api/home/defaults', methods=['GET', 'POST'])
+def home_defaults():
+    if request.method == 'GET':
+        if not _pass_me():
+            return _badges_reply({'error': 'Sign in to see this.'}, 401)
+        return _badges_reply({'roles': _home_defaults(), 'canSet': _home_sets_defaults()})
+    if not _home_sets_defaults():
+        return _badges_reply({'error': 'Only a director can set a role’s Home.'}, 403)
+    body = request.get_json(silent=True) or {}
+    layout = body.get('layout')
+    if layout not in HOME_LAYOUTS:
+        return _badges_reply({'error': 'That isn’t a role.'}, 400)
+    ref = db.reference(f'{HOME_DEFAULTS_PATH}/{layout}')
+    try:
+        if body.get('reset'):
+            ref.delete()
+        else:
+            order, hidden, locked = (_home_pref_ids(body.get(k)) for k in ('order', 'hidden', 'locked'))
+            if order is None or hidden is None or locked is None:
+                return _badges_reply({'error': 'That isn’t a Home layout.'}, 400)
+            ref.set({'order': order, 'hidden': hidden, 'locked': locked, 'at': int(time.time() * 1000),
+                     'by': (_pass_me() or {}).get('name') or ''})
+    except Exception as e:
+        print(f'[HOME] role default not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'roles': _home_defaults(fresh=True)})
+
 @app.route('/api/me/home', methods=['GET', 'POST'])
 def my_home():
     p = _home_me()
@@ -4192,7 +4256,7 @@ def my_home():
             return _badges_reply({'error': 'Couldn’t load your Home.'}, 503)
         got = got if isinstance(got, dict) else {}
         return _badges_reply({'order': _home_pref_ids(got.get('order')) or [], 'hidden': _home_pref_ids(got.get('hidden')) or [],
-                              'at': int(got.get('at') or 0)})
+                              'at': int(got.get('at') or 0), 'roles': _home_defaults()})
     body = request.get_json(silent=True) or {}
     order, hidden = _home_pref_ids(body.get('order')), _home_pref_ids(body.get('hidden'))
     if order is None or hidden is None:
