@@ -87,6 +87,25 @@
 .wp-empty .es{display:block;}
 .wp-note,.wp-foot{margin-top:8px;font-size:12px;color:var(--text-tertiary);}
 
+/* Custom (Dec 6 2026): From and To side by side in place of ‹ the period ›,
+   then how many days and the quick picks as pills. */
+.wp-nav-c{align-items:center;gap:6px;margin-bottom:8px;}
+.wp-when-c{gap:3px;}
+.wp-when-c .wp-when-r{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.wp-when-c .wp-when-r .es{letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-secondary);}
+.wp-dash{flex:none;font:700 18px/1 var(--font-display);color:var(--text-tertiary);}
+.wp-ndays{flex:none;padding:6px 12px;border-radius:999px;background:var(--inset);color:var(--cfa-navy);font:700 13px/1 var(--font-ui);}
+.wp-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;}
+.wp-quick button{min-height:36px;padding:4px 6px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 12.5px/1.15 var(--font-ui);cursor:pointer;}
+.wp-quick button.is-on{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.wp-quick button .es{display:block;font-size:10.5px;font-weight:500;}
+/* A bar a day for up to a month: no values, a date every third bar. */
+.wp-bars.is-many{gap:2px;}
+.wp-bars.is-many .wp-bar-v{visibility:hidden;}
+.wp-bars.is-many .wp-bar-l{font-size:0;}
+.wp-bars.is-many .wp-bar-l small{font-size:9.5px;}
+.wp-bars.is-many .wp-bar:not(:nth-child(3n+1)) .wp-bar-l small{visibility:hidden;}
+
 /* The kitchen's Spanish shows only while the device's Waste side is Back. */
 body.es-off-waste .wp-card .es{display:none;}
 

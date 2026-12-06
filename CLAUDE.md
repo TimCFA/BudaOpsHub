@@ -376,8 +376,14 @@ weekday from the finished days kept, on the side picked, as the trend's
 bars. It replaced Active Streaks (the OE Walkthrough's went with the
 walkthrough), Waste Trend (the card above compares at the same point; its
 month set a month so far against a whole one) and Day-of-Week Patterns.
-The directors' Waste Summary sits under a "For directors" label. Tests:
-`tests/test_waste_period.py`.
+The directors' Waste Summary sits under a "For directors" label. Custom
+(Tim, Dec 6 2026: "i need a custom option"): From and To, each the device's
+date picker, Last 7 / 30 / 90 days a tap away, inside the 90 days kept
+(`wpCustomRange`; earlier dates aren't on the server). It drives all the
+others do, the Waste Summary too, against the same number of days just
+before (said plainly when those aren't kept); its trend is a bar a day up to
+31 days, a bar a week past that, and a tap on a bar opens that day or week.
+Tests: `tests/test_waste_period.py`.
 
 ## Timers
 
