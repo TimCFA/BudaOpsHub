@@ -71,7 +71,11 @@ named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
-says the same). A computer keeps the tab row at the top. It
+says the same). Every page also has one line on what it is for (`about` in
+`PAGES`; Tim, Dec 6 2026, from Levelset's menu): under its name in Hub, on
+Talent and in the computer's menus, and Hub's search finds it; a new page
+needs one (tests/test_bottom_nav.py). Hub's pages are full-width rows on a
+phone, two across from 640px. A computer keeps the tab row at the top. It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
 tablet on its side still gets the bar. The bar opens pages the one way the
 rest of the hub does (`launchShowTab`), so it and the top row never disagree. The bar stays clear of the browser's own
@@ -196,6 +200,37 @@ undoing one. Home is drawn in the first seconds of a load
 (`tests/test_first_load.py`), so anything new waits for the late scripts or
 is measured first.
 
+What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
+like to be really intentional with the home page"; he answered a list of 21,
+kept in project memory, `home-tiers`). What the phone can't work out comes
+from one read, `/api/home/lines` (`home_lines.py`, drawn by
+`static/js/home-lines.js`, a late script; at most every ten minutes a
+person, nothing stored, never under View as). Everyone by name: what is
+being celebrated about them today (birthday, work anniversary, a shout-out
+of the last three days) comes first, and a day off says "Enjoy your day
+off" with their next shift (`rnDayOff`; only when a next shift is on the
+schedule). Team Members and Trainers: "Your PEA" is one line, their best
+position, that opens all their scores (`rnPeaRow`; it was a grid). A new
+hire: today's position opens its Training Guide, and this week's position
+on their plan. A Trainer: who they're training today, "Today's PEA" for each
+(never "owed": Tim found it "judicial and negative") and their own PEAs
+given this month; the store's PEAs-a-day line stays the leaders'. A Team
+Lead: a "Your day" section with their shift (no time left: "people don't
+necessarily need to see time left on their homepage"), the dayparts they are
+Lead Captain for and their huddle (when the pre-huddle opens, then to close
+it), and the day's schedule as a quiet line. A director: huddles set and
+closed today, and the Scoreboard (lead measures on track this week, the
+year's sales against the goal). The Admin Team has its own Home (their
+sign-in is a manager session, so it used to be the director's): the day's
+schedule on the banner, forms waiting (counted at most every half hour: it
+reads every submission), uniform credit to review, celebrations coming up,
+no floor tiles. A signed-out front counter: the zone handoff as a count
+(never red), the timers, who's leading the shift. Off Home: "Uniform credit
+left" and "Waste today". Not built: late-break tracking (the store isn't
+scheduling breaks in the hub), an executive or operator tier (with the
+second store), directors setting each role's default Home (its own change).
+Tests: `tests/test_home_lines.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
@@ -215,6 +250,18 @@ themselves (`rnMayEdit`): not the shared PINs, a signed-out device or View
 as. Kept on the phone first (`hubHomePrefs`, marked unsent) and sent to
 `/api/me/home`, one record a person under `homePrefs/<Pass id>` in Firebase,
 never a saved-state section; the server's copy wins once nothing is unsent.
+Under each person's own sits their role's default (Tim, Dec 6 2026:
+directors "set (and lock) each role's default Home"): a director signed in
+by name, or the owner's Google sign-in, opens "Set each role's Home" at the
+foot of their own sheet and sets the order, what is hidden and what is
+locked for Team Members and Trainers, Team Leads, the Admin Team and
+directors (`/api/home/defaults`, one record a layout under
+`homeDefaults/<layout>`, never a saved-state section; it rides on
+`/api/me/home`'s read, kept on the phone as `hubHomeRoles`). A person's own
+order and switches still go over it (`rnEffectivePrefs`); a locked section
+stays as the director set it, on or off, and their sheet shows a lock in
+place of its switch. Reset to default goes back to the role's; View as
+shows the role's. No default set, nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
@@ -354,6 +401,31 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Hospitality Supplies
+
+The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's
+"Hospitality Ordering" document; he approved the mock-up: "Yes build it
+please"): a page under Lists, `/lists/hospitality` (`hospitality_api.py`,
+`static/js/hospitality.js`, `static/css/hospitality.css`, prefix `hs`, drawn
+with trials.css's `tr-` pieces), for Team Leads and up (`hsShown`, Safe
+Count's rule). The orderers (`_turnover_access`: a director, the manager PIN,
+the Admin Team) get This month: the order for next month's kits, due on the
+order day (the 15th), every monthly item and every waiting ask as a line
+with a Buy button to its store page, a tick as each is bought (kept on the
+device, `cfaBudaHospDraft`, until it's placed), a tap to change how many or
+the price or skip it, the total against the budget, Mark the order placed,
+then what arrived. A placed month's later asks go on an extra order. Past
+orders; The list (items, prices, links, budget, kits, order day; the
+starting list is the document's, word for word: `STARTING_ITEMS`). Team Leads
+ask for the "as needed" items (or something else) and see where their asks
+stand; any of them marks what arrived. Home: one line (`hsHomeRow`, section
+`hospitality`) for the orderers from `remindDays` before the order is due
+(red once late) or while asks wait, and for whoever asked when it was
+ordered or arrived. Forms' Repair or Supply Request points leaders here
+(an `info` with `go`, `leaderOnly`). Events under `hospitality/events/<id>`
+in Firebase, one record each, never a saved-state section. English only;
+the Home line carries the kitchen's Spanish. Tests: `tests/test_hospitality.py`.
+
 ## Waste by period
 
 The Scoreboard's Waste panel has one card for everyone, under Today's Waste
@@ -376,8 +448,14 @@ weekday from the finished days kept, on the side picked, as the trend's
 bars. It replaced Active Streaks (the OE Walkthrough's went with the
 walkthrough), Waste Trend (the card above compares at the same point; its
 month set a month so far against a whole one) and Day-of-Week Patterns.
-The directors' Waste Summary sits under a "For directors" label. Tests:
-`tests/test_waste_period.py`.
+The directors' Waste Summary sits under a "For directors" label. Custom
+(Tim, Dec 6 2026: "i need a custom option"): From and To, each the device's
+date picker, Last 7 / 30 / 90 days a tap away, inside the 90 days kept
+(`wpCustomRange`; earlier dates aren't on the server). It drives all the
+others do, the Waste Summary too, against the same number of days just
+before (said plainly when those aren't kept); its trend is a bar a day up to
+31 days, a bar a week past that, and a tap on a bar opens that day or week.
+Tests: `tests/test_waste_period.py`.
 
 ## Timers
 
@@ -931,6 +1009,18 @@ without a PEA, three in sight and the rest folded; the plan a line a week,
 folded shut with Change plan inside (Tim, Dec 4 2026: "a dropdown so it
 takes up less space"); hours at each position. Days with a PEA, days not counted, notes and day
 by day are folded. Two columns from 760px. Nothing on it is new data.
+
+The PEAs tile on the card opens the PEA days on a sheet (Tim, Dec 6 2026:
+"see a visual on which day's were completed or missed and which trainer
+missed submitting a pea"; `thPeaSheetOpen`): a calendar from Day 1 through
+yesterday (green PEA, red none, grey not counted, pale not on; a tap on a
+day says what happened), each trainer with their shifts and how many have
+no PEA, and the days without one. The trainer is Set Ups' pairing
+(`trainPairs`: the day's pick, else the standing trainer when both worked
+that side that day; `day_trainers`), kept for good beside the hours under
+`training/trainers/<date>` because day picks go after two weeks; a day
+with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
+that day still counts.
 
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with

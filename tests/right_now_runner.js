@@ -64,6 +64,8 @@ vm.runInContext(`
 `, ctx);
 vm.runInContext(js('team-schedule.js'), ctx);
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+// More of the hub's files a test asks for (tests/test_home_lines.py: home-lines.js).
+(input.load || []).forEach(n => vm.runInContext(js(n), ctx));
 process.stdout.write(JSON.stringify(input.cases.map(c => {
   ctx.Date = fixedDate(c.at || '2026-10-19T17:10:00-05:00');
   vm.runInContext(`today = toLocalISODate(new Date()); fohRoster = {}; bohRoster = {}; truckShifts = {}; adminShifts = {}; rnRosterOpen = false; hcSummary = undefined; posAssignments = {}; completedBreaks = {}; breakCountdowns = {};

@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build',
+    '/schedule/build', '/lists/hospitality',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -2628,7 +2628,7 @@ def lists_tally():
 # The page is for those who see hire dates in Our Team (directors, the
 # manager PIN, the Admin Team); it shows day numbers, not the dates.
 import trainee_hours
-_trainee_kept = {'days': None, 'plans': None}
+_trainee_kept = {'days': None, 'plans': None, 'trainers': None}
 
 def _trainee_hours_kept(since=None):
     """The written days, from Firebase once and then in memory."""
@@ -2637,6 +2637,18 @@ def _trainee_hours_kept(since=None):
         _trainee_kept['days'] = got if isinstance(got, dict) else {}
     kept = _trainee_kept['days']
     return {d: r for d, r in kept.items() if not since or d >= since}
+
+def _trainee_trainers_kept():
+    """Who trained whom each written day, from Firebase once and then in memory."""
+    if _trainee_kept['trainers'] is None:
+        got = db.reference(trainee_hours.TRAINERS_PATH).get()
+        _trainee_kept['trainers'] = got if isinstance(got, dict) else {}
+    return _trainee_kept['trainers']
+
+def _train_pairs():
+    with _state_lock:
+        pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs')
+    return pairs if isinstance(pairs, dict) else {}
 
 def _trainee_plans():
     """Each new hire's own rotation, from Firebase once and then in memory."""
@@ -2659,6 +2671,11 @@ def _trainee_hours_upkeep(today):
     for day, rows in todo.items():
         db.reference(f'{trainee_hours.HOURS_PATH}/{day}').set(rows)
         kept[day] = rows
+    # Who trained whom, kept for good: Set Ups' day picks go after two weeks.
+    trainers = _trainee_trainers_kept()
+    for day, rec in trainee_hours.trainers_plan(_train_pairs(), set_ups, rosters, today, trainers).items():
+        db.reference(f'{trainee_hours.TRAINERS_PATH}/{day}').set(rec)
+        trainers[day] = rec
     return sorted(todo)
 
 def _new_hire_peas(pea):
@@ -2701,6 +2718,7 @@ def new_hire_hours():
         profiles = _profiles_all()
         kept = _trainee_hours_kept()
         plans = _trainee_plans()
+        kept_trainers = _trainee_trainers_kept()
     except Exception as e:
         print(f'[TRAINEE HOURS] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
@@ -2718,7 +2736,8 @@ def new_hire_hours():
             pass
     pea_of, pea_source = _new_hire_peas(pea)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
-                               off=off, plans=plans, pea_of=pea_of, pea_source=pea_source)
+                               off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
+                               pairs=_train_pairs(), kept_trainers=kept_trainers)
     out['today'] = today
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
@@ -3914,6 +3933,79 @@ import celebrate_api
 celebrate_api.register(app, me=lambda: _pass_me(), people=lambda: _pass_people(), profiles=lambda: _profiles_all(),
                        planner=lambda: _turnover_access(), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
+# ===== HOME'S LINES (Dec 6 2026) =====
+# What a person's Home shows that their phone can't work out (home_lines.py;
+# drawn by static/js/home-lines.js): their own celebration and shout-outs, a
+# new hire's plan week, a Trainer's own PEAs given and new hires, the Forms
+# count for the Admin Team, today's huddles for leaders. One read, nothing
+# stored; every part comes from what the hub already holds.
+import home_lines
+
+def _home_celebrate(name, is_planner):
+    store = app.extensions['celebrate_store']
+    store.ensure()
+    state = celebrate_api.fold(store.events.values())
+    now = datetime.strptime(_badges_today(), '%Y-%m-%d').date()
+    crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
+    profs = [v for v in (_profiles_all() or {}).values() if isinstance(v, dict) and v.get('name')]
+    mine = home_lines.celebrate_mine(name, celebrate_api.occurrences(crew, profs, now, now), state['shouts'],
+                                     int(time.time() * 1000)) if name else None
+    coming = home_lines.planner_coming(celebrate_api.occurrences(crew, profs, now, now + timedelta(days=home_lines.PLAN_DAYS)),
+                                       state['marks'], celebrate_api.mark_key) if is_planner else None
+    return mine, coming
+
+def _home_plan(name):
+    if not _ensure_cache():
+        return None
+    today = _turnover_today()
+    set_ups, rosters, history = _trainee_hours_live()
+    people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                  plans=_trainee_plans())['people']
+    return home_lines.plan_this_week(name, people, datetime.strptime(today, '%Y-%m-%d').date())
+
+def _home_given(name):
+    token = levelset_sync.configured_token()
+    ratings = _pea_board_ratings(token)[0] if token else None
+    if ratings is None:
+        return None
+    return home_lines.pea_given(name, ratings, datetime.now(levelset_sync.STORE_TZ).date(), pea_board.open_days)
+
+def _home_trainees(name):
+    if not _ensure_cache():
+        return None
+    with _state_lock:
+        pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs') or {}
+    today = _turnover_today()
+    return home_lines.trainees_of(name, pairs, new_hire_days(_profiles_all(), today, NEW_HIRE_HOME_DAYS), today)
+
+def _home_huddles():
+    store = app.extensions['huddle_store']
+    store.ensure()
+    with store.lock:
+        folded = huddle_api.fold(store.events.values())['huddles']
+    tz = levelset_sync.STORE_TZ
+    day = datetime.now(tz).date()
+    wins = [(n, s, e, s - huddle_api.PRE_OPENS_MIN * huddle_api.MIN)
+            for n, s, e in huddle_api.windows(day, timers_api.DEFAULT_CONFIG['hours'], tz)]
+    return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
+
+home_lines.register(app, me=lambda: _pass_me(), sources={
+    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given,
+    'trainees': _home_trainees, 'huddles': _home_huddles,
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda: forms_api.waiting_count()})
+
+# ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
+# The hospitality kits' monthly order and the leaders' asks for "as needed"
+# items, from the Admin Team's ordering document (hospitality_api.py; the
+# page is static/js/hospitality.js, /lists/hospitality). The orderers are
+# the people _turnover_access lets in (a director, the manager PIN, the
+# Admin Team); Team Leads and up ask. Events under hospitality/ in Firebase,
+# one record each.
+import hospitality_api
+
+hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_access(), today=lambda: _badges_today(),
+                         ref=lambda path: db.reference(path))
+
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has
 # the rules): the list tally, Levelset PEAs, the Pass, Timers, Huddle and the
@@ -4128,6 +4220,70 @@ def _home_me():
     p = _pass_me()
     return p if p and p.get('id') != 'director' and p.get('name') else None
 
+# Each role's default Home (Tim, Dec 6 2026: directors "set (and lock) each
+# role's default Home"): one record a layout under homeDefaults/<layout>
+# (team, lead, admin, director; right-now.js RN_LAYOUTS): the order, what is
+# hidden, and what is locked (a locked section stays as the director set it,
+# shown or hidden, for everyone on that role). It rides on /api/me/home's
+# read, so a phone asks nothing more; kept in memory HOME_DEFAULTS_KEEP
+# seconds. A director by name or the owner's Google sign-in sets it.
+HOME_DEFAULTS_PATH = 'homeDefaults'
+HOME_LAYOUTS = ('team', 'lead', 'admin', 'director')
+HOME_DEFAULTS_KEEP = 10 * 60
+_home_defaults_kept = {'at': 0.0, 'data': None}
+
+def _home_defaults_clean(rec):
+    rec = rec if isinstance(rec, dict) else {}
+    return {'order': _home_pref_ids(rec.get('order')) or [], 'hidden': _home_pref_ids(rec.get('hidden')) or [],
+            'locked': _home_pref_ids(rec.get('locked')) or [], 'at': int(rec.get('at') or 0), 'by': str(rec.get('by') or '')[:80]}
+
+def _home_defaults(fresh=False):
+    kept = _home_defaults_kept
+    if not fresh and kept['data'] is not None and time.time() - kept['at'] < HOME_DEFAULTS_KEEP:
+        return kept['data']
+    try:
+        got = db.reference(HOME_DEFAULTS_PATH).get()
+    except Exception as e:
+        print(f'[HOME] role defaults not read: {type(e).__name__}')
+        return kept['data'] or {}
+    got = got if isinstance(got, dict) else {}
+    data = {k: _home_defaults_clean(got[k]) for k in HOME_LAYOUTS if isinstance(got.get(k), dict) and got[k].get('at')}
+    kept.update(at=time.time(), data=data)
+    return data
+
+def _home_sets_defaults():
+    if session.get('manager') and session.get('director'):
+        return True
+    p = _pass_me()
+    return bool(p and p.get('role') == 'director' and p.get('id') != 'director')
+
+@app.route('/api/home/defaults', methods=['GET', 'POST'])
+def home_defaults():
+    if request.method == 'GET':
+        if not _pass_me():
+            return _badges_reply({'error': 'Sign in to see this.'}, 401)
+        return _badges_reply({'roles': _home_defaults(), 'canSet': _home_sets_defaults()})
+    if not _home_sets_defaults():
+        return _badges_reply({'error': 'Only a director can set a role’s Home.'}, 403)
+    body = request.get_json(silent=True) or {}
+    layout = body.get('layout')
+    if layout not in HOME_LAYOUTS:
+        return _badges_reply({'error': 'That isn’t a role.'}, 400)
+    ref = db.reference(f'{HOME_DEFAULTS_PATH}/{layout}')
+    try:
+        if body.get('reset'):
+            ref.delete()
+        else:
+            order, hidden, locked = (_home_pref_ids(body.get(k)) for k in ('order', 'hidden', 'locked'))
+            if order is None or hidden is None or locked is None:
+                return _badges_reply({'error': 'That isn’t a Home layout.'}, 400)
+            ref.set({'order': order, 'hidden': hidden, 'locked': locked, 'at': int(time.time() * 1000),
+                     'by': (_pass_me() or {}).get('name') or ''})
+    except Exception as e:
+        print(f'[HOME] role default not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'roles': _home_defaults(fresh=True)})
+
 @app.route('/api/me/home', methods=['GET', 'POST'])
 def my_home():
     p = _home_me()
@@ -4142,7 +4298,7 @@ def my_home():
             return _badges_reply({'error': 'Couldn’t load your Home.'}, 503)
         got = got if isinstance(got, dict) else {}
         return _badges_reply({'order': _home_pref_ids(got.get('order')) or [], 'hidden': _home_pref_ids(got.get('hidden')) or [],
-                              'at': int(got.get('at') or 0)})
+                              'at': int(got.get('at') or 0), 'roles': _home_defaults()})
     body = request.get_json(silent=True) or {}
     order, hidden = _home_pref_ids(body.get('order')), _home_pref_ids(body.get('hidden'))
     if order is None or hidden is None:

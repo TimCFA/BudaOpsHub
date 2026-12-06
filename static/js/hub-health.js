@@ -98,7 +98,7 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 setInterval(() => hhFlushViews(false), 5 * 60 * 1000);
 
 // ----- Manage → Health -----
-const HH_VIEW_LABELS = {home: 'Home', positions: 'Set Ups', wastelog: 'Waste', scoreboard: 'Scoreboard', zonereset: 'Zone Reset', huddle: 'Huddle', pea: 'PEAs', talent: 'Talent', newhires: 'New Hires', trials: 'Trials', celebrate: 'Celebrate', ourwhy: 'Our Why',
+const HH_VIEW_LABELS = {home: 'Home', positions: 'Set Ups', wastelog: 'Waste', scoreboard: 'Scoreboard', zonereset: 'Zone Reset', huddle: 'Huddle', pea: 'PEAs', talent: 'Talent', newhires: 'New Hires', trials: 'Trials', celebrate: 'Celebrate', ourwhy: 'Our Why', hospitality: 'Hospitality Supplies',
   foodsafety: 'Food Safety', safecount: 'Safe Count', prepboard: 'Prep Board', knownumbers: 'Know the Numbers', cem: 'CEM Insights', calendar: 'Calendar', manage: 'Manage',
   directors: 'Directors', forecast: 'Forecast', uniforms: 'Uniforms', tx: 'TX', lx: 'LX', forms: 'Forms', headcount: 'Profiles',
   health: 'Manage → Health'};

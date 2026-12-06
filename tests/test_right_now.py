@@ -122,7 +122,7 @@ class TeamMember(unittest.TestCase):
     def test_not_on_the_schedule_and_no_spot_yet(self):
         got = run({'op': card('member', 'Nobody Here')},
                   {'op': card('member', 'Ana Ruiz', extra="posAssignments = {};")})
-        self.assertEqual(got[0]['first'], 'You’re not on today’s schedule.')
+        self.assertEqual(got[0]['first'], 'You’re not on today’s schedule. Your next shift isn’t on the schedule yet.')
         self.assertEqual(got[1]['first'], 'No spot yet for Dinner. Check with your leader.')
 
     def test_after_their_shift_it_says_done_not_no_spot(self):
@@ -294,8 +294,7 @@ class TheLook(unittest.TestCase):
         self.assertEqual(got[4], ['4 on the clock with no spot, starting with Mia.', 'on the clock with no spot', 'Mia, Kit, Abe +1', '', 'bad', None])
         self.assertEqual(got[5], ['Dinner is covered. Go catch someone doing it right.', '', 'Dinner is covered', 'Go catch someone doing it right', 'ok', None])
         self.assertEqual(got[6], ['Tuesday’s FOH Set Ups have 2 open spots.', 'Tuesday’s FOH Set Ups', '2 open spots', '', 'bad', None])
-        self.assertEqual(got[7][0], 'You’re not on today’s schedule.')                                  # a plain sentence: no parts
-        self.assertEqual(got[7][1:5], [None, None, None, None])
+        self.assertEqual(got[7][:5], ['You’re not on today’s schedule. Your next shift isn’t on the schedule yet.', 'Today', 'No shift on the schedule', 'Your next shift isn’t on it yet', ''])
         html = run({'op': """c => rnHeroHtml(rnHead({text: 'x', go: 'setups:foh|d|p'}, 'You’re on', 'Drinks 1', 'until 8:00'), false, () => '', g => ' data-rn-go="' + g + '"')
                              + rnHeroHtml({text: 'You’re not on today’s schedule.'}, true, t => '<i>' + t + '</i>', () => '')"""})[0]
         self.assertIn('<div class="rn-hero is-go" data-rn-go="setups:foh|d|p">', html)
@@ -438,7 +437,8 @@ class TeamLead(unittest.TestCase):
         self.assertEqual(got['first'], 'Nobody is on iPOS 1 (Captain) for Dinner.')
         self.assertEqual(got['firstGo'], 'spot:foh|Dinner (5:00-8:00)|iPOS 1 (Captain)')
         texts = [r[1] for r in got['rows']]
-        self.assertEqual(texts[0], 'open spots for Dinner')
+        self.assertEqual(texts[0], 'Your shift: 2:00p–10:30p')             # their own day first (Tim, Dec 6 2026), with no time left
+        self.assertEqual(texts[1], 'open spots for Dinner')
         self.assertIn('on the clock with no spot: Mia', texts)
         self.assertIn('break due: Mia 5:25', texts)                   # 7:00 is more than half an hour out
         # Tim, Nov 18 2026: Food Safety and waste are a director's, not a Team Lead's.
@@ -511,7 +511,7 @@ class Director(unittest.TestCase):
         self.assertIn(['1', 'BOH PM break left (of 1) · next: Rosa 7:00', False], late)
         folded = [r[1] for r in pm if r[2]]
         self.assertTrue(any(t.startswith('open later today') for t in folded))
-        self.assertTrue(any(t.startswith('waste today') for t in folded))
+        self.assertFalse(any('waste' in r[1] for r in pm))            # off Home (Tim, Dec 6 2026)
         self.assertIn('Food Safety walkthrough today', folded)
         self.assertTrue(all(r[2] for r in pm[[r[2] for r in pm].index(True):]))      # the folded rows come last
         js = read('static', 'js', 'right-now.js')
@@ -573,7 +573,9 @@ class AdminTeam(unittest.TestCase):
         self.assertEqual((got['role'], got['side'], got['title']), ('admin', 'foh', 'Hi, Avery'))
         # Ana, Leo (FOH and BOH: once) and Sam on now; Kim, Tia and Avery done; Max later.
         self.assertEqual(got['first'], '3 on the clock now, 7 on today.')
-        self.assertEqual(got['rows'], [['6:00', 'next in: Max Doe, FOH', '', ''], ['7', 'on the schedule today · see who’s working', 'schedule:2026-10-19', '']])
+        # Their own Home (Tim, Dec 6 2026): the banner opens the day's schedule, so no second line for it.
+        self.assertEqual(got['firstGo'], 'schedule:2026-10-19')
+        self.assertEqual(got['rows'], [['6:00', 'next in: Max Doe, FOH', 'schedule:2026-10-19', '']])
         self.assertIsNone(got['roster'])
 
     def test_before_open_after_close_and_no_schedule(self):
@@ -583,8 +585,8 @@ class AdminTeam(unittest.TestCase):
                   {'op': card('admin', 'Avery Office', setup='')})
         self.assertEqual(got[0]['first'], '7 on today, first in at 6:00.')
         self.assertEqual((got[1]['kicker'], got[1]['first']), ('Tuesday', '7 on the schedule Tuesday.'))
-        self.assertIn('schedule:2026-10-20', [r[2] for r in got[1]['rows']])
-        self.assertEqual(got[2]['first'], 'No schedule for today yet. It comes in with the HotSchedules roster.')
+        self.assertEqual(got[1]['firstGo'], 'schedule:2026-10-20')
+        self.assertEqual(got[2]['first'], 'No schedule for today yet. It comes in with the roster.')
 
     def test_the_roster_panel(self):
         # The panel the Schedule tab draws, as the Right Now card did.
@@ -615,7 +617,8 @@ class AdminTeam(unittest.TestCase):
                   {'op': card('lead', 'Leo Park', extra=DAY)})
         link = ['7', 'on the schedule today · see who’s working', 'schedule:2026-10-19', '']
         self.assertIn(link, got[0]['rows'])
-        self.assertIn(link, got[2]['rows'])                                     # Team Leads too
+        # Team Leads too, as a quiet line (Tim, Dec 6 2026).
+        self.assertIn(['', 'On the schedule today: 7 people · see who’s working', 'schedule:2026-10-19', ''], got[2]['rows'])
         self.assertNotIn(link, got[1]['rows'])                                  # not Team Members
         self.assertIsNone(got[0]['roster'])
         self.assertIsNone(got[1]['roster'])
@@ -821,14 +824,17 @@ class WhatsMine(unittest.TestCase):
               {position: 'iPOS', avg: 2.8, n: 5, total: 7, last: '2026-10-15', tier: 'crushing', tierLabel: 'Crushing It'},
               {position: 'Drinks 1/3', avg: 1.5, n: 2, total: 2, last: '2026-10-01', tier: 'notyet', tierLabel: 'Not Yet'}]}};
             const card = rnCardFor(rnViewer(), rnDay());
-            return [card.pea.positions.length, rnPeaHtml(card.pea, false), rnPeaHtml(card.pea, true), rnPeaHtml(null, false)]; }"""})[0]
-        self.assertEqual(got[0], 2)
-        self.assertIn('<div class="rn-pea-cell is-crushing"', got[1])
-        self.assertIn('<b>2.80</b>', got[1])
-        self.assertIn('<b>1.50</b><small>Not Yet</small>', got[1])
-        self.assertNotIn('lang="es"', got[1])                    # FOH stays English
-        self.assertIn('Todavía no', got[2])                      # the kitchen's side carries Spanish
-        self.assertEqual(got[3], '')
+            const row = card.rows.find(r => r.go === 'mypea');
+            const es = rnPeaRow(true).es;
+            rnMine.pea = null;
+            return [row.text, row.es, rnItemOf(row, card), es, typeof rnPeaHtml, rnCardFor(rnViewer(), rnDay()).rows.some(r => r.go === 'mypea')]; }"""})[0]
+        # One line, their best position, a tap to all of them (Tim, Dec 6 2026; it was a grid of every position).
+        self.assertEqual(got[0], 'Your PEA: iPOS 2.80 · Crushing It · 2 positions rated, see them all')
+        self.assertEqual(got[1], '')                             # FOH stays English
+        self.assertEqual(got[2], 'pea')
+        self.assertIn('2 posiciones', got[3])                    # the kitchen's side carries Spanish
+        self.assertEqual(got[4], 'undefined')
+        self.assertFalse(got[5])                                 # no scores yet: no line
 
     def test_only_team_members_and_trainers_ask(self):
         js = read('static', 'js', 'right-now.js')

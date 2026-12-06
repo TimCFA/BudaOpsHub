@@ -14,6 +14,7 @@ const PL_PATHS = {
   timers: '/lists/timers',
   foodsafety: '/lists/food-safety',
   safecount: '/lists/safe-count',
+  hospitality: '/lists/hospitality',
   prepboard: '/prep',
   wastelog: '/waste',
   scoreboard: '/scoreboard',

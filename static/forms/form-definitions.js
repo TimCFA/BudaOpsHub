@@ -87,6 +87,11 @@
             help: 'A clear shot of the serial / asset tag helps a lot.', help_es: 'Una foto clara de la etiqueta de serie ayuda mucho.' }
         ] },
         { id: 'g_supplies', type: 'group', plain: true, showIf: { field: 'kind', eq: 'supplies' }, fields: [
+          // Hospitality kit items have their own page (hospitality.js; Tim, Dec 6 2026), for Team Leads and up.
+          { type: 'info', leaderOnly: true, label: 'Hospitality items?', label_es: '¿Artículos de hospitalidad?',
+            text: ['Cow balloons, crayons, filler, stickers and the rest go to the Admin Team on Hospitality Supplies.'],
+            text_es: ['Los globos de vaca, crayones, relleno, calcomanías y lo demás se piden al equipo administrativo en Hospitalidad.'],
+            go: 'hospitality', goLabel: 'Ask on Hospitality Supplies', goLabel_es: 'Pedir en Hospitalidad' },
           { id: 'items', type: 'repeat', label: 'What do we need?', label_es: '¿Qué necesitamos?', required: true,
             columns: [{ id: 'item', label: 'Item', label_es: 'Artículo', grow: 2 }, { id: 'qty', label: 'How many', label_es: 'Cuántos', grow: 1 }],
             addLabel: 'Add another item', addLabel_es: 'Agregar otro artículo' },

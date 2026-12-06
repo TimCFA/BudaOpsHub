@@ -135,9 +135,46 @@ class Periods(unittest.TestCase):
         self.assertIn('Daily limit $100', r['html'])
         self.assertNotIn('OE', r['html'])
 
+    def test_custom_ranges(self):
+        # Tim, Dec 6 2026: "i need a custom option". In order, inside the
+        # kept days, never past today; nothing picked is the last 30 days.
+        [r] = run("""function(){ const t = '2026-12-03', o = '2026-09-04'; return [
+          wpCustomRange('2026-11-20', '2026-11-10', o, t), wpCustomRange('2026-08-01', '2026-12-25', o, t), wpCustomRange('', '', o, t),
+          wpLastDays(7, t, o), wpLastDays(90, t, o), wpDaysIn(['2026-11-04', '2026-12-03']),
+          wpCustomLabel(['2026-11-04', '2026-12-03']), wpCustomLabel(['2026-12-01', '2026-12-01']), wpCustomLabel(['2025-12-20', '2026-01-05']),
+          wpPrevCustom(['2026-11-24', '2026-12-03'])]; }""")
+        self.assertEqual(r[0], ['2026-11-10', '2026-11-20'])
+        self.assertEqual(r[1], ['2026-09-04', '2026-12-03'])
+        self.assertEqual(r[2], ['2026-11-04', '2026-12-03'])
+        self.assertEqual(r[3], ['2026-11-27', '2026-12-03'])
+        self.assertEqual(r[4], ['2026-09-05', '2026-12-03'])
+        self.assertEqual(r[5], 30)
+        self.assertEqual(r[6:9], ['Nov 4 – Dec 3', 'Tue, Dec 1', 'Dec 20, 2025 – Jan 5'])
+        self.assertEqual(r[9], {'range': ['2026-11-14', '2026-11-23'], 'partial': False})   # the 10 days just before
+
+    def test_custom_trend_by_day_then_by_week(self):
+        [r] = run("""function(){
+          const rows = [['2026-11-29', 'foh', 'a', 'A', 'pc', 1, 4, 40], ['2026-11-25', 'boh', 'a', 'A', 'pc', 1, 5, 40], ['2026-11-26', 'foh', 'a', 'A', 'pc', 1, 7, 40]];
+          const days = wpCustomTrend(['2026-11-22', '2026-11-30'], rows, 'all');
+          const weeks = wpCustomTrend(['2026-10-01', '2026-11-30'], rows, 'all');
+          return {days: days.map(b => [b.from, b.total]), first: weeks[0], last: weeks[weeks.length - 1], n: weeks.length};
+        }""")
+        # Nov 22 (a Sunday, nothing logged) left out; Nov 29 (a Sunday, logged) kept.
+        self.assertEqual(r['days'], [['2026-11-23', 0], ['2026-11-24', 0], ['2026-11-25', 5], ['2026-11-26', 7], ['2026-11-27', 0], ['2026-11-28', 0], ['2026-11-29', 4], ['2026-11-30', 0]])
+        self.assertEqual([r['first']['from'], r['first']['to'], r['first']['partial'], r['first']['week']], ['2026-10-01', '2026-10-04', True, '2026-09-28'])
+        self.assertEqual([r['last']['from'], r['last']['to'], r['last']['partial']], ['2026-11-30', '2026-11-30', True])
+        self.assertEqual(r['n'], 10)
+
+    def test_custom_drives_the_waste_summary(self):
+        [r] = run("""function(){ wpMode = 'custom'; wpFrom = '2026-11-10'; wpTo = '2026-11-20'; const a = wpCurrentRange();
+          wpFrom = '2026-01-01'; wpTo = '2027-01-01'; const b = wpCurrentRange(); wpMode = 'day'; return [a, b]; }""")
+        self.assertEqual(r[0], ['2026-11-10', '2026-11-20'])
+        self.assertEqual(r[1], ['2026-09-04', '2026-12-03'])   # only the 90 days kept, never past today
+
     def test_patterns_spanish_in_the_glossary(self):
         es = read('static', 'js', 'spanish.js')
-        for en in ('Streaks and patterns', 'Under the limit', 'day in a row', 'days in a row', 'An average day'):
+        for en in ('Streaks and patterns', 'Under the limit', 'day in a row', 'days in a row', 'An average day',
+                   'Custom', 'From', 'To', 'Last 7 days', 'Last 30 days', 'Last 90 days', 'By day', 'By week'):
             self.assertIn(f"'{en}':", es)
 
 class WasteRowsRoute(unittest.TestCase):

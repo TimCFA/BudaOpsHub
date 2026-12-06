@@ -217,6 +217,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .rn-edit{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .he-fixed svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .he-switch i{background:#1D1D1D;}
+:where(html[data-theme="dark"]) .he-locked svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .he-reset{color:var(--ink-navy);}
 @media (hover:hover){
   :where(html[data-theme="dark"]) .rn-tile.is-go:hover .rn-tile-go{color:var(--ink-navy);}

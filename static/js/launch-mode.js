@@ -17,7 +17,7 @@
 // (app.py PRIVATE_SECTIONS), so signing in fetches it right away, and
 // locking reloads the page to clear it from the device.
 
-const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'ourwhy', 'roles'];
+const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'ourwhy', 'hospitality', 'roles'];
 // Tasks (the Pass, pass.js) is off every tab for now (Tim, Dec 4 2026: "No
 // one is using it right now so its just taking up precious realestate ... It
 // will definitely be a future feature so we can still keep it in the hub,
@@ -60,6 +60,8 @@ const LAUNCH_LISTS = [
   {view: 'timers', label: 'Timers', sub: 'Temporizadores'},
   {view: 'foodsafety', label: 'Food Safety', sub: 'Seguridad'},
   {view: 'safecount', label: 'Safe Count', sub: 'Caja Fuerte'},
+  // Hospitality Supplies (hospitality.js; Tim, Dec 6 2026): Team Leads and up, like the Safe Count.
+  {view: 'hospitality', label: 'Hospitality', sub: 'Hospitalidad'},
   // The simplified site only (launch: true); the full site has it in Tools.
   {view: 'prepboard', label: 'Prep Board', sub: 'Preparación', launch: true},
 ];
@@ -86,7 +88,7 @@ function launchSubnavRender(view){
   const group = LAUNCH_SUBNAVS.find(g => g.some(l => l.view === view && !(l.launch && !launchIsOn())));
   if(!group) return;
   // Safe Count isn't for Team Members or Trainers.
-  const hidden = l => (l.view === 'safecount' && typeof scHidden === 'function' && scHidden())
+  const hidden = l => (['safecount', 'hospitality'].includes(l.view) && typeof scHidden === 'function' && scHidden())
     || (l.full && launchIsOn())
     || offForNow(l.view)
     || (l.launch && !launchIsOn())

@@ -73,6 +73,11 @@ MAX_WEEKS = 10                   # six, and room to extend
 PLANS_PATH = 'training/plans'    # {key: {name, side, weeks: [choice], by, at}}
 HOURS_PATH = 'training/hours'  # {date: [[name, side, position, minutes, estimated], ...]}
 NOT_PLACED = ''                # the position of shift time with no spot on Set Ups
+# Who was training each new hire on a finished day (Tim, Dec 6 2026: "which
+# trainer missed submitting a pea"), kept for good beside the hours because
+# Set Ups' day picks go after two weeks: {date: {day, pairs: [[trainee,
+# side, trainer]]}}; trainer '' = Set Ups said nobody that day.
+TRAINERS_PATH = 'training/trainers'
 
 # Must match fohDayparts / bohDayparts in static/js/zone-reset.js (tests check).
 DAYPARTS = {
@@ -538,6 +543,70 @@ def pea_day(at):
     return when.date().isoformat()
 
 
+def day_trainers(pairs, rows, day):
+    """Who trained whom on one day, from Set Ups' pairing (trainPairs,
+    new-hires.js: "std||<trainee>" the standing trainer, "<side>||<date>||
+    <trainee>" the day's pick, '' for nobody that day) and that day's rows
+    (day_rows: everyone on the schedule or on a spot). [[trainee, side,
+    trainer]] for each side the trainee worked. The day's pick wins; else
+    the standing trainer, when they worked that side that day too (Set Ups
+    asks the same of the daypart). Names as Set Ups and the schedule wrote
+    them."""
+    pairs = pairs if isinstance(pairs, dict) else {}
+    rows = rows or []
+    trainees = []
+    for k in pairs:
+        parts = str(k).split('||')
+        t = parts[1] if len(parts) == 2 and parts[0] == 'std' else parts[2] if len(parts) == 3 and parts[1] == day else ''
+        if t and not any(_same(t, x) for x in trainees):
+            trainees.append(t)
+    out = []
+    for t in trainees:
+        std = str(pairs.get('std||' + t) or '').strip()
+        for side in ('foh', 'boh'):
+            mine = [r for r in rows if r[1] == side and _same(r[0], t)]
+            if not mine:
+                continue
+            pick = pairs.get(f'{side}||{day}||{t}')
+            if isinstance(pick, str):
+                out.append([mine[0][0], side, pick.strip()])
+            elif std and any(r[1] == side and _same(r[0], std) for r in rows):
+                out.append([mine[0][0], side, std])
+    return sorted(out, key=lambda x: (name_key(x[0]), x[1]))
+
+
+def trainers_plan(pairs, set_ups, rosters, today, kept):
+    """{date: record} to write under TRAINERS_PATH: each finished day Set
+    Ups still holds whose record is missing or differs."""
+    try:
+        t = datetime.strptime(today, '%Y-%m-%d').date()
+    except (TypeError, ValueError):
+        return {}
+    first = (t - timedelta(days=LIVE_DAYS)).isoformat()
+    out = {}
+    for day in sorted(held_days(set_ups)):
+        if not re.match(r'^\d{4}-\d{2}-\d{2}$', day) or day >= today or day < first:
+            continue
+        got = day_trainers(pairs, day_rows(set_ups, rosters, day), day)
+        old = (kept or {}).get(day)
+        if not isinstance(old, dict) or (old.get('pairs') or []) != got:
+            out[day] = {'day': day, 'pairs': got}
+    return out
+
+
+def trainers_on(name, day, rows, pairs, kept):
+    """The trainer(s) Set Ups had with `name` on `day`: the kept record
+    once written, else worked out from today's pairing. [] = none paired."""
+    rec = (kept or {}).get(day)
+    got = (rec.get('pairs') or []) if isinstance(rec, dict) else day_trainers(pairs, rows, day)
+    out = []
+    for p in got:
+        if isinstance(p, (list, tuple)) and len(p) >= 3 and _same(p[0], name) and str(p[2] or '').strip():
+            if not any(_same(p[2], x) for x in out):
+                out.append(str(p[2]).strip())
+    return out
+
+
 def pea_shifts(days, ratings, missed=()):
     """Each shift day, newest first: {day, date, worked: [positions on Set
     Ups], peas: [{position, by, at}], skip: '' or why it isn't counted}.
@@ -592,7 +661,7 @@ def schedule_trainees(rosters):
 
 
 def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None, plans=None,
-           pea_of=None, pea_source=None):
+           pea_of=None, pea_source=None, pairs=None, kept_trainers=None):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
     the hire date. off: Off the roster records (roster_off_api.fold), for the
@@ -602,7 +671,9 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     position, overall, rater)]}, for the plan's PEAs and a PEA for every
     shift; pea_source says where those came from ('levelset' live, 'saved'
     the last sync, None not read). ratings_of(name) -> ratings is the older
-    form, for the plan's PEAs only."""
+    form, for the plan's PEAs only. pairs: Set Ups' trainPairs;
+    kept_trainers: TRAINERS_PATH's days. With them each shift says who was
+    training them that day."""
     try:
         t = datetime.strptime(today, '%Y-%m-%d').date()
     except (TypeError, ValueError):
@@ -703,6 +774,8 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
         if found is not None:
             missed = {d for d, reason in mine_off if reason in MISSED_REASONS}
             every = pea_shifts(days, found['ratings'], missed)
+            for x in every:
+                x['trainers'] = trainers_on(name, x['date'], cache.get(x['date'], ([], ''))[0], pairs, kept_trainers)
             shifts = [x for x in every if not x['skip']]
             people[-1].update({
                 'peaShifts': shifts,

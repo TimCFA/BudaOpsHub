@@ -50,10 +50,16 @@ class FakeRef:
         self.path = path.strip('/')
 
     def get(self):
-        return store.get(self.path)
+        if self.path in store:
+            return store[self.path]
+        kids = {k[len(self.path) + 1:]: v for k, v in store.items() if k.startswith(self.path + '/')}
+        return kids or None
 
     def set(self, value):
         store[self.path] = value
+
+    def delete(self):
+        store.pop(self.path, None)
 
 
 def card_with(role, name, prefs, extra=''):
@@ -64,7 +70,7 @@ def card_with(role, name, prefs, extra=''):
       const v = rnViewer(), card = rnCardFor(v, rnDay());
       const before = card.rows.map(r => r.text);
       rnApplyPrefs(card, v, {json.dumps(prefs)});
-      return {{before, rows: card.rows.map(r => [rnItemOf(r, card), r.text, !!r.more]), order: card.order || null, pea: !!card.pea}};
+      return {{before, rows: card.rows.map(r => [rnItemOf(r, card), r.text, !!r.more]), order: card.order || null, pea: card.rows.some(r => r.go === 'mypea')}};
     }}"""
 
 
@@ -87,9 +93,9 @@ class Card(unittest.TestCase):
     def test_a_team_member_puts_their_shift_first(self):
         got = run({'op': card_with('member', 'Ana Ruiz', {'order': ['shift', 'spots', 'leading'], 'hidden': []})})[0]
         self.assertEqual(got['rows'][0][0], 'shift')
-        self.assertEqual(got['order'][:3], ['shift', 'spots', 'leading'])
+        self.assertEqual(got['order'][:3], ['celebrate', 'shift', 'spots'])   # what's celebrated about them stays first
         # What the saved order didn't name goes in at its default place.
-        self.assertEqual(sorted(got['order']), sorted(['spots', 'shift', 'leading', 'zone', 'tickets', 'trial', 'pea', 'badge', 'cal']))
+        self.assertEqual(sorted(got['order']), sorted(['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal']))
 
     def test_a_hidden_line_that_needs_someone_shows_anyway(self):
         """A lead who hides Open spots still sees one nobody is on."""
@@ -98,17 +104,55 @@ class Card(unittest.TestCase):
         self.assertIn('openspots', [r[0] for r in got[0]['rows']])         # 1 open: red, stays
         self.assertNotIn('openspots', [r[0] for r in got[1]['rows']])      # all covered: hidden
 
-    def test_a_director_moves_waste_up_and_breaks_down(self):
-        order = ['week', 'openspots', 'waste', 'unplaced', 'zone', 'tickets', 'leaders', 'review', 'badge', 'cal',
-                 'more', 'breaks', 'later', 'foodsafety', 'roster', 'credit']
+    def test_a_director_moves_food_safety_up_and_breaks_down(self):
+        order = ['week', 'openspots', 'foodsafety', 'unplaced', 'zone', 'tickets', 'leaders', 'review', 'badge', 'cal',
+                 'more', 'breaks', 'later', 'roster']
         got = run({'op': card_with('director', 'Tim Lane', {'order': order, 'hidden': []},
                                    extra="breaks.foh = [{name: 'Ana Ruiz Lopez', start: 19 * 60}];")})[0]
         rows = {r[0]: r[2] for r in got['rows']}
-        self.assertFalse(rows['waste'])          # out of More about today
-        self.assertTrue(rows['foodsafety'])      # still folded
+        self.assertFalse(rows['foodsafety'])     # out of More about today
+        self.assertTrue(rows['roster'])          # still folded
         self.assertTrue(rows['breaks'])          # folded now
         kinds = [r[0] for r in got['rows']]
-        self.assertLess(kinds.index('waste'), kinds.index('leaders'))
+        self.assertLess(kinds.index('foodsafety'), kinds.index('leaders'))
+        self.assertNotIn('waste', kinds)         # waste and uniform credit are off Home (Tim, Dec 6 2026)
+        self.assertNotIn('credit', kinds)
+
+    def test_a_roles_default_sits_under_each_persons_own(self):
+        """Tim, Dec 6 2026: directors "set (and lock) each role's default
+        Home". Their own order and switches go over it; a locked section stays
+        as the director set it."""
+        ls = "const mem = {}; localStorage = {getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }};"
+        role = "rnRoleKeep({team: {order: ['shift', 'spots', 'leading'], hidden: ['zone', 'leading'], locked: ['leading', 'shift'], at: 1}});"
+        got = run({'op': "c => { " + ls + """ const v = {role: 'member', name: 'Ana Ruiz'};
+            const none = rnEffectivePrefs(v, null);
+            """ + role + """
+            return [none, rnEffectivePrefs(v, null), rnEffectivePrefs(v, {order: [], hidden: []}),
+                    rnEffectivePrefs(v, {order: [], hidden: ['shift', 'trial']}),
+                    rnEffectivePrefs(v, {order: ['zone', 'spots'], hidden: []}),
+                    rnEffectivePrefs({role: 'lead', name: 'Leo Park'}, null)]; }"""})[0]
+        first = lambda order: [k for k in order if k in ('shift', 'spots', 'leading', 'zone')]
+        self.assertIsNone(got[0])                                    # no default set: as before
+        self.assertEqual(first(got[1]['order']), ['shift', 'spots', 'leading', 'zone'])
+        self.assertEqual(sorted(got[1]['hidden']), ['leading', 'zone'])
+        self.assertEqual(got[2], got[1])                             # "reset to default" is the role's
+        self.assertEqual(sorted(got[3]['hidden']), ['leading', 'trial'])   # their own switches; shift is locked on, leading locked off
+        self.assertEqual(first(got[3]['order']), ['shift', 'spots', 'leading', 'zone'])
+        self.assertEqual(first(got[4]['order'])[:2], ['zone', 'spots'])    # their own order
+        self.assertEqual(got[4]['hidden'], ['leading'])              # they un-hid their zone; the locked one stays off
+        self.assertIsNone(got[5])                                    # another role: none set
+        op = card_with('member', 'Ana Ruiz', {'order': [], 'hidden': []}, extra=ls + role)
+        mine = 'rnApplyPrefs(card, v, {"order": [], "hidden": []});'
+        self.assertIn(mine, op)
+        card = run({'op': op.replace(mine, 'rnApplyPrefs(card, v, rnEffectivePrefs(v, null));')})[0]
+        kinds = [r[0] for r in card['rows']]
+        self.assertEqual(kinds[0], 'shift')
+        self.assertNotIn('leading', kinds)
+        js = read('static', 'js', 'right-now.js')
+        self.assertIn("rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null))", js)   # View as shows the role's
+        he = read('static', 'js', 'home-edit.js')
+        for piece in ("'/api/home/defaults'", 'data-he-lock', 'data-he-role', 'if(got.roles && !heRoleTimer) rnRoleKeep(got.roles)'):
+            self.assertIn(piece, he)
 
     def test_lines_from_the_other_open_prs_have_a_section(self):
         """Dec 1 2026: a team member's own zone opens over Home (myzone:), and
@@ -211,9 +255,11 @@ class Api(unittest.TestCase):
         self.was = appmod.db.reference
         appmod.db.reference = lambda path: FakeRef(path)
         self.c = appmod.app.test_client()
+        appmod._home_defaults_kept.update(at=0.0, data=None)
 
     def tearDown(self):
         appmod.db.reference = self.was
+        appmod._home_defaults_kept.update(at=0.0, data=None)
 
     def as_(self, name=None, role=None, manager=False):
         with self.c.session_transaction() as s:
@@ -230,7 +276,7 @@ class Api(unittest.TestCase):
 
     def test_saved_to_the_person_and_read_back(self):
         self.as_('Ana Ruiz', 'member')
-        self.assertEqual(self.c.get('/api/me/home').get_json(), {'order': [], 'hidden': [], 'at': 0})
+        self.assertEqual(self.c.get('/api/me/home').get_json(), {'order': [], 'hidden': [], 'at': 0, 'roles': {}})
         r = self.c.post('/api/me/home', json={'order': ['shift', 'spots', 'shift', 'Bad!', 3], 'hidden': ['pea']})
         self.assertEqual(r.status_code, 200)
         got = self.c.get('/api/me/home').get_json()
@@ -240,6 +286,31 @@ class Api(unittest.TestCase):
         # Someone else has their own.
         self.as_('Leo Park', 'lead')
         self.assertEqual(self.c.get('/api/me/home').get_json()['order'], [])
+
+    def test_a_director_sets_and_locks_a_roles_default(self):
+        """Tim, Dec 6 2026: directors "set (and lock) each role's default Home"."""
+        body = {'layout': 'team', 'order': ['shift', 'spots'], 'hidden': ['zone'], 'locked': ['zone', 'pea', 'Bad!']}
+        for who in ((None, None, False), ('Ana Ruiz', 'member', False), ('Leo Park', 'lead', False), (None, None, True)):   # signed out, the team, the shared PIN
+            self.as_(who[0], who[1], manager=who[2])
+            self.assertIn(self.c.post('/api/home/defaults', json=body).status_code, (401, 403), who)
+        self.assertEqual(store, {})
+        self.as_('Tim Lane', 'director')
+        self.assertEqual(self.c.post('/api/home/defaults', json={'layout': 'everyone', 'order': [], 'hidden': [], 'locked': []}).status_code, 400)
+        r = self.c.post('/api/home/defaults', json=body)
+        self.assertEqual(r.status_code, 200)
+        team = r.get_json()['roles']['team']
+        self.assertEqual((team['order'], team['hidden'], team['locked'], team['by']), (['shift', 'spots'], ['zone'], ['zone', 'pea'], 'Tim Lane'))
+        self.assertEqual(list(store), ['homeDefaults/team'])
+        # It rides on a person's own read: no second call from a phone.
+        self.as_('Ana Ruiz', 'member')
+        got = self.c.get('/api/me/home').get_json()
+        self.assertEqual(got['roles']['team']['locked'], ['zone', 'pea'])
+        self.assertEqual(got['order'], [])                        # their own choice is untouched
+        self.assertFalse(self.c.get('/api/home/defaults').get_json()['canSet'])
+        # Back to the hub's own.
+        self.as_('Tim Lane', 'director')
+        self.assertEqual(self.c.post('/api/home/defaults', json={'layout': 'team', 'reset': True}).get_json()['roles'], {})
+        self.assertEqual(store, {})
 
     def test_not_a_layout_is_refused(self):
         self.as_('Ana Ruiz', 'member')

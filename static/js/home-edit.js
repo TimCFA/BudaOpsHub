@@ -9,12 +9,28 @@
 // section). An unsent change is sent again until the server has it; with
 // nothing unsent, the server's copy wins, so it follows the person to any
 // phone. Only someone signed in by name as themselves (rnMayEdit).
+//
+// Each role's default Home (Tim, Dec 6 2026: directors "set (and lock) each
+// role's default Home"): a director's sheet has "Set each role's Home",
+// the same list for Team Members and Trainers, Team Leads, the Admin Team
+// and directors, with a lock on each row. It is sent to /api/home/defaults
+// (homeDefaults/<layout>) and comes back to every phone with /api/me/home's
+// read. On a person's own sheet a locked row has no switch: it stays as the
+// director set it. Their own order and their other switches still go over
+// the role's default (right-now.js rnEffectivePrefs).
 
 const HE_EVERY = 10 * 60 * 1000;     // read the server's copy at most this often
 const HE_RETRY = [5000, 30000, 120000];
 const HE_ICON_GRIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
 const HE_ICON_LOCK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
-let heSheet = null;                  // {name, layout, order, hidden} while open
+let heSheet = null;                  // {name, layout, order, hidden, locked, base} while open; {role, ...} for a role's default
+const HE_ROLES = [['team', 'Team Members and Trainers'], ['lead', 'Team Leads'], ['admin', 'Admin Team'], ['director', 'Directors']];
+const HE_ICON_OPEN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/></svg>';
+let heRoleTimer = null;
+// A director signed in by name, as themselves, sets the roles' defaults (the server checks).
+function heCanSetRoles(){ const v = heMe(); return !!(v && v.role === 'director'); }
+const heSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const heSameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 let heRead = {who: '', at: 0};
 let heTry = 0, heTimer = null;
 let heDrag = null;                   // the row being dragged, while a finger is down
@@ -49,9 +65,10 @@ function heSync(){
     if(!now || now.name !== v.name) return;
     const local = rnPrefsFor(v.name);
     if(local && local.dirty) return;
-    const was = JSON.stringify(local ? [local.order, local.hidden] : null);
+    const was = JSON.stringify([local ? [local.order, local.hidden] : null, rnRoleDefaults()]);
     rnPrefsKeep(v.name, got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null);
-    const is = JSON.stringify(got.at ? [got.order || [], got.hidden || []] : null);
+    if(got.roles && !heRoleTimer) rnRoleKeep(got.roles);         // each role's default Home rides along
+    const is = JSON.stringify([got.at ? [got.order || [], got.hidden || []] : null, rnRoleDefaults()]);
     if(was !== is && !heSheet) heRedraw();
   }).catch(() => { heRead.at = 0; });
 }
@@ -81,21 +98,56 @@ function heSend(name){
 
 function heKeep(){
   const s = heSheet;
-  const layout = RN_LAYOUTS[s.layout];
+  if(s.role){ heKeepRole(); return; }
   // The default order is kept as none, so the card stays exactly as it
-  // draws for everyone; back to the default is kept too, so every phone follows.
-  const same = JSON.stringify(s.order) === JSON.stringify(layout);
-  rnPrefsKeep(s.name, {order: same ? [] : s.order, hidden: s.hidden, at: Date.now(), dirty: true});
+  // draws for everyone; back to the default is kept too, so every phone
+  // follows. With a role's default behind it, a switch that differs from the
+  // role's keeps the order too, which is what marks the choice as their own.
+  const sameOrder = heSame(s.order, s.base.order), sameHidden = heSameSet(s.hidden, s.base.hidden);
+  rnPrefsKeep(s.name, {order: sameOrder && (sameHidden || !s.base.role) ? [] : s.order, hidden: sameOrder && sameHidden ? [] : s.hidden, at: Date.now(), dirty: true});
   heSend(s.name);
   heRedraw();
+  heDraw();
+}
+// A role's default: kept on this phone at once, sent a moment later.
+function heKeepRole(){
+  const s = heSheet, layout = RN_LAYOUTS[s.layout];
+  const none = heSame(s.order, layout) && !s.hidden.length && !s.locked.length;
+  const all = rnRoleDefaults();
+  if(none) delete all[s.layout]; else all[s.layout] = {order: s.order.slice(), hidden: s.hidden.slice(), locked: s.locked.slice(), at: Date.now()};
+  rnRoleKeep(all);
+  s.note = '';
+  const body = none ? {layout: s.layout, reset: true} : {layout: s.layout, order: s.order, hidden: s.hidden, locked: s.locked};
+  if(heRoleTimer) clearTimeout(heRoleTimer);
+  heRoleTimer = setTimeout(() => {
+    heRoleTimer = null;
+    fetch('/api/home/defaults', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+      .then(r => r.json().catch(() => ({})).then(j => (r.ok ? j : Promise.reject(j))))
+      .then(got => { if(got.roles && !heRoleTimer) rnRoleKeep(got.roles); })
+      .catch(err => { if(heSheet && heSheet.role){ heSheet.note = (err && err.error) || 'Couldn’t save. Check the connection and change it again.'; heDraw(); } });
+  }, 600);
+  heRedraw();
+  heDraw();
+}
+// Open a role's default in the sheet (a director; from their own sheet).
+function heOpenRole(layout){
+  if(!heCanSetRoles() || !RN_LAYOUTS[layout]) return;
+  const role = rnRoleOf(layout);
+  heSheet = {role: true, name: heSheet ? heSheet.name : '', layout, order: rnOrderOf(role ? role.order : [], RN_LAYOUTS[layout]),
+    hidden: role ? role.hidden.slice() : [], locked: role ? role.locked.slice() : [], note: ''};
   heDraw();
 }
 
 function heOpen(){
   const v = heMe();
   if(!v) return;
-  const layout = rnLayoutOf(v), mine = rnPrefsFor(v.name);
-  heSheet = {name: v.name, layout, order: rnOrderOf(mine && mine.order, RN_LAYOUTS[layout]), hidden: (mine && mine.hidden || []).slice()};
+  const layout = rnLayoutOf(v), mine = rnPrefsFor(v.name), role = rnRoleOf(layout);
+  // What they see now: their own choice over their role's default (rnEffectivePrefs).
+  const own = mine && (mine.order.length || (mine.hidden || []).length) ? mine : null;
+  const locked = role ? role.locked : [];
+  const base = {role: !!role, order: rnOrderOf(role ? role.order : [], RN_LAYOUTS[layout]), hidden: role ? role.hidden.slice() : []};
+  heSheet = {name: v.name, layout, locked, base, order: rnOrderOf(own && own.order.length ? own.order : base.order, RN_LAYOUTS[layout]),
+    hidden: (own ? own.hidden || [] : base.hidden).filter(k => !locked.includes(k)).concat(base.hidden.filter(k => locked.includes(k)))};
   let el = document.getElementById('homeEditModal');
   if(!el){
     el = document.createElement('div');
@@ -137,21 +189,39 @@ function heDraw(){
   const grip = (name, i) => `<button type="button" class="he-grip" data-he-grip="${i}" aria-label="Move ${escapeHtml(name)}: drag, or use the up and down arrow keys" aria-describedby="heTitle">${HE_ICON_GRIP}</button>`;
   const row = (id, i) => {
     if(id === 'more') return `<li class="he-fold">${grip(label('more'), i)}<span class="he-fold-tx"><span>${escapeHtml(label('more'))}${heEs('More about today')}</span><small>Below this line, folded away${heEs('Below this line, folded away')}</small></span></li>`;
-    const on = !s.hidden.includes(id), name = label(id);
+    const on = !s.hidden.includes(id), name = label(id), locked = s.locked.includes(id);
+    const sw = `<button type="button" class="he-switch" role="switch" aria-checked="${on}" aria-label="Show ${escapeHtml(name)}" data-he-show="${escapeHtml(id)}"><i></i></button>`;
+    // A role's default: a lock on each row. A person's own: a locked row says so and has no switch.
+    const end = s.role ? `<button type="button" class="he-lock${locked ? ' is-on' : ''}" aria-pressed="${locked}" aria-label="Lock ${escapeHtml(name)} for this role" data-he-lock="${escapeHtml(id)}">${locked ? HE_ICON_LOCK : HE_ICON_OPEN}</button>${sw}`
+      : locked ? `<span class="he-locked">${HE_ICON_LOCK}<span>${on ? 'Always on' : 'Off for your role'}${heEs(on ? 'Always on' : 'Off for your role')}</span></span>` : sw;
     return `<li class="he-row${on ? '' : ' is-off'}">
       ${grip(name, i)}
-      <span class="he-name">${escapeHtml(name)}${heEs(name)}</span>
-      <button type="button" class="he-switch" role="switch" aria-checked="${on}" aria-label="Show ${escapeHtml(name)}" data-he-show="${escapeHtml(id)}"><i></i></button>
+      <span class="he-name">${escapeHtml(name)}${s.role ? '' : heEs(name)}</span>
+      ${end}
     </li>`;
   };
-  const changed = JSON.stringify(ids) !== JSON.stringify(RN_LAYOUTS[s.layout]) || s.hidden.length;
+  if(s.role){
+    const who = HE_ROLES.find(r => r[0] === s.layout)[1];
+    const set = !!rnRoleOf(s.layout);
+    el.querySelector('.sheet').innerHTML = `
+    <h2 class="he-title" id="heTitle">Each role’s Home</h2>
+    <p class="he-sub">Set what ${escapeHtml(who)} see on Home and in what order. Everyone can still arrange their own; a locked row stays as you set it, on or off, for everyone on that role. A line that needs someone shows anyway.</p>
+    <div class="he-roles" role="group" aria-label="Role">${HE_ROLES.map(([k, name]) => `<button type="button" class="he-role${k === s.layout ? ' is-on' : ''}" aria-pressed="${k === s.layout}" data-he-role="${k}">${escapeHtml(name)}</button>`).join('')}</div>
+    ${s.note ? `<p class="he-note" role="alert">${escapeHtml(s.note)}</p>` : ''}
+    <ul class="he-list">${ids.map(row).join('')}</ul>
+    <button type="button" class="btn btn-primary he-done" data-he-done>Done</button>
+    <button type="button" class="he-reset" data-he-reset ${set ? '' : 'disabled'}>Back to the hub’s own order for ${escapeHtml(who)}</button>`;
+    return;
+  }
+  const changed = !heSame(ids, s.base.order) || !heSameSet(s.hidden, s.base.hidden);
   el.querySelector('.sheet').innerHTML = `
     <h2 class="he-title" id="heTitle">Edit Home${boh ? esLine('Edit Home') : ''}</h2>
     <p class="he-sub">Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.${heEs('Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.')}</p>
     <div class="he-fixed">${HE_ICON_LOCK}<span>Always first: the greeting, the quote and the banner${heEs('Always first: the greeting, the quote and the banner')}</span></div>
     <ul class="he-list">${ids.map(row).join('')}</ul>
     <button type="button" class="btn btn-primary he-done" data-he-done>Done${heEs('Done')}</button>
-    <button type="button" class="he-reset" data-he-reset ${changed ? '' : 'disabled'}>Reset to default${heEs('Reset to default')}</button>`;
+    <button type="button" class="he-reset" data-he-reset ${changed ? '' : 'disabled'}>Reset to default${heEs('Reset to default')}</button>
+    ${heCanSetRoles() ? `<button type="button" class="he-reset he-roles-link" data-he-roles>Set each role’s Home</button>` : ''}`;
 }
 
 function heClick(e){
@@ -159,6 +229,18 @@ function heClick(e){
   if(e.target === el || e.target.closest('[data-he-done]')){ heClose(); return; }
   if(!heSheet) return;
   const s = heSheet;
+  if(e.target.closest('[data-he-roles]')){ heOpenRole('team'); return; }
+  const pick = e.target.closest('[data-he-role]');
+  if(pick){ heOpenRole(pick.dataset.heRole); return; }
+  const lock = e.target.closest('[data-he-lock]');
+  if(lock && s.role){
+    const id = lock.dataset.heLock;
+    s.locked = s.locked.includes(id) ? s.locked.filter(x => x !== id) : [...s.locked, id];
+    heKeep();
+    const again = document.querySelector(`[data-he-lock="${id}"]`);
+    if(again) again.focus();
+    return;
+  }
   const show = e.target.closest('[data-he-show]');
   if(show){
     const id = show.dataset.heShow;
@@ -168,8 +250,10 @@ function heClick(e){
     if(again) again.focus();
   }
   else if(e.target.closest('[data-he-reset]')){
-    s.order = RN_LAYOUTS[s.layout].slice();
-    s.hidden = [];
+    // Their own goes back to their role's default; a role's goes back to the hub's own.
+    s.order = (s.role ? RN_LAYOUTS[s.layout] : s.base.order).slice();
+    s.hidden = s.role ? [] : s.base.hidden.slice();
+    if(s.role) s.locked = [];
     heKeep();
   }
 }
