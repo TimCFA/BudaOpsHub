@@ -31,6 +31,8 @@ function activateView(view){
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
   // PEAs: everyone signed in, never a signed-out device (pea-board.js).
   if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
+  // Hospitality Supplies: Team Leads and up, like the Safe Count (hospitality.js hsShown).
+  if(view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // An open (a tap) or a redraw of the page already showing (saved data
@@ -70,6 +72,7 @@ function activateView(view){
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
+  if(view === 'hospitality' && typeof hsActivate === 'function') hsActivate();   // hospitality.js
   if(view === 'ourwhy' && typeof owActivate === 'function') owActivate();   // our-why.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only

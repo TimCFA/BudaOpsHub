@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build',
+    '/schedule/build', '/lists/hospitality',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -3902,6 +3902,18 @@ import celebrate_api
 
 celebrate_api.register(app, me=lambda: _pass_me(), people=lambda: _pass_people(), profiles=lambda: _profiles_all(),
                        planner=lambda: _turnover_access(), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
+
+# ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
+# The hospitality kits' monthly order and the leaders' asks for "as needed"
+# items, from the Admin Team's ordering document (hospitality_api.py; the
+# page is static/js/hospitality.js, /lists/hospitality). The orderers are
+# the people _turnover_access lets in (a director, the manager PIN, the
+# Admin Team); Team Leads and up ask. Events under hospitality/ in Firebase,
+# one record each.
+import hospitality_api
+
+hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_access(), today=lambda: _badges_today(),
+                         ref=lambda path: db.reference(path))
 
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has

@@ -547,6 +547,7 @@ const ES = {
   'More about today': 'Más sobre hoy',
   'PEA scores': 'Puntajes PEA',
   'New hires on today': 'Nuevos hoy',
+  'Hospitality supplies': 'Artículos de hospitalidad',
   'Plan': 'Plan',
   // Today on the calendar (right-now.js).
   'Today on the calendar': 'Hoy en el calendario',
@@ -993,6 +994,11 @@ const ES = {
   'of N scores, W PEAs this week': (n, w) => `de ${n} puntajes · ${w} ${w === 1 ? 'PEA' : 'PEAs'} en los últimos 7 días`,
   'PEAs a day this month, N given in D days': (n, d) => `PEAs al día este mes · ${n} en ${d} ${d === 1 ? 'día' : 'días'} abiertos`,
   'N of M Crushing It': (n, m) => `${n} de ${m} excelentes`,
+  // Hospitality Supplies' Home lines (hospitality.js hsHomeRow).
+  'Hospitality order due': 'Pedido de artículos de hospitalidad pendiente',
+  'Hospitality asks waiting': n => `${n} ${n === 1 ? 'pedido' : 'pedidos'} de artículos de hospitalidad en espera`,
+  'Your hospitality ask was ordered': 'Tu pedido de artículos de hospitalidad ya se ordenó',
+  'Your hospitality ask arrived': 'Tu pedido de artículos de hospitalidad llegó',
   // The Add to Home Screen tip (install-tip.js).
   'Add Ops Hub to your Home Screen': 'Agrega Ops Hub a tu pantalla de inicio',
   'It opens full screen, with nothing covering the tabs.': 'Se abre en pantalla completa, sin nada encima de las pestañas.',

@@ -31,6 +31,7 @@
     foodsafety: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
     timers: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
     huddle: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    hospitality: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
     safecount: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1"/>',
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     builder: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
@@ -72,6 +73,7 @@
     huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe'},
     foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe'},
     safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money'},
+    hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin'},
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste'},
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools'},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets'},
@@ -108,7 +110,7 @@
     {key: 'admin', label: 'Admin', es: 'Administración'}
   ];
   // The Lists pages: Lists in the bar stands for them all.
-  const LISTS = ['zonereset', 'huddle', 'timers', 'foodsafety', 'safecount'];
+  const LISTS = ['zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'hospitality'];
   const BADGES = {tasks: 'tasksTabBadge', calendar: 'weekTabBadge'};
 
   const tabs = document.querySelector('.tabs');
@@ -142,6 +144,7 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': return lead();
+      case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
