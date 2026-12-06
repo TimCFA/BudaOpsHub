@@ -133,6 +133,7 @@ function renderWasteDashboard(){
   const shown = list.reduce((s, b) => s + b.cost, 0);
 
   root.innerHTML = `
+    <div class="wp-k wd-eyebrow">For directors</div>
     <div class="standup-card wd-card">
       <h3>Waste Summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
       <div class="wd-period">${escapeHtml(wdPeriodText(range))}<span class="wd-spacer"></span><button type="button" class="wd-pill" data-wd-export>Export CSV</button></div>

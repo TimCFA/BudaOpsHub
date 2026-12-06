@@ -368,7 +368,15 @@ of entries, so it reads the kept 90 days from `/api/waste/rows` (a row per
 day, side, item and quarter hour; no initials, no ids); a manager's device
 uses its own log. The directors' Waste Summary (waste-dash.js) follows the
 same period and side; there is one date picker for waste. The kitchen's
-Spanish shows while the device's Waste side is Back. Tests:
+Spanish shows while the device's Waste side is Back. Under it, Streaks and
+patterns (Tim, Dec 6 2026: the foot of the page still had the old look;
+`wpPatternsHtml`): the under-the-limit streak for everyone and Food
+Safety's for a manager (`sb-not-waste`), then an average day for each
+weekday from the finished days kept, on the side picked, as the trend's
+bars. It replaced Active Streaks (the OE Walkthrough's went with the
+walkthrough), Waste Trend (the card above compares at the same point; its
+month set a month so far against a whole one) and Day-of-Week Patterns.
+The directors' Waste Summary sits under a "For directors" label. Tests:
 `tests/test_waste_period.py`.
 
 ## Timers

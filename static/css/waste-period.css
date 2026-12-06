@@ -93,3 +93,36 @@ body.es-off-waste .wp-card .es{display:none;}
 /* The Waste Summary under it says which period it shows. */
 .wd-period{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 12px;font-size:13px;font-weight:600;color:var(--text-secondary);}
 .wd-period .wd-spacer{flex:1;}
+
+/* Streaks and patterns (Dec 6 2026): the streaks as tiles in the card's
+   language (green number while one runs), then an average day for each
+   weekday as the trend's bars, the highest in ink, red over the limit. */
+.wp-patterns{margin-top:0;}
+.wp-streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 14px;}
+.wp-streak{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--inset);}
+.wp-streak small{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.wp-streak small .es,.wp-streak span .es{display:block;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text-secondary);}
+.wp-streak b{font:700 34px/1.05 var(--font-display);color:var(--text-tertiary);font-variant-numeric:tabular-nums;}
+.wp-streak.is-good b{color:var(--good-ink);}
+.wp-streak span{font-size:13px;color:var(--text-secondary);}
+.wp-week{margin-bottom:4px;}
+.wp-week .wp-bar{cursor:default;}
+.wp-week .wp-bar.is-hi .wp-bar-col i{background:var(--eyebrow);}
+.wp-week .wp-bar.is-hi{color:var(--text-primary);}
+.wp-week .wp-bar.is-over .wp-bar-col i{background:var(--bad-line);}
+.wp-week .wp-bar.is-hi.is-over .wp-bar-col i{background:var(--bad);}
+.wp-week .wp-bar-v{font-size:10.5px;}
+.wp-week-say{margin:10px 2px 0;font-size:13.5px;line-height:1.45;color:var(--text-secondary);}
+.wp-week-say b{color:var(--text-primary);}
+/* The directors' Waste Summary under it gets the card's small-caps label. */
+.wd-eyebrow{margin:18px 2px 8px;}
+/* Its tools in the card's language: the search across, the two choices side
+   by side, pale inset fields, and the export as a quiet pill by the period. */
+.wd-card .wd-sumtop{grid-template-columns:1fr 1fr;}
+.wd-card .wd-search{grid-column:1 / -1;}
+.wd-card .wd-search,.wd-card .wd-sumtop select{border:0;border-radius:12px;background:var(--inset);min-height:44px;}
+.wd-card .wd-pill{min-height:34px;padding:6px 12px;border-color:var(--inset-line);color:var(--eyebrow);}
+.wd-card .wd-empty{border:0;border-radius:12px;background:var(--inset-faint);}
+@media (min-width:600px){.wd-card .wd-sumtop{grid-template-columns:1fr auto auto;}.wd-card .wd-search{grid-column:auto;}}
+.wd-card .wd-list{border-color:var(--inset-line);}
+.wd-card .wd-list:has(> .wd-empty){border:0;}
