@@ -241,6 +241,13 @@ const ES = {
   'Dayparts': 'Partes del día',
   'Days': 'Días',
   'Two weeks': 'Dos semanas',
+  // Custom dates (Tim, Dec 6 2026)
+  'Custom': 'Personalizado',
+  'Last 7 days': 'Últimos 7 días',
+  'Last 30 days': 'Últimos 30 días',
+  'Last 90 days': 'Últimos 90 días',
+  'By day': 'Por día',
+  'By week': 'Por semana',
   'Last 13 weeks': 'Últimas 13 semanas',
   'Nothing logged.': 'No hay nada registrado.',
   // Streaks and patterns, under it (Dec 6 2026)
