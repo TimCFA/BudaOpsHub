@@ -387,10 +387,53 @@ class OneGreeting(unittest.TestCase):
         colour."""
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('.home-welcome{background:transparent;color:var(--text-primary);', css)
-        self.assertIn('.home-quote-box{background:transparent;border-left:3px solid var(--cfa-red);', css)
+        # The quote is a white card (Tim, Dec 6 2026: it didn't stand out), never a colour block.
+        self.assertIn('.home-quote-box{position:relative;display:block;width:100%;text-align:left;background:var(--cfa-white);', css)
+        self.assertIn(".home-quote-box::before{content:'\\201C';", css)
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertLess(page.index('class="home-welcome"'), page.index('id="rightNow"'))
         self.assertLess(page.index('id="homeGreeting"'), page.index('id="homeQuoteBox"'))
+
+
+class TheQuote(unittest.TestCase):
+    """Tim, Dec 6 2026: "ensure we have the best quotes and the best way of
+    displaying them. It looks like clutter now because it doesn't stand
+    out": a pull quote on a white card, one a day for the whole store, and
+    nothing too long to read in big type."""
+
+    def setUp(self):
+        self.js = read('static', 'js', 'zone-reset.js')
+
+    def quotes(self):
+        import re
+        block = self.js[self.js.index('const homeQuotes = ['):self.js.index('// One quote a day')]
+        return re.findall(r'\{text: "((?:[^"\\]|\\.)*)", author: (TRUETT|"[^"]*"), source: "((?:[^"\\]|\\.)*)"\}', block)
+
+    def test_every_quote_has_its_author_and_source_and_fits_big_type(self):
+        qs = self.quotes()
+        self.assertGreaterEqual(len(qs), 40)
+        self.assertEqual(len(qs), self.js.count('\n  {text: '))
+        self.assertIn('const HOME_QUOTE_MAX = 200;', self.js)
+        for text, author, source in qs:
+            self.assertTrue(author.strip() and source.strip(), text)
+            self.assertLessEqual(len(text), 200, text)
+
+    def test_one_quote_a_day_the_same_on_every_device(self):
+        self.assertNotIn('cfaBudaQuoteIdx', self.js)          # no longer a place kept per device
+        self.assertNotIn('Math.random', self.js[self.js.index('const HOME_QUOTE_MAX'):self.js.index('const defaultHomeData')])
+        code = self.js[self.js.index('const TRUETT'):self.js.index('const defaultHomeData')]
+        out = subprocess.run(['node', '-e', code + """
+          const n = homeQuotes.length, seen = new Set();
+          for(let i = 0; i < n; i++) seen.add(homeQuoteOfDay(new Date(2026, 11, 7 + i)));
+          const a = homeQuoteCurrent(); homeQuoteNext(); const b = homeQuoteCurrent();
+          console.log(JSON.stringify({n, seen: seen.size, same: homeQuoteOfDay(new Date(2026,11,7,6)) === homeQuoteOfDay(new Date(2026,11,7,22)),
+            moved: a !== b, short: homeQuoteSize('Fix what bugs you.'), long: homeQuoteSize('x'.repeat(150)), mid: homeQuoteSize('x'.repeat(100))}));
+        """], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        r = json.loads(out.stdout)
+        self.assertEqual(r['seen'], r['n'])                    # every quote comes round before one repeats
+        self.assertTrue(r['same'] and r['moved'])
+        self.assertEqual([r['short'], r['mid'], r['long']], ['is-short', '', 'is-long'])
 
 
 class CounterTimers(unittest.TestCase):

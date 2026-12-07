@@ -33,6 +33,17 @@ Home screen quotes (`homeQuotes` in static/js/zone-reset.js) must be verbatim an
 checked against a published source; each carries its author and source. Never
 paraphrase or add an unsourced quote.
 
+The quote is meant to stand out, not shrink (Tim, Dec 6 2026: "It looks
+like clutter now because it doesn't stand out"; "the best quotes and the
+best way of displaying them"): a pull quote on its own white card under the
+greeting, a big red opening mark, the words in the slab at headline size
+(bigger the shorter it is: `homeQuoteSize`), the author in small caps over
+the source. One quote a day, the same on every device in the store
+(`homeQuoteOfDay`; it was a new one at every load), a tap shows another
+until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
+that were long or needed their context went that night. Tests: `TheQuote`
+in `tests/test_right_now.py`.
+
 ## Spanish
 
 Everything the kitchen (BOH) team sees carries Spanish next to the English; FOH
