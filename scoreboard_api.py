@@ -18,7 +18,8 @@ measures the hub keeps by itself, so nobody types a number in:
 
 Each measure is counted by the store's week (Monday to Saturday) for the
 weeks of this quarter, so This week draws the last few as bars and Quarter
-draws them all. This file is the rules (no Flask, no Firebase); register()
+draws them all. Quarter also has each zone's share this quarter, weakest
+first, split by handoff (`zone_board`; Tim, Dec 7 2026). This file is the rules (no Flask, no Firebase); register()
 adds /api/scoreboard, read only, for Team Leads and up and the manager PIN.
 
 The goals are the hub's starting numbers (GOALS) until Tim sets his own;
@@ -96,6 +97,73 @@ def zones_week(days, today, ticks, tally):
         n += min(got, DAY_ITEMS)
         d += DAY_ITEMS
     return {'n': n, 'd': d}
+
+
+def zones_of_day(day_iso, ticks, tally):
+    """{handoff: [[zone, ticked, items]]} for a finished day, or None when
+    the hub can't split it by zone: its ticks are held, else its tally
+    record carries zones on every handoff it names (a handoff it doesn't
+    name had nobody leading and nothing ticked: every zone at none). A day
+    trimmed before records kept zones (Nov 2026) has none to give."""
+    t = (ticks or {}).get(day_iso)
+    if isinstance(t, dict):
+        return {h: list_tally.zones_in(t.get(h)) for h, _ in huddle_api.HANDOFFS}
+    rec = (tally or {}).get(day_iso)
+    if not isinstance(rec, dict):
+        return None
+    out = {}
+    for h, _ in huddle_api.HANDOFFS:
+        got = rec.get(h)
+        if isinstance(got, dict):
+            if not isinstance(got.get('zones'), list):
+                return None
+            out[h] = got['zones']
+        else:
+            out[h] = list_tally.zones_in(None)
+    return out
+
+
+def zone_board(today, hours, ticks, tally):
+    """Which zones keep getting missed this quarter (Tim, Dec 7 2026: a card
+    on the Scoreboard's Quarter tab): every zone's items ticked out of its
+    items on each handoff of each finished day the hub can split by zone,
+    the weakest first, with each handoff's own share (the weakest of those
+    first) so a zone missed only at Close says so. Same days as the zones
+    measure, less the ones that can't be split."""
+    by, days, first = {}, 0, None
+    for monday in quarter_weeks(today):
+        for day in week_days(monday, today, hours):
+            if day >= today:
+                continue
+            got = zones_of_day(day.isoformat(), ticks, tally)
+            if got is None:
+                continue
+            days += 1
+            first = first or day.isoformat()
+            for h, zones in got.items():
+                for z in zones:
+                    try:
+                        name, n, d = str(z[0]), int(z[1]), int(z[2])
+                    except (IndexError, TypeError, ValueError):
+                        continue
+                    if name not in huddle_api.ZONE_ITEMS or d <= 0:
+                        continue
+                    row = by.setdefault(name, {'zone': name, 'n': 0, 'd': 0, 'handoffs': {}})
+                    row['n'] += min(n, d)
+                    row['d'] += d
+                    hh = row['handoffs'].setdefault(h, {'handoff': h, 'n': 0, 'd': 0})
+                    hh['n'] += min(n, d)
+                    hh['d'] += d
+    order = [h for h, _ in huddle_api.HANDOFFS]
+    zones = []
+    for row in by.values():
+        hs = [dict(x, value=round(x['n'] / x['d'], 3)) for x in row['handoffs'].values() if x['d']]
+        hs.sort(key=lambda x: (x['value'], order.index(x['handoff']) if x['handoff'] in order else 99))
+        value = round(row['n'] / row['d'], 3) if row['d'] else None
+        zones.append({'zone': row['zone'], 'n': row['n'], 'd': row['d'], 'value': value,
+                      'tone': tone(value, GOALS['zones']), 'handoffs': hs})
+    zones.sort(key=lambda z: (z['value'] if z['value'] is not None else 2, z['zone'].lower()))
+    return {'days': days, 'from': first, 'zones': zones}
 
 
 def timers_week(events, start, end):
@@ -203,7 +271,8 @@ def board(today, now_ms, tz, hours, sections, timer_events, huddles, ratings, ta
                                    for k, v in counts.items()}})
     q = (today.month - 1) // 3 + 1
     return {'today': today.isoformat(), 'quarter': f'Q{q} {today.year}', 'goals': GOALS, 'measures': list(MEASURES),
-            'weeks': weeks, 'peaRead': ratings is not None, 'wasteLimit': waste_limit}
+            'weeks': weeks, 'peaRead': ratings is not None, 'wasteLimit': waste_limit,
+            'zoneBoard': zone_board(today, hours, ticks, tally)}
 
 
 def register(app, me, manager, tz, hours, sections, timer_events, huddle_events, ratings, tally, waste_limit, day_of):

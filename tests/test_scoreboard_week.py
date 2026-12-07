@@ -126,6 +126,49 @@ def board_app(role='lead', manager=False):
     return app
 
 
+class ZonesThisQuarter(unittest.TestCase):
+    """Which zones keep getting missed (Tim, Dec 7 2026: a card on Quarter)."""
+
+    def setUp(self):
+        import huddle_api, list_tally
+        self.H = [h for h, _ in huddle_api.HANDOFFS]
+        self.Z = list(huddle_api.ZONE_ITEMS)
+        self.lt = list_tally
+
+    def test_weakest_first_from_ticks_and_the_tally(self):
+        import huddle_api
+        z0, n0 = self.Z[0], huddle_api.ZONE_ITEMS[self.Z[0]]
+        full = {h: {z: {f'i{i}': True for i in range(n)} for z, n in huddle_api.ZONE_ITEMS.items()} for h in self.H}
+        held = {'2026-12-01': full, '2026-12-03': {}}                         # today's never counts
+        rec = {h: {'lead': 'Ana', 'checked': 0, 'total': 74, 'zones': self.lt.zones_in(full[h])} for h in self.H}
+        rec[self.H[-1]]['zones'] = [[z, 0 if z == z0 else n, n] for z, n in huddle_api.ZONE_ITEMS.items()]   # the first zone missed at Close
+        zb = S.zone_board(TODAY, HOURS, held, {'2026-12-02': rec})
+        self.assertEqual(zb['days'], 2)
+        self.assertEqual(zb['from'], '2026-12-01')
+        first = zb['zones'][0]
+        self.assertEqual(first['zone'], z0)
+        self.assertEqual((first['n'], first['d']), (n0 * (2 * len(self.H) - 1), n0 * 2 * len(self.H)))
+        self.assertEqual(first['handoffs'][0]['handoff'], self.H[-1])          # its weakest handoff first
+        self.assertEqual(first['handoffs'][0]['value'], 0.5)
+        self.assertTrue(all(z['value'] == 1.0 for z in zb['zones'][1:]))
+
+    def test_a_day_without_zones_is_left_out_not_counted_as_zero(self):
+        old = {'2026-11-20': {self.H[0]: {'lead': 'Ana', 'checked': 30, 'total': 74}}}
+        self.assertEqual(S.zone_board(TODAY, HOURS, {}, old), {'days': 0, 'from': None, 'zones': []})
+
+    def test_a_handoff_the_record_leaves_out_is_every_zone_at_none(self):
+        rec = {self.H[0]: {'lead': 'Ana', 'checked': 3, 'total': 74, 'zones': self.lt.zones_in(ticks(3)[self.H[0]])}}
+        got = S.zones_of_day('2026-11-20', {}, {'2026-11-20': rec})
+        self.assertEqual(set(got), set(self.H))
+        self.assertEqual(got[self.H[1]], self.lt.zones_in(None))
+
+    def test_on_the_answer_and_drawn_on_quarter(self):
+        d = board_app('director').test_client().get('/api/scoreboard').get_json()
+        self.assertEqual(set(d['zoneBoard']), {'days', 'from', 'zones'})
+        js = read('static', 'js', 'scoreboard-week.js')
+        self.assertIn('+ sbwZonesHtml();', js.split('function sbwRenderQuarter(){')[1].split('\n}')[0])
+
+
 class Api(unittest.TestCase):
     def test_team_leads_and_up_only(self):
         self.assertEqual(board_app('member').test_client().get('/api/scoreboard').status_code, 403)
