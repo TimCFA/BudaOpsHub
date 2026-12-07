@@ -4168,7 +4168,7 @@ trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legac
 # (schedule_api.py; the page is static/js/schedule-builder.js,
 # /schedule/build). Shifts, the rules and their changes live under sched/ in
 # Firebase, one record a shift, never a saved-state section. The rules read
-# birthdays and permit dates from Profiles and who has left from the turnover
+# birthdays from Profiles and who has left from the turnover
 # log; nothing here writes the saved rosters (the page does, through the
 # roster import's own path).
 import schedule_api
