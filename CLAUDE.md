@@ -33,6 +33,17 @@ Home screen quotes (`homeQuotes` in static/js/zone-reset.js) must be verbatim an
 checked against a published source; each carries its author and source. Never
 paraphrase or add an unsourced quote.
 
+The quote is meant to stand out, not shrink (Tim, Dec 6 2026: "It looks
+like clutter now because it doesn't stand out"; "the best quotes and the
+best way of displaying them"): a pull quote on its own white card under the
+greeting, a big red opening mark, the words in the slab at headline size
+(bigger the shorter it is: `homeQuoteSize`), the author in small caps over
+the source. One quote a day, the same on every device in the store
+(`homeQuoteOfDay`; it was a new one at every load), a tap shows another
+until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
+that were long or needed their context went that night. Tests: `TheQuote`
+in `tests/test_right_now.py`.
+
 ## Spanish
 
 Everything the kitchen (BOH) team sees carries Spanish next to the English; FOH
@@ -205,7 +216,8 @@ like to be really intentional with the home page"; he answered a list of 21,
 kept in project memory, `home-tiers`). What the phone can't work out comes
 from one read, `/api/home/lines` (`home_lines.py`, drawn by
 `static/js/home-lines.js`, a late script; at most every ten minutes a
-person, nothing stored, never under View as). Everyone by name: what is
+person, nothing stored; under View as it is asked for as that person, see
+View as). Everyone by name: what is
 being celebrated about them today (birthday, work anniversary, a shout-out
 of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
@@ -213,7 +225,12 @@ schedule). Team Members and Trainers: "Your PEA" is one line, their best
 position, that opens all their scores (`rnPeaRow`; it was a grid). A new
 hire: today's position opens its Training Guide, and this week's position
 on their plan. A Trainer: who they're training today, "Today's PEA" for each
-(never "owed": Tim found it "judicial and negative") and their own PEAs
+(never "owed": Tim found it "judicial and negative"), their PEA completion
+(Tim, Dec 7 2026: "a blurb about their PEA completion rate"; `rate`,
+`home_lines.pea_rate`: of the finished shifts of the last 30 days Set Ups
+paired them with a new hire, how many had that new hire's PEA that day,
+the count New Hires' PEA days sheet shows beside each trainer; never red,
+green at every one, no line with no such shifts) and their own PEAs
 given this month; the store's PEAs-a-day line stays the leaders'. A Team
 Lead: a "Your day" section with their shift (no time left: "people don't
 necessarily need to see time left on their homepage"), the dayparts they are
@@ -221,10 +238,13 @@ Lead Captain for and their huddle (when the pre-huddle opens, then to close
 it), and the day's schedule as a quiet line. A director: huddles set and
 closed today, and the Scoreboard (lead measures on track this week, the
 year's sales against the goal). The Admin Team has its own Home (their
-sign-in is a manager session, so it used to be the director's): the day's
-schedule on the banner, forms waiting (counted at most every half hour: it
-reads every submission), uniform credit to review, celebrations coming up,
-no floor tiles. A signed-out front counter: the zone handoff as a count
+sign-in is a manager session, so it used to be the director's): clerical
+and administrative only, nothing about who is on the clock or arriving
+(Tim, Dec 6 2026: "Admin team is never in restaurant so their need for
+operational knowledge is fairly minimal"). The banner is the Forms inbox
+(counted at most every half hour: it reads every submission), then the
+hospitality order, uniform credit to review and celebrations coming up; no
+floor tiles, no roster line. A signed-out front counter: the zone handoff as a count
 (never red), the timers, who's leading the shift. Off Home: "Uniform credit
 left" and "Waste today". Not built: late-break tracking (the store isn't
 scheduling breaks in the hub), an executive or operator tier (with the
@@ -261,7 +281,8 @@ directors (`/api/home/defaults`, one record a layout under
 order and switches still go over it (`rnEffectivePrefs`); a locked section
 stays as the director set it, on or off, and their sheet shows a lock in
 place of its switch. Reset to default goes back to the role's; View as
-shows the role's. No default set, nothing changes.
+shows the person's own choices over the role's, read only. No default set,
+nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
@@ -686,9 +707,19 @@ the schedule). It sets `acUser`, `siIdentity` and `launchManager` and draws
 again, so a change to what a role sees needs nothing here: keep reading who's
 here from those. It's a look only: `siMayChange` says no while it's on, Manage
 closes for the team's roles, his own tickets and uniform credit stay off the
-card, and a reload is him again. The server adds only that person's PEA
-(`/api/me/pea?as=`, which his director session already holds). Tests:
-`tests/test_view_as.py`.
+card, and a reload is him again. Home is the Home that person sees (Tim,
+Dec 7 2026: "When i do View As i want it to be identical to what they would
+see"; a day off looked bare because the server's lines were left out): the
+reads only the server can answer are asked for as them (`vaUrl` /
+`vaQuery` in view-as.js put `?as=<name>&role=<role>` on `/api/home/lines`,
+`/api/me/badges`, `/api/me/extras`, `/api/trials/mine`, `/api/me/home` and
+`/api/me/pea`; app.py `_seen_me` answers it for him alone, on a GET alone,
+so nothing is ever saved as someone else). Their own Edit Home choices
+show too, kept in memory only (`rnSeenPrefs`), and can't be changed from
+there. A new per-person read for Home goes through `vaUrl` and `_seen_me`,
+never skipped under View as. Still his own, so still off the card:
+tickets (Tasks is off), his hospitality asks, and "New badge" goes by
+what this device has seen. Tests: `tests/test_view_as.py`.
 
 ## Off the roster
 

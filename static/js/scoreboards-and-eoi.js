@@ -322,9 +322,15 @@ document.getElementById('eoiForm').addEventListener('submit', async (e)=>{
 
 function renderHomeQuote(){
   const quote = homeQuoteCurrent();
-  document.getElementById('homeQuote').textContent = '\u201c' + quote.text + '\u201d';
-  document.getElementById('homeQuoteAuthor').textContent = '— ' + quote.author;
+  const box = document.getElementById('homeQuoteBox');
+  // The opening mark is drawn big in red by the stylesheet; the words stand alone.
+  document.getElementById('homeQuote').textContent = quote.text;
+  document.getElementById('homeQuoteAuthor').textContent = quote.author;
   document.getElementById('homeQuoteSource').textContent = quote.source;
+  box.classList.remove('is-short', 'is-long');
+  const size = homeQuoteSize(quote.text);
+  if(size) box.classList.add(size);
+  box.setAttribute('aria-label', '\u201c' + quote.text + '\u201d ' + quote.author + ', ' + quote.source + '. Tap for another quote.');
 }
 
 document.getElementById('homeQuoteBox').addEventListener('click', ()=>{

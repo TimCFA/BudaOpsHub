@@ -393,10 +393,11 @@ function rnMineLoad(){
   if(rnMine.who !== who) rnMine = {...RN_MINE_NONE(), who};
   rnMine.at = Date.now();
   const get = url => fetch(url, {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  // View as (Tim only, view-as.js): the person's PEA, and no tickets (the
-  // server would send his own, not theirs), and no badges for the same reason.
+  // View as (Tim only, view-as.js): the person's PEA and badges (asked for as
+  // them, vaUrl), and no tickets (the server would send his own, not theirs).
   const as = typeof vaActive === 'function' && vaActive() ? v.name : '';
-  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name && !as ? get('/api/me/badges') : null]).then(([pea, pass, badges]) => {
+  const seen = url => (as && typeof vaUrl === 'function' ? vaUrl(url) : url);
+  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name ? get(seen('/api/me/badges')) : null]).then(([pea, pass, badges]) => {
     if(rnMine.who !== who) return;
     rnMine.badges = badges && Array.isArray(badges.new) ? badges.new : null;
     rnMine.pea = pea && Array.isArray(pea.positions) ? pea : null;
@@ -675,36 +676,23 @@ function rnRosterHead(date, day){
 }
 
 // Admin Team: their own Home (Tim, Dec 6 2026; it was the director's card,
-// because their sign-in is a manager session): the day's schedule on the
-// banner, then what waits on them: forms in the inbox and celebrations
-// coming up (home-lines.js), uniform credit to review (team-extras.js) and
-// who's in next. No floor tiles.
+// because their sign-in is a manager session). Clerical and administrative
+// only (Tim, Dec 6 2026, that night: "Admin team is never in restaurant so
+// their need for operational knowledge is fairly minimal"): nothing about
+// who is on the clock or arriving. The banner is the Forms inbox
+// (home-lines.js); under it the hospitality order, uniform credit to
+// review (team-extras.js) and celebrations coming up. No floor tiles, no
+// roster line.
 function rnAdminCard(v, day){
-  const date = day.closed ? day.next : today;
-  const dayName = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
-  const groups = rnDayRoster(date, day.closed ? null : day.now);
-  const total = rnHeadcount(groups);
-  const rows = typeof hlAdminRows === 'function' ? hlAdminRows() : [];
-  const go = `schedule:${date}`;
-  let first;
-  if(!total){
-    first = rnHead({text: `No schedule for ${day.closed ? dayName : 'today'} yet. It comes in with the roster.`}, day.closed ? dayName : 'Today', 'No schedule yet', 'It comes in with the roster');
-  } else if(day.closed){
-    first = rnHead({text: `${total} on the schedule ${dayName}.`, go}, `${dayName}’s schedule`, `${total} people`, 'See who’s working');
-  } else {
-    const onNow = rnHeadcount(groups, 'now');
-    const next = groups.flatMap(g => g.people.filter(p => p.state === 'later' && p.start !== null && p.start > day.now).map(p => ({...p, label: g.label})))
-      .sort((a, b) => a.start - b.start)[0];
-    const firstIn = rnClock(groups.flatMap(g => g.people).reduce((m, p) => p.start !== null && p.start < m ? p.start : m, 1440));
-    first = day.now < day.opensAt && !onNow
-      ? rnHead({text: `${total} on today, first in at ${firstIn}.`, go}, 'On the schedule today', `${total} people`, `first in at ${firstIn}`)
-      : rnHead({text: `${onNow} on the clock now, ${total} on today.`, go}, 'On the clock now', `${onNow} people`, `${total} on today`);
-    if(next) rows.push(rnWith(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', go, ''), {quiet: true}));
-  }
+  const n = typeof hlFormsWaiting === 'function' ? hlFormsWaiting() : null;
+  const rows = [];
+  const first = n === null ? rnHead({text: 'Your admin work for today.'}, 'Today', 'Your admin work', 'Forms, orders and celebrations')
+    : n ? rnHead({text: `${n} form${n === 1 ? '' : 's'} waiting in the inbox.`, go: 'forms'}, 'Waiting on you', `${n} form${n === 1 ? '' : 's'}`, 'in the Forms inbox')
+    : rnHead({text: 'The Forms inbox is clear.', go: 'forms'}, 'Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'ok');
   // The hospitality kits' order (hospitality.js): due, late or asks waiting.
   const hs = typeof hsHomeRow === 'function' ? hsHomeRow(false) : null;
   if(hs) rows.push(hs);
-  return {side: 'foh', first, rows, floorTitle: 'Today', kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
+  return {side: 'foh', first, rows, floorTitle: 'On your desk', title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
 }
 
 // Directors', the Admin Team's and Team Leads' cards: the day's roster is a
@@ -1230,7 +1218,7 @@ function rnBadgeRow(card){
 const RN_LAYOUTS = {
   team: ['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal'],
   lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'roster', 'badge', 'cal'],
-  admin: ['celebrate', 'forms', 'hospitality', 'review', 'coming', 'roster', 'badge', 'cal'],
+  admin: ['celebrate', 'hospitality', 'review', 'coming', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
   director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
 };
@@ -1321,6 +1309,30 @@ function rnItemOf(r, card){
   if(/^(setups|spot):/.test(g)) return card.team ? 'spots' : 'openspots';
   return '';
 }
+// View as (Tim, Dec 7 2026: "identical to what they would see"): the Edit
+// Home choices of the person he is looking as, read from the server as them
+// (view-as.js vaUrl) and kept in memory only, never beside his own on the
+// phone. A look: they can't be changed from here (rnMayEdit). The Admin
+// Team's card is under his own name, so it goes by the role's default.
+let rnAsPrefs = {who: '', at: 0, prefs: null};
+function rnSeenPrefs(v){
+  if(!(typeof vaActive === 'function' && vaActive() && typeof vaUrl === 'function') || !v || !v.name || v.role === 'admin' || typeof fetch !== 'function') return null;
+  const who = v.role + '|' + v.name;
+  if(rnAsPrefs.who !== who || Date.now() - rnAsPrefs.at >= RN_MINE_EVERY){
+    rnAsPrefs = {who, at: Date.now(), prefs: rnAsPrefs.who === who ? rnAsPrefs.prefs : null};
+    fetch(vaUrl('/api/me/home'), {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null).then(got => {
+      if(rnAsPrefs.who !== who || !got) return;
+      const was = JSON.stringify(rnAsPrefs.prefs);
+      rnAsPrefs.prefs = got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null;
+      if(JSON.stringify(rnAsPrefs.prefs) !== was && typeof renderRightNow === 'function'){
+        const home = document.getElementById('homeView');
+        if(home && home.classList.contains('active')) renderRightNow();
+      }
+    });
+  }
+  return rnAsPrefs.who === who ? rnAsPrefs.prefs : null;
+}
+
 // Each role's default Home (Tim, Dec 6 2026: directors "set (and lock)
 // each role's default Home"; home-edit.js draws the sheet, app.py keeps it
 // under homeDefaults/<layout>): a director picks the order, what is hidden
@@ -1384,8 +1396,9 @@ function renderRightNow(){
     rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
-    // Their own Home over their role's default; View as shows the role's.
-    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null));
+    // Their own Home over their role's default; View as shows that person's
+    // own choices too (rnSeenPrefs), so it is the Home they see.
+    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)));
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';

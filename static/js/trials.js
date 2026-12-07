@@ -665,11 +665,13 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && trSheet) tr
 const TR_MINE_EVERY_MS = 10 * 60 * 1000;
 function trMineLoad(){
   const v = typeof rnViewer === 'function' ? rnViewer() : null;
-  const who = v && v.name && !(typeof vaActive === 'function' && vaActive()) ? v.name : '';
+  // View as (view-as.js): that person's own trial, asked for as them.
+  const as = typeof vaActive === 'function' && vaActive() && typeof vaUrl === 'function';
+  const who = v && v.name ? v.name + (as ? '|as' : '') : '';
   if(who !== trMineWho){ trMineWho = who; trMineRow = null; trMineAt = 0; }
   if(!who || Date.now() - trMineAt < TR_MINE_EVERY_MS) return;
   trMineAt = Date.now();
-  fetch(`${API_BASE}/api/trials/mine`, {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).then(d => {
+  fetch(as ? vaUrl(`${API_BASE}/api/trials/mine`) : `${API_BASE}/api/trials/mine`, {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).then(d => {
     if(trMineWho !== who) return;
     const had = !!trMineRow;
     trMineRow = d && d.trial ? d.trial : null;

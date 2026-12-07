@@ -552,6 +552,7 @@ const ES = {
   'Today’s PEA': 'PEA de hoy',
   'Today’s PEA, given': 'PEA de hoy: hecha, gracias',
   'PEAs you have given this month': 'PEAs que has dado este mes',
+  'Your PEA completion': 'Tus PEAs completadas',
   'Close your huddle': 'Cierra tu reunión',
   'Pre-huddle': 'Antes de la reunión: escribe la tuya',
   'Celebrating you': 'Celebrándote',

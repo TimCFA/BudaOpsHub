@@ -194,7 +194,7 @@ def _public(r):
 
 
 def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, profile_of=None, pea_of=None, orders_of=None,
-             leader=None, profiles_all=None):
+             leader=None, profiles_all=None, seen=None):
     """`access()` is a director or the Admin Team; `me()` the signed-in
     person ({name, role}) or None; `people()` the PIN list and the Directors
     list ({name, role}); `key_of(name)` a Firebase-safe key for a name;
@@ -524,7 +524,8 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
 
     @app.route('/api/me/extras')
     def my_extras():
-        p = me()
+        # `seen()`: the person Tim is viewing as (View as, app.py _seen_me), else me.
+        p = (seen or me)()
         if not p or p.get('id') == 'director':
             return no_store(jsonify({'name': None}))
         levels, hours, pto, credit = read_all()
@@ -538,6 +539,6 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
                'pto': pto_summary([e for e in pto.values() if e.get('key') == k], allowance_for(lv, hours), year, lv)}
         if (mine and mine['director']) or lv in DIRECTOR_TIER:
             out['credit'] = credit_summary([r for r in credit.values() if r.get('key') == k], year)
-        if can_decide():
+        if (p['role'] == 'admin') if p.get('seen') else can_decide():
             out['toReview'] = sum(1 for r in credit.values() if r.get('status') == 'pending' and r.get('key') != k)
         return no_store(jsonify(out))

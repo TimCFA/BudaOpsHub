@@ -14,7 +14,7 @@
 //                      their own PEAs given this month
 //   a Team Lead        their huddle: when the pre-huddle opens, then to close it
 //   a director         the day's huddles set and closed, the Scoreboard
-//   the Admin Team     forms waiting in the inbox, celebrations coming up
+//   the Admin Team     forms waiting in the inbox (their banner), celebrations coming up
 //
 // View as (Tim only) shows none of them: the server would answer for him.
 // Tests: tests/test_home_lines.py.
@@ -27,9 +27,10 @@ function hlRedraw(){
   if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
 }
 function hlWho(){
-  if(typeof rnViewer !== 'function' || (typeof vaActive === 'function' && vaActive())) return '';
+  if(typeof rnViewer !== 'function') return '';
   const v = rnViewer();
-  return v.role === 'none' ? '' : v.role + '|' + v.name;
+  // View as: that person's own lines (view-as.js vaQuery), kept apart from his.
+  return v.role === 'none' ? '' : v.role + '|' + v.name + (typeof vaActive === 'function' && vaActive() ? '|as' : '');
 }
 // What the server said for the person on this phone now, or null.
 function hlGet(){
@@ -40,7 +41,8 @@ function hlGet(){
     const plan = hlPlanWanted;
     hlState = {who, at: Date.now(), plan, data: hlState.who === who ? hlState.data : null};
     const base = typeof API_BASE === 'string' ? API_BASE : '';
-    fetch(`${base}/api/home/lines${plan ? '?plan=1' : ''}`, {credentials: 'same-origin', cache: 'no-store'})
+    const url = `${base}/api/home/lines${plan ? '?plan=1' : ''}`;
+    fetch(who.endsWith('|as') && typeof vaUrl === 'function' ? vaUrl(url) : url, {credentials: 'same-origin', cache: 'no-store'})
       .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => {
         if(hlState.who !== who || !d) return;
         hlState.data = d;
@@ -122,6 +124,16 @@ function hlTrainerRows(v, card, day){
     const done = (given.today || []).some(n => rnSame(n, name));
     rows.push(rnWith(rnRow('', done ? `Today’s PEA: ${who} · given, thank you` : `Today’s PEA: ${who}${at}`, hlEs(boh, done ? 'Today’s PEA, given' : 'Today’s PEA'), 'givepea', done ? 'ok' : ''), {icon: done ? 'check' : 'chart'}));
   });
+  // Their PEA completion (Tim, Dec 7 2026: "a blurb about their PEA
+  // completion rate"): of the finished shifts they trained a new hire, how
+  // many had that new hire's PEA. Never red, never "missed" (his Dec 6 call:
+  // not judicial); green when every one is in.
+  const rate = d.rate || null;
+  if(rate && rate.shifts > 0){
+    const pct = Math.round(100 * rate.done / rate.shifts), all = rate.done >= rate.shifts;
+    rows.push(rnRow(pct + '%', `Your PEA completion · ${rate.done} of ${rate.shifts} training shifts${all ? ', every one' : ''} · last ${rate.days} days`,
+      hlEs(boh, 'Your PEA completion'), 'givepea', all ? 'ok' : ''));
+  }
   if(given && given.days){
     const per = given.given / given.days;
     rows.push(rnRow(String(given.given), `PEAs you’ve given this month · ${per >= 10 ? Math.round(per) : per.toFixed(1)} a day`, hlEs(boh, 'PEAs you have given this month'), 'givepea', ''));
@@ -187,13 +199,11 @@ function hlScoreboardRow(){
 }
 
 // ----- the Admin Team -----
-function hlAdminRows(){
-  const d = hlGet(), rows = [];
-  if(d && d.forms){
-    const n = Number(d.forms.waiting) || 0;
-    rows.push(rnRow(String(n), n ? `form${n === 1 ? '' : 's'} waiting in the inbox` : 'forms waiting · the inbox is clear', '', 'forms', n ? 'warn' : 'ok'));
-  }
-  return rows;
+// How many forms wait in the inbox, or null until the server has said: the
+// Admin Team's banner (right-now.js rnAdminCard).
+function hlFormsWaiting(){
+  const d = hlGet();
+  return d && d.forms ? Number(d.forms.waiting) || 0 : null;
 }
 
 // Home drew before this file came in: draw it again with these lines.

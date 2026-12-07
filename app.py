@@ -3814,6 +3814,29 @@ def _pass_me():
         return {'id': 'director', 'name': 'Director', 'role': 'manager'}   # the shared PINs carry no name
     return None
 
+# View as (Tim, Dec 7 2026: "When i do View As i want it to be identical to
+# what they would see"): Home's per-person reads take ?as=<name>&role=<role>
+# from the one sign-in that may view as (_may_view_as), and answer for that
+# person. Reads only (GET): nothing is ever saved as someone else.
+SEEN_ROLES = ('member', 'trainer', 'lead', 'admin')
+
+def _seen_me():
+    """The signed-in person, or the person Tim is viewing as: {id, name,
+    role, seen: True}. The name must be on the team (the PIN list or the
+    directors); the role is the one he picked, as the page draws it."""
+    as_name = re.sub(r'\s+', ' ', str(request.args.get('as') or '')).strip()[:80]
+    if request.method == 'GET' and as_name and _may_view_as():
+        role = str(request.args.get('role') or '')
+        key = _turnover_key(as_name)
+        for x in _pass_people():
+            if _turnover_key(x['name']) == key:
+                return {'id': x['id'], 'name': x['name'], 'role': role if role in SEEN_ROLES else x['role'], 'seen': True}
+        if role == 'admin':                       # the Admin Team's card keeps his own name
+            return {'id': _pass_key(as_name), 'name': as_name, 'role': 'admin', 'seen': True}
+        # On the schedule but not on the PIN list: still that person, by name.
+        return {'id': _pass_key(as_name), 'name': as_name, 'role': role if role in SEEN_ROLES else 'member', 'seen': True}
+    return _pass_me()
+
 def _pass_people():
     seen, out = set(), []
     def add(name, role):
@@ -3847,7 +3870,7 @@ pass_api.register(app, me=_pass_me, people=_pass_people, ref=lambda path: db.ref
 # person's own for them.
 import team_extras
 team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase_get_all, access=_turnover_access,
-                     me=_pass_me, people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
+                     me=_pass_me, seen=lambda: _seen_me(), people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
                      is_owner=lambda: bool(session.get('owner')),
                      # The Me page (Tim, Oct 30 2026): the Our Team profile, their own PEA, their uniform orders.
                      profile_of=lambda key: _profiles_all().get(key),
@@ -3995,6 +4018,29 @@ def _home_given(name):
         return None
     return home_lines.pea_given(name, ratings, datetime.now(levelset_sync.STORE_TZ).date(), pea_board.open_days)
 
+def _home_rate(name):
+    """A trainer's own PEA completion (home_lines.pea_rate), from the report
+    the New Hires page draws, so Home and that page count alike."""
+    if not _ensure_cache():
+        return None
+    today = _turnover_today()
+    set_ups, rosters, history = _trainee_hours_live()
+    off = []
+    store = app.extensions.get('roster_off_store')
+    if store is not None:
+        try:
+            store.ensure()
+            off = list(roster_off_api.fold(store.events.values()).values())
+        except roster_off_api.Unavailable:
+            pass
+    pea_of, pea_source = _new_hire_peas((_read_sections() or {}).get('pea'))
+    if pea_source is None:
+        return None
+    people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                  off=off, plans=_trainee_plans(), pea_of=pea_of, pea_source=pea_source,
+                                  pairs=_train_pairs(), kept_trainers=_trainee_trainers_kept())['people']
+    return home_lines.pea_rate(name, people, today)
+
 def _home_trainees(name):
     if not _ensure_cache():
         return None
@@ -4014,10 +4060,10 @@ def _home_huddles():
             for n, s, e in huddle_api.windows(day, timers_api.DEFAULT_CONFIG['hours'], tz)]
     return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
 
-home_lines.register(app, me=lambda: _pass_me(), sources={
-    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given,
+home_lines.register(app, me=lambda: _seen_me(), sources={
+    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
-    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda: forms_api.waiting_count()})
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -4117,8 +4163,9 @@ def _badges_reply(body, status=200):
 
 @app.route('/api/me/badges')
 def my_badges():
-    """The signed-in person's own badges (me-page.js; Home's "New badge")."""
-    p = _pass_me()
+    """The signed-in person's own badges (me-page.js; Home's "New badge");
+    with ?as=, the person Tim is viewing as (_seen_me)."""
+    p = _seen_me()
     if not p or p.get('id') == 'director':
         return _badges_reply({'name': None})
     try:
@@ -4185,7 +4232,7 @@ def _trials_legacy():
         raise RuntimeError('saved state not read')
     return sections.get('people') or {}
 
-trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legacy=_trials_legacy,
+trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people)
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
@@ -4312,6 +4359,10 @@ def home_defaults():
 @app.route('/api/me/home', methods=['GET', 'POST'])
 def my_home():
     p = _home_me()
+    if request.method == 'GET':
+        seen = _seen_me()                          # View as: that person's own choices, to look at only
+        if seen and seen.get('seen'):
+            p = seen
     if not p:
         return _badges_reply({'error': 'Sign in with your own PIN to change your Home.'}, 403)
     ref = db.reference(f"{HOME_PREFS_PATH}/{p['id']}")
