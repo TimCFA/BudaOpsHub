@@ -4106,3 +4106,14 @@ body:not(.locked-out) .tabs .locked-only{display:none !important;}
 body.locked-out .tabs .tab:not([data-view="home"]):not([data-view="manage"]):not(.locked-only),
 body.locked-out .tabs .tab-group,
 body.locked-out #hdrWaste{display:none !important;}
+
+/* The signed-out Home's welcome and how to sign in (right-now.js rnLockedExtraHtml). */
+.rn-welcome p{margin:6px 0 0;}
+.rn-welcome-go .ld-link{font-weight:700;}
+.rn-howto-steps{margin:8px 0 2px;padding-left:20px;display:grid;gap:9px;}
+.rn-howto-steps li{line-height:1.4;}
+.rn-howto-steps .es-line{display:block;}
+/* Whoever holds a signed-out phone may be the kitchen's: these two carry their Spanish. */
+.rn:not(.rn-boh) :is(.rn-welcome, .rn-howto) .es{display:revert;}
+.rn :is(.rn-welcome, .rn-howto) .es-line,
+.rn:not(.rn-boh) :is(.rn-welcome, .rn-howto) .es-line{display:block;margin-top:2px;}

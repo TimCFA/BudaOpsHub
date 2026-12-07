@@ -704,7 +704,9 @@ with `locked: true`, and every other `/api/` call answers 401 except
 `OPEN_API` (signing in, the state calls, Health's visit note, the token
 feeds). The page (`hubLockedOut` / `hubViewOpen` / `HUB_OPEN_VIEWS` in
 state-and-utils.js) shows Home (a sign-in banner and the open pages,
-`rnLockedCard`), Our Why, Training Guides and Manage's PIN screen; the bar is
+`rnLockedCard`, and under it a welcome for someone new with the "Before your
+shift" lines from Manage → Home Page and how to sign in, both with their
+Spanish shown: `rnLockedExtraHtml`), Our Why, Training Guides and Manage's PIN screen; the bar is
 Home, Our Why, Guides; the computer's tabs and the waste chip follow
 `body.locked-out`. It keeps no copy (`cfaBudaOps`) on the phone, and a sign-in
 or a change of the switch reloads it. Off, nothing changes. Store devices are

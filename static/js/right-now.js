@@ -879,6 +879,39 @@ function rnLockedCard(){
                   sub: 'Set Ups, the schedule, Lists and the rest open with your clock-in PIN', go: 'signin', tone: ''}};
 }
 
+// Under it (Tim, Dec 6 2026: "I like 1 and 3"): a welcome for someone new,
+// who often isn't on the PIN report yet, with the "Before your shift" lines
+// directors type in Manage → Home Page (homeData, sent to a locked-out phone),
+// and how to sign in. Both carry Spanish: whoever holds a signed-out phone
+// may be the kitchen's.
+function rnStepHome(){
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /CriOS\//.test(ua) ? 'Tap Share in the address bar, then Add to Home Screen.'
+    : /iPhone|iPad|iPod/.test(ua) ? 'Tap Share at the bottom of Safari, then Add to Home Screen.'
+    : 'Open the browser menu, then Add to Home screen or Install app.';
+}
+function rnLockedExtraHtml(){
+  const step = rnStepHome();
+  const es = t => esSpan(esText(t), true);
+  const before = rnBeforeShift(true);
+  const welcome = `<section class="rn-sec rn-new rn-welcome" aria-label="New here?">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>New here?${esSpan(esText('New here?'), false)}</span></h3>
+      <p>We’re glad you’re here. Ask anything, anytime.${es('Glad you are here')}</p>
+      ${before ? `<div class="rn-new-before"><h4>Before your shift${esSpan(esText('Before your shift'), false)}</h4><ul>${before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
+      <p class="rn-welcome-go"><button type="button" class="ld-link" data-rn-go="guides">Learn your first position in the Training Guides</button>${es('Learn your first position')}</p>
+    </section>`;
+  const how = `<section class="rn-sec rn-howto" aria-label="How to sign in">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.day}<span>How to sign in${esSpan(esText('How to sign in'), false)}</span></h3>
+      <ol class="rn-howto-steps">
+        <li><b>Your clock-in PIN</b> is the 6-digit PIN you clock in with. Tap Sign in and type it.${es('Sign in with the PIN you clock in with')}</li>
+        <li><b>Not working?</b> You may not be on the hub’s list yet. Ask a director or the Admin Team.${es('Ask a director or the Admin Team')}</li>
+        <li><b>Once is enough.</b> Your phone stays signed in until you sign out.${es('Your phone stays signed in')}</li>
+        <li><b>Add Ops Hub to your Home Screen.</b> ${escapeHtml(step)}${es(step)}</li>
+      </ol>
+    </section>`;
+  return {welcome, how};
+}
+
 // The counter tablet's timers on the signed-out Front card (Tim, Nov 18
 // 2026): the ones due now, else the next one coming. Read from the Timers
 // page's own rules (timers.js TimersPage.peek) once the rest of the hub has
@@ -1439,10 +1472,12 @@ function renderRightNow(){
     flow = flow.filter(k => parts[k]).sort((a, b) => place(a) - place(b));
     lead = 1;
   }
-  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('');
+  const extra = card.locked ? rnLockedExtraHtml() : null;   // a phone locked out: welcome and how to sign in
+  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('') + (extra ? extra.welcome : '');
   const side = flow.slice(lead).map(k => parts[k]).join('')
     + (groups.more.length ? `<details class="rn-more rn-sec" data-rn-more${rnMoreOpen ? ' open' : ''}><summary>More about ${escapeHtml(card.kicker || 'today')} <span>${groups.more.length}</span>${RN_ICON_GO}</summary>${lines(groups.more)}</details>` : '')
     + groups.cta.map(r => `<button type="button" class="rn-cta" data-rn-go="${escapeHtml(r.go)}"><span class="rn-cta-main"><b>${escapeHtml(r.text)}</b>${RN_ICON_GO}</span>${es(r.es)}</button>`).join('')
+    + (extra ? extra.how : '')
     + (rnMayEdit(v) && !card.sideSwitch && typeof heOpen === 'function' ? `<button type="button" class="rn-edit" data-rn-edit>${RN_ICON_EDIT}<span>Edit Home${esIn(esText('Edit Home'))}</span></button>` : '');
   // It rises in when Home is opened or someone signs in, once the saved data
   // is in (or early-paint.js has drawn it): never on the minute's redraw.

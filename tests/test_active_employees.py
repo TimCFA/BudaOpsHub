@@ -263,6 +263,21 @@ class ThePageKeepsInStep(unittest.TestCase):
             self.assertIn(go, card)
         self.assertIn("'ourwhy', 'guides'].includes(what)", src)
 
+    def test_a_welcome_for_someone_new_and_how_to_sign_in(self):
+        # Tim, Dec 6 2026: "I like 1 and 3 as well, lets do it".
+        src = read('static/js/right-now.js')
+        extra = src[src.index('function rnLockedExtraHtml'):src.index('// The counter tablet')]
+        self.assertIn('rnBeforeShift(true)', extra)            # the lines directors type, sent as homeData
+        self.assertIn('data-rn-go="guides"', extra)
+        for words in ('6-digit PIN you clock in with', 'Ask a director or the Admin Team', 'stays signed in', 'Add Ops Hub to your Home Screen'):
+            self.assertIn(words, extra)
+        self.assertIn('card.locked ? rnLockedExtraHtml() : null', src)
+        self.assertIn('homeData', appmod.OPEN_KEYS)
+        es = read('static/js/spanish.js')
+        for en in re.findall(r"esText\('([^']+)'\)|es\('([^']+)'\)", extra):
+            key = en[0] or en[1]
+            self.assertIn(f"'{key}':", es, key)
+
     def test_the_computer_tabs(self):
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertEqual(len(re.findall(r'class="tab locked-only"', html)), 2)
