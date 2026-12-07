@@ -103,6 +103,21 @@ setInterval(() => {
   if(sel && sel.value === today && typeof suNowDaypart !== 'undefined' && suNowDaypart[sec] && suDefaultDaypart(sec, today) !== suNowDaypart[sec]) renderAllDayparts();
 }, 30000);
 
+// Placed, but not on the schedule this daypart (suOffSchedule; Tim, Dec 7
+// 2026): a red tag, with their shift under it when they're on another part
+// of the day. In a hand-off, the one who isn't on is named.
+function suUnschedTagHtml(x){
+  const away = x.unsched;
+  if(!away || !away.length) return '';
+  if(away.length < x.names.length){
+    const n = suDisplayName(away[0].name);
+    return `<span class="su-off-tag is-unsched">${escapeHtml(n)} not scheduled${esLine('NAME not scheduled', n)}</span>`;
+  }
+  const shift = away[0].shift;
+  const tag = shift ? `Not scheduled now${esLine('Not scheduled now')}` : `Not on the schedule${esLine('Not on the schedule')}`;
+  return `<span class="su-off-tag is-unsched">${tag}</span>${shift ? `<span class="su-row-note is-unsched">Shift ${escapeHtml(shift)}${esLine('Shift TIME', shift)}</span>` : ''}`;
+}
+
 // "Josh → Lauren @ 7:30", "Avah (arrives 11:30)", "Dan (leaves 6:00)".
 function suSheetNameHtml(t, brk){
   // A needed spot: its light red row and "+ Choose" (Tim, Oct 19 2026).
@@ -174,10 +189,10 @@ function suSheetViewHtml(section, date, dp, dpIndex, m){
     const notes = posNotesFor(m.key + '||' + x.slot);
     const target = pick && !x.names.length;
     return `
-          <div class="su-rowwrap ${notes.length ? 'has-notes' : ''} ${x.coming ? 'is-coming' : ''}">
+          <div class="su-rowwrap ${notes.length ? 'has-notes' : ''} ${x.coming ? 'is-coming' : ''} ${x.unsched && !x.off ? 'is-unsched' : ''}">
           <button type="button" class="su-row su-z-${suZoneKeyOf(section, x.slot)} ${x.needed ? 'is-needed' : ''} ${!x.names.length ? 'is-open' : ''} ${target ? 'is-target' : ''} ${x.coming ? 'is-coming' : ''} ${x.off ? 'is-off' : ''}" data-su-tile="${escapeHtml(x.slot)}" ${x.coming ? `data-su-arrives="${x.coming}"` : ''} aria-label="${escapeHtml(target ? `Put ${pick} in ${x.slot}` : `#${x.rank} ${x.slot}: ${x.names.length ? x.names.join(' then ') : x.needed ? 'needed' : 'open'}${x.coming ? `, not here yet, arrives ${suClock(x.coming)}` : ''}`)}">
             <span class="su-row-slot"><span class="su-row-rank">${x.rank}</span><span class="su-row-slotname">${escapeHtml(x.slot)}${esSpan(esPlace(x.slot), true)}</span></span>
-            <span class="su-row-name">${target ? `<span class="su-row-put">Put ${escapeHtml(pick)} here${esLine('Put NAME here', pick)}</span>` : suSheetNameHtml(x, rowBreak(x))}${x.off && !target ? `<span class="su-off-tag">Off today${esLine('Off today')}</span>` : ''}</span>
+            <span class="su-row-name">${target ? `<span class="su-row-put">Put ${escapeHtml(pick)} here${esLine('Put NAME here', pick)}</span>` : suSheetNameHtml(x, rowBreak(x))}${x.off && !target ? `<span class="su-off-tag">Off today${esLine('Off today')}</span>` : ''}${!x.off && !target ? suUnschedTagHtml(x) : ''}</span>
           </button>
           <button type="button" class="su-row-notebtn ${notes.length ? 'has' : ''}" data-su-note="${escapeHtml(x.slot)}" aria-label="${escapeHtml(`${notes.length ? `Read ${notes.length} note${notes.length === 1 ? '' : 's'} on` : 'Add a note to'} ${x.slot}`)}" title="${notes.length ? `${notes.length} note${notes.length === 1 ? '' : 's'}` : 'Add a note'}">${notes.length ? SU_ICON_NOTE_MARK + (notes.length > 1 ? `<span class="su-row-notecount">${notes.length}</span>` : '') : SU_ICON_PENCIL}</button>
           </div>`;

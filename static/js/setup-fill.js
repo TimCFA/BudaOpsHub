@@ -74,10 +74,13 @@ function fillEmptySlots(section, date, dp, dpIndex){
   // refilled. The replacement only applies if the spot still holds them.
   const onRoster = new Set(suRosterFor(section, date).map(p => lo(p.name)));
   const offToday = n => !onRoster.has(lo(n)) || (typeof rosterIsOff === 'function' && rosterIsOff(date, section, n)) || (timing.gone || []).includes(lo(n));
+  // On today but not in this daypart (a schedule put in again after Set Ups
+  // were filled from the wrong one; Tim, Dec 7 2026): open too.
+  const offDaypart = n => onRoster.size && !suOnDaypart(timing, n) && !(timing.gone || []).includes(lo(n));
   const heldByOff = {};
   slots.forEach(s=>{
     const names = suSplitNames(posAssignments[key + '||' + s]);
-    if(names.length && names.every(offToday)) heldByOff[s] = posAssignments[key + '||' + s];
+    if(names.length && names.every(n => offToday(n) || offDaypart(n))) heldByOff[s] = posAssignments[key + '||' + s];
   });
   const filled = s => !!posAssignments[key + '||' + s] && !heldByOff[s];
 
@@ -85,7 +88,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const placedNames = new Set();
   slots.forEach(s => { if(filled(s)) suSplitNames(posAssignments[key + '||' + s]).forEach(n => placedNames.add(lo(n))); });
   shadowing.forEach(n => placedNames.add(lo(n)));
-  const currentLead = section === 'foh' && posAssignments[leadKey] && !suSplitNames(posAssignments[leadKey]).every(offToday) ? posAssignments[leadKey] : '';
+  const currentLead = section === 'foh' && posAssignments[leadKey] && !suSplitNames(posAssignments[leadKey]).every(n => offToday(n) || offDaypart(n)) ? posAssignments[leadKey] : '';
 
   const proposals = [];   // {slot, rank, name, why, split?, expect?}
   const notes = [];
