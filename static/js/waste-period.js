@@ -245,6 +245,7 @@ function wpRows(){
 
 async function wpFetch(force){
   if(wpWholeLog() || wpLoading) return;
+  if(typeof hubLockedOut === 'function' && hubLockedOut()) return;   // signed out, sign-in required: no waste data
   if(!force && wpServer && Date.now() - wpServerAt < WP_TTL) return;
   wpLoading = true;
   try{

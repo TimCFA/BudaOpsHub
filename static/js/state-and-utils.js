@@ -94,6 +94,21 @@ function jsArg(value){
 const INITIALS_STORAGE_KEY = 'cfaBudaInitials';
 let siIdentity = {name: '', device: '', role: '', required: false, known: false};
 
+// ===== ACTIVE EMPLOYEES ONLY (Tim, Dec 6 2026) =====
+// With Require sign-in on, a phone nobody signed in on (not a shared store
+// device) gets Our Why, Training Guides and Home's greeting, and a way to
+// sign in; Set Ups, schedules, sales, the calendar and every other
+// operational page wait for a sign-in. The server sends such a phone none of
+// that data (app.py ACTIVE EMPLOYEES ONLY); this keeps its pages out of
+// sight. hubLockedByServer is the server's word on the last load or sync.
+let hubLockedByServer = false;
+const HUB_OPEN_VIEWS = ['home', 'hub', 'ourwhy', 'guides', 'talent', 'manage'];
+function hubLockedOut(){
+  if(siIdentity.name || siIdentity.device || (typeof launchManager !== 'undefined' && launchManager)) return false;
+  return hubLockedByServer || (siIdentity.known && siIdentity.required);
+}
+function hubViewOpen(view){ return !hubLockedOut() || HUB_OPEN_VIEWS.includes(view); }
+
 // Who's doing this: the person signed in on this device, else the shared
 // store device, else nobody, and the page asks for a sign-in (sign-in.js).
 // Typed initials are gone (Tim, Oct 25 2026: a signed-out iPad still wrote

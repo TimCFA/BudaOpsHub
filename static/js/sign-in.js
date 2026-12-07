@@ -78,7 +78,8 @@ function siAskToday(){
 
 function siOpen(reason){
   // Opened by a change (waste, a zone check) with nobody signed in: say why.
-  siReason = reason || (siIdentity.required && !siSignedIn() && !siIdentity.device ? 'Sign in with your clock-in PIN to make changes.' : '');
+  siReason = reason || (typeof hubLockedOut === 'function' && hubLockedOut() ? 'Sign in with your clock-in PIN to see Set Ups, the schedule and the rest of the hub.'
+    : siIdentity.required && !siSignedIn() && !siIdentity.device ? 'Sign in with your clock-in PIN to make changes.' : '');
   const sheet = document.getElementById('siSheet');
   if(!sheet) return;
   sheet.classList.add('active');
@@ -199,11 +200,11 @@ function siRenderSettings(){
   root.innerHTML = `
     <label class="launch-setting">
       <input type="checkbox" data-si-require ${siIdentity.required ? 'checked' : ''}>
-      <span><b>${siIdentity.required ? 'On' : 'Off'}</b> — ${siIdentity.required ? 'every change needs a sign-in: a clock-in PIN, Google, or a shared store device.' : 'logging waste, zone checks and notes asks for a sign-in on the page; the server enforces it once this is on. Set Ups is Team Leads and up either way.'}</span>
+      <span><b>${siIdentity.required ? 'On' : 'Off'}</b> — ${siIdentity.required ? 'only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only Home, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span>
     </label>
     <p class="dir-note">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Our Team → PIN on file): they couldn’t make changes with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Our Team → PIN on file before turning this on.'}</p>
     <h4>Shared store devices</h4>
-    <p class="dir-note">A shared device (the kitchen iPad, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
+    <p class="dir-note">A shared device (the kitchen iPad, the counter tablet, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device, and keeps seeing the floor with sign-in required. Make each one a store device before turning sign-in on. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
     ${siDevices.length ? `<ul class="ev-m-list">${siDevices.map(d => `<li class="ev-m-row"><div class="ev-m-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></div><button type="button" class="dir-x" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">${UO_X_ICON}</button></li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
     <form class="ac-form" data-si-device-form>
       <input type="text" id="siDeviceName" placeholder="This device’s name, e.g. Kitchen iPad" maxlength="40" required autocomplete="off">

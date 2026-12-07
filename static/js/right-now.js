@@ -830,6 +830,7 @@ function rnKitchenCard(day){
 // Oct 28 2026: the spots set, zones and waste are the leaders'), or the
 // kitchen's card on a kitchen iPad.
 function rnTeamCard(day){
+  if(typeof hubLockedOut === 'function' && hubLockedOut()) return rnLockedCard();
   if(rnDeviceSide() === 'boh') return rnKitchenCard(day);
   // The front counter (Tim, Dec 6 2026; it was the timers alone): who's
   // leading the shift, where the zone handoff stands (a count, never red:
@@ -848,6 +849,55 @@ function rnTeamCard(day){
   }
   rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', ''));
   return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
+}
+
+// A phone nobody signed in on, with sign-in required (Tim, Dec 6 2026:
+// "greatly restrict what a non-signed in phone can access to mainly just
+// content about Our Why, Training Guides, and other cultural pages"): the
+// greeting and the quote stay; the banner asks for a sign-in, and the pages
+// open to everyone are a tap away. No floor, no calendar, no side switch.
+function rnLockedCard(){
+  const rows = [
+    rnWith(rnRow('', 'Our Why: vision, mission, values and how we win', '', 'ourwhy', ''), {icon: 'heart'}),
+    rnWith(rnRow('', 'Training Guides: what good looks like at each position', '', 'guides', ''), {icon: 'book'}),
+    rnRow('', 'Sign in with your clock-in PIN', '', 'signin', ''),
+  ];
+  return {side: 'foh', rows, team: true, title: '', locked: true, floorTitle: 'Open to everyone',
+          first: {k: 'Signed out', big: 'Sign in to see today', text: 'Sign in to see today',
+                  sub: 'Set Ups, the schedule, Lists and the rest open with your clock-in PIN', go: 'signin', tone: ''}};
+}
+
+// Under it (Tim, Dec 6 2026: "I like 1 and 3"): a welcome for someone new,
+// who often isn't on the PIN report yet, with the "Before your shift" lines
+// directors type in Manage → Home Page (homeData, sent to a locked-out phone),
+// and how to sign in. Both carry Spanish: whoever holds a signed-out phone
+// may be the kitchen's.
+function rnStepHome(){
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /CriOS\//.test(ua) ? 'Tap Share in the address bar, then Add to Home Screen.'
+    : /iPhone|iPad|iPod/.test(ua) ? 'Tap Share at the bottom of Safari, then Add to Home Screen.'
+    : 'Open the browser menu, then Add to Home screen or Install app.';
+}
+function rnLockedExtraHtml(){
+  const step = rnStepHome();
+  const es = t => esSpan(esText(t), true);
+  const before = rnBeforeShift(true);
+  const welcome = `<section class="rn-sec rn-new rn-welcome" aria-label="New here?">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>New here?${esSpan(esText('New here?'), false)}</span></h3>
+      <p>We’re glad you’re here. Ask anything, anytime.${es('Glad you are here')}</p>
+      ${before ? `<div class="rn-new-before"><h4>Before your shift${esSpan(esText('Before your shift'), false)}</h4><ul>${before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
+      <p class="rn-welcome-go"><button type="button" class="ld-link" data-rn-go="guides">Learn your first position in the Training Guides</button>${es('Learn your first position')}</p>
+    </section>`;
+  const how = `<section class="rn-sec rn-howto" aria-label="How to sign in">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.day}<span>How to sign in${esSpan(esText('How to sign in'), false)}</span></h3>
+      <ol class="rn-howto-steps">
+        <li><b>Your clock-in PIN</b> is the 6-digit PIN you clock in with. Tap Sign in and type it.${es('Sign in with the PIN you clock in with')}</li>
+        <li><b>Not working?</b> You may not be on the hub’s list yet. Ask a director or the Admin Team.${es('Ask a director or the Admin Team')}</li>
+        <li><b>Once is enough.</b> Your phone stays signed in until you sign out.${es('Your phone stays signed in')}</li>
+        <li><b>Add Ops Hub to your Home Screen.</b> ${escapeHtml(step)}${es(step)}</li>
+      </ol>
+    </section>`;
+  return {welcome, how};
 }
 
 // The counter tablet's timers on the signed-out Front card (Tim, Nov 18
@@ -910,7 +960,7 @@ function rnCardFor(v, day){
   card.rows = card.rows.concat(cel.filter(r => !r.mine));
   // The day's events: quiet lines after the person's own, above the way to
   // sign in on a signed-out card. Not on a new hire's card.
-  if(!card.newHire){
+  if(!card.newHire && !card.locked){
     const evs = rnEventRows(day, card.side === 'boh', !!card.team);
     const at = card.sideSwitch && card.rows.length ? card.rows.length - 1 : card.rows.length;
     card.rows = card.rows.slice(0, at).concat(evs, card.rows.slice(at));
@@ -1435,10 +1485,12 @@ function renderRightNow(){
     flow = flow.filter(k => parts[k]).sort((a, b) => place(a) - place(b));
     lead = 1;
   }
-  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('');
+  const extra = card.locked ? rnLockedExtraHtml() : null;   // a phone locked out: welcome and how to sign in
+  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('') + (extra ? extra.welcome : '');
   const side = flow.slice(lead).map(k => parts[k]).join('')
     + (groups.more.length ? `<details class="rn-more rn-sec" data-rn-more${rnMoreOpen ? ' open' : ''}><summary>More about ${escapeHtml(card.kicker || 'today')} <span>${groups.more.length}</span>${RN_ICON_GO}</summary>${lines(groups.more)}</details>` : '')
     + groups.cta.map(r => `<button type="button" class="rn-cta" data-rn-go="${escapeHtml(r.go)}"><span class="rn-cta-main"><b>${escapeHtml(r.text)}</b>${RN_ICON_GO}</span>${es(r.es)}</button>`).join('')
+    + (extra ? extra.how : '')
     + (rnMayEdit(v) && !card.sideSwitch && typeof heOpen === 'function' ? `<button type="button" class="rn-edit" data-rn-edit>${RN_ICON_EDIT}<span>Edit Home${esIn(esText('Edit Home'))}</span></button>` : '');
   // It rises in when Home is opened or someone signs in, once the saved data
   // is in (or early-paint.js has drawn it): never on the minute's redraw.
@@ -1514,6 +1566,7 @@ function rnGroupOf(r, card){
   if(/^event:/.test(r.go)) return 'cal';
   if(/^tickets?(:|$)/.test(r.go)) return 'tix';
   if(r.go === 'signin') return 'cta';
+  if(card.locked) return 'floor';   // the pages open to everyone (rnLockedCard)
   return r.mine || (card.team && !card.sideSwitch) ? 'day' : 'floor';
 }
 // A line's label, its words that matter, and the detail after.
@@ -1655,7 +1708,7 @@ function rnGo(g){
   else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)
   else if((what === 'guide' || what === 'plan') && typeof pgGo === 'function') pgGo(rest);   // a position's Training Guide (position-guides.js)
   else if(what === 'training') rnOpenSetups(parts[0] === 'boh' ? 'boh' : 'foh', today, parts[1] || '');
-  else if(['celebrate', 'forms', 'huddle', 'scoreboard'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
+  else if(['celebrate', 'forms', 'huddle', 'scoreboard', 'ourwhy', 'guides'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
   else if(what === 'givepea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }

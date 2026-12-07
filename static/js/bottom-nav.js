@@ -118,6 +118,7 @@
 
   // Who is holding the device.
   function role(){
+    if(typeof hubLockedOut === 'function' && hubLockedOut()) return 'locked';
     const r = (typeof acUser !== 'undefined' && acUser && acUser.role) || '';
     const mgr = typeof launchManager !== 'undefined' && !!launchManager;
     if(['director', 'manager', 'admin'].includes(r) || (mgr && !r)) return 'director';
@@ -126,6 +127,7 @@
     return 'member';
   }
   function barFor(who){
+    if(who === 'locked') return ['home', 'ourwhy', 'guides'];   // signed out, sign-in required
     if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
     const fourth = can('talent') ? 'talent' : 'calendar';
     if(!can('tasks')){
@@ -140,6 +142,7 @@
 
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
+    if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
     if(typeof launchIsOn === 'function' && launchIsOn() && typeof LAUNCH_VIEWS !== 'undefined' && !LAUNCH_VIEWS.includes(view)) return false;
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
@@ -196,6 +199,7 @@
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
+    document.body.classList.toggle('locked-out', typeof hubLockedOut === 'function' && hubLockedOut());   // the computer's tabs (theme-cfa.css)
     document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
     document.body.classList.toggle('tasks-off', !can('tasks'));     // and its Tasks tab
     // Something waiting on a page that isn't in the bar.
