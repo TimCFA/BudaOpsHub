@@ -54,6 +54,7 @@
     manage: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     hub: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     // Manage's own sections (manage-and-import.js mgIcons)
     uploads: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
@@ -118,6 +119,7 @@
 
   // Who is holding the device.
   function role(){
+    if(typeof hubLockedOut === 'function' && hubLockedOut()) return 'locked';
     const r = (typeof acUser !== 'undefined' && acUser && acUser.role) || '';
     const mgr = typeof launchManager !== 'undefined' && !!launchManager;
     if(['director', 'manager', 'admin'].includes(r) || (mgr && !r)) return 'director';
@@ -126,6 +128,7 @@
     return 'member';
   }
   function barFor(who){
+    if(who === 'locked') return ['home', 'ourwhy', 'guides'];   // signed out, sign-in required
     if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
     const fourth = can('talent') ? 'talent' : 'calendar';
     if(!can('tasks')){
@@ -140,6 +143,7 @@
 
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
+    if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
     if(typeof launchIsOn === 'function' && launchIsOn() && typeof LAUNCH_VIEWS !== 'undefined' && !LAUNCH_VIEWS.includes(view)) return false;
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
@@ -196,6 +200,7 @@
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
+    document.body.classList.toggle('locked-out', typeof hubLockedOut === 'function' && hubLockedOut());   // the computer's tabs (theme-cfa.css)
     document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
     document.body.classList.toggle('tasks-off', !can('tasks'));     // and its Tasks tab
     // Something waiting on a page that isn't in the bar.
@@ -218,6 +223,12 @@
     if(!PAGES[view] || view === 'home' || view === 'hub') return;
     try{ localStorage.setItem(RECENT_KEY, JSON.stringify([view].concat(recent().filter(v => v !== view)).slice(0, 6))); }catch(e){ /* this visit only */ }
   }
+  // The page someone was on before Hub or Forms, this visit only: the
+  // Feedback form (form-definitions.js, hub_feedback) starts with its name.
+  // A page counts once it was in view a moment, so an address that opens a
+  // page over Home on load doesn't name Home.
+  let feedbackFrom = '', viewSince = Date.now() + 4000;
+  window.hubFeedbackPage = () => feedbackFrom && PAGES[feedbackFrom] ? PAGES[feedbackFrom].label : '';
   let query = '';
   function tile(view){
     const p = PAGES[view], n = badge(view);
@@ -239,6 +250,8 @@
       const views = Object.keys(PAGES).filter(v => PAGES[v].group === g.key && can(v) && !mine.includes(v));
       if(views.length) html += `<section class="hub-grp"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-tiles">${views.map(tile).join('')}</div></section>`;
     });
+    // Feedback (Tim, Dec 7 2026): one of the Forms, a tap away from every page's Hub.
+    if(can('forms')) html += `<section class="hub-grp"><h3 class="hub-h">Ops Hub <i>Ops Hub</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-feedback><span class="hub-ic">${svg('chat', 19)}</span><span class="hub-tx"><span class="hub-lb">Feedback<i class="hub-es">Comentarios</i></span><span class="hub-about">Something broken, confusing, or great? Tell Tim</span></span></button></div></section>`;
     const dark = document.documentElement.dataset.theme === 'dark';
     html += `<section class="hub-grp"><h3 class="hub-h">Display <i>Pantalla</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-theme role="switch" aria-checked="${dark}"><span class="hub-ic">${svg('moon', 19)}</span><span class="hub-tx"><span class="hub-lb">Dark mode</span><span class="hub-about">${dark ? 'On' : 'Off'}</span></span></button></div></section>`;
     return html;
@@ -265,6 +278,7 @@
           document.getElementById('hubList').innerHTML = hubList();
           return;
         }
+        if(e.target.closest('[data-hub-feedback]')){ if(typeof fmOpenForm === 'function') fmOpenForm('hub_feedback'); return; }
         const t = e.target.closest('[data-hub-go]');
         if(t) go(t.dataset.hubGo);
       });
@@ -326,6 +340,10 @@
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
       if(now !== was) noteRecent(now);
+      if(now !== was){
+        if(!['hub', 'forms'].includes(was) && PAGES[was] && Date.now() - viewSince > 1200) feedbackFrom = was;
+        viewSince = Date.now();
+      }
       sync();
       return out;
     };

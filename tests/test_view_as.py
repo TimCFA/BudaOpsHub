@@ -81,6 +81,74 @@ class Pea(unittest.TestCase):
         self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json(), {'name': None, 'positions': []})
 
 
+class TheSameHome(unittest.TestCase):
+    """Tim, Dec 7 2026: 'When i do View As i want it to be identical to what
+    they would see.' Home's per-person reads answer for the person he is
+    looking as (app.py _seen_me): for him only, on a read only."""
+
+    def setUp(self):
+        self._people = appmod._pass_people
+        appmod._pass_people = lambda: [{'id': appmod._pass_key('Ana Ruiz'), 'name': 'Ana Ruiz', 'role': 'member'},
+                                       {'id': appmod._pass_key('Tia Wells'), 'name': 'Tia Wells', 'role': 'trainer'}]
+
+    def tearDown(self):
+        appmod._pass_people = self._people
+
+    def seen(self, sess, url, method='GET'):
+        with appmod.app.test_request_context(url, method=method):
+            appmod.session.update(sess)
+            return appmod._seen_me()
+
+    def test_tim_reads_as_them(self):
+        got = self.seen(TIM, '/api/home/lines?as=ana%20%20ruiz&role=member')
+        self.assertEqual(got, {'id': appmod._pass_key('Ana Ruiz'), 'name': 'Ana Ruiz', 'role': 'member', 'seen': True})
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Tia%20Wells&role=lead')['role'], 'lead')         # the role he picked
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Tia%20Wells&role=director')['role'], 'trainer')  # never a made-up one
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Timothy%20Lane&role=admin')['role'], 'admin')   # the Admin Team's card, his name
+
+    def test_only_tim_and_only_a_read(self):
+        other = dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'})
+        self.assertEqual(self.seen(other, '/api/home/lines?as=Ana%20Ruiz&role=member')['name'], 'Kianna Ramos')
+        member = {'user': {'name': 'Ben Cole', 'role': 'member', 'via': 'pin'}}
+        self.assertEqual(self.seen(member, '/api/home/lines?as=Ana%20Ruiz')['name'], 'Ben Cole')
+        self.assertIsNone(self.seen({}, '/api/home/lines?as=Ana%20Ruiz'))
+        self.assertEqual(self.seen(TIM, '/api/me/home?as=Ana%20Ruiz', 'POST')['name'], 'Timothy Lane')    # nothing saved as someone else
+        self.assertEqual(self.seen(TIM, '/api/home/lines')['name'], 'Timothy Lane')
+
+    def test_the_reads_that_take_it(self):
+        src = read('app.py')
+        self.assertIn("home_lines.register(app, me=lambda: _seen_me(),", src)
+        self.assertIn("trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(),", src)
+        self.assertIn("me=_pass_me, seen=lambda: _seen_me(), people=_pass_people,", src)
+        self.assertIn("p = (seen or me)()", read('team_extras.py'))
+        self.assertIn("p = (seen or me)()", read('trials_api.py'))
+        self.assertEqual(read('team_extras.py').count('(seen or me)()'), 1)      # only /api/me/extras: every save is his own
+        self.assertEqual(read('trials_api.py').count('(seen or me)()'), 1)
+        for f, url in (('home-lines.js', 'vaUrl(url)'), ('right-now.js', "seen('/api/me/badges')"), ('right-now.js', "vaUrl('/api/me/home')"),
+                       ('team-extras.js', "vaUrl('/api/me/extras')"), ('trials.js', 'vaUrl(`${API_BASE}/api/trials/mine`)')):
+            self.assertIn(url, read('static', 'js', f), f)
+        va = read('static', 'js', 'view-as.js')
+        self.assertIn("return vaAs ? 'as=' + encodeURIComponent(vaAs.name) + '&role=' + encodeURIComponent(vaAs.role) : '';", va)
+
+    def test_their_own_edit_home_choices_are_read_never_written(self):
+        c = appmod.app.test_client()
+        with c.session_transaction() as s:
+            s.clear(); s.update(TIM)
+        asked = []
+        class Ref:
+            def __init__(self, path): self.path = path
+            def get(self): asked.append(self.path); return {'order': ['pea', 'me'], 'hidden': [], 'at': 5}
+            def set(self, v): asked.append(('set', self.path))
+        real, defaults = appmod.db.reference, appmod._home_defaults
+        appmod.db.reference, appmod._home_defaults = (lambda path: Ref(path)), (lambda fresh=False: {})
+        try:
+            got = c.get('/api/me/home?as=Ana%20Ruiz&role=member').get_json()
+        finally:
+            appmod.db.reference, appmod._home_defaults = real, defaults
+        self.assertEqual(asked, [f"{appmod.HOME_PREFS_PATH}/{appmod._pass_key('Ana Ruiz')}"])
+        self.assertEqual(got['at'], 5)
+
+
 class ManagePinsAreNobodysOwn(unittest.TestCase):
     # Tim, Nov 24 2026: his clock-in PIN was the director PIN too, so it
     # signed him in as "Director" and never by name. Neither shared PIN can
@@ -163,3 +231,72 @@ class Page(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# Tim, Dec 7 2026: "When I select a tier, can the drop down only populate
+# people from the selected tier?" and one tap back to his own view.
+TIERS = r"""
+const fs = require('fs'), vm = require('vm');
+const btn = {dataset: {}, addEventListener(){}, set innerHTML(v){ this.html = v; }, get innerHTML(){ return this.html; }};
+const ctx = {console, document: {body: {classList: {toggle(){}, remove(){}}, insertBefore(){}, firstChild: null},
+  getElementById: id => id === 'vaBtn' ? btn : null, querySelector: () => null, createElement: () => ({setAttribute(){}, addEventListener(){}, remove(){}, classList: {add(){}, remove(){}}})}};
+vm.createContext(ctx);
+vm.runInContext(`
+  var acUser = {name: 'Timothy Lane', role: 'director', via: 'pin'};
+  var siIdentity = {name: 'Timothy Lane', role: 'director', device: '', required: true, known: true};
+  var launchManager = true;
+  var today = '2026-12-07';
+  var fohRoster = {'2026-12-07': [{name: 'Ana Ruiz'}, {name: 'Leo Park'}, {name: 'Maya Chen'}, {name: 'Kianna Ramos'}],
+                   '2026-12-09': [{name: 'Sam Ortiz'}, {name: 'Ella Kim'}]};
+  var bohRoster = {'2026-12-07': [{name: 'Diego Flores'}, {name: 'Priya Shah'}]};
+  var leaderRoster = [{name: 'Leo Park', roles: []}, {name: 'Priya Shah', roles: []}];
+  var tmPinNames = null;
+  function dirList(){ return [{name: 'Timothy Lane'}, {name: 'Kianna Ramos'}]; }
+  function escapeHtml(s){ return String(s); }
+  function renderRightNow(){}
+`, ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const out = {};
+const names = r => vm.runInContext('vaNamesFor(' + JSON.stringify(r) + ')', ctx);
+out.before = {member: names('member'), lead: names('lead')};
+vm.runInContext(`tmPinNames = [{name: 'Ana Ruiz', role: 'member'}, {name: 'Leo Park', role: 'member'}, {name: 'Maya Chen', role: 'trainer'},
+  {name: 'Sam Ortiz', role: 'member'}, {name: 'Ella Kim', role: 'admin'}, {name: 'Diego Flores', role: 'trainer'},
+  {name: 'Priya Shah', role: 'lead'}, {name: 'Rosa Diaz', role: 'trainer'}];`, ctx);
+out.member = names('member'); out.trainer = names('trainer'); out.lead = names('lead');
+out.defaultTrainer = vm.runInContext('vaDefaultName("trainer")', ctx);
+vm.runInContext('vaSetAllowed(true)', ctx);
+out.offLabel = /View as/.test(btn.html);
+vm.runInContext('vaStart("trainer", "Maya Chen")', ctx);
+out.onLabel = /Back to me/.test(btn.html);
+vm.runInContext('vaButtonClick()', ctx);
+out.afterOne = vm.runInContext('({on: vaActive(), name: acUser.name, role: acUser.role, mgr: launchManager})', ctx);
+out.backLabel = /View as/.test(btn.html);
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+class Tiers(unittest.TestCase):
+    def test_list_and_one_tap_back(self):
+        js = os.path.join(ROOT, 'static', 'js', 'view-as.js')
+        got = json.loads(subprocess.run(['node', '-e', TIERS, js], capture_output=True, text=True, check=True).stdout)
+        # Before the PIN list is in, the leader list alone sorts them; directors are out.
+        self.assertEqual(got['before']['lead'], ['Leo Park', 'Priya Shah'])
+        self.assertNotIn('Leo Park', got['before']['member'])
+        self.assertNotIn('Kianna Ramos', got['before']['member'])
+        # Then each tier is its own: today first, later this week, then the rest
+        # of the tier off the schedule. Leo is on the leader list, so a Team Lead.
+        self.assertEqual(got['member'], ['Ana Ruiz', 'Sam Ortiz'])
+        self.assertEqual(got['trainer'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
+        self.assertEqual(got['lead'], ['Leo Park', 'Priya Shah'])
+        self.assertEqual(got['defaultTrainer'], 'Diego Flores')
+        # The header button is View as, then Back to me, and one tap is him again.
+        self.assertTrue(got['offLabel'])
+        self.assertTrue(got['onLabel'])
+        self.assertEqual(got['afterOne'], {'on': False, 'name': 'Timothy Lane', 'role': 'director', 'mgr': True})
+        self.assertTrue(got['backLabel'])
+
+    def test_sheet_offers_the_way_back(self):
+        src = read('static', 'js', 'view-as.js')
+        self.assertIn("if(r.dataset.vaRole === 'director' && vaAs){ vaClose(); vaStop(); return; }", src)
+        self.assertIn('data-va-back-sheet', src)
+        self.assertIn('.va-sheet-back{', read('static', 'css', 'theme-cfa.css'))

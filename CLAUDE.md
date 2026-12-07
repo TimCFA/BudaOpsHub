@@ -33,6 +33,17 @@ Home screen quotes (`homeQuotes` in static/js/zone-reset.js) must be verbatim an
 checked against a published source; each carries its author and source. Never
 paraphrase or add an unsourced quote.
 
+The quote is meant to stand out, not shrink (Tim, Dec 6 2026: "It looks
+like clutter now because it doesn't stand out"; "the best quotes and the
+best way of displaying them"): a pull quote on its own white card under the
+greeting, a big red opening mark, the words in the slab at headline size
+(bigger the shorter it is: `homeQuoteSize`), the author in small caps over
+the source. One quote a day, the same on every device in the store
+(`homeQuoteOfDay`; it was a new one at every load), a tap shows another
+until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
+that were long or needed their context went that night. Tests: `TheQuote`
+in `tests/test_right_now.py`.
+
 ## Spanish
 
 Everything the kitchen (BOH) team sees carries Spanish next to the English; FOH
@@ -205,7 +216,8 @@ like to be really intentional with the home page"; he answered a list of 21,
 kept in project memory, `home-tiers`). What the phone can't work out comes
 from one read, `/api/home/lines` (`home_lines.py`, drawn by
 `static/js/home-lines.js`, a late script; at most every ten minutes a
-person, nothing stored, never under View as). Everyone by name: what is
+person, nothing stored; under View as it is asked for as that person, see
+View as). Everyone by name: what is
 being celebrated about them today (birthday, work anniversary, a shout-out
 of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
@@ -213,7 +225,12 @@ schedule). Team Members and Trainers: "Your PEA" is one line, their best
 position, that opens all their scores (`rnPeaRow`; it was a grid). A new
 hire: today's position opens its Training Guide, and this week's position
 on their plan. A Trainer: who they're training today, "Today's PEA" for each
-(never "owed": Tim found it "judicial and negative") and their own PEAs
+(never "owed": Tim found it "judicial and negative"), their PEA completion
+(Tim, Dec 7 2026: "a blurb about their PEA completion rate"; `rate`,
+`home_lines.pea_rate`: of the finished shifts of the last 30 days Set Ups
+paired them with a new hire, how many had that new hire's PEA that day,
+the count New Hires' PEA days sheet shows beside each trainer; never red,
+green at every one, no line with no such shifts) and their own PEAs
 given this month; the store's PEAs-a-day line stays the leaders'. A Team
 Lead: a "Your day" section with their shift (no time left: "people don't
 necessarily need to see time left on their homepage"), the dayparts they are
@@ -221,10 +238,13 @@ Lead Captain for and their huddle (when the pre-huddle opens, then to close
 it), and the day's schedule as a quiet line. A director: huddles set and
 closed today, and the Scoreboard (lead measures on track this week, the
 year's sales against the goal). The Admin Team has its own Home (their
-sign-in is a manager session, so it used to be the director's): the day's
-schedule on the banner, forms waiting (counted at most every half hour: it
-reads every submission), uniform credit to review, celebrations coming up,
-no floor tiles. A signed-out front counter: the zone handoff as a count
+sign-in is a manager session, so it used to be the director's): clerical
+and administrative only, nothing about who is on the clock or arriving
+(Tim, Dec 6 2026: "Admin team is never in restaurant so their need for
+operational knowledge is fairly minimal"). The banner is the Forms inbox
+(counted at most every half hour: it reads every submission), then the
+hospitality order, uniform credit to review and celebrations coming up; no
+floor tiles, no roster line. A signed-out front counter: the zone handoff as a count
 (never red), the timers, who's leading the shift. Off Home: "Uniform credit
 left" and "Waste today". Not built: late-break tracking (the store isn't
 scheduling breaks in the hub), an executive or operator tier (with the
@@ -261,7 +281,8 @@ directors (`/api/home/defaults`, one record a layout under
 order and switches still go over it (`rnEffectivePrefs`); a locked section
 stays as the director set it, on or off, and their sheet shows a lock in
 place of its switch. Reset to default goes back to the role's; View as
-shows the role's. No default set, nothing changes.
+shows the person's own choices over the role's, read only. No default set,
+nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
@@ -400,6 +421,33 @@ stay with directors. A form's own file questions take the same kinds (PDF,
 photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
+
+## Feedback on Ops Hub
+
+One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just
+make it one of the forms? I don't want to add a completely unique
+functionality"; the why is Linear TIM-107: leaders shape the hub before
+rollout, and most past feedback was about getting around). `hub_feedback` in
+form-definitions.js, under its own section "About Ops Hub": What kind (Bug,
+Confusing, Idea, Love it), Which page (filled in with the page they were on
+before Hub or Forms, `hubFeedbackPage` in bottom-nav.js; a page counts once
+it was in view a moment), the note (1,000 characters at most), a screenshot
+if they like, and their name (filled in for someone signed in by name;
+`default` may be a function, asked each time the form opens). Everyone can
+send it; it reads in Forms → Submissions like every form (directors, the
+manager PIN, the Admin Team) with its New / In progress / Done and a note.
+Hub has a Feedback tile that opens it, and `/forms#feedback` opens it from a
+link. Tests: the Feedback tests in `tests/test_forms.py`.
+
+Every form takes a sign-in to send, and starts with your name (Tim, Dec 7
+2026: "Can you offer an autofill option for names on forms? Form completion
+should require someone to be signed in"): signed in by name or the manager
+PIN (`_signed_in` in forms_api.py, 401 otherwise, a shared device included);
+signed out, Forms says "Sign in to fill out a form" and a tapped form opens
+once they have (`fmPending` in forms.js). Every `role: 'submitter'` question
+starts as the signed-in name (`me` on the engine's mount), still free to
+change. An anonymous report still keeps no name. Tests: SignInToSend in
+`tests/test_forms.py`.
 
 ## Hospitality Supplies
 
@@ -686,9 +734,50 @@ the schedule). It sets `acUser`, `siIdentity` and `launchManager` and draws
 again, so a change to what a role sees needs nothing here: keep reading who's
 here from those. It's a look only: `siMayChange` says no while it's on, Manage
 closes for the team's roles, his own tickets and uniform credit stay off the
-card, and a reload is him again. The server adds only that person's PEA
-(`/api/me/pea?as=`, which his director session already holds). Tests:
-`tests/test_view_as.py`.
+card, and a reload is him again. Home is the Home that person sees (Tim,
+Dec 7 2026: "When i do View As i want it to be identical to what they would
+see"; a day off looked bare because the server's lines were left out): the
+reads only the server can answer are asked for as them (`vaUrl` /
+`vaQuery` in view-as.js put `?as=<name>&role=<role>` on `/api/home/lines`,
+`/api/me/badges`, `/api/me/extras`, `/api/trials/mine`, `/api/me/home` and
+`/api/me/pea`; app.py `_seen_me` answers it for him alone, on a GET alone,
+so nothing is ever saved as someone else). Their own Edit Home choices
+show too, kept in memory only (`rnSeenPrefs`), and can't be changed from
+there. A new per-person read for Home goes through `vaUrl` and `_seen_me`,
+never skipped under View as. Still his own, so still off the card:
+tickets (Tasks is off), his hospitality asks, and "New badge" goes by
+what this device has seen. The person list holds only the tier picked
+(Tim, Dec 7 2026; `vaRoleOf`: the Directors list, then the PIN list's role
+from `/api/team/names`, then the leader list), and while it's on the
+header's button is "Back to me", one tap from any view (the bar's Change
+opens the sheet). Tests: `tests/test_view_as.py`.
+
+## Active employees only
+
+With Require sign-in on (Manage → Team and sign-in; Tim, Dec 6 2026: "greatly
+restrict what a non-signed in phone can access to mainly just content about
+Our Why, Training Guides, and other cultural pages ... set ups, sales
+reports, cems, calendars, schedules, these should all be restricted to
+signed in phones"), a phone that is neither signed in by name, a manager
+session nor a shared store device (`secure/devices`) is locked out (app.py
+`_locked_out`, "ACTIVE EMPLOYEES ONLY"): the state calls send it only
+`OPEN_KEYS` (what Our Why and Home's greeting read) under a `~open` version,
+with `locked: true`, and every other `/api/` call answers 401 except
+`OPEN_API` (signing in, the state calls, Health's visit note, the token
+feeds). The page (`hubLockedOut` / `hubViewOpen` / `HUB_OPEN_VIEWS` in
+state-and-utils.js) shows Home (a sign-in banner and the open pages,
+`rnLockedCard`, and under it a welcome for someone new with the "Before your
+shift" lines from Manage → Home Page and how to sign in, both with their
+Spanish shown: `rnLockedExtraHtml`), Our Why, Training Guides and Manage's PIN screen; the bar is
+Home, Our Why, Guides; the computer's tabs and the waste chip follow
+`body.locked-out`. It keeps no copy (`cfaBudaOps`) on the phone, and a sign-in
+or a change of the switch reloads it. Off, nothing changes. Store devices are
+set up in Manage before the switch goes on, or the kitchen iPad and counter
+tablet see Home only. A new cultural page goes in `HUB_OPEN_VIEWS`, and any
+saved key it reads in `OPEN_KEYS` (the tests check Our Why's). A Google
+sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
+and ends when its address comes off the Google accounts list. Tests:
+`tests/test_active_employees.py`.
 
 ## Off the roster
 
@@ -718,7 +807,9 @@ database and back to every phone; Render's bandwidth). Once a day the server
 (`list_tally.py` has the rules, app.py "LISTS" runs them in the background
 off a load or sync, never in a start's first ten minutes) writes one record
 per finished day under `lists/tally/<date>` in Firebase: each handoff's Lead
-Captain (from Set Ups, else its history), items done, items in all. That is
+Captain (from Set Ups, else its history), items done, items in all, and each
+zone's share (`zones`, Tim, Nov 24 2026: which zones are the weak ones over
+time; a list, since a zone's name holds a '/'). That is
 the leaders' accumulating list score (Tim: credit the Lead Captain; which
 items were ticked needn't be kept), kept for good, never a saved-state
 section. Only after the record is written, and after a one-time whole copy
@@ -730,7 +821,9 @@ has is left as it is, never trimmed uncounted. Nothing else in those sections
 is touched and no saved setting changed. A day whose ticks are already
 trimmed is never written again (Set Ups still naming its Lead Captain would
 count it as 0). `/api/lists/tally` (directors) adds
-the records up per leader; no page shows it yet. Tests:
+the records up per leader and per zone (weakest first); no page shows it
+yet. The days trimmed on Nov 23, before zones were kept, got theirs once from
+the pre-trim copy. Tests:
 `tests/test_list_tally.py`.
 
 ## Badges
@@ -876,7 +969,14 @@ and DT rank from the uploads, each with its date, red past 14 days; they and
 of its own now, a "‹ Scoreboard" back). Quarter: the measures week by week
 (this week first), LX's Business Metrics (moved from the LX tab, same ids,
 lx-quarters.js) and the cards that were on Waste but aren't waste (safe
-count, zone resets, food safety, custom scoreboards). The TX tab (two links)
+count, zone resets, food safety, custom scoreboards). Under the measures,
+Zones this quarter (Tim, Dec 7 2026, his pick for where leaders see which
+zones keep getting missed; `zone_board`, `zoneBoard` on `/api/scoreboard`,
+`sbwZonesHtml`): each zone's items ticked out of its items at every handoff
+of the quarter's finished days, weakest first, a bar against the zones goal,
+and the handoff it's missed most at; days the hub can't split by zone
+(trimmed before the tally kept `zones`) are left out, never counted as
+none. The TX tab (two links)
 and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
 English only. Tests: `tests/test_scoreboard_week.py`.
 
@@ -1091,7 +1191,7 @@ The rules are a list Tim can see and change (`RULES`: minors; hours in the
 week, days in the week, long and short shift, close then open, break, double
 booked; the shapes of a floor shift: split, short morning, leaving in the
 lunch rush, late clock-in, out at close or after cleanup; leader on the
-floor, people on the floor (Front and Kitchen), truck, store hours, permit; someone who has left, not on the team
+floor, people on the floor (Front and Kitchen), truck, store hours; someone who has left, not on the team
 list), each with a switch, a level (must fix / worth a look / good to know)
 and its numbers. Where the store's own weekly build states a law the
 starting number is the store's (Tim, Dec 3 2026, the build files he sent:
@@ -1106,9 +1206,13 @@ the rest are the build's assumptions until Tim sets his own. Run over that build
 audit lists as exceptions and nothing else; keep it that way. Hours in the
 week counts paid hours, each shift's unpaid break taken off (the store's
 9.5-hour shifts are 9 hours paid); every other number is scheduled hours.
-The check runs on the server only (`check`); ages and permit dates come
+The check runs on the server only (`check`); ages come
 from Profiles and leave the server only as a flag's words. Must-fix does not
-block publishing: the sheet says what is still open and asks.
+block publishing: the sheet says what is still open and asks. Nothing on the
+builder reads the food handler permit (Tim, Dec 6 2026: "i dont want to see
+flags or notifications about expired food handlers permits"): the rule is
+off the list and the check, and a switch saved for it is ignored. Permits
+stay in Profiles; don't bring the flag back without Tim.
 
 Publishing puts the week into Set Ups the one way the HotSchedules import
 does: the page hands each day still to come to `wriApplyDay`

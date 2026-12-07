@@ -19,7 +19,7 @@ class TabOrder(unittest.TestCase):
         row = page[page.index('<div class="tabs" role="tablist">'):page.index('</div>\n  </div>', page.index('<div class="tabs" role="tablist">'))]
         tabs = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)', row)
         shown = [name.strip() for cls, view, name in tabs
-                 if not re.search(r'full-only|hc-only|pf-only|manager-only', cls or '') and view not in ('roles', 'pea', 'talent')]
+                 if not re.search(r'full-only|hc-only|pf-only|manager-only|locked-only', cls or '') and view not in ('roles', 'pea', 'talent')]
         self.assertEqual(shown, ['Home', 'Set Ups', 'Lists', 'Waste', 'Calendar', 'Schedule', 'Tasks', 'Forms', 'Manage'])
         # PEA Scores sits after Schedule, for those who can open it.
         views = [view for cls, view, name in tabs]

@@ -276,9 +276,18 @@ class Rules(unittest.TestCase):
         self.assertEqual(t.info('Alexander Hart')['role'], 'lead')
         self.assertFalse(t.info('Alexandra Stone')['known'])
 
-    def test_a_permit_that_runs_out_mid_week(self):
-        found = of(flags([sh('aaaaaa', 'Ana Ruiz', 0, 6, 14), sh('bbbbbb', 'Ana Ruiz', 4, 6, 14)], permits={'Ana Ruiz': DAYS[2]}), 'permit')
-        self.assertEqual(found[0]['shifts'], ['bbbbbb'])
+    def test_a_food_handler_permit_is_never_flagged(self):
+        # Tim, Dec 6 2026: "i dont want to see flags or notifications about expired food handlers permits"
+        week = [sh('aaaaaa', 'Ana Ruiz', 0, 6, 14), sh('bbbbbb', 'Ana Ruiz', 4, 6, 14)]
+        with_one, without = flags(week, permits={'Ana Ruiz': DAYS[2]}), flags(week)
+        self.assertEqual(with_one, without)
+        self.assertFalse([f for f in with_one if 'permit' in (f['rule'] + f['text'] + f.get('tag', '')).lower()])
+        self.assertNotIn('permit', [r['id'] for r in SB.RULES])
+        self.assertFalse([r for r in SB.RULES if 'permit' in (r['label'] + r['about']).lower()])
+        # a switch saved for it before is ignored, and the person's permit date isn't carried at all
+        self.assertNotIn('permit', [r['id'] for r in SB.rules_now({'permit': {'on': True}})])
+        self.assertEqual(flags(week, stored={'permit': {'on': True}}, permits={'Ana Ruiz': DAYS[2]}), without)
+        self.assertNotIn('permit', team(permits={'Ana Ruiz': DAYS[2]}).info('Ana Ruiz'))
 
     def test_fifteen_on_a_school_night(self):
         maya = {'Maya Bennett': '2011-06-15'}                                             # 15 that week

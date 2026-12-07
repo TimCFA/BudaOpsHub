@@ -636,22 +636,14 @@ const homeQuotes = [
   {text: "It is teamwork that remains the ultimate competitive advantage, both because it is so powerful and so rare.", author: "Patrick Lencioni", source: "The Five Dysfunctions of a Team"},
   {text: "Successful teamwork is not about mastering subtle, sophisticated theories, but rather about embracing common sense with uncommon levels of discipline and persistence.", author: "Patrick Lencioni", source: "Conquer Team Dysfunction (The Table Group)"},
   {text: "Ironically, teams succeed because they are exceedingly human.", author: "Patrick Lencioni", source: "Conquer Team Dysfunction (The Table Group)"},
-  {text: "Like it or not, all teams are potentially dysfunctional.", author: "Patrick Lencioni", source: "Conquer Team Dysfunction (The Table Group)"},
-  {text: "When it comes to work, we all have gifts.", author: "The Table Group", source: "What Is Your Working Genius?"},
-  {text: "Whether you're engaged in running a company, a department, a project, or even a family, all six are necessary ingredients for success. And no one person can embody them all, which is why teamwork is so important. … Imagine if every company, every organization, every team knew the areas of genius, competency and frustration of their people and organized them for success.", author: "The Table Group", source: "What Is Your Working Genius?"},
   {text: "Do what the customer loves, and the money will follow.", author: "Horst Schulze", source: "Excellence Wins"},
   {text: "We are not servants. We are ladies and gentlemen serving ladies and gentlemen.", author: "Horst Schulze", source: "Interview with Chief Executive"},
-  {text: "Join me, don't come to work here. Join me to create the finest hotel company in the world.", author: "Horst Schulze", source: "Interview with Chief Executive"},
   {text: "If you want to change the world, start off by making your bed.", author: "Admiral William H. McRaven", source: "Make Your Bed"},
-  {text: "If you want to change the world, get over being a sugar cookie and keep moving forward.", author: "Admiral William H. McRaven", source: "Make Your Bed"},
   {text: "If you can't do the little things right, you will never do the big things right.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
   {text: "If you want to change the world, find someone to help you paddle.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
-  {text: "If you want to change the world, measure a person by the size of their heart, not the size of their flippers.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
-  {text: "So, if you want to change the world, start singing when you're up to your neck in mud.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
   {text: "Start each day with a task completed. Find someone to help you through life. Respect everyone.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
   {text: "Good is the enemy of great.", author: "Jim Collins", source: "Good to Great"},
   {text: "They were seemingly ordinary people quietly producing extraordinary results.", author: "Jim Collins", source: "Good to Great"},
-  {text: "The good-to-great companies understood that doing what you are good at will only make you good; focusing solely on what you can potentially do better than any other organization is the only path to greatness.", author: "Jim Collins", source: "Good to Great"},
   {text: "You must never confuse faith that you will prevail in the end—which you can never afford to lose—with the discipline to confront the most brutal facts of your current reality, whatever they might be.", author: "Admiral Jim Stockdale", source: "As told in Good to Great"},
   {text: "If you're not keeping score, you're just practicing.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution"},
   {text: "To achieve a goal you've never achieved before, you must do things you've never done before.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution"},
@@ -660,7 +652,6 @@ const homeQuotes = [
   {text: "People are more likely to commit to their own ideas than to orders from above.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
   {text: "Where do you find people who are passionately committed to their work? You find them working for leaders who are passionately committed to them.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
   {text: "Fix what bugs you.", author: "Paul Akers", source: "2 Second Lean"},
-  {text: "Lean is not as complicated as all the experts and textbooks make it out to be. In fact, as you learn to incorporate a Lean approach to your life, you will see that the more Lean thinking you have in your life, the more you will enjoy life.", author: "Paul Akers", source: "2 Second Lean"},
   {text: "Leadership is not a rank, it is a responsibility. Leadership is not about being in charge, it is about taking care of those in your charge.", author: "Simon Sinek", source: "Leaders Eat Last"},
   {text: "Leaders are not responsible for the results, leaders are responsible for the people who are responsible for the results.", author: "Simon Sinek", source: "The Infinite Game"},
   {text: "There is a difference between a group of people who work together and a group of people who trust each other.", author: "Simon Sinek", source: "The Infinite Game"},
@@ -674,27 +665,34 @@ const homeQuotes = [
   {text: "There are no neutral words.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
   {text: "What's rewarded is repeated and our words can be rewards.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
   {text: "Culture isn't built through policies, perks, or mission statements. It's built by the tone set through how we communicate with one another.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
-  {text: "Many regrets start with an unwise, not necessarily immoral or illegal, decision.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, August 2025 episode guide"}
 ];
 
-// A different quote every time the site is opened: each device remembers its
-// place in the list and moves one on at every load, so the quotes cycle
-// through instead of starting over at the top. The first open on a device
-// starts at a random spot. Tapping the quote shows the next one.
-const HOME_QUOTE_KEY = 'cfaBudaQuoteIdx';
-let homeQuoteIndex = (()=>{
-  let i = NaN;
-  try{ i = parseInt(localStorage.getItem(HOME_QUOTE_KEY), 10); }catch(e){ /* storage blocked */ }
-  if(!(i >= 0)) i = Math.floor(Math.random() * homeQuotes.length);
-  i = i % homeQuotes.length;
-  try{ localStorage.setItem(HOME_QUOTE_KEY, String((i + 1) % homeQuotes.length)); }catch(e){ /* fine */ }
-  return i;
-})();
-function homeQuoteCurrent(){ return homeQuotes[homeQuoteIndex % homeQuotes.length]; }
-function homeQuoteNext(){
-  homeQuoteIndex = (homeQuoteIndex + 1) % homeQuotes.length;
-  try{ localStorage.setItem(HOME_QUOTE_KEY, String((homeQuoteIndex + 1) % homeQuotes.length)); }catch(e){ /* fine */ }
+// One quote a day, the same one on every device in the store (Tim, Dec 6
+// 2026: "the best quotes and the best way of displaying them"; a new one at
+// every load read as noise, and a shared one can be said at a huddle). The
+// day picks its place in the list by a stride that shares no factor with
+// the list's length, so one author's quotes don't run for a week and every
+// quote comes round before any repeats. A tap shows another, until the next
+// load. Short enough to read in big type: HOME_QUOTE_MAX (the tests check).
+const HOME_QUOTE_MAX = 200;
+function homeQuoteStride(n){
+  const gcd = (a, b)=> b ? gcd(b, a % b) : a;
+  let s = 23;
+  while(n > 1 && gcd(s, n) !== 1) s++;
+  return s;
 }
+function homeQuoteOfDay(d){
+  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  return (day * homeQuoteStride(homeQuotes.length)) % homeQuotes.length;
+}
+let homeQuoteSkips = 0;
+function homeQuoteCurrent(){
+  const n = homeQuotes.length;
+  return homeQuotes[(homeQuoteOfDay(new Date()) + homeQuoteSkips * homeQuoteStride(n)) % n];
+}
+function homeQuoteNext(){ homeQuoteSkips = (homeQuoteSkips + 1) % homeQuotes.length; }
+// How big the type can be: by how much there is to read.
+function homeQuoteSize(text){ const n = String(text || '').length; return n <= 70 ? 'is-short' : n <= 130 ? '' : 'is-long'; }
 
 const defaultHomeData = {
   vision: "***To be the most caring brand in Buda!***\n\nTo give back more, we are focused on growing our influence within our team, business and community through caring!",

@@ -190,5 +190,18 @@
   "sensitive": true,
   "files": {},
   "anonymous": "anonymous"
+ },
+ "hub_feedback": {
+  "audience": "all",
+  "sensitive": false,
+  "files": {
+   "": [
+    [
+     "shot",
+     "photo",
+     2
+    ]
+   ]
+  }
  }
 }

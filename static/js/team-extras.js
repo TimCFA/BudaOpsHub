@@ -218,13 +218,13 @@ function apPanelHtml(){
 
 // ----- the signed-in person's own -----
 function apMineLoad(force){
-  // View as (view-as.js): the server would send Tim's own, not theirs.
-  if(typeof vaActive === 'function' && vaActive()){ apMine = null; apMineWho = ''; return; }
-  const who = typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name : '';
+  // View as (view-as.js): asked for as that person (vaUrl), kept apart from Tim's own.
+  const as = typeof vaActive === 'function' && vaActive() && typeof vaUrl === 'function';
+  const who = typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name + (as ? '|as|' + acUser.role : '') : '';
   if(!who){ if(apMine){ apMine = null; apMineWho = ''; } return; }
   if(!force && apMineWho === who && Date.now() - apMineAt < AP_MINE_EVERY) return;
   apMineWho = who; apMineAt = Date.now();
-  apCall('/api/me/extras').then(d => {
+  apCall(as ? vaUrl('/api/me/extras') : '/api/me/extras').then(d => {
     if(apMineWho !== who) return;
     const had = apCreditShown();
     apMine = d && d.name ? d : null;

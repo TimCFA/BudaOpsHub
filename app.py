@@ -924,6 +924,7 @@ TEAM_ROLES = ('lead', 'trainer', 'member', 'admin')   # what a team PIN can carr
 ROLES = ('director',) + TEAM_ROLES
 ROLE_LABELS = {'director': 'Director', 'manager': 'Manager PIN', 'lead': 'Team Lead', 'trainer': 'Trainer', 'member': 'Team Member', 'admin': 'Admin Team'}
 TEAM_PIN_RE = re.compile(r'^\d{6}$')
+GOOGLE_SESSION_DAYS = 30                 # a Google sign-in is checked with Google again after this
 TEAM_SESSION_ENDS_HOUR = 3               # a trainer's or team member's sign-in ends at 3 AM store time
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
@@ -954,8 +955,9 @@ _auth_cache = {'at': 0.0}
 _auth_cache_lock = threading.Lock()
 
 def _auth_read():
-    """Read the four lists at once (not one after another)."""
-    paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH}
+    """Read the lists at once (not one after another)."""
+    paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH,
+             'accounts': ACCOUNTS_PATH}
     out, threads = {}, []
     def one(name, path):
         try:
@@ -984,7 +986,7 @@ def _auth_lists(force=False):
         _auth_cache['busy'] = True
         threading.Thread(target=_auth_read, daemon=True).start()
     if 'settings' not in _auth_cache:
-        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}}
+        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}}
     return _auth_cache
 
 def _auth_changed():
@@ -1023,6 +1025,8 @@ def _sign_in(who):
         session['manageUntil'] = int(time.time()) + MANAGE_PIN_HOURS * 3600   # the shared PINs only
     if who.get('pinKey'):
         session['pinKey'] = who['pinKey']
+    if who.get('via') == 'google':
+        session['googleUntil'] = int(time.time()) + GOOGLE_SESSION_DAYS * 86400
     if name:
         session['gen'] = int((_auth_lists().get('gen') or {}).get(_person_key(name), 0) or 0)
     session['user'] = {'name': name, 'role': role, 'via': who.get('via') or 'pin', 'email': who.get('email') or ''}
@@ -1065,7 +1069,7 @@ def _view_as_same(a, b):
 
 def _sign_out(device_too=False):
     """Signs the person out; a shared device stays the device unless device_too."""
-    for k in ('manager', 'director', 'owner', 'user', 'teamEnds', 'manageUntil', 'pinKey', 'gen', 'userUntil'):
+    for k in ('manager', 'director', 'owner', 'user', 'teamEnds', 'manageUntil', 'pinKey', 'gen', 'userUntil', 'googleUntil'):
         session.pop(k, None)
     if device_too:
         session.pop('device', None)
@@ -1081,6 +1085,13 @@ def _check_session():
         _sign_out()
     until = session.get('manageUntil')
     if isinstance(until, int) and now > until:
+        _sign_out()
+    # A Google sign-in is checked with Google again every GOOGLE_SESSION_DAYS
+    # (Tim, Dec 6 2026: active employees only), so a store account that was
+    # shut off stops working. One from before Dec 2026 carries no date: it
+    # signs in again once.
+    user = session.get('user')
+    if isinstance(user, dict) and user.get('via') == 'google' and not (isinstance(session.get('googleUntil'), int) and now <= session['googleUntil']):
         _sign_out()
     if session.get('device') and session.get('user'):
         if now > int(session.get('userUntil') or 0):
@@ -1118,7 +1129,51 @@ def _session_verdict(lists):
             return 'role'
     if user.get('name') and int((lists.get('gen') or {}).get(_person_key(user['name']), 0) or 0) != int(session.get('gen', 0) or 0):
         return 'out'
+    if user.get('via') == 'google' and not _google_still_listed(user.get('email'), lists.get('accounts') or {}):
+        return 'out'
     return 'ok'
+
+def _google_still_listed(email, accounts):
+    """A Google sign-in that came in by the owners' list or the hub's Google
+    accounts list ends once it's taken off (a store-domain address is the
+    store's Google Workspace's to shut off; GOOGLE_SESSION_DAYS covers it)."""
+    email = str(email or '').strip().lower()
+    if not email or email in ACCOUNT_OWNER_EMAILS or email.rsplit('@', 1)[-1] in DIRECTOR_EMAIL_DOMAINS:
+        return True
+    rec = accounts.get(_email_key(email)) if isinstance(accounts, dict) else None
+    return isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email
+
+# ===== ACTIVE EMPLOYEES ONLY (Tim, Dec 6 2026) =====
+# "Greatly restrict what a non-signed in phone can access to mainly just
+# content about Our Why, Training Guides, and other cultural pages ...
+# Anything in regards to operational specifics like set ups, sales reports,
+# cems, calendars, schedules, these should all be restricted to signed in
+# phones." With Require sign-in on (Manage → Team and sign-in), a phone that
+# is neither signed in by name, a manager session nor a shared store device
+# (secure/devices) is sent only OPEN_KEYS (what Our Why and Home's greeting
+# read; Training Guides need no data) and every other /api/ call answers 401,
+# except OPEN_API (signing in, and the state calls, which send it only
+# OPEN_KEYS). Off, nothing changes. A store device is set up once in Manage,
+# so the kitchen iPad and the counter tablet keep working without a PIN.
+OPEN_KEYS = ('homeData', 'lxPillars', 'launchMode')
+OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', '/api/auth/google',
+            '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
+            '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
+            '/api/setup-feed', '/api/briefing'}   # read by token, never by a phone (_feed_token_matches)
+OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
+
+def _locked_out():
+    if session.get('manager') or session.get('device'):
+        return False
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    if user.get('name'):
+        return False
+    return _require_sign_in()
+
+@app.before_request
+def _active_employees_only():
+    if request.path.startswith('/api/') and request.path not in OPEN_API and _locked_out():
+        return jsonify({'error': 'Sign in with your clock-in PIN.', 'signIn': True}), 401
 
 def _who_name():
     """Who a save is from, as the hub writes it on what they did."""
@@ -2517,6 +2572,14 @@ def _state_reply(names):
     """Sections (as JSON strings), every section's version, and the build.
     Private sections go to manager sessions only; the waste log is trimmed
     to recent entries for team devices."""
+    if _locked_out():
+        # A phone nobody signed in on, with sign-in required: what Our Why
+        # and Home's greeting read, nothing operational (ACTIVE EMPLOYEES ONLY).
+        data = (_cache.get('manager') or {}).get('data') or {}
+        ver = (_cache.get('manager') or {}).get('ver')
+        return {'sections': {'manager': _dumps({k: data[k] for k in OPEN_KEYS if k in data})} if 'manager' in names else {},
+                'versions': {'manager': f'{ver}{OPEN_VERSION_SUFFIX}'} if ver is not None else {},
+                'build': BUILD, 'now': int(time.time() * 1000), 'locked': True}
     shown = lambda name: session.get('manager') or name not in PRIVATE_SECTIONS
     return {
         # A section never saved yet (nothing in the cache) goes back empty.
@@ -2548,11 +2611,35 @@ def _lists_tally():
         _lists['tally'] = got if isinstance(got, dict) else {}
     return _lists['tally']
 
+def _lists_zones_from_backup(tally, sections):
+    """Once: the days trimmed before a record carried its zones (the first
+    trim, Nov 23 2026) get them from the copy taken before that trim. Only
+    days whose ticks the hub no longer holds; a day it still holds gets its
+    zones from the ordinary run. Marked done only when it ran through."""
+    if db.reference(f'{ONCE_PATH}/tallyZonesFromBackup').get():
+        return
+    backed = _parse_section(db.reference(f'{PRE_TRIM_BACKUP}/ops').get()) or {}
+    old_ticks = backed.get('zoneChecklistState') if isinstance(backed.get('zoneChecklistState'), dict) else {}
+    held = (sections.get('ops') or {}).get('zoneChecklistState') or {}
+    filled = 0
+    for day, ticks in sorted(old_ticks.items()):
+        if day in held or not isinstance(tally.get(day), dict):
+            continue
+        rec = list_tally.with_zones(tally[day], ticks)
+        if rec != tally[day]:
+            db.reference(f'{list_tally.TALLY_PATH}/{day}').set(rec)
+            tally[day] = rec
+            filled += 1
+    db.reference(f'{ONCE_PATH}/tallyZonesFromBackup').set(int(time.time()))
+    if filled:
+        print(f"[LISTS] zones filled in from the pre-trim copy: {filled} day(s)")
+
 def _lists_upkeep(today):
     """One run. Returns (days written to the tally, sections trimmed)."""
     tally = _lists_tally()
     with _state_lock:
         sections = {name: (_cache.get(name) or {}).get('data') or {} for name in ('ops', 'setups', 'history')}
+    _lists_zones_from_backup(tally, sections)
     todo = list_tally.plan(sections, today, tally)
     for day, rec in todo['tally'].items():
         db.reference(f'{list_tally.TALLY_PATH}/{day}').set(rec)       # the record first: a trim never runs ahead of it
@@ -2615,7 +2702,8 @@ def lists_tally():
     except Exception as e:
         print(f"[LISTS] tally not read: {type(e).__name__}")
         return jsonify({'error': 'Could not read the tally'}), 503
-    resp = jsonify({'days': len([d for d in tally if not since or d >= since]), 'leaders': list_tally.scores(tally, since)})
+    resp = jsonify({'days': len([d for d in tally if not since or d >= since]), 'leaders': list_tally.scores(tally, since),
+                    'zones': list_tally.zone_scores(tally, since)})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -2809,7 +2897,9 @@ def state_sync():
         _refresh_if_due()
         _lists_upkeep_if_due()
         with _state_lock:
-            names = [n for n in _cache if have.get(n) != _cache[n]['ver'] and (only is None or n in only)]
+            # A phone locked out holds the cut-down copy's version (ACTIVE EMPLOYEES ONLY).
+            mark = OPEN_VERSION_SUFFIX if _locked_out() else ''
+            names = [n for n in _cache if have.get(n) != f"{_cache[n]['ver']}{mark}" and (only is None or n in only)]
             return jsonify(_state_reply(names))
     except Exception as e:
         print(f"[STATE SYNC ERROR] {e}")
@@ -3789,6 +3879,29 @@ def _pass_me():
         return {'id': 'director', 'name': 'Director', 'role': 'manager'}   # the shared PINs carry no name
     return None
 
+# View as (Tim, Dec 7 2026: "When i do View As i want it to be identical to
+# what they would see"): Home's per-person reads take ?as=<name>&role=<role>
+# from the one sign-in that may view as (_may_view_as), and answer for that
+# person. Reads only (GET): nothing is ever saved as someone else.
+SEEN_ROLES = ('member', 'trainer', 'lead', 'admin')
+
+def _seen_me():
+    """The signed-in person, or the person Tim is viewing as: {id, name,
+    role, seen: True}. The name must be on the team (the PIN list or the
+    directors); the role is the one he picked, as the page draws it."""
+    as_name = re.sub(r'\s+', ' ', str(request.args.get('as') or '')).strip()[:80]
+    if request.method == 'GET' and as_name and _may_view_as():
+        role = str(request.args.get('role') or '')
+        key = _turnover_key(as_name)
+        for x in _pass_people():
+            if _turnover_key(x['name']) == key:
+                return {'id': x['id'], 'name': x['name'], 'role': role if role in SEEN_ROLES else x['role'], 'seen': True}
+        if role == 'admin':                       # the Admin Team's card keeps his own name
+            return {'id': _pass_key(as_name), 'name': as_name, 'role': 'admin', 'seen': True}
+        # On the schedule but not on the PIN list: still that person, by name.
+        return {'id': _pass_key(as_name), 'name': as_name, 'role': role if role in SEEN_ROLES else 'member', 'seen': True}
+    return _pass_me()
+
 def _pass_people():
     seen, out = set(), []
     def add(name, role):
@@ -3822,7 +3935,7 @@ pass_api.register(app, me=_pass_me, people=_pass_people, ref=lambda path: db.ref
 # person's own for them.
 import team_extras
 team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase_get_all, access=_turnover_access,
-                     me=_pass_me, people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
+                     me=_pass_me, seen=lambda: _seen_me(), people=_pass_people, key_of=_profile_key, today=lambda: _turnover_today(),
                      is_owner=lambda: bool(session.get('owner')),
                      # The Me page (Tim, Oct 30 2026): the Our Team profile, their own PEA, their uniform orders.
                      profile_of=lambda key: _profiles_all().get(key),
@@ -3970,6 +4083,29 @@ def _home_given(name):
         return None
     return home_lines.pea_given(name, ratings, datetime.now(levelset_sync.STORE_TZ).date(), pea_board.open_days)
 
+def _home_rate(name):
+    """A trainer's own PEA completion (home_lines.pea_rate), from the report
+    the New Hires page draws, so Home and that page count alike."""
+    if not _ensure_cache():
+        return None
+    today = _turnover_today()
+    set_ups, rosters, history = _trainee_hours_live()
+    off = []
+    store = app.extensions.get('roster_off_store')
+    if store is not None:
+        try:
+            store.ensure()
+            off = list(roster_off_api.fold(store.events.values()).values())
+        except roster_off_api.Unavailable:
+            pass
+    pea_of, pea_source = _new_hire_peas((_read_sections() or {}).get('pea'))
+    if pea_source is None:
+        return None
+    people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                  off=off, plans=_trainee_plans(), pea_of=pea_of, pea_source=pea_source,
+                                  pairs=_train_pairs(), kept_trainers=_trainee_trainers_kept())['people']
+    return home_lines.pea_rate(name, people, today)
+
 def _home_trainees(name):
     if not _ensure_cache():
         return None
@@ -3989,10 +4125,10 @@ def _home_huddles():
             for n, s, e in huddle_api.windows(day, timers_api.DEFAULT_CONFIG['hours'], tz)]
     return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
 
-home_lines.register(app, me=lambda: _pass_me(), sources={
-    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given,
+home_lines.register(app, me=lambda: _seen_me(), sources={
+    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
-    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda: forms_api.waiting_count()})
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -4092,8 +4228,9 @@ def _badges_reply(body, status=200):
 
 @app.route('/api/me/badges')
 def my_badges():
-    """The signed-in person's own badges (me-page.js; Home's "New badge")."""
-    p = _pass_me()
+    """The signed-in person's own badges (me-page.js; Home's "New badge");
+    with ?as=, the person Tim is viewing as (_seen_me)."""
+    p = _seen_me()
     if not p or p.get('id') == 'director':
         return _badges_reply({'name': None})
     try:
@@ -4160,7 +4297,7 @@ def _trials_legacy():
         raise RuntimeError('saved state not read')
     return sections.get('people') or {}
 
-trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legacy=_trials_legacy,
+trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people)
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
@@ -4168,7 +4305,7 @@ trials_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), legac
 # (schedule_api.py; the page is static/js/schedule-builder.js,
 # /schedule/build). Shifts, the rules and their changes live under sched/ in
 # Firebase, one record a shift, never a saved-state section. The rules read
-# birthdays and permit dates from Profiles and who has left from the turnover
+# birthdays from Profiles and who has left from the turnover
 # log; nothing here writes the saved rosters (the page does, through the
 # roster import's own path).
 import schedule_api
@@ -4287,6 +4424,10 @@ def home_defaults():
 @app.route('/api/me/home', methods=['GET', 'POST'])
 def my_home():
     p = _home_me()
+    if request.method == 'GET':
+        seen = _seen_me()                          # View as: that person's own choices, to look at only
+        if seen and seen.get('seen'):
+            p = seen
     if not p:
         return _badges_reply({'error': 'Sign in with your own PIN to change your Home.'}, 403)
     ref = db.reference(f"{HOME_PREFS_PATH}/{p['id']}")

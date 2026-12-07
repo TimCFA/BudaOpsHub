@@ -574,13 +574,17 @@ function hsHomeRow(boh){
   }
   const es = (k, ...a) => boh && typeof esText === 'function' ? esText(k, ...a) : '';
   const c = hsData.cycle, waiting = (hsData.waiting || []).length;
-  if(hsData.orderer && (c.status === 'due' || c.status === 'late')){
+  // View as (view-as.js): the server answered for Tim, an orderer. The line
+  // goes by the role he is looking as, and his own asks aren't theirs.
+  const seen = typeof vaActive === 'function' && vaActive();
+  const orderer = hsData.orderer && (!seen || (typeof launchManager !== 'undefined' && !!launchManager));
+  if(orderer && (c.status === 'due' || c.status === 'late')){
     const n = c.status === 'late' ? 'Late' : c.daysLeft === 0 ? 'Today' : `${c.daysLeft}d`;
     return rnRow(n, `hospitality order for ${c.kitsLabel}’s kits · due ${hsShort(c.due)}${waiting ? ` · ${hsPlural(waiting, 'ask')} waiting` : ''}`,
       es('Hospitality order due'), 'hospitality', c.status === 'late' ? 'bad' : '');
   }
-  if(hsData.orderer && waiting) return rnRow(String(waiting), `hospitality ${waiting === 1 ? 'ask' : 'asks'} waiting to be ordered`, es('Hospitality asks waiting', waiting), 'hospitality', '');
-  const news = (hsData.news || []).slice().sort((a, b) => b.at - a.at)[0];
+  if(orderer && waiting) return rnRow(String(waiting), `hospitality ${waiting === 1 ? 'ask' : 'asks'} waiting to be ordered`, es('Hospitality asks waiting', waiting), 'hospitality', '');
+  const news = seen ? null : (hsData.news || []).slice().sort((a, b) => b.at - a.at)[0];
   if(news){
     const arrived = news.status === 'arrived';
     return rnRow(arrived ? 'Here' : 'Ordered', `your hospitality ask: ${news.name} ${arrived ? 'arrived' : 'was ordered'}`,

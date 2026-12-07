@@ -393,10 +393,11 @@ function rnMineLoad(){
   if(rnMine.who !== who) rnMine = {...RN_MINE_NONE(), who};
   rnMine.at = Date.now();
   const get = url => fetch(url, {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  // View as (Tim only, view-as.js): the person's PEA, and no tickets (the
-  // server would send his own, not theirs), and no badges for the same reason.
+  // View as (Tim only, view-as.js): the person's PEA and badges (asked for as
+  // them, vaUrl), and no tickets (the server would send his own, not theirs).
   const as = typeof vaActive === 'function' && vaActive() ? v.name : '';
-  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name && !as ? get('/api/me/badges') : null]).then(([pea, pass, badges]) => {
+  const seen = url => (as && typeof vaUrl === 'function' ? vaUrl(url) : url);
+  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name ? get(seen('/api/me/badges')) : null]).then(([pea, pass, badges]) => {
     if(rnMine.who !== who) return;
     rnMine.badges = badges && Array.isArray(badges.new) ? badges.new : null;
     rnMine.pea = pea && Array.isArray(pea.positions) ? pea : null;
@@ -675,36 +676,23 @@ function rnRosterHead(date, day){
 }
 
 // Admin Team: their own Home (Tim, Dec 6 2026; it was the director's card,
-// because their sign-in is a manager session): the day's schedule on the
-// banner, then what waits on them: forms in the inbox and celebrations
-// coming up (home-lines.js), uniform credit to review (team-extras.js) and
-// who's in next. No floor tiles.
+// because their sign-in is a manager session). Clerical and administrative
+// only (Tim, Dec 6 2026, that night: "Admin team is never in restaurant so
+// their need for operational knowledge is fairly minimal"): nothing about
+// who is on the clock or arriving. The banner is the Forms inbox
+// (home-lines.js); under it the hospitality order, uniform credit to
+// review (team-extras.js) and celebrations coming up. No floor tiles, no
+// roster line.
 function rnAdminCard(v, day){
-  const date = day.closed ? day.next : today;
-  const dayName = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
-  const groups = rnDayRoster(date, day.closed ? null : day.now);
-  const total = rnHeadcount(groups);
-  const rows = typeof hlAdminRows === 'function' ? hlAdminRows() : [];
-  const go = `schedule:${date}`;
-  let first;
-  if(!total){
-    first = rnHead({text: `No schedule for ${day.closed ? dayName : 'today'} yet. It comes in with the roster.`}, day.closed ? dayName : 'Today', 'No schedule yet', 'It comes in with the roster');
-  } else if(day.closed){
-    first = rnHead({text: `${total} on the schedule ${dayName}.`, go}, `${dayName}’s schedule`, `${total} people`, 'See who’s working');
-  } else {
-    const onNow = rnHeadcount(groups, 'now');
-    const next = groups.flatMap(g => g.people.filter(p => p.state === 'later' && p.start !== null && p.start > day.now).map(p => ({...p, label: g.label})))
-      .sort((a, b) => a.start - b.start)[0];
-    const firstIn = rnClock(groups.flatMap(g => g.people).reduce((m, p) => p.start !== null && p.start < m ? p.start : m, 1440));
-    first = day.now < day.opensAt && !onNow
-      ? rnHead({text: `${total} on today, first in at ${firstIn}.`, go}, 'On the schedule today', `${total} people`, `first in at ${firstIn}`)
-      : rnHead({text: `${onNow} on the clock now, ${total} on today.`, go}, 'On the clock now', `${onNow} people`, `${total} on today`);
-    if(next) rows.push(rnWith(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', go, ''), {quiet: true}));
-  }
+  const n = typeof hlFormsWaiting === 'function' ? hlFormsWaiting() : null;
+  const rows = [];
+  const first = n === null ? rnHead({text: 'Your admin work for today.'}, 'Today', 'Your admin work', 'Forms, orders and celebrations')
+    : n ? rnHead({text: `${n} form${n === 1 ? '' : 's'} waiting in the inbox.`, go: 'forms'}, 'Waiting on you', `${n} form${n === 1 ? '' : 's'}`, 'in the Forms inbox')
+    : rnHead({text: 'The Forms inbox is clear.', go: 'forms'}, 'Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'ok');
   // The hospitality kits' order (hospitality.js): due, late or asks waiting.
   const hs = typeof hsHomeRow === 'function' ? hsHomeRow(false) : null;
   if(hs) rows.push(hs);
-  return {side: 'foh', first, rows, floorTitle: 'Today', kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
+  return {side: 'foh', first, rows, floorTitle: 'On your desk', title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
 }
 
 // Directors', the Admin Team's and Team Leads' cards: the day's roster is a
@@ -842,6 +830,7 @@ function rnKitchenCard(day){
 // Oct 28 2026: the spots set, zones and waste are the leaders'), or the
 // kitchen's card on a kitchen iPad.
 function rnTeamCard(day){
+  if(typeof hubLockedOut === 'function' && hubLockedOut()) return rnLockedCard();
   if(rnDeviceSide() === 'boh') return rnKitchenCard(day);
   // The front counter (Tim, Dec 6 2026; it was the timers alone): who's
   // leading the shift, where the zone handoff stands (a count, never red:
@@ -860,6 +849,55 @@ function rnTeamCard(day){
   }
   rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', ''));
   return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
+}
+
+// A phone nobody signed in on, with sign-in required (Tim, Dec 6 2026:
+// "greatly restrict what a non-signed in phone can access to mainly just
+// content about Our Why, Training Guides, and other cultural pages"): the
+// greeting and the quote stay; the banner asks for a sign-in, and the pages
+// open to everyone are a tap away. No floor, no calendar, no side switch.
+function rnLockedCard(){
+  const rows = [
+    rnWith(rnRow('', 'Our Why: vision, mission, values and how we win', '', 'ourwhy', ''), {icon: 'heart'}),
+    rnWith(rnRow('', 'Training Guides: what good looks like at each position', '', 'guides', ''), {icon: 'book'}),
+    rnRow('', 'Sign in with your clock-in PIN', '', 'signin', ''),
+  ];
+  return {side: 'foh', rows, team: true, title: '', locked: true, floorTitle: 'Open to everyone',
+          first: {k: 'Signed out', big: 'Sign in to see today', text: 'Sign in to see today',
+                  sub: 'Set Ups, the schedule, Lists and the rest open with your clock-in PIN', go: 'signin', tone: ''}};
+}
+
+// Under it (Tim, Dec 6 2026: "I like 1 and 3"): a welcome for someone new,
+// who often isn't on the PIN report yet, with the "Before your shift" lines
+// directors type in Manage → Home Page (homeData, sent to a locked-out phone),
+// and how to sign in. Both carry Spanish: whoever holds a signed-out phone
+// may be the kitchen's.
+function rnStepHome(){
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+  return /CriOS\//.test(ua) ? 'Tap Share in the address bar, then Add to Home Screen.'
+    : /iPhone|iPad|iPod/.test(ua) ? 'Tap Share at the bottom of Safari, then Add to Home Screen.'
+    : 'Open the browser menu, then Add to Home screen or Install app.';
+}
+function rnLockedExtraHtml(){
+  const step = rnStepHome();
+  const es = t => esSpan(esText(t), true);
+  const before = rnBeforeShift(true);
+  const welcome = `<section class="rn-sec rn-new rn-welcome" aria-label="New here?">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>New here?${esSpan(esText('New here?'), false)}</span></h3>
+      <p>We’re glad you’re here. Ask anything, anytime.${es('Glad you are here')}</p>
+      ${before ? `<div class="rn-new-before"><h4>Before your shift${esSpan(esText('Before your shift'), false)}</h4><ul>${before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
+      <p class="rn-welcome-go"><button type="button" class="ld-link" data-rn-go="guides">Learn your first position in the Training Guides</button>${es('Learn your first position')}</p>
+    </section>`;
+  const how = `<section class="rn-sec rn-howto" aria-label="How to sign in">
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.day}<span>How to sign in${esSpan(esText('How to sign in'), false)}</span></h3>
+      <ol class="rn-howto-steps">
+        <li><b>Your clock-in PIN</b> is the 6-digit PIN you clock in with. Tap Sign in and type it.${es('Sign in with the PIN you clock in with')}</li>
+        <li><b>Not working?</b> You may not be on the hub’s list yet. Ask a director or the Admin Team.${es('Ask a director or the Admin Team')}</li>
+        <li><b>Once is enough.</b> Your phone stays signed in until you sign out.${es('Your phone stays signed in')}</li>
+        <li><b>Add Ops Hub to your Home Screen.</b> ${escapeHtml(step)}${es(step)}</li>
+      </ol>
+    </section>`;
+  return {welcome, how};
 }
 
 // The counter tablet's timers on the signed-out Front card (Tim, Nov 18
@@ -922,7 +960,7 @@ function rnCardFor(v, day){
   card.rows = card.rows.concat(cel.filter(r => !r.mine));
   // The day's events: quiet lines after the person's own, above the way to
   // sign in on a signed-out card. Not on a new hire's card.
-  if(!card.newHire){
+  if(!card.newHire && !card.locked){
     const evs = rnEventRows(day, card.side === 'boh', !!card.team);
     const at = card.sideSwitch && card.rows.length ? card.rows.length - 1 : card.rows.length;
     card.rows = card.rows.slice(0, at).concat(evs, card.rows.slice(at));
@@ -1230,7 +1268,7 @@ function rnBadgeRow(card){
 const RN_LAYOUTS = {
   team: ['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal'],
   lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'roster', 'badge', 'cal'],
-  admin: ['celebrate', 'forms', 'hospitality', 'review', 'coming', 'roster', 'badge', 'cal'],
+  admin: ['celebrate', 'hospitality', 'review', 'coming', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
   director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
 };
@@ -1321,6 +1359,30 @@ function rnItemOf(r, card){
   if(/^(setups|spot):/.test(g)) return card.team ? 'spots' : 'openspots';
   return '';
 }
+// View as (Tim, Dec 7 2026: "identical to what they would see"): the Edit
+// Home choices of the person he is looking as, read from the server as them
+// (view-as.js vaUrl) and kept in memory only, never beside his own on the
+// phone. A look: they can't be changed from here (rnMayEdit). The Admin
+// Team's card is under his own name, so it goes by the role's default.
+let rnAsPrefs = {who: '', at: 0, prefs: null};
+function rnSeenPrefs(v){
+  if(!(typeof vaActive === 'function' && vaActive() && typeof vaUrl === 'function') || !v || !v.name || v.role === 'admin' || typeof fetch !== 'function') return null;
+  const who = v.role + '|' + v.name;
+  if(rnAsPrefs.who !== who || Date.now() - rnAsPrefs.at >= RN_MINE_EVERY){
+    rnAsPrefs = {who, at: Date.now(), prefs: rnAsPrefs.who === who ? rnAsPrefs.prefs : null};
+    fetch(vaUrl('/api/me/home'), {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null).then(got => {
+      if(rnAsPrefs.who !== who || !got) return;
+      const was = JSON.stringify(rnAsPrefs.prefs);
+      rnAsPrefs.prefs = got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null;
+      if(JSON.stringify(rnAsPrefs.prefs) !== was && typeof renderRightNow === 'function'){
+        const home = document.getElementById('homeView');
+        if(home && home.classList.contains('active')) renderRightNow();
+      }
+    });
+  }
+  return rnAsPrefs.who === who ? rnAsPrefs.prefs : null;
+}
+
 // Each role's default Home (Tim, Dec 6 2026: directors "set (and lock)
 // each role's default Home"; home-edit.js draws the sheet, app.py keeps it
 // under homeDefaults/<layout>): a director picks the order, what is hidden
@@ -1384,8 +1446,9 @@ function renderRightNow(){
     rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
-    // Their own Home over their role's default; View as shows the role's.
-    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null));
+    // Their own Home over their role's default; View as shows that person's
+    // own choices too (rnSeenPrefs), so it is the Home they see.
+    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)));
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';
@@ -1422,10 +1485,12 @@ function renderRightNow(){
     flow = flow.filter(k => parts[k]).sort((a, b) => place(a) - place(b));
     lead = 1;
   }
-  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('');
+  const extra = card.locked ? rnLockedExtraHtml() : null;   // a phone locked out: welcome and how to sign in
+  const main = rnNewHireHtml(card.newHire, boh) + flow.slice(0, lead).map(k => parts[k]).join('') + (extra ? extra.welcome : '');
   const side = flow.slice(lead).map(k => parts[k]).join('')
     + (groups.more.length ? `<details class="rn-more rn-sec" data-rn-more${rnMoreOpen ? ' open' : ''}><summary>More about ${escapeHtml(card.kicker || 'today')} <span>${groups.more.length}</span>${RN_ICON_GO}</summary>${lines(groups.more)}</details>` : '')
     + groups.cta.map(r => `<button type="button" class="rn-cta" data-rn-go="${escapeHtml(r.go)}"><span class="rn-cta-main"><b>${escapeHtml(r.text)}</b>${RN_ICON_GO}</span>${es(r.es)}</button>`).join('')
+    + (extra ? extra.how : '')
     + (rnMayEdit(v) && !card.sideSwitch && typeof heOpen === 'function' ? `<button type="button" class="rn-edit" data-rn-edit>${RN_ICON_EDIT}<span>Edit Home${esIn(esText('Edit Home'))}</span></button>` : '');
   // It rises in when Home is opened or someone signs in, once the saved data
   // is in (or early-paint.js has drawn it): never on the minute's redraw.
@@ -1501,6 +1566,7 @@ function rnGroupOf(r, card){
   if(/^event:/.test(r.go)) return 'cal';
   if(/^tickets?(:|$)/.test(r.go)) return 'tix';
   if(r.go === 'signin') return 'cta';
+  if(card.locked) return 'floor';   // the pages open to everyone (rnLockedCard)
   return r.mine || (card.team && !card.sideSwitch) ? 'day' : 'floor';
 }
 // A line's label, its words that matter, and the detail after.
@@ -1642,7 +1708,7 @@ function rnGo(g){
   else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)
   else if((what === 'guide' || what === 'plan') && typeof pgGo === 'function') pgGo(rest);   // a position's Training Guide (position-guides.js)
   else if(what === 'training') rnOpenSetups(parts[0] === 'boh' ? 'boh' : 'foh', today, parts[1] || '');
-  else if(['celebrate', 'forms', 'huddle', 'scoreboard'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
+  else if(['celebrate', 'forms', 'huddle', 'scoreboard', 'ourwhy', 'guides'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
   else if(what === 'givepea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }

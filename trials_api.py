@@ -559,7 +559,7 @@ def playbooks():
                 'periods': v['periods'], 'sitdowns': v['sitdowns'], 'items': v['items']} for k, v in KINDS.items()}
 
 
-def register(app, me, ref, legacy, today, numbers=None, people=None):
+def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None):
     """Add /api/trials to the app. `me()` is the signed-in person ({id, name,
     role}) or None; `ref(path)` a Firebase reference; `legacy()` the saved
     `people` section (the old trackers); `today()` the store's date;
@@ -630,7 +630,7 @@ def register(app, me, ref, legacy, today, numbers=None, people=None):
 
     @app.route('/api/trials/mine')
     def trials_mine():
-        p = me()
+        p = (seen or me)()                 # View as: the person Tim is looking as (app.py _seen_me)
         if not p or p['id'] == 'director':
             return jsonify({'trial': None})
         try:

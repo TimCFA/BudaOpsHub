@@ -238,8 +238,8 @@ RULES = (
      'about': 'A shift that starts before the Truck or ends after cleanup.',
      'vals': (_v('earliest', 'Not before', 'time', 5 * 60), _v('latest', 'Not after', 'time', 22 * 60 + 30),
               _v('lateLatest', 'Friday and Saturday', 'time', 23 * 60 + 30))},
-    {'id': 'permit', 'group': 'The floor', 'label': 'Food handler permit', 'level': 'look', 'on': True,
-     'about': 'Nobody scheduled after their permit runs out. Dates come from Profiles.', 'vals': ()},
+    # No rule reads the food handler permit (Tim, Dec 6 2026: "i dont want to see flags or notifications about
+    # expired food handlers permits" on the builder). Permits are still kept and shown in Profiles.
     # What a week is built from (schedule_numbers.py; Tim, Dec 4 2026: "Build the numbers first"). The store's
     # own builds hold every day to $92 of forecast sales a labour hour and aim the week at $98, counting the
     # hours set aside for senior leaders (Casey, Dec 2 2026: 160 to 180 a week, and it varies).
@@ -447,7 +447,7 @@ def avail_words(d):
 # ----- The team as the rules see it -----
 
 class Team:
-    """Who each scheduled name is: their role, birthday, permit and last day,
+    """Who each scheduled name is: their role, birthday and last day,
     matched the hub's one way (pea_mine.match_name), never a guess."""
 
     def __init__(self, people=None, profiles=None, departed=None):
@@ -479,7 +479,7 @@ class Team:
             gone = self._find(name, {lk: lk for lk in self.left})
             rec = self.profiles.get(prof) or {}
             self._memo[k] = {'known': bool(on_team), 'key': on_team or k, 'role': self.role.get(on_team, ''),
-                             'birthday': rec.get('birthday') or '', 'permit': rec.get('permitExpires') or '',
+                             'birthday': rec.get('birthday') or '',
                              'left': gone is not None and bool(self.left.get(gone) or not on_team),
                              'lastDay': self.left.get(gone, '') if gone is not None else ''}
         return self._memo[k]
@@ -710,12 +710,6 @@ def check(shifts, monday, rules, team, asks=None, numbers=None):
                 if out:
                     flag('avail', name, d, f"{name} · {day_name(d)} {span(out[0])}",
                          f"{first}’s availability on {_date.fromisoformat(d).strftime('%A')}s: {avail_words(day)}.", [s['id'] for s in out], 'Availability')
-
-        if 'permit' in on and info['permit']:
-            after = [s for s in every if s['date'] > info['permit']]
-            if after:
-                flag('permit', name, after[0]['date'], f"{name} · {day_name(after[0]['date'])}",
-                     f"Food handler permit ran out {_short(info['permit'])}.", [s['id'] for s in after], 'Permit')
 
         # Minors, by their age on the day of each shift.
         ages = {d: age_on(info['birthday'], dates[d]) for d in p['days']} if info['birthday'] else {}
@@ -992,7 +986,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
     """Add /api/schedule to the app. `me()` is the signed-in person ({id,
     name, role}) or None; `ref(path)` a Firebase reference; `today()` the
     store's date; `people()` the team ([{name, role}]); `profiles()` the
-    Profiles records ({key: {name, birthday, permitExpires}}); `departed()`
+    Profiles records ({key: {name, birthday}}); `departed()`
     who has left ({key: {name, lastDay}})."""
     store = Store(ref)
     app.extensions['schedule_store'] = store
@@ -1009,7 +1003,7 @@ def register(app, me, ref, today, people=None, profiles=None, departed=None):
         return p
 
     def the_team(force=False):
-        """The team list, birthdays, permits and who has left: read together
+        """The team list, birthdays and who has left: read together
         and kept two minutes, so a tap on a shift doesn't read them again."""
         if force or team_memo['team'] is None or time.time() - team_memo['at'] > 120:
             def got(fn, kind):

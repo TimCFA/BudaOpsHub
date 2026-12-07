@@ -61,6 +61,7 @@
   // What's waiting on a director, for the tab's badge and the Right Now card
   // (the server answers 0 for anyone else).
   async function badge(){
+    if(typeof hubLockedOut === 'function' && hubLockedOut()) return;   // signed out, sign-in required
     try { S.pending = (await api('GET', '/api/week/count')).count || 0; } catch(e){ return; }
     syncBadge();
   }

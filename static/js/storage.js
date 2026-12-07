@@ -208,7 +208,8 @@ async function saveOnce(){
   const snapshot = stateSnapshot();
   // The phone's own copy (for when the server can't be reached). Browsers
   // cap this at ~5 MB; if it's full, saving to the server still goes ahead.
-  try{ localStorage.setItem('cfaBudaOps', JSON.stringify(snapshot)); }catch(e){ console.warn('Local copy not saved:', e); }
+  // Never on a phone locked out (ACTIVE EMPLOYEES ONLY, state-and-utils.js).
+  if(!(typeof hubLockedOut === 'function' && hubLockedOut())){ try{ localStorage.setItem('cfaBudaOps', JSON.stringify(snapshot)); }catch(e){ console.warn('Local copy not saved:', e); } }
   const sections = stateSections(snapshot);
   const patches = {}, sent = {};
   Object.keys(sections).forEach(name=>{
@@ -449,6 +450,12 @@ async function loadState(){
     loaded = got.reply;
     serverClockNote(loaded.now, got.sentAt, got.gotAt);
   } else loaded = await statePost('/api/state/load', {});
+  // Locked out (sign-in required, nobody signed in): the phone's own copy
+  // from before goes too, so nothing operational stays on it.
+  if(loaded && !loaded.error){
+    hubLockedByServer = !!loaded.locked;
+    if(hubLockedByServer){ try{ localStorage.removeItem('cfaBudaOps'); }catch(e){} }
+  }
   if(loaded && loaded.sections && Object.keys(loaded.sections).length){
     data = {};
     Object.entries(loaded.sections).forEach(([name, str])=>{
@@ -727,6 +734,10 @@ async function syncState(){
     if(!reply || saveInFlight) return;
     stateLastSync = Date.now();
     stateNoteBuild(reply.build);
+    // Locked out since the page loaded (sign-in required switched on, or this
+    // sign-in ended on the server), or let back in: start again from what
+    // the server sends now (ACTIVE EMPLOYEES ONLY).
+    if(typeof hubLockedByServer !== 'undefined' && !!reply.locked !== hubLockedByServer){ location.reload(); return; }
     if(stateAdoptServer(reply.sections, reply.versions, null)) stateRerender();
     else if(stateRerenderPending) stateRerender();
   } finally {

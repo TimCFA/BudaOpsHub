@@ -115,18 +115,53 @@ async function renderForms(){
     if(fmApp && fmUniformsIn !== `${fmUniformsShown()}|${fmCreditShown()}`){ fmApp = null; fill.innerHTML = ''; fill.className = ''; }
     if(!fmApp){
       fmUniformsIn = `${fmUniformsShown()}|${fmCreditShown()}`;
-      fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES});
+      fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES,
+        signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn});
     }
     else fmApp.setLeader(fmIsLeader());
+    fmFromHash();
   } else {
     if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES});
     else fmInbox.refresh();
   }
 }
 
+// Sending a form takes a sign-in (Tim, Dec 7 2026: "Form completion should
+// require someone to be signed in"), a name or the manager PIN; the server
+// checks again. Every "Your name" starts as the signed-in name ("an autofill
+// option for names"), still free to change. A form tapped while signed out
+// opens once they sign in.
+function fmSignedIn(){ return typeof siSignedIn === 'function' ? siSignedIn() : true; }
+function fmMe(){ return typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name : ''; }
+let fmPending = '';
+function fmNeedSignIn(def){
+  fmPending = def && def.id ? def.id : '';
+  if(typeof siOpen === 'function') siOpen('Sign in with your clock-in PIN to fill out a form.');
+}
+
+// Open one form from anywhere (Hub's Feedback tile), or from the address:
+// /forms#feedback opens the Feedback form, a link Tim can text the team.
+const FM_HASH_FORMS = {feedback: 'hub_feedback'};
+async function fmOpenForm(id){
+  if(typeof launchShowTab === 'function') launchShowTab('forms');
+  fmMode = 'fill';
+  await renderForms();
+  if(fmApp) fmApp.open(id);
+  window.scrollTo(0, 0);
+}
+let fmHashDone = false;
+function fmFromHash(){
+  if(fmHashDone) return;
+  const id = FM_HASH_FORMS[(location.hash || '').slice(1)];
+  if(!id || !document.getElementById('formsView').classList.contains('active')) return;
+  fmHashDone = true;
+  fmOpenForm(id);
+}
+
 // After a sign-in change: leader forms in or out, the Submissions switch.
 function fmSync(){
   if(fmApp) fmApp.setLeader(fmIsLeader());
+  if(fmPending && fmSignedIn() && fmApp){ const id = fmPending; fmPending = ''; fmApp.open(id); }
   if(!fmCanInbox() && fmInbox){ fmInbox = null; document.getElementById('formsInbox').innerHTML = ''; }
   if(document.getElementById('formsView').classList.contains('active')) renderForms();
 }

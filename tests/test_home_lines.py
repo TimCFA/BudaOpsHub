@@ -63,6 +63,19 @@ class Rules(unittest.TestCase):
         got = home_lines.pea_given('Tia Wells', ratings, date(2026, 12, 5), lambda first, today: 5)
         self.assertEqual(got, {'given': 3, 'days': 5, 'today': ['Nora Vale']})
 
+    def test_a_trainers_pea_completion(self):
+        """Tim, Dec 7 2026: trainers see 'a blurb about their PEA completion
+        rate'. New Hires' own count: the finished shifts Set Ups paired them
+        with a new hire, done when that new hire has a PEA that day."""
+        shift = lambda d, trainers, pea: {'date': d, 'trainers': trainers, 'peas': [{'position': 'OMD'}] if pea else []}
+        people = [{'name': 'Nora Vale', 'peaShifts': [shift('2026-12-04', ['Tia Wells'], True), shift('2026-12-03', ['tia wells'], False),
+                                                      shift('2026-12-02', ['Leo Park'], True), shift('2026-12-05', ['Tia Wells'], False),   # today: not over
+                                                      shift('2026-11-01', ['Tia Wells'], False)]},                                         # over 30 days ago
+                  {'name': 'Kai Moss', 'peaShifts': [shift('2026-11-20', ['Leo Park', 'Tia Wells'], True)]},
+                  {'name': 'No PEAs read'}]
+        self.assertEqual(home_lines.pea_rate('Tia Wells', people, '2026-12-05'), {'shifts': 3, 'done': 2, 'days': 30})
+        self.assertEqual(home_lines.pea_rate('Ana Ruiz', people, '2026-12-05'), {'shifts': 0, 'done': 0, 'days': 30})
+
     def test_a_trainers_new_hires(self):
         pairs = {'std||nora vale': 'Tia Wells', 'std||kai moss': 'Tia Wells', 'foh||2026-12-05||kai moss': 'Leo Park',
                  'foh||2026-12-05||rae quill': 'Tia Wells', 'foh||2026-12-04||bo stone': 'Tia Wells'}
@@ -90,6 +103,7 @@ class Read(unittest.TestCase):
         home_lines.register(app, me=lambda: me, sources={
             'planner': lambda: planner, 'celebrate': lambda name, pl: ({'mine': [], 'shouts': []} if name else None, {'count': 2, 'next': []} if pl else None),
             'plan': src('plan', {'week': 2, 'position': 'Bagging'}), 'given': src('given', {'given': 3, 'days': 5, 'today': []}),
+            'rate': src('rate', {'shifts': 4, 'done': 3, 'days': 30}),
             'trainees': src('trainees', []), 'huddles': src('huddles', []), 'forms_reader': lambda: 'admin', 'forms': src('forms', 4)})
         return app.test_client(), calls
 
@@ -101,7 +115,7 @@ class Read(unittest.TestCase):
         keys = lambda me, q='', planner=False: sorted(self.client(me, planner)[0].get('/api/home/lines' + q).get_json())
         self.assertEqual(keys({'id': 'p1', 'name': 'Ana Ruiz', 'role': 'member'}), ['celebrate'])
         self.assertEqual(keys({'id': 'p1', 'name': 'Ana Ruiz', 'role': 'member'}, '?plan=1'), ['celebrate', 'plan'])     # only a new hire's Home asks
-        self.assertEqual(keys({'id': 'p2', 'name': 'Tia Wells', 'role': 'trainer'}), ['celebrate', 'given', 'trainees'])
+        self.assertEqual(keys({'id': 'p2', 'name': 'Tia Wells', 'role': 'trainer'}), ['celebrate', 'given', 'rate', 'trainees'])
         self.assertEqual(keys({'id': 'p3', 'name': 'Leo Park', 'role': 'lead'}), ['celebrate', 'huddles'])             # the store's PEA line stays theirs
         self.assertEqual(keys({'id': 'p4', 'name': 'Avery Office', 'role': 'admin'}, planner=True), ['celebrate', 'forms', 'huddles', 'planner'])
         self.assertEqual(keys({'id': 'p5', 'name': 'Tim Lane', 'role': 'director'}, planner=True), ['celebrate', 'huddles', 'planner'])
@@ -191,6 +205,15 @@ class Card(unittest.TestCase):
         self.assertIn('PEAs you’ve given this month · 0.6 a day', t)
         self.assertIn('Today’s PEA: Nora · given, thank you', self.texts(done))
         self.assertFalse(any(r[5] in ('bad', 'warn', 'flag') for r in todo['rows'] if 'PEA' in r[1]))
+        self.assertFalse(any('PEA completion' in x for x in t))                                    # no paired shifts, no rate
+        rate = "{trainees: [], given: {given: 9, days: 15, today: []}, rate: {shifts: %d, done: %d, days: 30}}"
+        some, every = run(case("have('trainer', 'Tia Wells', " + rate % (10, 8) + "); return rowsOf();"),
+                          case("have('trainer', 'Tia Wells', " + rate % (6, 6) + "); return rowsOf();"))
+        row = next(r for r in some['rows'] if 'PEA completion' in r[1])
+        self.assertEqual((row[0], row[1], row[5]), ('80%', 'Your PEA completion · 8 of 10 training shifts · last 30 days', ''))   # never red
+        row = next(r for r in every['rows'] if 'PEA completion' in r[1])
+        self.assertEqual((row[0], row[1], row[5]), ('100%', 'Your PEA completion · 6 of 6 training shifts, every one · last 30 days', 'ok'))
+        self.assertEqual(some['unlisted'], [])
         js = read('static', 'js', 'home-lines.js') + read('static', 'js', 'right-now.js')
         self.assertNotRegex(js.split('// Tests:')[1] if '// Tests:' in js else js, r'[`\'"][^`\'"\n]*\bowed\b')
         self.assertEqual(todo['unlisted'], [])
@@ -232,11 +255,14 @@ class Card(unittest.TestCase):
         got = run(case("""have('admin', 'Avery Office', {forms: {waiting: 3}, planner: {count: 1, next: [{name: 'Ana Ruiz', kind: 'birthday', date: today}]}});
             apRightNowRows = () => [{n: '2', text: 'uniform credit requests to review', es: '', go: 'headcount', tone: 'warn'}]; return rowsOf();"""))[0]
         self.assertEqual(got['role'], 'admin')
-        self.assertEqual(got['first'], ['On the clock now', '5 people', '5 on today', 'schedule:2026-10-19'])
-        self.assertEqual(got['floorTitle'], 'Today')
-        self.assertEqual([r[3] for r in got['rows']], ['forms', 'review', 'coming'])
-        self.assertEqual(got['rows'][0][:3], ['3', 'forms waiting in the inbox', 'forms'])
-        self.assertEqual(got['rows'][2][1], 'celebration this week: Ana’s birthday today')
+        # Clerical only (Tim, that night): the Forms inbox is the banner; nobody's shift is on it.
+        self.assertEqual(got['first'], ['Waiting on you', '3 forms', 'in the Forms inbox', 'forms'])
+        self.assertEqual(got['floorTitle'], 'On your desk')
+        self.assertEqual([r[3] for r in got['rows']], ['review', 'coming'])
+        self.assertEqual(got['rows'][1][1], 'celebration this week: Ana’s birthday today')
+        clear = run(case("have('admin', 'Avery Office', {forms: {waiting: 0}}); return rowsOf();"))[0]
+        self.assertEqual(clear['first'], ['Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'forms'])
+        self.assertFalse(any('on the clock' in t or 'next in' in t or 'on the schedule' in t for t in self.texts(got) + self.texts(clear)))
         self.assertFalse(any('open spot' in t or 'staffed' in t or 'break' in t for t in self.texts(got)))     # no floor tiles
         self.assertEqual(got['unlisted'], [])
 
@@ -249,13 +275,28 @@ class Card(unittest.TestCase):
         self.assertEqual(got[-2][2], 'signin')
         self.assertEqual(got[-1], ['Today'])
 
-    def test_view_as_and_signed_out_ask_nothing(self):
-        got = run(case("""let asked = 0; fetch = () => { asked++; return Promise.resolve({ok: false}); };
-            acUser = null; hlGet(); const a = asked;
-            acUser = {role: 'member', name: 'Ana Ruiz'}; vaActive = () => true; hlGet(); const b = asked;
-            vaActive = () => false; hlGet(); hlGet(); const c2 = asked; hlWantPlan(); hlGet(); hlGet();
-            const out = [a, b, c2, asked]; fetch = undefined; hlPlanWanted = false; return out;"""))[0]
-        self.assertEqual(got, [0, 0, 1, 2])          # once a person, once more when a new hire's plan is wanted
+    def test_signed_out_asks_nothing_and_view_as_asks_as_them(self):
+        """Tim, Dec 7 2026: 'When i do View As i want it to be identical to
+        what they would see': the lines are asked for as that person."""
+        got = run(case("""let urls = []; fetch = u => { urls.push(u); return Promise.resolve({ok: false}); };
+            acUser = null; hlGet(); const a = urls.length;
+            acUser = {role: 'member', name: 'Ana Ruiz'}; vaActive = () => true; vaUrl = u => u + (u.includes('?') ? '&' : '?') + 'as=Ana%20Ruiz&role=member';
+            hlGet(); hlGet(); const b = urls.slice();
+            vaActive = () => false; hlGet(); hlGet(); const c2 = urls.length; hlWantPlan(); hlGet(); hlGet();
+            const out = [a, b, c2, urls.length, urls[urls.length - 1]]; fetch = undefined; vaUrl = undefined; hlPlanWanted = false; return out;"""))[0]
+        self.assertEqual(got[0], 0)
+        self.assertEqual(got[1], ['/api/home/lines?as=Ana%20Ruiz&role=member'])      # once, as them
+        self.assertEqual(got[2:4], [2, 3])           # his own again, kept apart; once more when a new hire's plan is wanted
+        self.assertEqual(got[4], '/api/home/lines?plan=1')
+
+    def test_a_trainers_pea_lines_stay_on_a_day_off(self):
+        """Tim, Dec 7 2026: 'PEAs completed shouldn't be left off just because
+        he's not working ... isn't necessarily dependent on today's shift'."""
+        data = "{trainees: [], given: {given: 9, days: 15, today: []}, rate: {shifts: 10, done: 8, days: 30}}"
+        off = run(case("fohRoster = {}; bohRoster = {}; have('trainer', 'Tia Wells', " + data + "); return rowsOf();"))[0]
+        t = self.texts(off)
+        self.assertIn('Your PEA completion · 8 of 10 training shifts · last 30 days', t)
+        self.assertIn('PEAs you’ve given this month · 0.6 a day', t)
 
     def test_uniform_credit_left_is_off_home(self):
         self.assertNotIn("'credit'", read('static', 'js', 'team-extras.js').split('function apRightNowRows')[1].split('\n}')[0])

@@ -12,7 +12,9 @@
 //   Quarter: the six measures week by week this quarter, LX's business
 //   metrics (moved here from the LX tab) and the hub's other cards that
 //   were on the Waste tab (safe count, zone resets, food safety, custom
-//   scoreboards).
+//   scoreboards). Under the measures, Zones this quarter (Tim, Dec 7 2026:
+//   which zones keep getting missed): each zone's share done, weakest
+//   first, with the handoff it's missed most at (scoreboard_api.zone_board).
 //   Waste: as it was (waste-log.js, waste-period.js). It's all the team
 //   sees on the simplified site.
 //
@@ -251,6 +253,35 @@ function sbwCell(key, m){
   const {big} = sbwBig(key, m);
   return `<td class="is-${m.tone}">${sbwEsc(big)}</td>`;
 }
+// Zones this quarter: weakest first, each with the handoff it's missed most
+// at when that one is under the goal (a zone missed only at Close says so).
+function sbwHandoffName(h){ return String(h || '').replace(/\s*\(.*\)\s*$/, ''); }
+function sbwZonesHtml(){
+  const zb = sbwData && sbwData.zoneBoard;
+  const goal = sbwData ? sbwData.goals.zones : 0.9;
+  const head = `<h3 class="tr-eyebrow">Zones this quarter <span class="tr-count">weakest first</span></h3>`;
+  if(!zb || !zb.days || !(zb.zones || []).length) return `<section class="tr-card sbq-zones">${head}<p class="tr-pad sbw-note">Each zone’s share shows here once a finished day has its zones counted.</p></section>`;
+  const rows = zb.zones.map(z => {
+    const pct = z.value == null ? 0 : Math.floor(z.value * 100 + 1e-9);      // down, so 89.9% never reads as the goal
+    const worst = (z.handoffs || [])[0];
+    const best = (z.handoffs || [])[(z.handoffs || []).length - 1];
+    const under = h => h && h.value < goal - 1e-9;
+    let det = 'At the goal at every handoff';
+    if(under(worst) && best.value - worst.value >= 0.1) det = `Missed most at ${sbwHandoffName(worst.handoff)} · ${Math.round(worst.value * 100)}%`;
+    else if(under(best)) det = 'Short at every handoff';
+    else if(under(worst)) det = `Weakest at ${sbwHandoffName(worst.handoff)} · ${Math.round(worst.value * 100)}%`;
+    return `<li class="sbq-zone is-${sbwEsc(z.tone)}">
+      <span class="sbq-zone-top"><span class="sbq-zone-name">${sbwEsc(z.zone)}</span><span class="sbq-zone-pct">${pct}%</span></span>
+      <span class="sbq-zone-bar" aria-hidden="true"><i style="width:${pct}%"></i><s style="left:${Math.round(goal * 100)}%"></s></span>
+      <span class="sbq-zone-det">${sbwEsc(det)}</span>
+    </li>`;
+  }).join('');
+  const since = zb.from ? ` since ${sbwShort(zb.from)}` : '';
+  return `<section class="tr-card sbq-zones">${head}
+    <ul class="sbq-zone-list">${rows}</ul>
+    <p class="sbw-foot">Items ticked out of every item in the zone, at every handoff, over ${zb.days} finished day${zb.days === 1 ? '' : 's'}${since}. The line is the goal (${Math.round(goal * 100)}%). Days from before the hub kept zones aren’t in it.</p>
+  </section>`;
+}
 function sbwRenderQuarter(){
   const root = document.getElementById('sbQuarterRoot');
   if(!root) return;
@@ -265,7 +296,7 @@ function sbwRenderQuarter(){
   root.innerHTML = `<section class="tr-card"><h3 class="tr-eyebrow">${sbwEsc(sbwData.quarter)} <span class="tr-count">lead measures, week by week</span></h3>
     <div class="sbq-scroll"><table class="sbq-table"><thead><tr><th scope="col">Week of</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="sbw-foot">Green at the goal, red under three quarters of it. The goals other than the PEAs are the hub’s starting numbers.</p>
-  </section>`;
+  </section>` + sbwZonesHtml();
 }
 
 function sbwRender(){

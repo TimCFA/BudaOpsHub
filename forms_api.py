@@ -3,7 +3,7 @@ hub. The page draws every form from static/forms/form-definitions.js
 (forms-engine.js); this is the server side the engine talks to, at
 /api/forms:
 
-  POST /submit                           anyone (a leader-only form needs a leader)
+  POST /submit                           anyone signed in (a leader-only form needs a leader)
   GET  /open/<form>                      a staged form's open visits (the vendor log)
   POST /<form>/<id>/stage/<stage>        finish a staged visit (check out)
   GET  /submissions?formId&status&store  the inbox
@@ -106,6 +106,11 @@ def _user():
 def _is_leader():
     return bool(session.get('manager')) or _user().get('role') in LEADER_ROLES
 
+def _signed_in():
+    """Sending a form takes a sign-in (Tim, Dec 7 2026: "Form completion should
+    require someone to be signed in"): a name, or the manager PIN."""
+    return bool(session.get('manager')) or bool(_user().get('name'))
+
 def _inbox_reader():
     """'director', 'manager', 'admin' or None."""
     if session.get('manager'):
@@ -116,8 +121,8 @@ def _inbox_reader():
 # go to directors and admin); the other sensitive ones stay with directors.
 ADMIN_READS_SENSITIVE = ('injury_report',)
 
-def _can_read(meta, form_id=''):
-    who = _inbox_reader()
+def _can_read(meta, form_id='', who=None):
+    who = who or _inbox_reader()
     if not who:
         return False
     if not meta.get('sensitive') or who == 'director':
@@ -125,7 +130,7 @@ def _can_read(meta, form_id=''):
     return who == 'admin' and form_id in ADMIN_READS_SENSITIVE
 
 
-def waiting_count():
+def waiting_count(who=None):
     """How many submissions the person asking can read are still 'new' (Home's
     line for the Admin Team, home_lines.py, which keeps the answer half an
     hour: this reads every submission)."""
@@ -133,7 +138,7 @@ def waiting_count():
     n = 0
     for form_id, recs in (allforms.items() if isinstance(allforms, dict) else []):
         meta = _meta(form_id)
-        if meta and _can_read(meta, form_id) and isinstance(recs, dict):
+        if meta and _can_read(meta, form_id, who) and isinstance(recs, dict):
             n += sum(1 for r in recs.values() if isinstance(r, dict) and r.get('status') == 'new')
     return n
 
@@ -340,6 +345,8 @@ def register(app, client_ip):
 
     @app.route('/api/forms/submit', methods=['POST'])
     def forms_submit():
+        if not _signed_in():
+            return jsonify({'error': 'Sign in to send a form.'}), 401
         p = body()
         if p is None:
             return jsonify({'error': 'That is too much to send at once. Try fewer photos.'}), 413
@@ -395,6 +402,8 @@ def register(app, client_ip):
 
     @app.route('/api/forms/<form_id>/<sub_id>/stage/<stage>', methods=['POST'])
     def forms_stage(form_id, sub_id, stage):
+        if not _signed_in():
+            return jsonify({'error': 'Sign in to send a form.'}), 401
         p = body()
         if p is None:
             return jsonify({'error': 'That is too much to send at once. Try fewer photos.'}), 413
