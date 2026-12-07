@@ -422,6 +422,33 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Feedback on Ops Hub
+
+One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just
+make it one of the forms? I don't want to add a completely unique
+functionality"; the why is Linear TIM-107: leaders shape the hub before
+rollout, and most past feedback was about getting around). `hub_feedback` in
+form-definitions.js, under its own section "About Ops Hub": What kind (Bug,
+Confusing, Idea, Love it), Which page (filled in with the page they were on
+before Hub or Forms, `hubFeedbackPage` in bottom-nav.js; a page counts once
+it was in view a moment), the note (1,000 characters at most), a screenshot
+if they like, and their name (filled in for someone signed in by name;
+`default` may be a function, asked each time the form opens). Everyone can
+send it; it reads in Forms → Submissions like every form (directors, the
+manager PIN, the Admin Team) with its New / In progress / Done and a note.
+Hub has a Feedback tile that opens it, and `/forms#feedback` opens it from a
+link. Tests: the Feedback tests in `tests/test_forms.py`.
+
+Every form takes a sign-in to send, and starts with your name (Tim, Dec 7
+2026: "Can you offer an autofill option for names on forms? Form completion
+should require someone to be signed in"): signed in by name or the manager
+PIN (`_signed_in` in forms_api.py, 401 otherwise, a shared device included);
+signed out, Forms says "Sign in to fill out a form" and a tapped form opens
+once they have (`fmPending` in forms.js). Every `role: 'submitter'` question
+starts as the signed-in name (`me` on the engine's mount), still free to
+change. An anonymous report still keeps no name. Tests: SignInToSend in
+`tests/test_forms.py`.
+
 ## Hospitality Supplies
 
 The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's

@@ -81,6 +81,7 @@ def client(**sess):
 
 TEAM = {}
 LEAD = {'user': {'name': 'Casey Example', 'role': 'lead'}, 'teamEnds': int(time.time()) + 3600}
+MEMBER = {'user': {'name': 'Jordan Testcase', 'role': 'member'}, 'teamEnds': int(time.time()) + 3600}
 ADMIN = {'user': {'name': 'Avery Office', 'role': 'admin'}, 'teamEnds': int(time.time()) + 3600}
 MANAGER = {'manager': True}
 DIRECTOR = {'manager': True, 'director': True}
@@ -100,13 +101,13 @@ class Base(unittest.TestCase):
 
 class Sending(Base):
     def test_a_repair_request_with_a_photo(self):
-        r = self.send(client(), 'repair_request', {'store': 'buda', 'name': 'Jordan Testcase', 'kind': 'repair', 'what': 'Fryer 3', 'area': 'kitchen',
+        r = self.send(client(**MEMBER), 'repair_request', {'store': 'buda', 'name': 'Jordan Testcase', 'kind': 'repair', 'what': 'Fryer 3', 'area': 'kitchen',
                                                    'urgency': 'slowing', 'details': 'Drops to 320F'}, {'photos': [png(), png(3000, 2000)]})
         self.assertEqual(r.status_code, 200, r.get_json())
         sid = r.get_json()['id']
         rec = TREE['forms']['subs']['repair_request'][sid]
         self.assertEqual((rec['status'], rec['store'], rec['submittedBy'], rec['files']), ('new', 'buda', 'Jordan Testcase', {'photos': 2}))
-        self.assertNotIn('signedIn', rec)
+        self.assertEqual(rec['signedIn'], {'name': 'Jordan Testcase', 'role': 'member'})
         # Photos are kept as JPEG no wider than 1600.
         from PIL import Image
         big = TREE['forms']['files'][sid]['photos']['1']
@@ -115,14 +116,14 @@ class Sending(Base):
 
     def test_who_may_send_what(self):
         recon = {'store': 'buda', 'order_no': '123', 'name': 'Casey Example'}
-        self.assertEqual(self.send(client(), 'ezcater_recon', recon).status_code, 403)           # leaders only
+        self.assertEqual(self.send(client(**MEMBER), 'ezcater_recon', recon).status_code, 403)           # leaders only
         self.assertEqual(self.send(client(**LEAD), 'ezcater_recon', recon).status_code, 200)
         bonus = {'store': 'buda', 'name': 'Jordan Testcase', 'type': 'bonus', 'bonus_amount': 50}
-        self.assertEqual(self.send(client(), 'payroll_notes', bonus).status_code, 403)           # a leader-only choice
+        self.assertEqual(self.send(client(**MEMBER), 'payroll_notes', bonus).status_code, 403)           # a leader-only choice
         self.assertEqual(self.send(client(**MANAGER), 'payroll_notes', bonus).status_code, 200)
-        self.assertEqual(self.send(client(), 'payroll_notes', dict(bonus, type='hours')).status_code, 200)
-        self.assertEqual(self.send(client(), 'nope', {}).status_code, 404)
-        self.assertEqual(self.send(client(), '../x', {}).status_code, 404)
+        self.assertEqual(self.send(client(**MEMBER), 'payroll_notes', dict(bonus, type='hours')).status_code, 200)
+        self.assertEqual(self.send(client(**MEMBER), 'nope', {}).status_code, 404)
+        self.assertEqual(self.send(client(**MEMBER), '../x', {}).status_code, 404)
 
     def test_anonymous_report_keeps_no_name(self):
         r = self.send(client(**LEAD), 'harassment_report', {'anonymous': True, 'name': 'Casey Example', 'what': 'x'})
@@ -134,42 +135,42 @@ class Sending(Base):
         self.assertEqual(TREE['forms']['subs']['ask_hr'][r.get_json()['id']]['signedIn'], {'name': 'Casey Example', 'role': 'lead'})
 
     def test_bad_answers_and_files_are_refused(self):
-        self.assertEqual(self.send(client(), 'ask_hr', {'a/b': 1}).status_code, 400)                 # not a field id
-        self.assertEqual(self.send(client(), 'ask_hr', {'question': 'x' * 70000}).status_code, 400)
-        self.assertEqual(self.send(client(), 'ask_hr', {'question': 'x'}, {'nope': [png()]}).status_code, 400)
-        self.assertEqual(self.send(client(), 'ask_hr', {'question': 'x'}, {'attachment': ['data:image/png;base64,AAAA']}).status_code, 400)
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', {'a/b': 1}).status_code, 400)                 # not a field id
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', {'question': 'x' * 70000}).status_code, 400)
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', {'question': 'x'}, {'nope': [png()]}).status_code, 400)
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', {'question': 'x'}, {'attachment': ['data:image/png;base64,AAAA']}).status_code, 400)
         pdf = 'data:application/pdf;base64,' + base64.b64encode(b'%PDF-1.4 x').decode()
-        self.assertEqual(self.send(client(), 'ask_hr', {'question': 'x'}, {'attachment': [pdf]}).status_code, 200)   # a file may be a PDF
-        self.assertEqual(self.send(client(), 'repair_request', {'what': 'x'}, {'photos': [pdf]}).status_code, 400)  # a photo may not
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', {'question': 'x'}, {'attachment': [pdf]}).status_code, 200)   # a file may be a PDF
+        self.assertEqual(self.send(client(**MEMBER), 'repair_request', {'what': 'x'}, {'photos': [pdf]}).status_code, 400)  # a photo may not
 
     def test_too_many_from_one_device(self):
         for _ in range(forms_api.SUBMITS_PER_HOUR):
-            self.assertEqual(self.send(client(), 'mileage_log', {'name': 'x'}).status_code, 200)
-        self.assertEqual(self.send(client(), 'mileage_log', {'name': 'x'}).status_code, 429)
+            self.assertEqual(self.send(client(**MEMBER), 'mileage_log', {'name': 'x'}).status_code, 200)
+        self.assertEqual(self.send(client(**MEMBER), 'mileage_log', {'name': 'x'}).status_code, 429)
 
 
 class VendorLog(Base):
     def test_check_in_then_out(self):
-        r = self.send(client(), 'vendor_log', {'store': 'buda', 'name': 'Jordan Testcase', 'vendor': 'Hobart', 'service': 'repair', 'area': 'Dish machine'}, stage='checkin')
+        r = self.send(client(**MEMBER), 'vendor_log', {'store': 'buda', 'name': 'Jordan Testcase', 'vendor': 'Hobart', 'service': 'repair', 'area': 'Dish machine'}, stage='checkin')
         sid = r.get_json()['id']
         items = client().get('/api/forms/open/vendor_log').get_json()['items']
         self.assertEqual([(i['id'], i['summary']) for i in items], [(sid, {'vendor': 'Hobart', 'service': 'repair', 'area': 'Dish machine'})])
-        r = client().post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {'name': 'Riley Sample', 'result': 'resolved', 'invoice': True},
+        r = client(**MEMBER).post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {'name': 'Riley Sample', 'result': 'resolved', 'invoice': True},
                                                                                'files': {'invoice_photo': [png()]}, 'submittedBy': 'Riley Sample'})
         self.assertEqual(r.status_code, 200, r.get_json())
         rec = TREE['forms']['subs']['vendor_log'][sid]
         self.assertEqual((rec['status'], rec['stages']['checkout']['submittedBy'], rec['files']), ('new', 'Riley Sample', {'checkout__invoice_photo': 1}))
         self.assertEqual(client().get('/api/forms/open/vendor_log').get_json()['items'], [])
-        self.assertEqual(client().post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {}}).status_code, 409)   # once
+        self.assertEqual(client(**MEMBER).post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {}}).status_code, 409)   # once
 
 
 class Inbox(Base):
     def setUp(self):
         super().setUp()
-        self.hr = self.send(client(), 'ask_hr', {'store': 'buda', 'name': 'Jordan Testcase', 'topic': 'payroll', 'question': 'Pay stub?'},
+        self.hr = self.send(client(**MEMBER), 'ask_hr', {'store': 'buda', 'name': 'Jordan Testcase', 'topic': 'payroll', 'question': 'Pay stub?'},
                             {'attachment': [png()]}).get_json()['id']
-        self.injury = self.send(client(), 'injury_report', {'store': 'west_buda', 'name': 'Riley Sample'}, store='west_buda').get_json()['id']
-        self.harass = self.send(client(), 'harassment_report', {'anonymous': True, 'what': 'x'}).get_json()['id']
+        self.injury = self.send(client(**MEMBER), 'injury_report', {'store': 'west_buda', 'name': 'Riley Sample'}, store='west_buda').get_json()['id']
+        self.harass = self.send(client(**MEMBER), 'harassment_report', {'anonymous': True, 'what': 'x'}).get_json()['id']
 
     def ids(self, c, q=''):
         r = c.get('/api/forms/submissions' + q)
@@ -220,14 +221,14 @@ class AddedForms(Base):
         self.assertEqual(d['fields'][2]['options'], [{'v': 'o1', 'l': 'Yes'}, {'v': 'o2', 'l': 'No'}])
         self.assertEqual(d['inboxSummary'], ['q1', 'q2'])
         self.assertEqual([x['id'] for x in client().get('/api/forms/definitions').get_json()['forms']], [d['id']])
-        r = self.send(client(), d['id'], {'store': 'buda', 'q1': 'Jordan Testcase', 'q2': 'o1'}, {'q3': [png()]})
+        r = self.send(client(**MEMBER), d['id'], {'store': 'buda', 'q1': 'Jordan Testcase', 'q2': 'o1'}, {'q3': [png()]})
         self.assertEqual(r.status_code, 200, r.get_json())
-        self.assertEqual(self.send(client(), d['id'], {'q1': 'x'}, {'q9': [png()]}).status_code, 400)
+        self.assertEqual(self.send(client(**MEMBER), d['id'], {'q1': 'x'}, {'q9': [png()]}).status_code, 400)
         # Hidden: off the Forms tab, closed to new answers; a manager still sees it to bring it back.
         client(**MANAGER).post('/api/forms/definitions', json=dict(d, hidden=True))
         self.assertEqual(client().get('/api/forms/definitions').get_json()['forms'], [])
         self.assertEqual(len(client(**MANAGER).get('/api/forms/definitions').get_json()['forms']), 1)
-        self.assertEqual(self.send(client(), d['id'], {'q1': 'x'}).status_code, 404)
+        self.assertEqual(self.send(client(**MEMBER), d['id'], {'q1': 'x'}).status_code, 404)
         # An added form can't take a built-in form's name or carry anything but plain parts.
         self.assertEqual(client(**MANAGER).post('/api/forms/definitions', json=dict(form, id='ask_hr')).status_code, 400)
         clean, _ = forms_api.clean_definition(dict(form, icon='<svg onload=x>', category='nope', title='<b>Hi</b>  there'))
@@ -239,7 +240,7 @@ class InStep(unittest.TestCase):
         out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'forms_meta.js')], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), forms_api.BUILT_IN, 'run: node tools/forms_meta.js > forms_meta.json')
         self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['harassment_report', 'injury_report', 'termination'])
-        self.assertEqual(len(forms_api.BUILT_IN), 16)
+        self.assertEqual(len(forms_api.BUILT_IN), 17)
         # Two Connecteam forms added (Tim, Oct 23 2026): everyone can fill them in.
         for fid in ('clockout_exception', 'time_punch'):
             self.assertEqual((forms_api.BUILT_IN[fid]['audience'], forms_api.BUILT_IN[fid]['sensitive']), ('all', False))
@@ -274,7 +275,7 @@ class Attachments(Base):
     good in Firebase, read by whoever reads the ticket."""
 
     def ticket(self, form_id='repair_request', values=None):
-        r = self.send(client(), form_id, values or {'store': 'buda', 'name': 'Jordan Testcase', 'what': 'Fryer 3', 'details': 'x'})
+        r = self.send(client(**MEMBER), form_id, values or {'store': 'buda', 'name': 'Jordan Testcase', 'what': 'Fryer 3', 'details': 'x'})
         return r.get_json()['id']
 
     def attach(self, c, form_id, sid, data, name, **form):
@@ -316,7 +317,7 @@ class Attachments(Base):
         self.assertEqual(client(**LEAD).get(url).status_code, 403)
         self.assertEqual(client(**ADMIN).get(url).status_code, 200)
         # A sensitive form's files stay with directors.
-        sens = self.send(client(), 'harassment_report', {'anonymous': True, 'what': 'x'}).get_json()['id']
+        sens = self.send(client(**MEMBER), 'harassment_report', {'anonymous': True, 'what': 'x'}).get_json()['id']
         self.assertEqual(self.attach(client(**ADMIN), 'harassment_report', sens, pdf, 'a.pdf').status_code, 403)
         self.assertEqual(self.attach(client(**MANAGER), 'harassment_report', sens, pdf, 'a.pdf').status_code, 403)
         sa = self.attach(client(**DIRECTOR), 'harassment_report', sens, pdf, 'a.pdf').get_json()['attachment']['id']
@@ -342,10 +343,10 @@ class Attachments(Base):
         self.assertEqual(c.post(f'/api/forms/submission/repair_request/{sid}/attach').status_code, 400)
 
     def test_a_check_out_and_a_status_keep_the_files(self):
-        r = self.send(client(), 'vendor_log', {'store': 'buda', 'vendor': 'Ecolab', 'service': 'x', 'area': 'kitchen'}, stage='checkin')
+        r = self.send(client(**MEMBER), 'vendor_log', {'store': 'buda', 'vendor': 'Ecolab', 'service': 'x', 'area': 'kitchen'}, stage='checkin')
         sid = r.get_json()['id']
         att = self.attach(client(**MANAGER), 'vendor_log', sid, b'%PDF-1.4 x', 'Service report.pdf').get_json()['attachment']['id']
-        out = client().post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {'name': 'x'}, 'files': {}})
+        out = client(**MEMBER).post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {'name': 'x'}, 'files': {}})
         self.assertEqual(out.status_code, 200, out.get_json())
         self.assertIn(att, TREE['forms']['subs']['vendor_log'][sid]['attachments'])
         client(**DIRECTOR).post(f'/api/forms/submission/vendor_log/{sid}/status', json={'status': 'done', 'note': 'paid'})
@@ -429,7 +430,7 @@ class SubmittedFileKinds(Base):
         docx = self.url('application/vnd.openxmlformats-officedocument.wordprocessingml.document', b'PK\x03\x04 word', 'Quote%20%234471.docx')
         csv = self.url('application/vnd.ms-excel', b'Item,Cost\nBelt,40\n', 'parts.csv')      # Windows calls a CSV Excel
         pdf = self.url('application/pdf', b'%PDF-1.4 x')                                           # no name: its type says pdf
-        r = self.send(client(), 'repair_request', {'store': 'buda', 'name': 'Jordan Testcase', 'kind': 'repair', 'what': 'x'},
+        r = self.send(client(**MEMBER), 'repair_request', {'store': 'buda', 'name': 'Jordan Testcase', 'kind': 'repair', 'what': 'x'},
                       {'photos': [png()], 'docs': [docx, csv, pdf]})
         self.assertEqual(r.status_code, 200, r.get_json())
         sid = r.get_json()['id']
@@ -447,10 +448,145 @@ class SubmittedFileKinds(Base):
                     self.url('text/html', b'<script>x</script>', 'page.html'),
                     self.url('application/pdf', b'not really a pdf', 'a.pdf'),
                     self.url('application/pdf', b'%PDF' + b'0' * forms_api.PDF_MAX_BYTES, 'big.pdf')):
-            self.assertEqual(self.send(client(), 'repair_request', sub, {'docs': [bad]}).status_code, 400)
+            self.assertEqual(self.send(client(**MEMBER), 'repair_request', sub, {'docs': [bad]}).status_code, 400)
         # A photo question still takes only photos.
-        self.assertEqual(self.send(client(), 'repair_request', sub, {'photos': [self.url('application/pdf', b'%PDF-1.4 x')]}).status_code, 400)
+        self.assertEqual(self.send(client(**MEMBER), 'repair_request', sub, {'photos': [self.url('application/pdf', b'%PDF-1.4 x')]}).status_code, 400)
 
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Feedback(Base):
+    """Feedback on Ops Hub (Tim, Dec 7 2026: "Can we just make it one of the
+    forms?"): one more form, read in Submissions like the rest."""
+
+    def defs(self, js_before=''):
+        runner = (
+            "const vm=require('vm'),fs=require('fs');const c={};c.window=c;vm.createContext(c);"
+            "vm.runInContext(process.argv[2],c);"
+            "vm.runInContext(fs.readFileSync(process.argv[1]+'/static/forms/form-definitions.js','utf8'),c);"
+            "const d=c.OPS_FORM_DEFINITIONS.find(x=>x.id==='hub_feedback');const F=id=>d.fields.find(f=>f.id===id);"
+            "process.stdout.write(JSON.stringify({cat:d.category,cats:c.OPS_FORM_CATEGORIES.map(x=>x.id),"
+            "kinds:F('kind').options.map(o=>[o.v,o.l,o.l_es]),req:d.fields.filter(f=>f.required).map(f=>f.id),"
+            "page:F('page').default(),"
+            "long:F('note').check('x'.repeat(1001)),ok:F('note').check('x'.repeat(1000)),"
+            "es:d.fields.filter(f=>f.label&&!f.label_es).map(f=>f.id),noDraft:d.noDraft,"
+            "success:[d.successText,d.successText_es]}));")
+        out = subprocess.run(['node', '-e', runner, ROOT, js_before], capture_output=True, text=True, check=True)
+        return json.loads(out.stdout)
+
+    def test_the_form(self):
+        d = self.defs("window.hubFeedbackPage=()=>'Set Ups';")
+        self.assertEqual(d['cat'], 'hub')
+        self.assertIn('hub', d['cats'])
+        self.assertEqual([k[1] for k in d['kinds']], ['Bug', 'Confusing', 'Idea', 'Love it'])
+        self.assertTrue(all(k[2] for k in d['kinds']))
+        self.assertEqual(sorted(d['req']), ['kind', 'name', 'note'])
+        # The page they came from is filled in (the name is, on every form: SignInToSend).
+        self.assertEqual(d['page'], 'Set Ups')
+        # A note over 1,000 characters is refused, in both languages.
+        self.assertTrue(d['long']['en'] and d['long']['es'])
+        self.assertIsNone(d['ok'])
+        self.assertEqual(d['es'], [])
+        self.assertTrue(d['noDraft'])
+        self.assertEqual(d['success'][0], 'Thanks, Tim will see this.')
+        # Nobody signed in, opened straight from an address: nothing filled in.
+        bare = self.defs()
+        self.assertEqual(bare['page'], '')
+
+    def test_sent_and_read_like_every_form(self):
+        meta = forms_api.BUILT_IN['hub_feedback']
+        self.assertEqual((meta['audience'], meta['sensitive']), ('all', False))
+        r = self.send(client(**LEAD), 'hub_feedback', {'kind': 'confusing', 'page': 'Set Ups', 'note': "Couldn't find breaks", 'name': 'Casey Example'},
+                      {'shot': [png()]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        rec = TREE['forms']['subs']['hub_feedback'][sid]
+        self.assertEqual((rec['status'], rec['values']['page'], rec['files'], rec['signedIn']['role']), ('new', 'Set Ups', {'shot': 1}, 'lead'))
+        # Tim (a director), the manager PIN and the Admin Team read it; a lead doesn't.
+        for who in (DIRECTOR, MANAGER, ADMIN):
+            self.assertIn(sid, [i['id'] for i in client(**who).get('/api/forms/submissions?formId=hub_feedback').get_json()['items']])
+        self.assertEqual(client(**LEAD).get('/api/forms/submissions').status_code, 403)
+        st = client(**DIRECTOR).post(f'/api/forms/submission/hub_feedback/{sid}/status', json={'status': 'done', 'note': 'Fixed'})
+        self.assertEqual(st.status_code, 200)
+
+    def test_wiring(self):
+        nav, forms = read('static', 'js', 'bottom-nav.js'), read('static', 'js', 'forms.js')
+        # Hub's Feedback tile opens the form; the page before Hub or Forms is remembered.
+        self.assertIn('data-hub-feedback', nav)
+        self.assertIn("fmOpenForm('hub_feedback')", nav)
+        self.assertIn("window.hubFeedbackPage", nav)
+        self.assertIn("!['hub', 'forms'].includes(was) && PAGES[was] && Date.now() - viewSince > 1200", nav)
+        # /forms#feedback opens it, a link to send the team.
+        self.assertIn("{feedback: 'hub_feedback'}", forms)
+        self.assertIn('fmFromHash();', forms)
+        # The engine asks a function default each time the form opens.
+        self.assertIn("typeof f.default === 'function'", read('static', 'forms', 'forms-engine.js'))
+
+
+class SignInToSend(Base):
+    """Tim, Dec 7 2026: "Can you offer an autofill option for names on forms?
+    Form completion should require someone to be signed in." Every form."""
+
+    def test_the_server_takes_a_form_only_from_someone_signed_in(self):
+        hr = {'store': 'buda', 'name': 'Jordan Testcase', 'topic': 'payroll', 'question': 'x'}
+        r = self.send(client(), 'ask_hr', hr)
+        self.assertEqual((r.status_code, r.get_json()['error']), (401, 'Sign in to send a form.'))
+        self.assertEqual(self.send(client(device='counter'), 'ask_hr', hr).status_code, 401)   # a shared device isn't a person
+        self.assertEqual(self.send(client(**MEMBER), 'ask_hr', hr).status_code, 200)
+        self.assertEqual(self.send(client(**MANAGER), 'ask_hr', hr).status_code, 200)        # the manager PIN counts
+        sid = self.send(client(**MEMBER), 'vendor_log', {'store': 'buda', 'name': 'Riley Sample', 'vendor': 'Acme'}).get_json()['id']
+        self.assertEqual(client().post(f'/api/forms/vendor_log/{sid}/stage/checkout', json={'values': {}}).status_code, 401)
+        # Anonymous still keeps no name, though only someone signed in can send it.
+        r = self.send(client(**MEMBER), 'harassment_report', {'anonymous': True, 'what': 'x'})
+        rec = TREE['forms']['subs']['harassment_report'][r.get_json()['id']]
+        self.assertNotIn('signedIn', rec)
+        self.assertIsNone(rec.get('submittedBy'))
+
+    def engine(self, signed_in):
+        """The engine in node with a stub page: what a tap does signed out, and
+        the name every "Your name" starts with."""
+        runner = r"""
+const vm=require('vm'),fs=require('fs');const R=process.argv[1];
+function el(tag){return {tag,children:[],attrs:{},classList:{add(){},toggle(){},contains(){return false}},style:{},
+  append(...k){k.forEach(x=>{if(x!=null)this.children.push(x)})},appendChild(x){this.children.push(x);return x},
+  setAttribute(a,v){this.attrs[a]=v},getAttribute(a){return this.attrs[a]},addEventListener(){},removeEventListener(){},
+  querySelector(){return null},querySelectorAll(){return []},scrollIntoView(){},focus(){},set innerHTML(v){this.children=[]},get innerHTML(){return ''},
+  set textContent(v){this.children=[String(v)]},get textContent(){return this.children.map(c=>typeof c==='string'?c:c.textContent||'').join('')}};}
+const doc={createElement:el,createElementNS:(n,t)=>el(t),createTextNode:t=>String(t),getElementById:()=>null,head:el('head'),body:el('body'),querySelector:()=>null};
+const store={};const c={document:doc,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}},
+  requestAnimationFrame:f=>0,setTimeout:()=>0,clearTimeout(){},console};c.window=c;vm.createContext(c);
+vm.runInContext(fs.readFileSync(R+'/static/forms/form-definitions.js','utf8'),c);
+vm.runInContext(fs.readFileSync(R+'/static/forms/forms-engine.js','utf8'),c);
+const asked=[];const root=el('div');
+const app=c.OpsForms.mount(root,{definitions:c.OPS_FORM_DEFINITIONS,stores:[{v:'buda',l:'Buda'}],
+  signedIn:()=>SIGNED,me:()=>'Casey Example',needSignIn:d=>asked.push(d?d.id:null)});
+const text=n=>typeof n==='string'?n:(n.children||[]).map(text).join(' ');
+const banner=text(root).includes('Sign in to fill out a form');
+app.open('ask_hr');
+const find=(n,id)=>{if(!n||typeof n==='string')return null;if(n.attrs&&n.attrs.id===id)return n;for(const k of n.children||[]){const f=find(k,id);if(f)return f}return null};
+const name=find(root,'of-f-name');
+process.stdout.write(JSON.stringify({banner,asked,name:name?name.value||null:null}));
+""".replace('SIGNED', 'true' if signed_in else 'false')
+        out = subprocess.run(['node', '-e', runner, ROOT], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr[-1500:])
+        return json.loads(out.stdout)
+
+    def test_signed_out_the_form_asks_for_a_sign_in(self):
+        out = self.engine(False)
+        self.assertTrue(out['banner'])
+        self.assertEqual(out['asked'], ['ask_hr'])      # opens once they sign in (forms.js fmPending)
+        self.assertIsNone(out['name'])
+
+    def test_signed_in_the_name_is_filled_in(self):
+        out = self.engine(True)
+        self.assertFalse(out['banner'])
+        self.assertEqual((out['asked'], out['name']), ([], 'Casey Example'))
+
+    def test_wiring(self):
+        forms = read('static', 'js', 'forms.js')
+        self.assertIn('signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn', forms)
+        self.assertIn("if(fmPending && fmSignedIn() && fmApp)", forms)
+        # A one-store question draws nothing (it used to print "null" on the page).
+        self.assertIn('var el = renderField(f); if (el) form.append(el);', read('static', 'forms', 'forms-engine.js'))
