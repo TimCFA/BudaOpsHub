@@ -880,7 +880,14 @@ and DT rank from the uploads, each with its date, red past 14 days; they and
 of its own now, a "‹ Scoreboard" back). Quarter: the measures week by week
 (this week first), LX's Business Metrics (moved from the LX tab, same ids,
 lx-quarters.js) and the cards that were on Waste but aren't waste (safe
-count, zone resets, food safety, custom scoreboards). The TX tab (two links)
+count, zone resets, food safety, custom scoreboards). Under the measures,
+Zones this quarter (Tim, Dec 7 2026, his pick for where leaders see which
+zones keep getting missed; `zone_board`, `zoneBoard` on `/api/scoreboard`,
+`sbwZonesHtml`): each zone's items ticked out of its items at every handoff
+of the quarter's finished days, weakest first, a bar against the zones goal,
+and the handoff it's missed most at; days the hub can't split by zone
+(trimmed before the tally kept `zones`) are left out, never counted as
+none. The TX tab (two links)
 and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
 English only. Tests: `tests/test_scoreboard_week.py`.
 

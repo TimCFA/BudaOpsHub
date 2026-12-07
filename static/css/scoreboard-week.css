@@ -67,6 +67,28 @@
 .sbq-lx{margin-top:14px;max-width:100%;overflow:hidden;}
 .sbq-lx #lxLiveRoot,.sbq-lx #lxQuarterRoot{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 
+/* Zones this quarter (Tim, Dec 7 2026): a row a zone, weakest first, its bar against the goal's line. */
+.sbq-zones{margin-top:14px;}
+.sbq-zone-list{list-style:none;margin:0;padding:2px 16px 4px;display:grid;gap:4px;}
+.sbq-zone{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid var(--border);}
+.sbq-zone:first-child{border-top:0;}
+.sbq-zone-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
+.sbq-zone-name{font-size:15.5px;font-weight:600;color:var(--text-primary);}
+.sbq-zone-pct{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1;color:var(--eyebrow);}
+.sbq-zone.is-good .sbq-zone-pct{color:var(--good-ink);}
+.sbq-zone.is-bad .sbq-zone-pct{color:var(--bad-ink);}
+.sbq-zone-bar{position:relative;display:block;height:8px;border-radius:5px;background:var(--inset-track);}
+.sbq-zone-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--cfa-navy);}
+.sbq-zone.is-good .sbq-zone-bar i{background:var(--good);}
+.sbq-zone.is-bad .sbq-zone-bar i{background:var(--cfa-red);}
+.sbq-zone-bar s{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--text-secondary);}
+.sbq-zone-det{font-size:13px;color:var(--text-secondary);}
+.sbq-zone.is-bad .sbq-zone-det{color:var(--bad-ink);}
+@media (min-width:860px){
+  .sbq-zone-list{grid-template-columns:1fr 1fr;column-gap:28px;}
+  .sbq-zone:nth-child(2){border-top:0;}
+}
+
 @media (min-width:860px){
   .sbw-tiles{grid-template-columns:repeat(3,1fr);}
 }
