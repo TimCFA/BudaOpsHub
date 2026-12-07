@@ -216,7 +216,8 @@ like to be really intentional with the home page"; he answered a list of 21,
 kept in project memory, `home-tiers`). What the phone can't work out comes
 from one read, `/api/home/lines` (`home_lines.py`, drawn by
 `static/js/home-lines.js`, a late script; at most every ten minutes a
-person, nothing stored, never under View as). Everyone by name: what is
+person, nothing stored; under View as it is asked for as that person, see
+View as). Everyone by name: what is
 being celebrated about them today (birthday, work anniversary, a shout-out
 of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
@@ -280,7 +281,8 @@ directors (`/api/home/defaults`, one record a layout under
 order and switches still go over it (`rnEffectivePrefs`); a locked section
 stays as the director set it, on or off, and their sheet shows a lock in
 place of its switch. Reset to default goes back to the role's; View as
-shows the role's. No default set, nothing changes.
+shows the person's own choices over the role's, read only. No default set,
+nothing changes.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
