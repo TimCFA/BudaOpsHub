@@ -160,6 +160,7 @@ function suDaypartModel(section, date, dp, dpIndex){
       trainer: typeof nhTrainerRow === 'function' ? nhTrainerRow(section, date, dpIndex, key, names) : null,
       flagged: !!posVacancyFlags[key + '||' + slot],
       off: typeof rosterIsOff === 'function' && names.some(n => rosterIsOff(date, section, n)),   // off today, still placed
+      unsched: suOffSchedule(section, date, timing, names),   // placed, not on the schedule this daypart (setup-rules.js)
       notes: posNotesFor(key + '||' + slot).length,
       timeNote: suSlotTimeNote(timing, names),
       coming: suNotHereYet(section, date, dp, timing, names)
@@ -199,13 +200,22 @@ function suDaypartOpenCount(section, date, dp, i){
   const posMap = section === 'foh' ? fohPositions : bohPositions;
   const key = suEvalKey(section, date, dp.name);
   const slots = posMap[dp.name] || [];
-  // A spot held only by someone who's off today is as good as open.
-  const held = s => { const v = posAssignments[key + '||' + s]; return !!v && !(typeof rosterIsOff === 'function' && suSplitNames(v).every(n => rosterIsOff(date, section, n))); };
+  // A spot held only by someone who's off today, or not on the schedule
+  // this daypart (suOffSchedule), is as good as open.
+  const timing = suDaypartTiming(section, date, i);
+  const held = s => {
+    const v = posAssignments[key + '||' + s];
+    if(!v) return false;
+    const names = suSplitNames(v);
+    if(typeof rosterIsOff === 'function' && names.every(n => rosterIsOff(date, section, n))) return false;
+    const away = suOffSchedule(section, date, timing, names);
+    return !(away && away.length === names.length);
+  };
   // A trainer on their new hire's spot is assigned too: they count with the
   // filled, and the two need one spot between them (new-hires.js).
   const sharing = typeof nhShadowing === 'function' ? nhShadowing(section, date, i, key).length : 0;
   const filled = slots.filter(held).length + sharing;
-  const onShift = suDaypartTiming(section, date, i).effective;
+  const onShift = timing.effective;
   const open = slots.slice(0, Math.max(0, onShift - sharing)).filter(s => !held(s)).length;
   return {filled, onShift, open};
 }
@@ -476,8 +486,9 @@ function suDaypartCardHtml(section, date, dp, i, open, openHtml, m, pill){
     const leadBtn = section !== 'foh' ? ''
       : suCanChooseLead() ? `<span class="su-dp-k">Lead</span><button type="button" class="su-dp-lead" data-su-lead-open="1" data-su-lead-dp="${escapeHtml(dp.name)}">${lead ? `<b>${escapeHtml(suDisplayName(lead))}</b>` : '<em>Choose</em>'}</button>`
       : `<span class="su-dp-k">Lead</span><span class="su-dp-lead is-static">${lead ? `<b>${escapeHtml(suDisplayName(lead))}</b>` : '<em>Not set</em>'}</span>`;
-    // Spots to fill: needed ones, and ones held by someone who's off today (Fill refills those).
-    const needed = open && m ? m.tiles.filter(x => x.needed || (x.off && (!m.headcount || x.rank <= m.headcount))).length : 0;
+    // Spots to fill: needed ones, and ones held by someone who's off today or
+    // not on the schedule this daypart (Fill refills those).
+    const needed = open && m ? m.tiles.filter(x => x.needed || ((x.off || (x.unsched && x.unsched.length === x.names.length)) && (!m.headcount || x.rank <= m.headcount))).length : 0;
     const fillBtn = needed && m.unplaced.length && suFillAvailable() ? `<button type="button" class="su-dp-fillbtn" data-su-tool="fill">Fill ${needed} open${esLine('Fill N open', needed)}</button>` : '';
     const sky = suDaypartSky(dp.name);
     // Today's daypart on the clock wears a NOW tag (red, like Zone Reset's).

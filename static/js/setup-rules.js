@@ -106,6 +106,37 @@ function suPairFor(timing, a, b){
   return timing.pairs.find(p => lo(p.out) === lo(a) && (b === undefined || lo(p.in) === lo(b))) || null;
 }
 
+// Placed, but not on the schedule for this daypart (Tim, Dec 7 2026: the
+// wrong week's schedule went in, Set Ups were filled from it, and a row
+// looked the same whether its person worked the whole daypart or wasn't
+// scheduled at all). → [{name, shift}] for each name on the spot that isn't
+// on the roster in this daypart (shift: "3:00p–10:00p" when they're on
+// another part of the day, null when not on at all), or null. Someone taken
+// off the roster has their own "Off today" tag, and a day with no roster
+// says nothing. Names match with a nickname in brackets left out
+// ("Alexander (Alex) Ovalle Amado" is "Alexander Ovalle Amado").
+function suNameKey(name){
+  return String(name || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function suOnDaypart(timing, name){
+  if(!timing) return false;
+  const k = suNameKey(name);
+  return [...timing.people, ...(timing.brief || [])].some(p => suNameKey(p.name) === k)
+    || (timing.gone || []).some(n => suNameKey(n) === k);
+}
+function suOffSchedule(section, date, timing, names){
+  const roster = suRosterFor(section, date);
+  if(!roster.length || !timing || !names.length) return null;
+  const out = [];
+  names.forEach(n=>{
+    if(typeof rosterIsOff === 'function' && rosterIsOff(date, section, n)) return;
+    if(suOnDaypart(timing, n)) return;
+    const e = roster.find(r => suNameKey(r.name) === suNameKey(n));
+    out.push({name: n, shift: e && e.start && e.end ? `${e.start}–${e.end}` : null});
+  });
+  return out.length ? out : null;
+}
+
 // Who a spot still holds this daypart, for the picker: the last name of a
 // hand-off ("John/Bill") always; an earlier name only while their shift
 // ends at the hand-off, since they went home. John hands Drinks 1 to Bill

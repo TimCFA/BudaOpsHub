@@ -124,7 +124,7 @@ class ChipRow(unittest.TestCase):
         board = read('static', 'js', 'setups-board.js')
         self.assertIn("off: typeof rosterIsOff === 'function' && names.some(n => rosterIsOff(date, section, n)),", board)
         # A spot held only by someone off counts as open on its card.
-        self.assertIn("return !!v && !(typeof rosterIsOff === 'function' && suSplitNames(v).every(n => rosterIsOff(date, section, n)));", board)
+        self.assertIn("if(typeof rosterIsOff === 'function' && names.every(n => rosterIsOff(date, section, n))) return false;", board)
         self.assertIn("if(t.closest('[data-rc-fix]')){", board)
         sheet = read('static', 'js', 'setups-sheet.js')
         self.assertIn("${x.off && !target ? `<span class=\"su-off-tag\">Off today${esLine('Off today')}</span>` : ''}", sheet)
