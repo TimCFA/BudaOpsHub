@@ -275,13 +275,28 @@ class Card(unittest.TestCase):
         self.assertEqual(got[-2][2], 'signin')
         self.assertEqual(got[-1], ['Today'])
 
-    def test_view_as_and_signed_out_ask_nothing(self):
-        got = run(case("""let asked = 0; fetch = () => { asked++; return Promise.resolve({ok: false}); };
-            acUser = null; hlGet(); const a = asked;
-            acUser = {role: 'member', name: 'Ana Ruiz'}; vaActive = () => true; hlGet(); const b = asked;
-            vaActive = () => false; hlGet(); hlGet(); const c2 = asked; hlWantPlan(); hlGet(); hlGet();
-            const out = [a, b, c2, asked]; fetch = undefined; hlPlanWanted = false; return out;"""))[0]
-        self.assertEqual(got, [0, 0, 1, 2])          # once a person, once more when a new hire's plan is wanted
+    def test_signed_out_asks_nothing_and_view_as_asks_as_them(self):
+        """Tim, Dec 7 2026: 'When i do View As i want it to be identical to
+        what they would see': the lines are asked for as that person."""
+        got = run(case("""let urls = []; fetch = u => { urls.push(u); return Promise.resolve({ok: false}); };
+            acUser = null; hlGet(); const a = urls.length;
+            acUser = {role: 'member', name: 'Ana Ruiz'}; vaActive = () => true; vaUrl = u => u + (u.includes('?') ? '&' : '?') + 'as=Ana%20Ruiz&role=member';
+            hlGet(); hlGet(); const b = urls.slice();
+            vaActive = () => false; hlGet(); hlGet(); const c2 = urls.length; hlWantPlan(); hlGet(); hlGet();
+            const out = [a, b, c2, urls.length, urls[urls.length - 1]]; fetch = undefined; vaUrl = undefined; hlPlanWanted = false; return out;"""))[0]
+        self.assertEqual(got[0], 0)
+        self.assertEqual(got[1], ['/api/home/lines?as=Ana%20Ruiz&role=member'])      # once, as them
+        self.assertEqual(got[2:4], [2, 3])           # his own again, kept apart; once more when a new hire's plan is wanted
+        self.assertEqual(got[4], '/api/home/lines?plan=1')
+
+    def test_a_trainers_pea_lines_stay_on_a_day_off(self):
+        """Tim, Dec 7 2026: 'PEAs completed shouldn't be left off just because
+        he's not working ... isn't necessarily dependent on today's shift'."""
+        data = "{trainees: [], given: {given: 9, days: 15, today: []}, rate: {shifts: 10, done: 8, days: 30}}"
+        off = run(case("fohRoster = {}; bohRoster = {}; have('trainer', 'Tia Wells', " + data + "); return rowsOf();"))[0]
+        t = self.texts(off)
+        self.assertIn('Your PEA completion · 8 of 10 training shifts · last 30 days', t)
+        self.assertIn('PEAs you’ve given this month · 0.6 a day', t)
 
     def test_uniform_credit_left_is_off_home(self):
         self.assertNotIn("'credit'", read('static', 'js', 'team-extras.js').split('function apRightNowRows')[1].split('\n}')[0])

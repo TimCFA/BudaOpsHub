@@ -36,6 +36,7 @@ PLAN_DAYS = 7
 FORMS_KEEP = 30 * 60
 RATE_DAYS = 30
 LEADS = ('lead', 'admin', 'director', 'manager')
+PLANNERS = ('admin', 'director', 'manager')      # who plans celebrations (app.py _turnover_access)
 
 
 def name_key(name):
@@ -172,14 +173,15 @@ def register(app, me, sources):
         except Exception as e:
             print(f'[HOME LINES] {key} not read: {type(e).__name__}')
 
-    def forms_waiting():
-        who = sources['forms_reader']()
+    def forms_waiting(seen=False):
+        # Viewed as the Admin Team (View as): what the Admin Team can read.
+        who = 'admin' if seen else sources['forms_reader']()
         if not who:
             return None
         kept = forms_kept.get(who)
         if kept and time.time() - kept[0] < FORMS_KEEP:
             return kept[1]
-        got = {'waiting': sources['forms'](), 'asOf': int(time.time() * 1000)}
+        got = {'waiting': sources['forms'](who) if seen else sources['forms'](), 'asOf': int(time.time() * 1000)}
         forms_kept[who] = (time.time(), got)
         return got
 
@@ -190,7 +192,9 @@ def register(app, me, sources):
             return jsonify({'error': 'Sign in to see your Home.'}), 401
         named = p.get('id') != 'director'                 # the shared PINs carry no name
         role, name, out = p.get('role'), p.get('name') or '', {}
-        is_planner = bool(sources['planner']())
+        # `seen`: Tim viewing as this person (app.py _seen_me): theirs, not his.
+        seen = bool(p.get('seen'))
+        is_planner = (role in PLANNERS) if seen else bool(sources['planner']())
         if named or is_planner:
             def cel():
                 got = sources['celebrate'](name if named else '', is_planner)
@@ -208,7 +212,7 @@ def register(app, me, sources):
                 part(out, 'rate', lambda: sources['rate'](name))
             part(out, 'trainees', lambda: sources['trainees'](name))
         if role == 'admin':
-            part(out, 'forms', forms_waiting)
+            part(out, 'forms', lambda: forms_waiting(seen))
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)

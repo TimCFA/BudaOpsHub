@@ -705,9 +705,19 @@ the schedule). It sets `acUser`, `siIdentity` and `launchManager` and draws
 again, so a change to what a role sees needs nothing here: keep reading who's
 here from those. It's a look only: `siMayChange` says no while it's on, Manage
 closes for the team's roles, his own tickets and uniform credit stay off the
-card, and a reload is him again. The server adds only that person's PEA
-(`/api/me/pea?as=`, which his director session already holds). Tests:
-`tests/test_view_as.py`.
+card, and a reload is him again. Home is the Home that person sees (Tim,
+Dec 7 2026: "When i do View As i want it to be identical to what they would
+see"; a day off looked bare because the server's lines were left out): the
+reads only the server can answer are asked for as them (`vaUrl` /
+`vaQuery` in view-as.js put `?as=<name>&role=<role>` on `/api/home/lines`,
+`/api/me/badges`, `/api/me/extras`, `/api/trials/mine`, `/api/me/home` and
+`/api/me/pea`; app.py `_seen_me` answers it for him alone, on a GET alone,
+so nothing is ever saved as someone else). Their own Edit Home choices
+show too, kept in memory only (`rnSeenPrefs`), and can't be changed from
+there. A new per-person read for Home goes through `vaUrl` and `_seen_me`,
+never skipped under View as. Still his own, so still off the card:
+tickets (Tasks is off), his hospitality asks, and "New badge" goes by
+what this device has seen. Tests: `tests/test_view_as.py`.
 
 ## Off the roster
 

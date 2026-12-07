@@ -393,10 +393,11 @@ function rnMineLoad(){
   if(rnMine.who !== who) rnMine = {...RN_MINE_NONE(), who};
   rnMine.at = Date.now();
   const get = url => fetch(url, {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  // View as (Tim only, view-as.js): the person's PEA, and no tickets (the
-  // server would send his own, not theirs), and no badges for the same reason.
+  // View as (Tim only, view-as.js): the person's PEA and badges (asked for as
+  // them, vaUrl), and no tickets (the server would send his own, not theirs).
   const as = typeof vaActive === 'function' && vaActive() ? v.name : '';
-  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name && !as ? get('/api/me/badges') : null]).then(([pea, pass, badges]) => {
+  const seen = url => (as && typeof vaUrl === 'function' ? vaUrl(url) : url);
+  Promise.all([team ? get('/api/me/pea' + (as ? '?as=' + encodeURIComponent(as) : '')) : null, as || (typeof tasksShown === 'function' && !tasksShown()) ? null : get('/api/pass/state'), v.name ? get(seen('/api/me/badges')) : null]).then(([pea, pass, badges]) => {
     if(rnMine.who !== who) return;
     rnMine.badges = badges && Array.isArray(badges.new) ? badges.new : null;
     rnMine.pea = pea && Array.isArray(pea.positions) ? pea : null;
@@ -1308,6 +1309,30 @@ function rnItemOf(r, card){
   if(/^(setups|spot):/.test(g)) return card.team ? 'spots' : 'openspots';
   return '';
 }
+// View as (Tim, Dec 7 2026: "identical to what they would see"): the Edit
+// Home choices of the person he is looking as, read from the server as them
+// (view-as.js vaUrl) and kept in memory only, never beside his own on the
+// phone. A look: they can't be changed from here (rnMayEdit). The Admin
+// Team's card is under his own name, so it goes by the role's default.
+let rnAsPrefs = {who: '', at: 0, prefs: null};
+function rnSeenPrefs(v){
+  if(!(typeof vaActive === 'function' && vaActive() && typeof vaUrl === 'function') || !v || !v.name || v.role === 'admin' || typeof fetch !== 'function') return null;
+  const who = v.role + '|' + v.name;
+  if(rnAsPrefs.who !== who || Date.now() - rnAsPrefs.at >= RN_MINE_EVERY){
+    rnAsPrefs = {who, at: Date.now(), prefs: rnAsPrefs.who === who ? rnAsPrefs.prefs : null};
+    fetch(vaUrl('/api/me/home'), {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null).then(got => {
+      if(rnAsPrefs.who !== who || !got) return;
+      const was = JSON.stringify(rnAsPrefs.prefs);
+      rnAsPrefs.prefs = got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null;
+      if(JSON.stringify(rnAsPrefs.prefs) !== was && typeof renderRightNow === 'function'){
+        const home = document.getElementById('homeView');
+        if(home && home.classList.contains('active')) renderRightNow();
+      }
+    });
+  }
+  return rnAsPrefs.who === who ? rnAsPrefs.prefs : null;
+}
+
 // Each role's default Home (Tim, Dec 6 2026: directors "set (and lock)
 // each role's default Home"; home-edit.js draws the sheet, app.py keeps it
 // under homeDefaults/<layout>): a director picks the order, what is hidden
@@ -1371,8 +1396,9 @@ function renderRightNow(){
     rnApplySideOnChange(v);
     card = rnCardFor(v, day);
     rnBadgeRow(card);
-    // Their own Home over their role's default; View as shows the role's.
-    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null));
+    // Their own Home over their role's default; View as shows that person's
+    // own choices too (rnSeenPrefs), so it is the Home they see.
+    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)));
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';

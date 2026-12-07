@@ -304,7 +304,7 @@ class Page(unittest.TestCase):
         self.assertIn("localStorage.setItem(typeof MP_BADGES_SEEN !== 'undefined' ? MP_BADGES_SEEN : 'hubBadgesSeen'", pf)
         js = read('static', 'js', 'me-page.js')
         rn = read('static', 'js', 'right-now.js')
-        self.assertIn("get('/api/me/badges')", rn)
+        self.assertIn("get(seen('/api/me/badges'))", rn)
         self.assertIn("localStorage.getItem('hubBadgesSeen')", rn)
         self.assertIn("'mine', 'ok'), {icon: 'badge'})", rn)
         for icon in {b['icon'] for b in badges.CATALOG}:

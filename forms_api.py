@@ -116,8 +116,8 @@ def _inbox_reader():
 # go to directors and admin); the other sensitive ones stay with directors.
 ADMIN_READS_SENSITIVE = ('injury_report',)
 
-def _can_read(meta, form_id=''):
-    who = _inbox_reader()
+def _can_read(meta, form_id='', who=None):
+    who = who or _inbox_reader()
     if not who:
         return False
     if not meta.get('sensitive') or who == 'director':
@@ -125,7 +125,7 @@ def _can_read(meta, form_id=''):
     return who == 'admin' and form_id in ADMIN_READS_SENSITIVE
 
 
-def waiting_count():
+def waiting_count(who=None):
     """How many submissions the person asking can read are still 'new' (Home's
     line for the Admin Team, home_lines.py, which keeps the answer half an
     hour: this reads every submission)."""
@@ -133,7 +133,7 @@ def waiting_count():
     n = 0
     for form_id, recs in (allforms.items() if isinstance(allforms, dict) else []):
         meta = _meta(form_id)
-        if meta and _can_read(meta, form_id) and isinstance(recs, dict):
+        if meta and _can_read(meta, form_id, who) and isinstance(recs, dict):
             n += sum(1 for r in recs.values() if isinstance(r, dict) and r.get('status') == 'new')
     return n
 

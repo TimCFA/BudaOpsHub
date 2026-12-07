@@ -149,7 +149,7 @@ class Card(unittest.TestCase):
         self.assertEqual(kinds[0], 'shift')
         self.assertNotIn('leading', kinds)
         js = read('static', 'js', 'right-now.js')
-        self.assertIn("rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : null))", js)   # View as shows the role's
+        self.assertIn("rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)))", js)   # View as: that person's own (Dec 7 2026)
         he = read('static', 'js', 'home-edit.js')
         for piece in ("'/api/home/defaults'", 'data-he-lock', 'data-he-role', 'if(got.roles && !heRoleTimer) rnRoleKeep(got.roles)'):
             self.assertIn(piece, he)

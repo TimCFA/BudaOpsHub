@@ -27,9 +27,10 @@ function hlRedraw(){
   if(home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
 }
 function hlWho(){
-  if(typeof rnViewer !== 'function' || (typeof vaActive === 'function' && vaActive())) return '';
+  if(typeof rnViewer !== 'function') return '';
   const v = rnViewer();
-  return v.role === 'none' ? '' : v.role + '|' + v.name;
+  // View as: that person's own lines (view-as.js vaQuery), kept apart from his.
+  return v.role === 'none' ? '' : v.role + '|' + v.name + (typeof vaActive === 'function' && vaActive() ? '|as' : '');
 }
 // What the server said for the person on this phone now, or null.
 function hlGet(){
@@ -40,7 +41,8 @@ function hlGet(){
     const plan = hlPlanWanted;
     hlState = {who, at: Date.now(), plan, data: hlState.who === who ? hlState.data : null};
     const base = typeof API_BASE === 'string' ? API_BASE : '';
-    fetch(`${base}/api/home/lines${plan ? '?plan=1' : ''}`, {credentials: 'same-origin', cache: 'no-store'})
+    const url = `${base}/api/home/lines${plan ? '?plan=1' : ''}`;
+    fetch(who.endsWith('|as') && typeof vaUrl === 'function' ? vaUrl(url) : url, {credentials: 'same-origin', cache: 'no-store'})
       .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => {
         if(hlState.who !== who || !d) return;
         hlState.data = d;

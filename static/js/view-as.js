@@ -221,3 +221,18 @@ function vaDrawSheet(){
     <button type="button" class="btn btn-primary va-go" data-va-go ${role === 'director' && !vaAs ? 'disabled' : ''}>${go}</button>
     <p class="si-hint">Only you have this. It’s a look only: nothing you change while viewing as someone is saved, and a reload is you again.</p>`;
 }
+
+// ----- The same Home they see (Tim, Dec 7 2026) -----
+// "When i do View As i want it to be identical to what they would see."
+// Home's lines that only the server knows (celebrations, a trainer's PEAs,
+// a new hire's plan, badges, a trial, uniform credit, their own Edit Home
+// choices) are asked for as that person: the query to put on such a read,
+// '' when he is himself. The server answers it only for him (_seen_me) and
+// only on a read. Tickets stay his own, so they stay off the card.
+function vaQuery(){
+  return vaAs ? 'as=' + encodeURIComponent(vaAs.name) + '&role=' + encodeURIComponent(vaAs.role) : '';
+}
+function vaUrl(url){
+  const q = vaQuery();
+  return q ? url + (url.includes('?') ? '&' : '?') + q : url;
+}

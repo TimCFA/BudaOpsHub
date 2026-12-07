@@ -81,6 +81,74 @@ class Pea(unittest.TestCase):
         self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json(), {'name': None, 'positions': []})
 
 
+class TheSameHome(unittest.TestCase):
+    """Tim, Dec 7 2026: 'When i do View As i want it to be identical to what
+    they would see.' Home's per-person reads answer for the person he is
+    looking as (app.py _seen_me): for him only, on a read only."""
+
+    def setUp(self):
+        self._people = appmod._pass_people
+        appmod._pass_people = lambda: [{'id': appmod._pass_key('Ana Ruiz'), 'name': 'Ana Ruiz', 'role': 'member'},
+                                       {'id': appmod._pass_key('Tia Wells'), 'name': 'Tia Wells', 'role': 'trainer'}]
+
+    def tearDown(self):
+        appmod._pass_people = self._people
+
+    def seen(self, sess, url, method='GET'):
+        with appmod.app.test_request_context(url, method=method):
+            appmod.session.update(sess)
+            return appmod._seen_me()
+
+    def test_tim_reads_as_them(self):
+        got = self.seen(TIM, '/api/home/lines?as=ana%20%20ruiz&role=member')
+        self.assertEqual(got, {'id': appmod._pass_key('Ana Ruiz'), 'name': 'Ana Ruiz', 'role': 'member', 'seen': True})
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Tia%20Wells&role=lead')['role'], 'lead')         # the role he picked
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Tia%20Wells&role=director')['role'], 'trainer')  # never a made-up one
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Timothy%20Lane&role=admin')['role'], 'admin')   # the Admin Team's card, his name
+
+    def test_only_tim_and_only_a_read(self):
+        other = dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'})
+        self.assertEqual(self.seen(other, '/api/home/lines?as=Ana%20Ruiz&role=member')['name'], 'Kianna Ramos')
+        member = {'user': {'name': 'Ben Cole', 'role': 'member', 'via': 'pin'}}
+        self.assertEqual(self.seen(member, '/api/home/lines?as=Ana%20Ruiz')['name'], 'Ben Cole')
+        self.assertIsNone(self.seen({}, '/api/home/lines?as=Ana%20Ruiz'))
+        self.assertEqual(self.seen(TIM, '/api/me/home?as=Ana%20Ruiz', 'POST')['name'], 'Timothy Lane')    # nothing saved as someone else
+        self.assertEqual(self.seen(TIM, '/api/home/lines')['name'], 'Timothy Lane')
+
+    def test_the_reads_that_take_it(self):
+        src = read('app.py')
+        self.assertIn("home_lines.register(app, me=lambda: _seen_me(),", src)
+        self.assertIn("trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(),", src)
+        self.assertIn("me=_pass_me, seen=lambda: _seen_me(), people=_pass_people,", src)
+        self.assertIn("p = (seen or me)()", read('team_extras.py'))
+        self.assertIn("p = (seen or me)()", read('trials_api.py'))
+        self.assertEqual(read('team_extras.py').count('(seen or me)()'), 1)      # only /api/me/extras: every save is his own
+        self.assertEqual(read('trials_api.py').count('(seen or me)()'), 1)
+        for f, url in (('home-lines.js', 'vaUrl(url)'), ('right-now.js', "seen('/api/me/badges')"), ('right-now.js', "vaUrl('/api/me/home')"),
+                       ('team-extras.js', "vaUrl('/api/me/extras')"), ('trials.js', 'vaUrl(`${API_BASE}/api/trials/mine`)')):
+            self.assertIn(url, read('static', 'js', f), f)
+        va = read('static', 'js', 'view-as.js')
+        self.assertIn("return vaAs ? 'as=' + encodeURIComponent(vaAs.name) + '&role=' + encodeURIComponent(vaAs.role) : '';", va)
+
+    def test_their_own_edit_home_choices_are_read_never_written(self):
+        c = appmod.app.test_client()
+        with c.session_transaction() as s:
+            s.clear(); s.update(TIM)
+        asked = []
+        class Ref:
+            def __init__(self, path): self.path = path
+            def get(self): asked.append(self.path); return {'order': ['pea', 'me'], 'hidden': [], 'at': 5}
+            def set(self, v): asked.append(('set', self.path))
+        real, defaults = appmod.db.reference, appmod._home_defaults
+        appmod.db.reference, appmod._home_defaults = (lambda path: Ref(path)), (lambda fresh=False: {})
+        try:
+            got = c.get('/api/me/home?as=Ana%20Ruiz&role=member').get_json()
+        finally:
+            appmod.db.reference, appmod._home_defaults = real, defaults
+        self.assertEqual(asked, [f"{appmod.HOME_PREFS_PATH}/{appmod._pass_key('Ana Ruiz')}"])
+        self.assertEqual(got['at'], 5)
+
+
 class ManagePinsAreNobodysOwn(unittest.TestCase):
     # Tim, Nov 24 2026: his clock-in PIN was the director PIN too, so it
     # signed him in as "Director" and never by name. Neither shared PIN can
