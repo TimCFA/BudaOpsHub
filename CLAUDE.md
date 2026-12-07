@@ -687,7 +687,11 @@ again, so a change to what a role sees needs nothing here: keep reading who's
 here from those. It's a look only: `siMayChange` says no while it's on, Manage
 closes for the team's roles, his own tickets and uniform credit stay off the
 card, and a reload is him again. The server adds only that person's PEA
-(`/api/me/pea?as=`, which his director session already holds). Tests:
+(`/api/me/pea?as=`, which his director session already holds). The
+person list holds only the tier picked (Tim, Dec 7 2026; `vaRoleOf`: the
+Directors list, then the PIN list's role from `/api/team/names`, then the
+leader list), and while it's on the header's button is "Back to me", one
+tap from any view (the bar's Change opens the sheet). Tests:
 `tests/test_view_as.py`.
 
 ## Off the roster
