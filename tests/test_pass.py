@@ -390,6 +390,7 @@ class Api(unittest.TestCase):
             sess['manager'] = True
             sess['director'] = True
             sess['user'] = {'name': 'Dee Lopez', 'role': 'director', 'via': 'google'}
+            sess['googleUntil'] = int(__import__('time').time()) + 3600   # checked with Google again every 30 days
         me = self.c.get('/api/pass/state').get_json()['me']
         self.assertEqual((me['id'], me['role'], me['canEditRoster']), (appmod._pass_key('Dee Lopez'), 'director', True))
 

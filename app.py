@@ -924,6 +924,7 @@ TEAM_ROLES = ('lead', 'trainer', 'member', 'admin')   # what a team PIN can carr
 ROLES = ('director',) + TEAM_ROLES
 ROLE_LABELS = {'director': 'Director', 'manager': 'Manager PIN', 'lead': 'Team Lead', 'trainer': 'Trainer', 'member': 'Team Member', 'admin': 'Admin Team'}
 TEAM_PIN_RE = re.compile(r'^\d{6}$')
+GOOGLE_SESSION_DAYS = 30                 # a Google sign-in is checked with Google again after this
 TEAM_SESSION_ENDS_HOUR = 3               # a trainer's or team member's sign-in ends at 3 AM store time
 _EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 
@@ -954,8 +955,9 @@ _auth_cache = {'at': 0.0}
 _auth_cache_lock = threading.Lock()
 
 def _auth_read():
-    """Read the four lists at once (not one after another)."""
-    paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH}
+    """Read the lists at once (not one after another)."""
+    paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH,
+             'accounts': ACCOUNTS_PATH}
     out, threads = {}, []
     def one(name, path):
         try:
@@ -984,7 +986,7 @@ def _auth_lists(force=False):
         _auth_cache['busy'] = True
         threading.Thread(target=_auth_read, daemon=True).start()
     if 'settings' not in _auth_cache:
-        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}}
+        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}}
     return _auth_cache
 
 def _auth_changed():
@@ -1023,6 +1025,8 @@ def _sign_in(who):
         session['manageUntil'] = int(time.time()) + MANAGE_PIN_HOURS * 3600   # the shared PINs only
     if who.get('pinKey'):
         session['pinKey'] = who['pinKey']
+    if who.get('via') == 'google':
+        session['googleUntil'] = int(time.time()) + GOOGLE_SESSION_DAYS * 86400
     if name:
         session['gen'] = int((_auth_lists().get('gen') or {}).get(_person_key(name), 0) or 0)
     session['user'] = {'name': name, 'role': role, 'via': who.get('via') or 'pin', 'email': who.get('email') or ''}
@@ -1065,7 +1069,7 @@ def _view_as_same(a, b):
 
 def _sign_out(device_too=False):
     """Signs the person out; a shared device stays the device unless device_too."""
-    for k in ('manager', 'director', 'owner', 'user', 'teamEnds', 'manageUntil', 'pinKey', 'gen', 'userUntil'):
+    for k in ('manager', 'director', 'owner', 'user', 'teamEnds', 'manageUntil', 'pinKey', 'gen', 'userUntil', 'googleUntil'):
         session.pop(k, None)
     if device_too:
         session.pop('device', None)
@@ -1081,6 +1085,13 @@ def _check_session():
         _sign_out()
     until = session.get('manageUntil')
     if isinstance(until, int) and now > until:
+        _sign_out()
+    # A Google sign-in is checked with Google again every GOOGLE_SESSION_DAYS
+    # (Tim, Dec 6 2026: active employees only), so a store account that was
+    # shut off stops working. One from before Dec 2026 carries no date: it
+    # signs in again once.
+    user = session.get('user')
+    if isinstance(user, dict) and user.get('via') == 'google' and not (isinstance(session.get('googleUntil'), int) and now <= session['googleUntil']):
         _sign_out()
     if session.get('device') and session.get('user'):
         if now > int(session.get('userUntil') or 0):
@@ -1118,7 +1129,51 @@ def _session_verdict(lists):
             return 'role'
     if user.get('name') and int((lists.get('gen') or {}).get(_person_key(user['name']), 0) or 0) != int(session.get('gen', 0) or 0):
         return 'out'
+    if user.get('via') == 'google' and not _google_still_listed(user.get('email'), lists.get('accounts') or {}):
+        return 'out'
     return 'ok'
+
+def _google_still_listed(email, accounts):
+    """A Google sign-in that came in by the owners' list or the hub's Google
+    accounts list ends once it's taken off (a store-domain address is the
+    store's Google Workspace's to shut off; GOOGLE_SESSION_DAYS covers it)."""
+    email = str(email or '').strip().lower()
+    if not email or email in ACCOUNT_OWNER_EMAILS or email.rsplit('@', 1)[-1] in DIRECTOR_EMAIL_DOMAINS:
+        return True
+    rec = accounts.get(_email_key(email)) if isinstance(accounts, dict) else None
+    return isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email
+
+# ===== ACTIVE EMPLOYEES ONLY (Tim, Dec 6 2026) =====
+# "Greatly restrict what a non-signed in phone can access to mainly just
+# content about Our Why, Training Guides, and other cultural pages ...
+# Anything in regards to operational specifics like set ups, sales reports,
+# cems, calendars, schedules, these should all be restricted to signed in
+# phones." With Require sign-in on (Manage → Team and sign-in), a phone that
+# is neither signed in by name, a manager session nor a shared store device
+# (secure/devices) is sent only OPEN_KEYS (what Our Why and Home's greeting
+# read; Training Guides need no data) and every other /api/ call answers 401,
+# except OPEN_API (signing in, and the state calls, which send it only
+# OPEN_KEYS). Off, nothing changes. A store device is set up once in Manage,
+# so the kitchen iPad and the counter tablet keep working without a PIN.
+OPEN_KEYS = ('homeData', 'lxPillars', 'launchMode')
+OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', '/api/auth/google',
+            '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
+            '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
+            '/api/setup-feed', '/api/briefing'}   # read by token, never by a phone (_feed_token_matches)
+OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
+
+def _locked_out():
+    if session.get('manager') or session.get('device'):
+        return False
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    if user.get('name'):
+        return False
+    return _require_sign_in()
+
+@app.before_request
+def _active_employees_only():
+    if request.path.startswith('/api/') and request.path not in OPEN_API and _locked_out():
+        return jsonify({'error': 'Sign in with your clock-in PIN.', 'signIn': True}), 401
 
 def _who_name():
     """Who a save is from, as the hub writes it on what they did."""
@@ -2517,6 +2572,14 @@ def _state_reply(names):
     """Sections (as JSON strings), every section's version, and the build.
     Private sections go to manager sessions only; the waste log is trimmed
     to recent entries for team devices."""
+    if _locked_out():
+        # A phone nobody signed in on, with sign-in required: what Our Why
+        # and Home's greeting read, nothing operational (ACTIVE EMPLOYEES ONLY).
+        data = (_cache.get('manager') or {}).get('data') or {}
+        ver = (_cache.get('manager') or {}).get('ver')
+        return {'sections': {'manager': _dumps({k: data[k] for k in OPEN_KEYS if k in data})} if 'manager' in names else {},
+                'versions': {'manager': f'{ver}{OPEN_VERSION_SUFFIX}'} if ver is not None else {},
+                'build': BUILD, 'now': int(time.time() * 1000), 'locked': True}
     shown = lambda name: session.get('manager') or name not in PRIVATE_SECTIONS
     return {
         # A section never saved yet (nothing in the cache) goes back empty.
@@ -2809,7 +2872,9 @@ def state_sync():
         _refresh_if_due()
         _lists_upkeep_if_due()
         with _state_lock:
-            names = [n for n in _cache if have.get(n) != _cache[n]['ver'] and (only is None or n in only)]
+            # A phone locked out holds the cut-down copy's version (ACTIVE EMPLOYEES ONLY).
+            mark = OPEN_VERSION_SUFFIX if _locked_out() else ''
+            names = [n for n in _cache if have.get(n) != f"{_cache[n]['ver']}{mark}" and (only is None or n in only)]
             return jsonify(_state_reply(names))
     except Exception as e:
         print(f"[STATE SYNC ERROR] {e}")

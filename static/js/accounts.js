@@ -39,6 +39,9 @@ function acApplyStatus(d){
   siIdentity = {name: (acUser && acUser.name) || (d && d.isManager ? 'Director' : ''), role: acUser ? acUser.role : '',
                 device: (d && d.device) || '', required: !!(d && d.requireSignIn), known: true};
   if(typeof vaSetAllowed === 'function') vaSetAllowed(d && d.viewAs);   // View as: Tim only (view-as.js)
+  // Signed out with sign-in required: off any page that isn't open to them.
+  const shown = document.querySelector('.view.active');
+  if(shown && typeof hubViewOpen === 'function' && !hubViewOpen(shown.id.replace(/View$/, '')) && typeof launchShowTab === 'function') launchShowTab('home');
   acRenderGate();
   acRenderSettings();
   if(typeof siRender === 'function') siRender();
@@ -65,6 +68,9 @@ function acInitials(name){
 // After any sign-in (PIN or Google): the server's reply says who and what.
 async function acSignedIn(result, stay){
   if(typeof vaQuit === 'function') vaQuit();   // View as: a real sign-in ends it
+  // A phone that was locked out has none of the hub's data: load it whole,
+  // on the page they were on (ACTIVE EMPLOYEES ONLY).
+  if(typeof hubLockedByServer !== 'undefined' && hubLockedByServer){ location.reload(); return; }
   acUser = {name: result.name || '', role: result.role, via: result.via || 'pin'};
   acOwner = !!result.owner;
   siIdentity = Object.assign({}, siIdentity, {name: acUser.name || (result.manager ? 'Director' : ''), role: acUser.role, known: true});

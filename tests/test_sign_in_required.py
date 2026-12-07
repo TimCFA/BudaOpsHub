@@ -99,6 +99,13 @@ class SignInRequired(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.get_json())
         appmod.app.test_client().post('/api/state/load', json={})
 
+    def tearDown(self):
+        # The sign-in lists are kept in memory: with the switch left on, the
+        # next file's signed-out calls would be locked out (Dec 6 2026).
+        store['secure/settings'] = {}
+        appmod._auth_cache.clear()
+        appmod._auth_cache['at'] = 0.0
+
     def login(self, pin, c=None):
         c = c or appmod.app.test_client()
         r = c.post('/api/manager/login', json={'pin': pin})
@@ -163,7 +170,7 @@ class SignInRequired(unittest.TestCase):
         anon = appmod.app.test_client()
         reply = self.spot(anon, 'Drinks 1', 'Devon Test')
         self.assertTrue(reply['success'])                                  # not refused: an old page settles
-        self.assertIn('setups', reply['sections'])                         # and gets the real Set Ups back
+        self.assertNotIn('setups', reply['sections'])                      # and is sent no Set Ups (active employees only, Dec 6 2026)
         self.assertNotIn(DAY + 'Drinks 1', self.section('setups')['posAssignments'])
         self.waste(anon)
         self.assertEqual(self.section('waste')['entries'], [])

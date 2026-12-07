@@ -35,6 +35,9 @@ function activateView(view){
   if(view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
+  // Signed out with sign-in required: Home, Our Why, Training Guides and the
+  // way to sign in only (state-and-utils.js hubViewOpen).
+  if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) view = 'home';
   // An open (a tap) or a redraw of the page already showing (saved data
   // came in): only an open is counted and timed in Manage → Health.
   const was = document.querySelector('.view.active');

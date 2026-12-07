@@ -4096,3 +4096,13 @@ body:not(.pf-lead) .pf-only{display:none !important;}
 /* Profiles → Record: the profile form's fields fill their column. */
 .hc-profile.is-in-profile .field input,
 .hc-profile.is-in-profile .field textarea{width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:10px;font:inherit;}
+
+/* ===== Active employees only (Tim, Dec 6 2026) =====
+   A phone nobody signed in on, with Require sign-in on (state-and-utils.js
+   hubLockedOut, body.locked-out from bottom-nav.js): on a computer the tab
+   row is Home, Our Why, Training Guides and Manage (its PIN screen); the
+   waste chip, which reads the day's waste, goes. */
+body:not(.locked-out) .tabs .locked-only{display:none !important;}
+body.locked-out .tabs .tab:not([data-view="home"]):not([data-view="manage"]):not(.locked-only),
+body.locked-out .tabs .tab-group,
+body.locked-out #hdrWaste{display:none !important;}

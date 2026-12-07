@@ -690,6 +690,31 @@ card, and a reload is him again. The server adds only that person's PEA
 (`/api/me/pea?as=`, which his director session already holds). Tests:
 `tests/test_view_as.py`.
 
+## Active employees only
+
+With Require sign-in on (Manage → Team and sign-in; Tim, Dec 6 2026: "greatly
+restrict what a non-signed in phone can access to mainly just content about
+Our Why, Training Guides, and other cultural pages ... set ups, sales
+reports, cems, calendars, schedules, these should all be restricted to
+signed in phones"), a phone that is neither signed in by name, a manager
+session nor a shared store device (`secure/devices`) is locked out (app.py
+`_locked_out`, "ACTIVE EMPLOYEES ONLY"): the state calls send it only
+`OPEN_KEYS` (what Our Why and Home's greeting read) under a `~open` version,
+with `locked: true`, and every other `/api/` call answers 401 except
+`OPEN_API` (signing in, the state calls, Health's visit note, the token
+feeds). The page (`hubLockedOut` / `hubViewOpen` / `HUB_OPEN_VIEWS` in
+state-and-utils.js) shows Home (a sign-in banner and the open pages,
+`rnLockedCard`), Our Why, Training Guides and Manage's PIN screen; the bar is
+Home, Our Why, Guides; the computer's tabs and the waste chip follow
+`body.locked-out`. It keeps no copy (`cfaBudaOps`) on the phone, and a sign-in
+or a change of the switch reloads it. Off, nothing changes. Store devices are
+set up in Manage before the switch goes on, or the kitchen iPad and counter
+tablet see Home only. A new cultural page goes in `HUB_OPEN_VIEWS`, and any
+saved key it reads in `OPEN_KEYS` (the tests check Our Why's). A Google
+sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
+and ends when its address comes off the Google accounts list. Tests:
+`tests/test_active_employees.py`.
+
 ## Off the roster
 
 The X on a Set Ups roster card asks why (Tim, Nov 24 2026: "an option to

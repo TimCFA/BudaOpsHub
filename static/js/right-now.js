@@ -842,6 +842,7 @@ function rnKitchenCard(day){
 // Oct 28 2026: the spots set, zones and waste are the leaders'), or the
 // kitchen's card on a kitchen iPad.
 function rnTeamCard(day){
+  if(typeof hubLockedOut === 'function' && hubLockedOut()) return rnLockedCard();
   if(rnDeviceSide() === 'boh') return rnKitchenCard(day);
   // The front counter (Tim, Dec 6 2026; it was the timers alone): who's
   // leading the shift, where the zone handoff stands (a count, never red:
@@ -860,6 +861,22 @@ function rnTeamCard(day){
   }
   rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', ''));
   return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
+}
+
+// A phone nobody signed in on, with sign-in required (Tim, Dec 6 2026:
+// "greatly restrict what a non-signed in phone can access to mainly just
+// content about Our Why, Training Guides, and other cultural pages"): the
+// greeting and the quote stay; the banner asks for a sign-in, and the pages
+// open to everyone are a tap away. No floor, no calendar, no side switch.
+function rnLockedCard(){
+  const rows = [
+    rnWith(rnRow('', 'Our Why: vision, mission, values and how we win', '', 'ourwhy', ''), {icon: 'heart'}),
+    rnWith(rnRow('', 'Training Guides: what good looks like at each position', '', 'guides', ''), {icon: 'book'}),
+    rnRow('', 'Sign in with your clock-in PIN', '', 'signin', ''),
+  ];
+  return {side: 'foh', rows, team: true, title: '', locked: true, floorTitle: 'Open to everyone',
+          first: {k: 'Signed out', big: 'Sign in to see today', text: 'Sign in to see today',
+                  sub: 'Set Ups, the schedule, Lists and the rest open with your clock-in PIN', go: 'signin', tone: ''}};
 }
 
 // The counter tablet's timers on the signed-out Front card (Tim, Nov 18
@@ -922,7 +939,7 @@ function rnCardFor(v, day){
   card.rows = card.rows.concat(cel.filter(r => !r.mine));
   // The day's events: quiet lines after the person's own, above the way to
   // sign in on a signed-out card. Not on a new hire's card.
-  if(!card.newHire){
+  if(!card.newHire && !card.locked){
     const evs = rnEventRows(day, card.side === 'boh', !!card.team);
     const at = card.sideSwitch && card.rows.length ? card.rows.length - 1 : card.rows.length;
     card.rows = card.rows.slice(0, at).concat(evs, card.rows.slice(at));
@@ -1501,6 +1518,7 @@ function rnGroupOf(r, card){
   if(/^event:/.test(r.go)) return 'cal';
   if(/^tickets?(:|$)/.test(r.go)) return 'tix';
   if(r.go === 'signin') return 'cta';
+  if(card.locked) return 'floor';   // the pages open to everyone (rnLockedCard)
   return r.mine || (card.team && !card.sideSwitch) ? 'day' : 'floor';
 }
 // A line's label, its words that matter, and the detail after.
@@ -1642,7 +1660,7 @@ function rnGo(g){
   else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)
   else if((what === 'guide' || what === 'plan') && typeof pgGo === 'function') pgGo(rest);   // a position's Training Guide (position-guides.js)
   else if(what === 'training') rnOpenSetups(parts[0] === 'boh' ? 'boh' : 'foh', today, parts[1] || '');
-  else if(['celebrate', 'forms', 'huddle', 'scoreboard'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
+  else if(['celebrate', 'forms', 'huddle', 'scoreboard', 'ourwhy', 'guides'].includes(what)){ launchShowTab(what); window.scrollTo({top: 0}); }
   else if(what === 'givepea'){ launchShowTab('pea'); window.scrollTo({top: 0}); }
   else if(what === 'mine' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // your own profile (profiles.js): positions so far, a new badge
   else if(what === 'ticket' || what === 'tickets'){ launchShowTab('tasks'); window.scrollTo({top: 0}); if(what === 'ticket' && typeof psOpenTicket === 'function') psOpenTicket(rest); }
