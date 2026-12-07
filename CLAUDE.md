@@ -746,7 +746,11 @@ show too, kept in memory only (`rnSeenPrefs`), and can't be changed from
 there. A new per-person read for Home goes through `vaUrl` and `_seen_me`,
 never skipped under View as. Still his own, so still off the card:
 tickets (Tasks is off), his hospitality asks, and "New badge" goes by
-what this device has seen. Tests: `tests/test_view_as.py`.
+what this device has seen. The person list holds only the tier picked
+(Tim, Dec 7 2026; `vaRoleOf`: the Directors list, then the PIN list's role
+from `/api/team/names`, then the leader list), and while it's on the
+header's button is "Back to me", one tap from any view (the bar's Change
+opens the sheet). Tests: `tests/test_view_as.py`.
 
 ## Active employees only
 

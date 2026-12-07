@@ -231,3 +231,72 @@ class Page(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# Tim, Dec 7 2026: "When I select a tier, can the drop down only populate
+# people from the selected tier?" and one tap back to his own view.
+TIERS = r"""
+const fs = require('fs'), vm = require('vm');
+const btn = {dataset: {}, addEventListener(){}, set innerHTML(v){ this.html = v; }, get innerHTML(){ return this.html; }};
+const ctx = {console, document: {body: {classList: {toggle(){}, remove(){}}, insertBefore(){}, firstChild: null},
+  getElementById: id => id === 'vaBtn' ? btn : null, querySelector: () => null, createElement: () => ({setAttribute(){}, addEventListener(){}, remove(){}, classList: {add(){}, remove(){}}})}};
+vm.createContext(ctx);
+vm.runInContext(`
+  var acUser = {name: 'Timothy Lane', role: 'director', via: 'pin'};
+  var siIdentity = {name: 'Timothy Lane', role: 'director', device: '', required: true, known: true};
+  var launchManager = true;
+  var today = '2026-12-07';
+  var fohRoster = {'2026-12-07': [{name: 'Ana Ruiz'}, {name: 'Leo Park'}, {name: 'Maya Chen'}, {name: 'Kianna Ramos'}],
+                   '2026-12-09': [{name: 'Sam Ortiz'}, {name: 'Ella Kim'}]};
+  var bohRoster = {'2026-12-07': [{name: 'Diego Flores'}, {name: 'Priya Shah'}]};
+  var leaderRoster = [{name: 'Leo Park', roles: []}, {name: 'Priya Shah', roles: []}];
+  var tmPinNames = null;
+  function dirList(){ return [{name: 'Timothy Lane'}, {name: 'Kianna Ramos'}]; }
+  function escapeHtml(s){ return String(s); }
+  function renderRightNow(){}
+`, ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const out = {};
+const names = r => vm.runInContext('vaNamesFor(' + JSON.stringify(r) + ')', ctx);
+out.before = {member: names('member'), lead: names('lead')};
+vm.runInContext(`tmPinNames = [{name: 'Ana Ruiz', role: 'member'}, {name: 'Leo Park', role: 'member'}, {name: 'Maya Chen', role: 'trainer'},
+  {name: 'Sam Ortiz', role: 'member'}, {name: 'Ella Kim', role: 'admin'}, {name: 'Diego Flores', role: 'trainer'},
+  {name: 'Priya Shah', role: 'lead'}, {name: 'Rosa Diaz', role: 'trainer'}];`, ctx);
+out.member = names('member'); out.trainer = names('trainer'); out.lead = names('lead');
+out.defaultTrainer = vm.runInContext('vaDefaultName("trainer")', ctx);
+vm.runInContext('vaSetAllowed(true)', ctx);
+out.offLabel = /View as/.test(btn.html);
+vm.runInContext('vaStart("trainer", "Maya Chen")', ctx);
+out.onLabel = /Back to me/.test(btn.html);
+vm.runInContext('vaButtonClick()', ctx);
+out.afterOne = vm.runInContext('({on: vaActive(), name: acUser.name, role: acUser.role, mgr: launchManager})', ctx);
+out.backLabel = /View as/.test(btn.html);
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+class Tiers(unittest.TestCase):
+    def test_list_and_one_tap_back(self):
+        js = os.path.join(ROOT, 'static', 'js', 'view-as.js')
+        got = json.loads(subprocess.run(['node', '-e', TIERS, js], capture_output=True, text=True, check=True).stdout)
+        # Before the PIN list is in, the leader list alone sorts them; directors are out.
+        self.assertEqual(got['before']['lead'], ['Leo Park', 'Priya Shah'])
+        self.assertNotIn('Leo Park', got['before']['member'])
+        self.assertNotIn('Kianna Ramos', got['before']['member'])
+        # Then each tier is its own: today first, later this week, then the rest
+        # of the tier off the schedule. Leo is on the leader list, so a Team Lead.
+        self.assertEqual(got['member'], ['Ana Ruiz', 'Sam Ortiz'])
+        self.assertEqual(got['trainer'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
+        self.assertEqual(got['lead'], ['Leo Park', 'Priya Shah'])
+        self.assertEqual(got['defaultTrainer'], 'Diego Flores')
+        # The header button is View as, then Back to me, and one tap is him again.
+        self.assertTrue(got['offLabel'])
+        self.assertTrue(got['onLabel'])
+        self.assertEqual(got['afterOne'], {'on': False, 'name': 'Timothy Lane', 'role': 'director', 'mgr': True})
+        self.assertTrue(got['backLabel'])
+
+    def test_sheet_offers_the_way_back(self):
+        src = read('static', 'js', 'view-as.js')
+        self.assertIn("if(r.dataset.vaRole === 'director' && vaAs){ vaClose(); vaStop(); return; }", src)
+        self.assertIn('data-va-back-sheet', src)
+        self.assertIn('.va-sheet-back{', read('static', 'css', 'theme-cfa.css'))
