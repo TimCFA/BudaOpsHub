@@ -118,10 +118,30 @@ async function renderForms(){
       fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES});
     }
     else fmApp.setLeader(fmIsLeader());
+    fmFromHash();
   } else {
     if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES});
     else fmInbox.refresh();
   }
+}
+
+// Open one form from anywhere (Hub's Feedback tile), or from the address:
+// /forms#feedback opens the Feedback form, a link Tim can text the team.
+const FM_HASH_FORMS = {feedback: 'hub_feedback'};
+async function fmOpenForm(id){
+  if(typeof launchShowTab === 'function') launchShowTab('forms');
+  fmMode = 'fill';
+  await renderForms();
+  if(fmApp) fmApp.open(id);
+  window.scrollTo(0, 0);
+}
+let fmHashDone = false;
+function fmFromHash(){
+  if(fmHashDone) return;
+  const id = FM_HASH_FORMS[(location.hash || '').slice(1)];
+  if(!id || !document.getElementById('formsView').classList.contains('active')) return;
+  fmHashDone = true;
+  fmOpenForm(id);
 }
 
 // After a sign-in change: leader forms in or out, the Submissions switch.

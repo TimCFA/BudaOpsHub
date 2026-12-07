@@ -49,8 +49,17 @@
     { id: 'ops', l: 'Around the restaurant', l_es: 'En el restaurante' },
     { id: 'people', l: 'Team & HR', l_es: 'Equipo y Recursos Humanos' },
     { id: 'money', l: 'Money & receipts', l_es: 'Dinero y recibos' },
-    { id: 'safety', l: 'Report an incident', l_es: 'Reportar un incidente' }
+    { id: 'safety', l: 'Report an incident', l_es: 'Reportar un incidente' },
+    { id: 'hub', l: 'About Ops Hub', l_es: 'Sobre Ops Hub' }
   ];
+
+  // Who is signed in, and the page they came from (bottom-nav.js), for the Feedback form.
+  // Someone signed in by name (not the shared manager PIN, whose name is a placeholder).
+  function signedInName() {
+    /* global acUser */
+    return typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name : '';
+  }
+  function cameFrom() { return typeof global.hubFeedbackPage === 'function' ? global.hubFeedbackPage() : ''; }
 
   var FORMS = [
 
@@ -663,6 +672,37 @@
           help: 'As much detail as you are comfortable sharing: what was said or done.', help_es: 'Todos los detalles que te sientas cómodo compartiendo: qué se dijo o se hizo.' },
         { id: 'witnesses', type: 'textarea', label: 'Did anyone else see it? Names and phone numbers', label_es: '¿Alguien más lo vio? Nombres y teléfonos' },
         { id: 'first_time', type: 'yesno', label: 'Is this the first time you have raised this concern about this person?', label_es: '¿Es la primera vez que reportas esto sobre esta persona?' }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ */
+    /* Feedback on Ops Hub (Tim, Dec 7 2026, TIM-107: "Can we just make it */
+    /* one of the forms?"). Leaders first, the whole team later. Most past */
+    /* feedback was about getting around, so it asks which page, filled in */
+    /* with the page they came from. It lands in Submissions like the rest. */
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'hub_feedback', version: 1, category: 'hub', icon: 'chat', noDraft: true,
+      title: 'Feedback on Ops Hub', title_es: 'Comentarios sobre Ops Hub',
+      blurb: "Something broken, confusing, or great? Tell Tim", blurb_es: '¿Algo no funciona, confunde o te encanta? Cuéntale a Tim',
+      keywords: ['feedback', 'bug', 'idea', 'hub', 'app', 'website', 'site', 'navigation', 'confusing', 'broken', 'suggestion', 'comentarios', 'error', 'sugerencia'],
+      successText: 'Thanks, Tim will see this.', successText_es: 'Gracias, Tim lo va a ver.',
+      submitLabel: 'Send feedback', submitLabel_es: 'Enviar comentarios',
+      inboxSummary: ['kind', 'page', 'note'],
+      fields: [
+        { id: 'kind', type: 'choice', style: 'chips', label: 'What kind?', label_es: '¿De qué tipo?', required: true, options: [
+          { v: 'bug', l: 'Bug', l_es: 'Error' },
+          { v: 'confusing', l: 'Confusing', l_es: 'Confuso' },
+          { v: 'idea', l: 'Idea', l_es: 'Idea' },
+          { v: 'love', l: 'Love it', l_es: 'Me encanta' }] },
+        { id: 'page', type: 'text', label: 'Which page is this about?', label_es: '¿Sobre qué página es?',
+          placeholder: 'e.g. Set Ups, Home, Waste', placeholder_es: 'ej. Configuración, Inicio, Desperdicio', default: cameFrom },
+        { id: 'note', type: 'textarea', label: 'Tell us more', label_es: 'Cuéntanos más', required: true,
+          placeholder: 'What happened, or what would make it better?', placeholder_es: '¿Qué pasó o qué lo mejoraría?',
+          check: function (v) { return v && String(v).length > 1000 ? { en: 'Keep it under 1,000 characters (' + String(v).length + ' now)', es: 'Menos de 1,000 caracteres (' + String(v).length + ' ahora)' } : null; } },
+        { id: 'shot', type: 'photo', max: 2, label: 'Screenshot', label_es: 'Captura de pantalla',
+          help: 'Optional, but a picture of the screen helps a lot.', help_es: 'Opcional, pero una foto de la pantalla ayuda mucho.' },
+        { id: 'name', type: 'person', role: 'submitter', remember: 'name', label: 'Your name', label_es: 'Tu nombre', required: true, default: signedInName }
       ]
     }
   ];

@@ -328,7 +328,9 @@
         if (!f.id) return;
         if (f.type === 'store') { var s = stores.length === 1 ? stores[0].v : lsGet('store', null); if (s && stores.some(function (x) { return x.v === s; })) v[f.id] = s; }
         if (f.remember && !def.noRemember) { var r = lsGet('remember:' + f.remember, ''); if (r) v[f.id] = r; }
-        if (f.default === 'today') v[f.id] = today();
+        // A function default is asked each time the form opens (who is signed in, the page they came from).
+        if (typeof f.default === 'function') { var dv = ''; try { dv = f.default(); } catch (e) { /* none */ } if (dv) v[f.id] = dv; }
+        else if (f.default === 'today') v[f.id] = today();
         else if (f.default === 'now') v[f.id] = nowLocal();
         else if (f.default != null && v[f.id] == null) v[f.id] = f.default;
         if (f.type === 'items') v[f.id] = { qty: {}, custom: {}, total: 0 };

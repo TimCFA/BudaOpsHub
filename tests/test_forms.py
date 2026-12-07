@@ -239,7 +239,7 @@ class InStep(unittest.TestCase):
         out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'forms_meta.js')], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), forms_api.BUILT_IN, 'run: node tools/forms_meta.js > forms_meta.json')
         self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['harassment_report', 'injury_report', 'termination'])
-        self.assertEqual(len(forms_api.BUILT_IN), 16)
+        self.assertEqual(len(forms_api.BUILT_IN), 17)
         # Two Connecteam forms added (Tim, Oct 23 2026): everyone can fill them in.
         for fid in ('clockout_exception', 'time_punch'):
             self.assertEqual((forms_api.BUILT_IN[fid]['audience'], forms_api.BUILT_IN[fid]['sensitive']), ('all', False))
@@ -454,3 +454,71 @@ class SubmittedFileKinds(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Feedback(Base):
+    """Feedback on Ops Hub (Tim, Dec 7 2026: "Can we just make it one of the
+    forms?"): one more form, read in Submissions like the rest."""
+
+    def defs(self, js_before=''):
+        runner = (
+            "const vm=require('vm'),fs=require('fs');const c={};c.window=c;vm.createContext(c);"
+            "vm.runInContext(process.argv[2],c);"
+            "vm.runInContext(fs.readFileSync(process.argv[1]+'/static/forms/form-definitions.js','utf8'),c);"
+            "const d=c.OPS_FORM_DEFINITIONS.find(x=>x.id==='hub_feedback');const F=id=>d.fields.find(f=>f.id===id);"
+            "process.stdout.write(JSON.stringify({cat:d.category,cats:c.OPS_FORM_CATEGORIES.map(x=>x.id),"
+            "kinds:F('kind').options.map(o=>[o.v,o.l,o.l_es]),req:d.fields.filter(f=>f.required).map(f=>f.id),"
+            "page:F('page').default(),name:F('name').default(),"
+            "long:F('note').check('x'.repeat(1001)),ok:F('note').check('x'.repeat(1000)),"
+            "es:d.fields.filter(f=>f.label&&!f.label_es).map(f=>f.id),noDraft:d.noDraft,"
+            "success:[d.successText,d.successText_es]}));")
+        out = subprocess.run(['node', '-e', runner, ROOT, js_before], capture_output=True, text=True, check=True)
+        return json.loads(out.stdout)
+
+    def test_the_form(self):
+        d = self.defs("window.hubFeedbackPage=()=>'Set Ups';window.acUser={name:'Casey Example',role:'lead'};")
+        self.assertEqual(d['cat'], 'hub')
+        self.assertIn('hub', d['cats'])
+        self.assertEqual([k[1] for k in d['kinds']], ['Bug', 'Confusing', 'Idea', 'Love it'])
+        self.assertTrue(all(k[2] for k in d['kinds']))
+        self.assertEqual(sorted(d['req']), ['kind', 'name', 'note'])
+        # The page they came from and who is signed in are filled in.
+        self.assertEqual((d['page'], d['name']), ('Set Ups', 'Casey Example'))
+        # A note over 1,000 characters is refused, in both languages.
+        self.assertTrue(d['long']['en'] and d['long']['es'])
+        self.assertIsNone(d['ok'])
+        self.assertEqual(d['es'], [])
+        self.assertTrue(d['noDraft'])
+        self.assertEqual(d['success'][0], 'Thanks, Tim will see this.')
+        # Nobody signed in, opened straight from an address: nothing filled in.
+        bare = self.defs()
+        self.assertEqual((bare['page'], bare['name']), ('', ''))
+
+    def test_sent_and_read_like_every_form(self):
+        meta = forms_api.BUILT_IN['hub_feedback']
+        self.assertEqual((meta['audience'], meta['sensitive']), ('all', False))
+        r = self.send(client(**LEAD), 'hub_feedback', {'kind': 'confusing', 'page': 'Set Ups', 'note': "Couldn't find breaks", 'name': 'Casey Example'},
+                      {'shot': [png()]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        rec = TREE['forms']['subs']['hub_feedback'][sid]
+        self.assertEqual((rec['status'], rec['values']['page'], rec['files'], rec['signedIn']['role']), ('new', 'Set Ups', {'shot': 1}, 'lead'))
+        # Tim (a director), the manager PIN and the Admin Team read it; a lead doesn't.
+        for who in (DIRECTOR, MANAGER, ADMIN):
+            self.assertIn(sid, [i['id'] for i in client(**who).get('/api/forms/submissions?formId=hub_feedback').get_json()['items']])
+        self.assertEqual(client(**LEAD).get('/api/forms/submissions').status_code, 403)
+        st = client(**DIRECTOR).post(f'/api/forms/submission/hub_feedback/{sid}/status', json={'status': 'done', 'note': 'Fixed'})
+        self.assertEqual(st.status_code, 200)
+
+    def test_wiring(self):
+        nav, forms = read('static', 'js', 'bottom-nav.js'), read('static', 'js', 'forms.js')
+        # Hub's Feedback tile opens the form; the page before Hub or Forms is remembered.
+        self.assertIn('data-hub-feedback', nav)
+        self.assertIn("fmOpenForm('hub_feedback')", nav)
+        self.assertIn("window.hubFeedbackPage", nav)
+        self.assertIn("!['hub', 'forms'].includes(was) && PAGES[was] && Date.now() - viewSince > 1200", nav)
+        # /forms#feedback opens it, a link to send the team.
+        self.assertIn("{feedback: 'hub_feedback'}", forms)
+        self.assertIn('fmFromHash();', forms)
+        # The engine asks a function default each time the form opens.
+        self.assertIn("typeof f.default === 'function'", read('static', 'forms', 'forms-engine.js'))
