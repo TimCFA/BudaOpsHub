@@ -1091,7 +1091,7 @@ The rules are a list Tim can see and change (`RULES`: minors; hours in the
 week, days in the week, long and short shift, close then open, break, double
 booked; the shapes of a floor shift: split, short morning, leaving in the
 lunch rush, late clock-in, out at close or after cleanup; leader on the
-floor, people on the floor (Front and Kitchen), truck, store hours, permit; someone who has left, not on the team
+floor, people on the floor (Front and Kitchen), truck, store hours; someone who has left, not on the team
 list), each with a switch, a level (must fix / worth a look / good to know)
 and its numbers. Where the store's own weekly build states a law the
 starting number is the store's (Tim, Dec 3 2026, the build files he sent:
@@ -1106,9 +1106,13 @@ the rest are the build's assumptions until Tim sets his own. Run over that build
 audit lists as exceptions and nothing else; keep it that way. Hours in the
 week counts paid hours, each shift's unpaid break taken off (the store's
 9.5-hour shifts are 9 hours paid); every other number is scheduled hours.
-The check runs on the server only (`check`); ages and permit dates come
+The check runs on the server only (`check`); ages come
 from Profiles and leave the server only as a flag's words. Must-fix does not
-block publishing: the sheet says what is still open and asks.
+block publishing: the sheet says what is still open and asks. Nothing on the
+builder reads the food handler permit (Tim, Dec 6 2026: "i dont want to see
+flags or notifications about expired food handlers permits"): the rule is
+off the list and the check, and a switch saved for it is ignored. Permits
+stay in Profiles; don't bring the flag back without Tim.
 
 Publishing puts the week into Set Ups the one way the HotSchedules import
 does: the page hands each day still to come to `wriApplyDay`
