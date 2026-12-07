@@ -3970,6 +3970,29 @@ def _home_given(name):
         return None
     return home_lines.pea_given(name, ratings, datetime.now(levelset_sync.STORE_TZ).date(), pea_board.open_days)
 
+def _home_rate(name):
+    """A trainer's own PEA completion (home_lines.pea_rate), from the report
+    the New Hires page draws, so Home and that page count alike."""
+    if not _ensure_cache():
+        return None
+    today = _turnover_today()
+    set_ups, rosters, history = _trainee_hours_live()
+    off = []
+    store = app.extensions.get('roster_off_store')
+    if store is not None:
+        try:
+            store.ensure()
+            off = list(roster_off_api.fold(store.events.values()).values())
+        except roster_off_api.Unavailable:
+            pass
+    pea_of, pea_source = _new_hire_peas((_read_sections() or {}).get('pea'))
+    if pea_source is None:
+        return None
+    people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                  off=off, plans=_trainee_plans(), pea_of=pea_of, pea_source=pea_source,
+                                  pairs=_train_pairs(), kept_trainers=_trainee_trainers_kept())['people']
+    return home_lines.pea_rate(name, people, today)
+
 def _home_trainees(name):
     if not _ensure_cache():
         return None
@@ -3990,7 +4013,7 @@ def _home_huddles():
     return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
 
 home_lines.register(app, me=lambda: _pass_me(), sources={
-    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given,
+    'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
     'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda: forms_api.waiting_count()})
 

@@ -122,6 +122,16 @@ function hlTrainerRows(v, card, day){
     const done = (given.today || []).some(n => rnSame(n, name));
     rows.push(rnWith(rnRow('', done ? `Today’s PEA: ${who} · given, thank you` : `Today’s PEA: ${who}${at}`, hlEs(boh, done ? 'Today’s PEA, given' : 'Today’s PEA'), 'givepea', done ? 'ok' : ''), {icon: done ? 'check' : 'chart'}));
   });
+  // Their PEA completion (Tim, Dec 7 2026: "a blurb about their PEA
+  // completion rate"): of the finished shifts they trained a new hire, how
+  // many had that new hire's PEA. Never red, never "missed" (his Dec 6 call:
+  // not judicial); green when every one is in.
+  const rate = d.rate || null;
+  if(rate && rate.shifts > 0){
+    const pct = Math.round(100 * rate.done / rate.shifts), all = rate.done >= rate.shifts;
+    rows.push(rnRow(pct + '%', `Your PEA completion · ${rate.done} of ${rate.shifts} training shifts${all ? ', every one' : ''} · last ${rate.days} days`,
+      hlEs(boh, 'Your PEA completion'), 'givepea', all ? 'ok' : ''));
+  }
   if(given && given.days){
     const per = given.given / given.days;
     rows.push(rnRow(String(given.given), `PEAs you’ve given this month · ${per >= 10 ? Math.round(per) : per.toFixed(1)} a day`, hlEs(boh, 'PEAs you have given this month'), 'givepea', ''));

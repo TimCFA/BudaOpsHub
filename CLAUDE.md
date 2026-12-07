@@ -224,7 +224,12 @@ schedule). Team Members and Trainers: "Your PEA" is one line, their best
 position, that opens all their scores (`rnPeaRow`; it was a grid). A new
 hire: today's position opens its Training Guide, and this week's position
 on their plan. A Trainer: who they're training today, "Today's PEA" for each
-(never "owed": Tim found it "judicial and negative") and their own PEAs
+(never "owed": Tim found it "judicial and negative"), their PEA completion
+(Tim, Dec 7 2026: "a blurb about their PEA completion rate"; `rate`,
+`home_lines.pea_rate`: of the finished shifts of the last 30 days Set Ups
+paired them with a new hire, how many had that new hire's PEA that day,
+the count New Hires' PEA days sheet shows beside each trainer; never red,
+green at every one, no line with no such shifts) and their own PEAs
 given this month; the store's PEAs-a-day line stays the leaders'. A Team
 Lead: a "Your day" section with their shift (no time left: "people don't
 necessarily need to see time left on their homepage"), the dayparts they are

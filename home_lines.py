@@ -15,6 +15,9 @@ FORMS_KEEP seconds):
   given      a Trainer's own PEAs given this month, and who they gave one to
              today (Tim: trainers "mainly need to see their personal rate of
              PEA completions"; the leaders' line stays the store's)
+  rate       a Trainer's PEA completion over the last RATE_DAYS days: of the
+             finished shifts Set Ups paired them with a new hire, how many
+             had that new hire's PEA (New Hires' own count; Tim, Dec 7 2026)
   trainees   a Trainer's new hires (Set Ups' pairing) with their day number
   forms      for those who read the Forms inbox: how many are new
   huddles    Team Leads and up: today's dayparts on both sides, whether the
@@ -31,6 +34,7 @@ from flask import jsonify, request
 SHOUT_DAYS = 3
 PLAN_DAYS = 7
 FORMS_KEEP = 30 * 60
+RATE_DAYS = 30
 LEADS = ('lead', 'admin', 'director', 'manager')
 
 
@@ -100,6 +104,25 @@ def pea_given(name, ratings, today, open_days):
         if str(r.get('at'))[:10] == day and who and not any(same(who, x) for x in rated):
             rated.append(who)
     return {'given': len(mine), 'days': open_days(today.replace(day=1), today), 'today': rated}
+
+
+def pea_rate(name, people, today_iso, days=None):
+    """A trainer's PEA completion: {'shifts', 'done', 'days'}. `people` is
+    trainee_hours.report's (each new hire's 'peaShifts': the finished shifts
+    that count, each with its 'trainers' from Set Ups' pairing and its
+    'peas'). It is the count the New Hires page shows beside each trainer on
+    the PEA days sheet, so the two never disagree: a shift is done when the
+    new hire has a PEA dated that day, whoever gave it. Today isn't counted
+    (it isn't over)."""
+    days = RATE_DAYS if days is None else days
+    first = (datetime.strptime(today_iso, '%Y-%m-%d').date() - timedelta(days=days)).isoformat()
+    shifts = done = 0
+    for p in people or ():
+        for x in (p.get('peaShifts') or ()) if isinstance(p, dict) else ():
+            if first <= str(x.get('date') or '') < today_iso and any(same(t, name) for t in x.get('trainers') or ()):
+                shifts += 1
+                done += 1 if x.get('peas') else 0
+    return {'shifts': shifts, 'done': done, 'days': days}
 
 
 def trainees_of(name, pairs, days, today_iso):
@@ -181,6 +204,8 @@ def register(app, me, sources):
             part(out, 'plan', lambda: sources['plan'](name))
         if named and role == 'trainer':
             part(out, 'given', lambda: sources['given'](name))
+            if sources.get('rate'):
+                part(out, 'rate', lambda: sources['rate'](name))
             part(out, 'trainees', lambda: sources['trainees'](name))
         if role == 'admin':
             part(out, 'forms', forms_waiting)
