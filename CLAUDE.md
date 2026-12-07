@@ -91,7 +91,17 @@ card on an iPhone browser says how to add Ops Hub to the Home Screen
 (`static/js/install-tip.js`, "Add to Home Screen tip" in theme-cfa.css; Got
 it hides it for good on that phone; never in the app itself). Opened from
 there it runs full screen (manifest.json, display standalone) with no browser
-bars and no rubber-band bounce (`overscroll-behavior-y:none` on `is-standalone`; Tim, Dec 3 2026: a pull at the top dragged the bar up the screen), and the header's reload button stands in for pull-to-reload. Don't
+bars and no rubber-band bounce (`overscroll-behavior-y:none` on `is-standalone`; Tim, Dec 3 2026: a pull at the top dragged the bar up the screen), and the header's reload button stands in for pull-to-reload. On every
+touch screen the page itself stands still and only its content scrolls (the
+app shell; Tim, Dec 6 2026: "Any new ideas on how to fix this?"): a line in
+the page's head puts `shell` on `html` by touch, `html.shell` is
+`height:100%;overflow:hidden` and `body` is the scroller, so a phone browser
+has no page scroll to hide, slide or bounce its toolbars with, and the bar
+stays where it is. `window.scrollTo`, `scrollBy` and `scrollY` are pointed at
+body there, so the hub's code scrolls as it always did; anything that reads
+`document.scrollingElement` must ask for body in the shell (`suScrollParent`),
+a scroll listener on window needs capture, and a sheet stops body
+(`html.shell:has(...)`). The reload button shows in the shell too. Don't
 bring back browser-specific room for the bar. `?bardebug` on the address shows
 what the page can see of the browser's bars. Anything else pinned to the
 bottom of the screen sits above it with `var(--bnav-h)`; on Tasks the Pass's

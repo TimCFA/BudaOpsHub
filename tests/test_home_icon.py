@@ -56,7 +56,7 @@ class FullScreen(unittest.TestCase):
         self.assertIn('id="hdrReload"', page)
         with open(os.path.join(ROOT, 'static', 'css', 'theme-cfa.css'), encoding='utf-8') as f:
             css = f.read()
-        self.assertIn('html.is-standalone .hdr-reload{display:inline-flex;}', css)
+        self.assertIn('html.is-standalone .hdr-reload, html.shell .hdr-reload{display:inline-flex;}', css)
         with open(os.path.join(ROOT, 'static', 'js', 'storage.js'), encoding='utf-8') as f:
             js = f.read()
         # Never reloads over a change that hasn't reached the server.

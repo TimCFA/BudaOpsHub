@@ -87,6 +87,24 @@ class BottomNav(unittest.TestCase):
         self.assertNotIn('F6F1E8', manifest)   # no tan (theme)
         self.assertNotIn('content="#F6F1E8"', self.page)
 
+    def test_the_page_stands_still_and_only_the_content_scrolls(self):
+        # The app shell (Tim, Dec 6 2026: "Any new ideas on how to fix this?"): on a
+        # touch screen html never scrolls, body does, so a phone browser has no page
+        # scroll to hide, slide or bounce its toolbars with. No browser is named.
+        head = self.page.split('</title>')[1].split('<link')[0]
+        self.assertIn("matchMedia('(hover:none) and (pointer:coarse)').matches", head)
+        self.assertIn("document.documentElement.classList.add('shell');", head)
+        for name in ('window.scrollTo=', 'window.scrollBy=', "'scrollY','pageYOffset'"):
+            self.assertIn(name, head)   # the hub's own scrolling goes to body
+        self.assertIn('html.shell{height:100%;overflow:hidden;overscroll-behavior:none;}', self.css)
+        self.assertIn('html.shell body{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;', self.css)
+        self.assertNotIn('html.shell{height:100vh', self.css)   # 100vh runs under the browser's bars
+        self.assertIn('@media print{html.shell, html.shell body{height:auto;overflow:visible;}}', self.css)
+        # No pull-to-reload in a shell, so the reload button shows; a sheet stops body.
+        self.assertIn('html.is-standalone .hdr-reload, html.shell .hdr-reload{display:inline-flex;}', self.css)
+        self.assertIn('html.shell:has(.overlay.active,', self.css)
+        self.assertIn("classList.contains('shell') ? document.body : document.scrollingElement", read('static', 'js', 'setups-board.js'))
+
     def test_one_bar_at_the_bottom_on_tasks(self):
         touch = touch_block(read('static', 'css', 'pass.css'))
         self.assertIn('.ps-nav{position:static;', touch)

@@ -6,6 +6,21 @@
      and the sheets never made room for Chrome for iPhone's bottom toolbar (Ask Gemini, New Tab, All Tabs) and it covered the bar. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>CFA Buda — Ops Hub</title>
+<!-- The app shell (Tim, Dec 6 2026: "any new ideas"): on a touch screen the page itself never scrolls; the content scrolls
+     inside body and the tab bar is a fixed part of the screen. A phone browser hides, slides and bounces its toolbars only
+     when the whole page scrolls, so nothing can cover or drag the bar. window.scrollTo / scrollBy / scrollY go to body, so
+     every page's own scrolling works as it did. "Bottom tab bar" in theme-cfa.css; tests/test_bottom_nav.py. -->
+<script>(function(){try{
+  if(!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches))return;
+  document.documentElement.classList.add('shell');
+  var el=function(){return document.body;};
+  var to=window.scrollTo.bind(window);
+  window.scrollTo=function(a,b){var s=el();if(!s)return to.apply(null,arguments);if(a&&typeof a==='object')s.scrollTo(a);else s.scrollTo(a||0,b||0);};
+  window.scroll=window.scrollTo;
+  window.scrollBy=function(a,b){var s=el();if(!s)return;if(a&&typeof a==='object')s.scrollBy(a);else s.scrollBy(a||0,b||0);};
+  ['scrollY','pageYOffset'].forEach(function(k){Object.defineProperty(window,k,{configurable:true,get:function(){var s=el();return s?s.scrollTop:0;}});});
+  ['scrollX','pageXOffset'].forEach(function(k){Object.defineProperty(window,k,{configurable:true,get:function(){var s=el();return s?s.scrollLeft:0;}});});
+}catch(e){}})();</script>
 <!-- The saved data is asked for first thing, so it downloads while the page's scripts load (storage.js loadState uses this answer). -->
 <script>window.stateEarlyLoad=(function(){try{var t=Date.now();return fetch('/api/state/load',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){var g=Date.now();return r.ok?r.json().then(function(j){return {reply:j,sentAt:t,gotAt:g};}):null;}).catch(function(){return null;});}catch(e){return null;}})();</script>
 <!-- Home screen icon and name (Add to Home Screen): the store's logo mark on white; iOS fills see-through corners black, so it's opaque. -->

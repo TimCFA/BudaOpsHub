@@ -1026,7 +1026,7 @@ function suScrollParent(){
   for(let el = document.getElementById('allDayparts'); el; el = el.parentElement){
     if(/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
   }
-  return document.scrollingElement;
+  return document.documentElement.classList.contains('shell') ? document.body : document.scrollingElement;
 }
 
 function suDragAutoScroll(){

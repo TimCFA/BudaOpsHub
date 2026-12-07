@@ -384,6 +384,8 @@ button,input,select,textarea{font-family:inherit;}
    tests/test_sheet_scroll.py. */
 html:has(.overlay.active, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom),
 html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:hidden;}
+html.shell:has(.overlay.active, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom) body,
+html.shell body:is(.rn-evs-on, .ap-open, .mp-on, .ps-sheet-open){overflow:hidden;}
 :where(.overlay){overscroll-behavior:contain;}
 :where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 /* The person picker: a quick bottom sheet, names best fit first */
@@ -1972,7 +1974,7 @@ button.dir-need:hover{border-color:var(--cfa-red);}
    clock was, since there's no address bar or pull-to-refresh. */
 .hdr-reload{display:none;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);cursor:pointer;}
 .hdr-reload:active{background:var(--cfa-soft);}
-html.is-standalone .hdr-reload{display:inline-flex;}
+html.is-standalone .hdr-reload, html.shell .hdr-reload{display:inline-flex;}
 html.is-standalone .clock{display:none;}
 /* The home screen app (Tim, Dec 3 2026: "Bad", his phone pulled down at the top
    of Home, the page and the tab bar sliding down with it): no rubber-band
@@ -3647,6 +3649,14 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
 /* viewport-fit=cover (Dec 2 2026) lets the page run edge to edge, so a sideways
    iPhone keeps the page clear of its notch here; upright these are 0. */
 body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+/* The app shell (the .shell line in the page's head; Tim, Dec 6 2026): on a touch
+   screen the page stands still and body scrolls inside it, so a phone browser
+   never hides, slides or bounces its toolbars over the bar, and a pull at
+   either end can't drag the bar. 100%, not 100vh: the room the browser's bars
+   leave. No pull-to-reload then, so the header's reload button shows. */
+html.shell{height:100%;overflow:hidden;overscroll-behavior:none;}
+html.shell body{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
+@media print{html.shell, html.shell body{height:auto;overflow:visible;}}
 .bnav{display:none;}
 @media (hover:none) and (pointer:coarse){
   :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}
