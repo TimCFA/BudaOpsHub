@@ -14,7 +14,7 @@
 //                      their own PEAs given this month
 //   a Team Lead        their huddle: when the pre-huddle opens, then to close it
 //   a director         the day's huddles set and closed, the Scoreboard
-//   the Admin Team     forms waiting in the inbox, celebrations coming up
+//   the Admin Team     forms waiting in the inbox (their banner), celebrations coming up
 //
 // View as (Tim only) shows none of them: the server would answer for him.
 // Tests: tests/test_home_lines.py.
@@ -187,13 +187,11 @@ function hlScoreboardRow(){
 }
 
 // ----- the Admin Team -----
-function hlAdminRows(){
-  const d = hlGet(), rows = [];
-  if(d && d.forms){
-    const n = Number(d.forms.waiting) || 0;
-    rows.push(rnRow(String(n), n ? `form${n === 1 ? '' : 's'} waiting in the inbox` : 'forms waiting · the inbox is clear', '', 'forms', n ? 'warn' : 'ok'));
-  }
-  return rows;
+// How many forms wait in the inbox, or null until the server has said: the
+// Admin Team's banner (right-now.js rnAdminCard).
+function hlFormsWaiting(){
+  const d = hlGet();
+  return d && d.forms ? Number(d.forms.waiting) || 0 : null;
 }
 
 // Home drew before this file came in: draw it again with these lines.

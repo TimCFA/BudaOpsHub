@@ -221,10 +221,13 @@ Lead Captain for and their huddle (when the pre-huddle opens, then to close
 it), and the day's schedule as a quiet line. A director: huddles set and
 closed today, and the Scoreboard (lead measures on track this week, the
 year's sales against the goal). The Admin Team has its own Home (their
-sign-in is a manager session, so it used to be the director's): the day's
-schedule on the banner, forms waiting (counted at most every half hour: it
-reads every submission), uniform credit to review, celebrations coming up,
-no floor tiles. A signed-out front counter: the zone handoff as a count
+sign-in is a manager session, so it used to be the director's): clerical
+and administrative only, nothing about who is on the clock or arriving
+(Tim, Dec 6 2026: "Admin team is never in restaurant so their need for
+operational knowledge is fairly minimal"). The banner is the Forms inbox
+(counted at most every half hour: it reads every submission), then the
+hospitality order, uniform credit to review and celebrations coming up; no
+floor tiles, no roster line. A signed-out front counter: the zone handoff as a count
 (never red), the timers, who's leading the shift. Off Home: "Uniform credit
 left" and "Waste today". Not built: late-break tracking (the store isn't
 scheduling breaks in the hub), an executive or operator tier (with the

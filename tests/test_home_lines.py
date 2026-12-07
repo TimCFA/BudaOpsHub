@@ -232,11 +232,14 @@ class Card(unittest.TestCase):
         got = run(case("""have('admin', 'Avery Office', {forms: {waiting: 3}, planner: {count: 1, next: [{name: 'Ana Ruiz', kind: 'birthday', date: today}]}});
             apRightNowRows = () => [{n: '2', text: 'uniform credit requests to review', es: '', go: 'headcount', tone: 'warn'}]; return rowsOf();"""))[0]
         self.assertEqual(got['role'], 'admin')
-        self.assertEqual(got['first'], ['On the clock now', '5 people', '5 on today', 'schedule:2026-10-19'])
-        self.assertEqual(got['floorTitle'], 'Today')
-        self.assertEqual([r[3] for r in got['rows']], ['forms', 'review', 'coming'])
-        self.assertEqual(got['rows'][0][:3], ['3', 'forms waiting in the inbox', 'forms'])
-        self.assertEqual(got['rows'][2][1], 'celebration this week: Ana’s birthday today')
+        # Clerical only (Tim, that night): the Forms inbox is the banner; nobody's shift is on it.
+        self.assertEqual(got['first'], ['Waiting on you', '3 forms', 'in the Forms inbox', 'forms'])
+        self.assertEqual(got['floorTitle'], 'On your desk')
+        self.assertEqual([r[3] for r in got['rows']], ['review', 'coming'])
+        self.assertEqual(got['rows'][1][1], 'celebration this week: Ana’s birthday today')
+        clear = run(case("have('admin', 'Avery Office', {forms: {waiting: 0}}); return rowsOf();"))[0]
+        self.assertEqual(clear['first'], ['Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'forms'])
+        self.assertFalse(any('on the clock' in t or 'next in' in t or 'on the schedule' in t for t in self.texts(got) + self.texts(clear)))
         self.assertFalse(any('open spot' in t or 'staffed' in t or 'break' in t for t in self.texts(got)))     # no floor tiles
         self.assertEqual(got['unlisted'], [])
 

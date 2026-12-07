@@ -675,36 +675,23 @@ function rnRosterHead(date, day){
 }
 
 // Admin Team: their own Home (Tim, Dec 6 2026; it was the director's card,
-// because their sign-in is a manager session): the day's schedule on the
-// banner, then what waits on them: forms in the inbox and celebrations
-// coming up (home-lines.js), uniform credit to review (team-extras.js) and
-// who's in next. No floor tiles.
+// because their sign-in is a manager session). Clerical and administrative
+// only (Tim, Dec 6 2026, that night: "Admin team is never in restaurant so
+// their need for operational knowledge is fairly minimal"): nothing about
+// who is on the clock or arriving. The banner is the Forms inbox
+// (home-lines.js); under it the hospitality order, uniform credit to
+// review (team-extras.js) and celebrations coming up. No floor tiles, no
+// roster line.
 function rnAdminCard(v, day){
-  const date = day.closed ? day.next : today;
-  const dayName = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
-  const groups = rnDayRoster(date, day.closed ? null : day.now);
-  const total = rnHeadcount(groups);
-  const rows = typeof hlAdminRows === 'function' ? hlAdminRows() : [];
-  const go = `schedule:${date}`;
-  let first;
-  if(!total){
-    first = rnHead({text: `No schedule for ${day.closed ? dayName : 'today'} yet. It comes in with the roster.`}, day.closed ? dayName : 'Today', 'No schedule yet', 'It comes in with the roster');
-  } else if(day.closed){
-    first = rnHead({text: `${total} on the schedule ${dayName}.`, go}, `${dayName}’s schedule`, `${total} people`, 'See who’s working');
-  } else {
-    const onNow = rnHeadcount(groups, 'now');
-    const next = groups.flatMap(g => g.people.filter(p => p.state === 'later' && p.start !== null && p.start > day.now).map(p => ({...p, label: g.label})))
-      .sort((a, b) => a.start - b.start)[0];
-    const firstIn = rnClock(groups.flatMap(g => g.people).reduce((m, p) => p.start !== null && p.start < m ? p.start : m, 1440));
-    first = day.now < day.opensAt && !onNow
-      ? rnHead({text: `${total} on today, first in at ${firstIn}.`, go}, 'On the schedule today', `${total} people`, `first in at ${firstIn}`)
-      : rnHead({text: `${onNow} on the clock now, ${total} on today.`, go}, 'On the clock now', `${onNow} people`, `${total} on today`);
-    if(next) rows.push(rnWith(rnRow(rnClock(next.start), `next in: ${next.name}, ${next.label}`, '', go, ''), {quiet: true}));
-  }
+  const n = typeof hlFormsWaiting === 'function' ? hlFormsWaiting() : null;
+  const rows = [];
+  const first = n === null ? rnHead({text: 'Your admin work for today.'}, 'Today', 'Your admin work', 'Forms, orders and celebrations')
+    : n ? rnHead({text: `${n} form${n === 1 ? '' : 's'} waiting in the inbox.`, go: 'forms'}, 'Waiting on you', `${n} form${n === 1 ? '' : 's'}`, 'in the Forms inbox')
+    : rnHead({text: 'The Forms inbox is clear.', go: 'forms'}, 'Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'ok');
   // The hospitality kits' order (hospitality.js): due, late or asks waiting.
   const hs = typeof hsHomeRow === 'function' ? hsHomeRow(false) : null;
   if(hs) rows.push(hs);
-  return {side: 'foh', first, rows, floorTitle: 'Today', kicker: day.closed ? dayName : '', title: v.name ? `Hi, ${rnFirst(v.name)}` : 'Today’s roster'};
+  return {side: 'foh', first, rows, floorTitle: 'On your desk', title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
 }
 
 // Directors', the Admin Team's and Team Leads' cards: the day's roster is a
@@ -1230,7 +1217,7 @@ function rnBadgeRow(card){
 const RN_LAYOUTS = {
   team: ['celebrate', 'spots', 'guide', 'plan', 'shift', 'leading', 'zone', 'tickets', 'trial', 'training', 'given', 'pea', 'badge', 'cal'],
   lead: ['celebrate', 'shift', 'captain', 'huddle', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'roster', 'badge', 'cal'],
-  admin: ['celebrate', 'forms', 'hospitality', 'review', 'coming', 'roster', 'badge', 'cal'],
+  admin: ['celebrate', 'hospitality', 'review', 'coming', 'badge', 'cal'],
   // "more": everything after it folds under More about today.
   director: ['celebrate', 'week', 'openspots', 'unplaced', 'zone', 'breaks', 'tickets', 'peascores', 'newhires', 'hospitality', 'huddles', 'scoreboard', 'leaders', 'review', 'badge', 'cal', 'more', 'later', 'foodsafety', 'coming', 'roster'],
 };

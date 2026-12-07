@@ -568,25 +568,18 @@ class AdminTeam(unittest.TestCase):
     roster itself is a tap away on the Schedule tab (Tim, Oct 25 2026), where
     it's drawn in the same panel (test_the_schedule_tab_draws_the_same_roster)."""
 
-    def test_the_day_and_a_link_to_the_roster(self):
-        got = run({'op': card('admin', 'Avery Office', extra=DAY)})[0]
-        self.assertEqual((got['role'], got['side'], got['title']), ('admin', 'foh', 'Hi, Avery'))
-        # Ana, Leo (FOH and BOH: once) and Sam on now; Kim, Tia and Avery done; Max later.
-        self.assertEqual(got['first'], '3 on the clock now, 7 on today.')
-        # Their own Home (Tim, Dec 6 2026): the banner opens the day's schedule, so no second line for it.
-        self.assertEqual(got['firstGo'], 'schedule:2026-10-19')
-        self.assertEqual(got['rows'], [['6:00', 'next in: Max Doe, FOH', 'schedule:2026-10-19', '']])
-        self.assertIsNone(got['roster'])
-
-    def test_before_open_after_close_and_no_schedule(self):
-        got = run({'op': card('admin', 'Avery Office', extra=DAY), 'at': '2026-10-19T05:00:00-05:00'},
-                  {'op': card('admin', 'Avery Office', setup=SETUP.replace('today]', 'tue]').replace('+ today +', '+ tue +'),
-                              extra=DAY.replace('today]', 'tue]')).replace('{ ', "{ const tue = '2026-10-20'; ", 1), 'at': '2026-10-19T22:30:00-05:00'},
-                  {'op': card('admin', 'Avery Office', setup='')})
-        self.assertEqual(got[0]['first'], '7 on today, first in at 6:00.')
-        self.assertEqual((got[1]['kicker'], got[1]['first']), ('Tuesday', '7 on the schedule Tuesday.'))
-        self.assertEqual(got[1]['firstGo'], 'schedule:2026-10-20')
-        self.assertEqual(got[2]['first'], 'No schedule for today yet. It comes in with the roster.')
+    def test_clerical_only_nothing_about_who_is_on(self):
+        """Tim, Dec 6 2026: "For admin they dont need info on team members
+        arriving for their shifts. Admin team is never in restaurant"."""
+        for at in ('2026-10-19T17:10:00-05:00', '2026-10-19T05:00:00-05:00', '2026-10-19T22:30:00-05:00'):
+            got = run({'op': card('admin', 'Avery Office', extra=DAY), 'at': at})[0]
+            self.assertEqual((got['role'], got['side'], got['title']), ('admin', 'foh', 'Hi, Avery'))
+            self.assertEqual(got['first'], 'Your admin work for today.')          # until the Forms count is in (home-lines.js)
+            said = ' '.join([got['first'], got['kicker']] + [r[1] for r in got['rows']])
+            for word in ('on the clock', 'next in', 'first in', 'on the schedule', 'on today'):
+                self.assertNotIn(word, said)
+            self.assertFalse(any(str(r[2]).startswith('schedule:') for r in got['rows']))
+            self.assertIsNone(got['roster'])
 
     def test_the_roster_panel(self):
         # The panel the Schedule tab draws, as the Right Now card did.
