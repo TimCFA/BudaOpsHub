@@ -418,6 +418,16 @@ manager PIN, the Admin Team) with its New / In progress / Done and a note.
 Hub has a Feedback tile that opens it, and `/forms#feedback` opens it from a
 link. Tests: the Feedback tests in `tests/test_forms.py`.
 
+Every form takes a sign-in to send, and starts with your name (Tim, Dec 7
+2026: "Can you offer an autofill option for names on forms? Form completion
+should require someone to be signed in"): signed in by name or the manager
+PIN (`_signed_in` in forms_api.py, 401 otherwise, a shared device included);
+signed out, Forms says "Sign in to fill out a form" and a tapped form opens
+once they have (`fmPending` in forms.js). Every `role: 'submitter'` question
+starts as the signed-in name (`me` on the engine's mount), still free to
+change. An anonymous report still keeps no name. Tests: SignInToSend in
+`tests/test_forms.py`.
+
 ## Hospitality Supplies
 
 The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's

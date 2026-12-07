@@ -53,12 +53,7 @@
     { id: 'hub', l: 'About Ops Hub', l_es: 'Sobre Ops Hub' }
   ];
 
-  // Who is signed in, and the page they came from (bottom-nav.js), for the Feedback form.
-  // Someone signed in by name (not the shared manager PIN, whose name is a placeholder).
-  function signedInName() {
-    /* global acUser */
-    return typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name : '';
-  }
+  // The page someone came from (bottom-nav.js), for the Feedback form.
   function cameFrom() { return typeof global.hubFeedbackPage === 'function' ? global.hubFeedbackPage() : ''; }
 
   var FORMS = [
@@ -702,7 +697,7 @@
           check: function (v) { return v && String(v).length > 1000 ? { en: 'Keep it under 1,000 characters (' + String(v).length + ' now)', es: 'Menos de 1,000 caracteres (' + String(v).length + ' ahora)' } : null; } },
         { id: 'shot', type: 'photo', max: 2, label: 'Screenshot', label_es: 'Captura de pantalla',
           help: 'Optional, but a picture of the screen helps a lot.', help_es: 'Opcional, pero una foto de la pantalla ayuda mucho.' },
-        { id: 'name', type: 'person', role: 'submitter', remember: 'name', label: 'Your name', label_es: 'Tu nombre', required: true, default: signedInName }
+        { id: 'name', type: 'person', role: 'submitter', remember: 'name', label: 'Your name', label_es: 'Tu nombre', required: true }
       ]
     }
   ];

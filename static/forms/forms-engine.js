@@ -40,7 +40,8 @@
       checkedInSub: 'When they leave, open this form and tap Check out next to their name.', checkedOut: 'Checked out',
       backToLog: 'Back to vendor log', total: 'Total', each: 'each', itemName: 'Item name', addRow: 'Add another',
       failed: "Couldn't submit. Check your connection and try again. Your answers are still here.",
-      draftRestored: 'Picked up where you left off', needRow: 'Add at least one', leaders: 'Leaders only', lock: 'Leaders'
+      draftRestored: 'Picked up where you left off', needRow: 'Add at least one', leaders: 'Leaders only', lock: 'Leaders',
+      signInT: 'Sign in to fill out a form', signInS: 'Forms go in under your name. Use your clock-in PIN.', signInB: 'Sign in'
     },
     es: {
       forms: 'Formularios', search: 'Buscar formularios', noMatch: 'Ningún formulario coincide.', draft: 'Borrador',
@@ -55,7 +56,8 @@
       checkedInSub: 'Cuando se vayan, abre este formulario y toca Registrar salida junto a su nombre.', checkedOut: 'Salida registrada',
       backToLog: 'Volver al registro', total: 'Total', each: 'c/u', itemName: 'Nombre del artículo', addRow: 'Agregar otro',
       failed: 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo. Tus respuestas siguen aquí.',
-      draftRestored: 'Seguimos donde lo dejaste', needRow: 'Agrega al menos uno', leaders: 'Solo líderes', lock: 'Líderes'
+      draftRestored: 'Seguimos donde lo dejaste', needRow: 'Agrega al menos uno', leaders: 'Solo líderes', lock: 'Líderes',
+      signInT: 'Inicia sesión para llenar un formulario', signInS: 'Los formularios se envían con tu nombre. Usa tu PIN de entrada.', signInB: 'Iniciar sesión'
     }
   };
 
@@ -253,6 +255,11 @@
     function t(k) { return (UI[lang] && UI[lang][k]) || UI.en[k] || k; }
     function L(o, k) { if (!o) return ''; var es = o[k + '_es']; return (lang === 'es' && es != null) ? es : o[k]; }
     function msg(m) { return typeof m === 'string' ? t(m) : (m[lang] || m.en); }
+    // Sending a form takes a sign-in (Tim, Dec 7 2026): opts.signedIn says
+    // whether someone is, opts.needSignIn(def) asks them to, and opts.me()
+    // is the signed-in name every "Your name" question starts with.
+    function signedIn() { return !opts.signedIn || !!opts.signedIn(); }
+    function askSignIn(def) { if (opts.needSignIn) opts.needSignIn(def || null); }
     function visibleDefs() { return defs.filter(function (d) { return isLeader || d.audience !== 'leaders'; }); }
 
     function langBtn() {
@@ -275,6 +282,9 @@
       input.addEventListener('input', function () { query = input.value; draw(); });
       root.append(
         h('div', { class: 'of-top' }, h('h2', { class: 'of-h1' }, t('forms')), langBtn()),
+        signedIn() ? null : h('div', { class: 'of-signin' },
+          h('div', { class: 'of-signin-tx' }, h('strong', null, t('signInT')), h('span', null, t('signInS'))),
+          h('button', { type: 'button', class: 'of-signin-b', onclick: function () { askSignIn(null); } }, t('signInB'))),
         h('label', { class: 'of-search' }, icon('search', 18), input),
         list);
       function draw() {
@@ -291,7 +301,7 @@
           any = true;
           list.append(h('div', { class: 'of-cat' }, L(c, 'l')));
           items.forEach(function (d) {
-            list.append(h('button', { type: 'button', class: 'of-card', onclick: function () { if (typeof d.open === 'function') d.open(); else openForm(d); } },
+            list.append(h('button', { type: 'button', class: 'of-card', onclick: function () { if (!signedIn()) askSignIn(d); else if (typeof d.open === 'function') d.open(); else openForm(d); } },
               h('span', { class: 'of-card-ic' }, icon(d.icon, 22)),
               h('span', { class: 'of-card-tx' }, h('span', { class: 'of-card-t' }, L(d, 'title')), h('span', { class: 'of-card-b' }, L(d, 'blurb') || '')),
               hasDraft(d) ? h('span', { class: 'of-pill' }, t('draft')) : null,
@@ -306,6 +316,7 @@
 
     /* ---------------- open a form ---------------- */
     function openForm(def, stageId, record) {
+      if (!signedIn()) { askSignIn(def); return; }
       var stages = def.stages || [{ id: null, fields: def.fields }];
       var stage = stageId ? stages.filter(function (s) { return s.id === stageId; })[0] : stages[0];
       var fields = stage.fields;
@@ -333,6 +344,7 @@
         else if (f.default === 'today') v[f.id] = today();
         else if (f.default === 'now') v[f.id] = nowLocal();
         else if (f.default != null && v[f.id] == null) v[f.id] = f.default;
+        if (f.role === 'submitter' && opts.me) { var me = ''; try { me = opts.me(); } catch (e) { /* none */ } if (me) v[f.id] = me; }
         if (f.type === 'items') v[f.id] = { qty: {}, custom: {}, total: 0 };
         if (f.type === 'repeat') v[f.id] = [{}];
         if ((f.type === 'multi' || f.type === 'photo' || f.type === 'file') && !v[f.id]) v[f.id] = [];
@@ -420,7 +432,7 @@
 
       var form = h('form', { class: 'of-form', novalidate: true });
       form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
-      ctx.fields.forEach(function (f) { form.append(renderField(f)); });
+      ctx.fields.forEach(function (f) { var el = renderField(f); if (el) form.append(el); });   // a one-store question draws nothing (it printed "null")
       var label = def.stages ? L(stage, 'label') : (L(def, 'submitLabel') || t('submit'));
       ctx.submitLabel = label;
       ctx.submitBtn = h('button', { type: 'submit', class: 'of-submit' }, label);
@@ -859,6 +871,7 @@
     }
 
     function submit() {
+      if (!signedIn()) { askSignIn(ctx.def); return; }   // signed out while it was open: the answers stay
       var bad = validate();
       if (bad.length) {
         var el = ctx.els[bad[0]]; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1321,6 +1334,9 @@
       '.of-sub{margin:4px 0 0;color:var(--of-muted);font-size:.92rem;line-height:1.45}',
       '.of-lang,.of-back,.of-link{background:none;border:0;color:var(--of-muted);font:inherit;font-size:.9rem;padding:8px 2px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}',
       '.of-lang{border:1px solid var(--of-line);border-radius:999px;padding:6px 12px}.of-link:hover,.of-back:hover,.of-lang:hover{color:var(--of-text)}',
+      '.of-signin{display:flex;align-items:center;gap:12px;background:var(--of-card);border:1px solid var(--of-line);border-left:4px solid var(--of-accent);border-radius:var(--of-radius);padding:14px;margin-bottom:12px}',
+      '.of-signin-tx{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.35}.of-signin-tx span{color:var(--of-muted);font-size:.88rem}',
+      '.of-signin-b{flex:none;border:0;border-radius:10px;background:var(--of-accent);color:var(--of-accent-ink);font:inherit;font-weight:700;padding:11px 16px;cursor:pointer}',
       '.of-search{display:flex;align-items:center;gap:8px;background:var(--of-card);border:1px solid var(--of-line);border-radius:12px;padding:0 12px;color:var(--of-muted)}',
       '.of-search-input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--of-text);font:inherit;padding:12px 0;font-size:16px}',
       '.of-cat{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--of-muted);margin:20px 2px 8px;font-weight:700}',
