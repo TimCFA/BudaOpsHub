@@ -825,6 +825,31 @@ only: no notes (teamNotes and Levelset's notes stay with directors). Team has
 Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
+## Accountability Points
+
+Directors → Points (manager sessions; `points.js`, rules in
+`points-engine.js`, the engine of Tim's "Buda Accountability Points"
+artifact, kept the same line for line: never add a rule there). Its look
+was redone on Dec 8 2026 (Tim: the tracker felt "low tech"; `points.css`,
+prefix `acp`, drawn with Trials' `tr-` pieces): the Board is a banner of
+what waits on a leader, people as rows with initials and their place on
+the ladder as a track, then the ladder as a path; a person is a banner
+with their total, the events as a timeline and their steps; the Inbox's
+calls are rows of choices with their points, messages have an EN / ES
+switch, and the conversations owed are grouped by person with a leader
+picked from a list of names, never a drop down. Removing points (Tim, Dec
+8 2026: "an ability to remove points if you have admin permissions"):
+`ptIsAdmin`, a director signed in by name, the owner's Google sign-in or
+the Admin Team, never the shared manager PIN or View as. Remove asks why
+and keeps the event, marked removed with who, when, why and the points it
+had, with Put back (a `log` on the event); Take points off adds an
+`adjust` event of its own with a reason. Both show what changes first
+(the new total, the steps no longer owed, a closed step's memo kept), and
+a removal someone was already told about goes in their next message as
+"Taken off your record" (`ptFixes`). The page enforces who; the points
+section is still saved by any manager session. More (memos, upload, add
+points, settings) keeps its older cards. Tests: `tests/test_points.py`.
+
 ## View as
 
 Directors and the Admin Team can see the hub as each level sees it
