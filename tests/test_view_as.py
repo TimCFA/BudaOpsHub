@@ -330,6 +330,14 @@ vm.runInContext(`tmPinNames = [{name: 'Ana Ruiz', role: 'member'}, {name: 'Leo P
   {name: 'Priya Shah', role: 'lead'}, {name: 'Rosa Diaz', role: 'trainer'}];`, ctx);
 out.member = names('member'); out.trainer = names('trainer'); out.lead = names('lead');
 out.defaultTrainer = vm.runInContext('vaDefaultName("trainer")', ctx);
+// Whose day is a list of people, not a drop down (Tim, Dec 8 2026).
+const rows = h => (h.match(/data-va-person="([^"]+)"/g) || []).map(x => x.slice(16, -1));
+out.rows = rows(vm.runInContext('vaPeopleHtml("trainer")', ctx));
+out.groups = (vm.runInContext('vaPeopleHtml("trainer")', ctx).match(/va-group-h">([^<]+)/g) || []).map(x => x.slice(12));
+out.found = rows(vm.runInContext('vaFind = "ro"; vaPeopleHtml("trainer")', ctx));
+out.none = /Nobody matches/.test(vm.runInContext('vaFind = "zz"; vaPeopleHtml("trainer")', ctx));
+out.initials = vm.runInContext('[vaInitials("Maya Chen"), vaInitials("Dulce (Valeria) Delgado Garza"), vaInitials("Cher")]', ctx);
+vm.runInContext('vaFind = ""', ctx);
 vm.runInContext('vaSetAllowed(true)', ctx);
 out.offLabel = /View as/.test(btn.html);
 vm.runInContext('vaStart("trainer", "Maya Chen")', ctx);
@@ -355,6 +363,12 @@ class Tiers(unittest.TestCase):
         self.assertEqual(got['trainer'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
         self.assertEqual(got['lead'], ['Leo Park', 'Priya Shah'])
         self.assertEqual(got['defaultTrainer'], 'Diego Flores')
+        # A row a person, grouped, initials first; Find someone narrows them.
+        self.assertEqual(got['rows'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
+        self.assertEqual(got['groups'], ['On today', 'Not on the schedule'])
+        self.assertEqual(got['found'], ['Rosa Diaz'])
+        self.assertTrue(got['none'])
+        self.assertEqual(got['initials'], ['MC', 'DG', 'CH'])
         # The header button is View as, then Back to me, and one tap is him again.
         self.assertTrue(got['offLabel'])
         self.assertTrue(got['onLabel'])
@@ -365,4 +379,6 @@ class Tiers(unittest.TestCase):
         src = read('static', 'js', 'view-as.js')
         self.assertIn("if(r.dataset.vaRole === vaTop && vaAs){ vaClose(); vaStop(); return; }", src)
         self.assertIn('data-va-back-sheet', src)
+        self.assertNotIn('<select', src)                                # no drop down (Tim, Dec 8 2026)
+        self.assertIn("e.target.closest('[data-va-person]')", src)      # a name is one tap
         self.assertIn('.va-sheet-back{', read('static', 'css', 'theme-cfa.css'))

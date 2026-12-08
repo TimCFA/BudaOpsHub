@@ -787,7 +787,11 @@ never skipped under View as. Still his own, so still off the card:
 tickets (Tasks is off), his hospitality asks, and "New badge" goes by
 what this device has seen. The person list holds only the tier picked
 (Tim, Dec 7 2026; `vaRoleOf`: the Directors list, then the PIN list's role
-from `/api/team/names`, then the leader list), and while it's on the
+from `/api/team/names`, then the leader list), as rows of initials and
+names under On today / Later this week / Not on the schedule, never a drop
+down (Tim, Dec 8 2026: it felt "a little low tech and old"; `vaPeopleHtml`):
+a tap on a name starts the view, "Find someone" narrows it past six people
+(typing redraws the list, never the box), the one being viewed is marked, and while it's on the
 header's button is "Back to me", one tap from any view (the bar's Change
 opens the sheet). Tests: `tests/test_view_as.py`.
 
