@@ -1,23 +1,28 @@
 // ===== VIEW AS (Tim, Nov 23 2026) =====
-// "I need to know what everyone at every level is seeing." Tim, and only
-// Tim (app.py _may_view_as: the owner's Google sign-in, or his clock-in PIN),
-// gets a "View as" button by the badge top right. It draws the hub as a Team
-// Member, a Trainer, a Team Lead or the Admin Team would see it, for a person
-// he picks from the schedule (Home is built around that person's day: their
-// spots, shift, zone and PEA). Director is himself again.
+// "I need to know what everyone at every level is seeing." Every director
+// signed in by name, the owner's Google sign-in and the Admin Team (app.py
+// _view_as_tier; Tim's alone until Dec 8 2026: "Can we give all directors,
+// executives, admin and operator the View As option?") get a "View as"
+// button by the badge top right. It draws the hub as a Team Member, a
+// Trainer, a Team Lead or the Admin Team would see it, for a person picked
+// from the schedule (Home is built around that person's day: their spots,
+// shift, zone and PEA). Never above your own tier: the server says which is
+// yours (vaTop), and that tier is you again (a director's Director, the
+// Admin Team's Admin Team). The shared manager PIN has no name: not it.
 //
 // A look only. Nothing changes on the server: the page sets who it thinks is
-// signed in (acUser, siIdentity, launchManager) and draws again, and puts his
-// own back when he's done. While it's on, nothing he changes is saved
-// (siMayChange says no, so a change is put back), Manage is closed, his
-// tickets stay off the card (they'd be his, not theirs), and a reload is
-// himself again. The one thing it asks the server for is that person's PEA
-// scores (/api/me/pea?as=), which his director session already holds.
+// signed in (acUser, siIdentity, launchManager) and draws again, and puts the
+// viewer's own back when they're done. While it's on, nothing they change is
+// saved (siMayChange says no, so a change is put back), Manage is closed,
+// their own tickets stay off the card, and a reload is them again. The server
+// answers every read with the viewer's own session; Home's per-person reads
+// are asked as that person (vaUrl below), data their session already holds.
 //
 // A change to what a role sees needs nothing here: every page already asks
 // acUser / siIdentity / launchManager, which this sets.
 
 let vaAllowed = false;    // the server says this sign-in may (status, sign-in reply)
+let vaTop = 'director';   // the highest tier it may look as, which is itself: 'director' or 'admin'
 let vaAs = null;          // {role, name} while viewing as someone
 let vaReal = null;        // his own: {acUser, siIdentity, manager}
 let vaPick = {role: 'member', name: ''};   // the sheet's choice
@@ -29,10 +34,14 @@ const VA_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 
 function vaActive(){ return !!vaAs; }
 function vaRoleLabel(r){ return (VA_ROLES.find(x => x[0] === r) || [r, r])[1]; }
+// The tiers this sign-in may pick: up to and including its own.
+function vaRank(r){ return VA_ROLES.findIndex(x => x[0] === r); }
+function vaRoles(){ return VA_ROLES.filter(([k]) => vaRank(k) <= vaRank(vaTop)); }
 
 // The server's word on whether this sign-in may (accounts.js calls it).
 function vaSetAllowed(on){
   vaAllowed = !!on;
+  vaTop = on === 'admin' ? 'admin' : 'director';   // the server sends the tier ('director' / 'admin'), or false
   if(!vaAllowed && vaAs) vaQuit();
   vaDrawButton();
 }
@@ -99,8 +108,8 @@ function vaDefaultName(role){ return vaNamesFor(role)[0] || ''; }
 
 // ----- Start and stop -----
 function vaStart(role, name){
-  if(!vaAllowed) return;
-  if(role === 'director'){ vaStop(); return; }
+  if(!vaAllowed || vaRank(role) < 0 || vaRank(role) > vaRank(vaTop)) return;   // never above your own tier
+  if(role === vaTop){ vaStop(); return; }   // your own tier is you
   if(!vaReal) vaReal = {acUser: acUser, siIdentity: Object.assign({}, siIdentity), manager: !!launchManager};
   const real = vaReal.acUser || {};
   // The Admin Team's card isn't about one person's day: it stays his name.
@@ -219,8 +228,9 @@ function vaSheet(){
     if(e.target.closest('[data-va-back-sheet]')){ vaClose(); vaStop(); return; }
     const r = e.target.closest('[data-va-role]');
     if(r){
-      // Director is himself: while viewing as someone, that tap is the way back.
-      if(r.dataset.vaRole === 'director' && vaAs){ vaClose(); vaStop(); return; }
+      // Your own tier is you: while viewing as someone, that tap is the way back.
+      if(r.dataset.vaRole === vaTop && vaAs){ vaClose(); vaStop(); return; }
+      if(vaRank(r.dataset.vaRole) > vaRank(vaTop)) return;
       vaPick.role = r.dataset.vaRole;
       if(!vaNamesFor(vaPick.role).includes(vaPick.name)) vaPick.name = vaDefaultName(vaPick.role);
       vaDrawSheet();
@@ -275,10 +285,10 @@ function vaDrawSheet(){
     <p class="si-hint">Home is built around one person’s day: their spots, shift, zone and PEA.</p>`;
   const back = vaAs ? `<button type="button" class="va-sheet-back" data-va-back-sheet>${VA_BACK}<span>Back to me</span></button>` : '';
   body.innerHTML = `${back}
-    <div class="va-roles" role="group" aria-label="Role">${VA_ROLES.filter(([k]) => k !== 'director' || !vaAs).map(([k, l]) => `<button type="button" class="va-role${k === role ? ' is-on' : ''}" data-va-role="${k}" aria-pressed="${k === role}">${escapeHtml(l)}</button>`).join('')}</div>
+    <div class="va-roles" role="group" aria-label="Role">${vaRoles().filter(([k]) => k !== vaTop || !vaAs).map(([k, l]) => `<button type="button" class="va-role${k === role ? ' is-on' : ''}" data-va-role="${k}" aria-pressed="${k === role}">${escapeHtml(l)}</button>`).join('')}</div>
     ${person}
-    <button type="button" class="btn btn-primary va-go" data-va-go ${role === 'director' || (none && role !== 'admin') ? 'disabled' : ''}>${role === 'director' ? 'This is you' : 'View'}</button>
-    <p class="si-hint">Only you have this. It’s a look only: nothing you change while viewing as someone is saved, and a reload is you again.</p>`;
+    <button type="button" class="btn btn-primary va-go" data-va-go ${role === vaTop || (none && role !== 'admin') ? 'disabled' : ''}>${role === vaTop ? 'This is you' : 'View'}</button>
+    <p class="si-hint">For directors and the Admin Team. It’s a look only: nothing you change while viewing as someone is saved, and a reload is you again.</p>`;
 }
 
 // ----- The same Home they see (Tim, Dec 7 2026) -----
@@ -286,8 +296,9 @@ function vaDrawSheet(){
 // Home's lines that only the server knows (celebrations, a trainer's PEAs,
 // a new hire's plan, badges, a trial, uniform credit, their own Edit Home
 // choices) are asked for as that person: the query to put on such a read,
-// '' when he is himself. The server answers it only for him (_seen_me) and
-// only on a read. Tickets stay his own, so they stay off the card.
+// '' when it's the viewer. The server answers it only for those who may view
+// as, never above their tier (_seen_me), and only on a read. Tickets stay
+// the viewer's own, so they stay off the card.
 function vaQuery(){
   return vaAs ? 'as=' + encodeURIComponent(vaAs.name) + '&role=' + encodeURIComponent(vaAs.role) : '';
 }

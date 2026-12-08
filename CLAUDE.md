@@ -754,12 +754,21 @@ Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 
 ## View as
 
-Tim, and only Tim, can see the hub as each level sees it (`static/js/view-as.js`,
-app.py `_may_view_as`; Tim, Nov 23 2026: "I need to know what everyone at
-every level is seeing"). Who: the owner's Google sign-in, or a director
-signed in by name on `VIEW_AS_NAMES` (default Timothy Lane: his clock-in
-PIN). A "View as" button by the badge picks Team Member, Trainer, Team Lead,
-Admin Team or Director (himself), and for the team's roles whose day (from
+Directors and the Admin Team can see the hub as each level sees it
+(`static/js/view-as.js`, app.py `_view_as_tier`; Tim, Nov 23 2026: "I need
+to know what everyone at every level is seeing"; his alone until Dec 8 2026:
+"Can we give all directors, executives, admin and operator the View As
+option?"). Who: the owner's Google sign-in (the operator), any director
+signed in by name (PIN or Google; executives sign in as directors, there is
+no executive role), and the Admin Team. Not the shared manager PIN (no name,
+so no "me" to come back to), never Team Leads, Trainers or Team Members.
+Never above your own tier: the server sends the viewer's tier as `viewAs`
+('director' or 'admin', `vaTop`), the sheet offers only tiers up to it, and
+that tier is the viewer again (`_view_as_within`; `_seen_me` and
+`/api/me/pea?as=` won't answer for a director to the Admin Team). The
+server answers every read with the viewer's own session, so nobody reads
+more than they already could. A "View as" button by the badge picks Team Member, Trainer, Team Lead,
+Admin Team or Director (up to their own), and for the team's roles whose day (from
 the schedule). It sets `acUser`, `siIdentity` and `launchManager` and draws
 again, so a change to what a role sees needs nothing here: keep reading who's
 here from those. It's a look only: `siMayChange` says no while it's on, Manage
@@ -770,7 +779,7 @@ see"; a day off looked bare because the server's lines were left out): the
 reads only the server can answer are asked for as them (`vaUrl` /
 `vaQuery` in view-as.js put `?as=<name>&role=<role>` on `/api/home/lines`,
 `/api/me/badges`, `/api/me/extras`, `/api/trials/mine`, `/api/me/home` and
-`/api/me/pea`; app.py `_seen_me` answers it for him alone, on a GET alone,
+`/api/me/pea`; app.py `_seen_me` answers it only for those who may view as, on a GET alone,
 so nothing is ever saved as someone else). Their own Edit Home choices
 show too, kept in memory only (`rnSeenPrefs`), and can't be changed from
 there. A new per-person read for Home goes through `vaUrl` and `_seen_me`,

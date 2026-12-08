@@ -38,7 +38,7 @@ function acApplyStatus(d){
   acGoogleClientId = (d && d.googleClientId) || acGoogleClientId;
   siIdentity = {name: (acUser && acUser.name) || (d && d.isManager ? 'Director' : ''), role: acUser ? acUser.role : '',
                 device: (d && d.device) || '', required: !!(d && d.requireSignIn), known: true};
-  if(typeof vaSetAllowed === 'function') vaSetAllowed(d && d.viewAs);   // View as: Tim only (view-as.js)
+  if(typeof vaSetAllowed === 'function') vaSetAllowed(d && d.viewAs);   // View as: directors and the Admin Team (view-as.js)
   // Signed out with sign-in required: off any page that isn't open to them.
   const shown = document.querySelector('.view.active');
   if(shown && typeof hubViewOpen === 'function' && !hubViewOpen(shown.id.replace(/View$/, '')) && typeof launchShowTab === 'function') launchShowTab('home');
