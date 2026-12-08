@@ -239,6 +239,9 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .zr-zone.is-bad .rn-ic{background:#3B2021;color:var(--ink-red);}
 :where(html[data-theme="dark"]) .zr-sheet .zr-owners.is-none{background:#342225;}
 :where(html[data-theme="dark"]) .zr-item.is-on{background:#262C27;border-color:#366241;}
+@media (min-width:860px){
+  :where(html[data-theme="dark"]) .zr-b-hd{color:#DDDBD9;}
+}
 :where(html[data-theme="dark"]) .rn-evs-cal{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .rn-roster-ic{background:rgba(29,29,29,0.14);}
 :where(html[data-theme="dark"]) .rn-rg-h{color:var(--ink-navy);}
