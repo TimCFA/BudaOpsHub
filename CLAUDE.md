@@ -314,7 +314,13 @@ each stands, their own zone first and marked in ink ("Your zone"), the other
 zones with whose they are, the list. Nothing in red but "now"; no counts of
 what's wrong, no Hand off. The last six days and their star show to
 everyone (Tim: the team should have them). Anything new on this page goes on
-the leaders' view unless the team acts on it. Tests:
+the leaders' view unless the team acts on it. From 860px (an iPad, a computer; Tim, Dec 8
+2026: his iPad's page "looks a little blank and empty") the day also has
+nine marks on each handoff card, one a zone, and under them "Who has each
+zone", every zone at every handoff (who, how far, done; a tap opens that
+zone's list and closing it goes back to the day), beside the last six days
+and, for leaders only, which zones got left most over the days the phone
+holds (`zrBoardHtml`, `zrRecentHtml`). A phone keeps the page as it was. Tests:
 `tests/test_zone_reset_flow.py` (runs the page in node) and
 `tests/test_zone_owners.py`.
 
