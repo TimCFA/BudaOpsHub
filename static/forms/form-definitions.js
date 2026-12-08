@@ -681,7 +681,7 @@
       title: 'Feedback on Ops Hub', title_es: 'Comentarios sobre Ops Hub',
       blurb: "Something broken, confusing, or great? Tell Tim", blurb_es: '¿Algo no funciona, confunde o te encanta? Cuéntale a Tim',
       keywords: ['feedback', 'bug', 'idea', 'hub', 'app', 'website', 'site', 'navigation', 'confusing', 'broken', 'suggestion', 'comentarios', 'error', 'sugerencia'],
-      successText: 'Thanks, Tim will see this.', successText_es: 'Gracias, Tim lo va a ver.',
+      successText: 'Thank you. Tim will see this, and it’s how the hub gets better.', successText_es: 'Gracias. Tim lo va a ver, y así es como mejora el hub.',
       submitLabel: 'Send feedback', submitLabel_es: 'Enviar comentarios',
       inboxSummary: ['kind', 'page', 'note'],
       fields: [

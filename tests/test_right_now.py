@@ -407,16 +407,43 @@ class TheQuote(unittest.TestCase):
     def quotes(self):
         import re
         block = self.js[self.js.index('const homeQuotes = ['):self.js.index('// One quote a day')]
-        return re.findall(r'\{text: "((?:[^"\\]|\\.)*)", author: (TRUETT|"[^"]*"), source: "((?:[^"\\]|\\.)*)"\}', block)
+        return re.findall(r'\{text: "((?:[^"\\]|\\.)*)", author: (TRUETT|"[^"]*"), source: "((?:[^"\\]|\\.)*)", es: "((?:[^"\\]|\\.)*)"\}', block)
 
     def test_every_quote_has_its_author_and_source_and_fits_big_type(self):
         qs = self.quotes()
         self.assertGreaterEqual(len(qs), 40)
         self.assertEqual(len(qs), self.js.count('\n  {text: '))
         self.assertIn('const HOME_QUOTE_MAX = 200;', self.js)
-        for text, author, source in qs:
-            self.assertTrue(author.strip() and source.strip(), text)
+        for text, author, source, es in qs:
+            self.assertTrue(author.strip() and source.strip() and es.strip(), text)
             self.assertLessEqual(len(text), 200, text)
+
+    def test_the_audit_of_dec_8(self):
+        # Tim, Dec 8 2026: "Are they the most impactful? Are they the most
+        # succinct and clear?" and the coaches the team studies. Cut: lines
+        # that need their story, near-duplicates, and one whose wording
+        # didn't match its book. Added: Coach K, Saban, Kobe, Wooden, each
+        # from a primary source.
+        texts = [q[0] for q in self.quotes()]
+        authors = {q[1] for q in self.quotes()}
+        for gone in ("why not treat every customer that well", "boys and girls", "help you paddle",
+                     "People play differently", "There are no neutral words", "finite thinking"):
+            self.assertFalse(any(gone in t for t in texts), gone)
+        for coach in ('"Coach Mike Krzyzewski"', '"Coach Nick Saban"', '"Kobe Bryant"', '"Coach John Wooden"'):
+            self.assertIn(coach, authors)
+        self.assertIn("I don't believe in rules. I believe in standards.", texts)
+        self.assertIn("Be quick, but don't hurry.", texts)
+        self.assertNotIn('"FranklinCovey"', authors)       # 4DX is credited one way
+
+    def test_the_kitchen_reads_it_in_spanish_marked_as_a_translation(self):
+        render = read('static', 'js', 'scoreboards-and-eoi.js')
+        self.assertIn("es.textContent = quote.es || ''", render)
+        self.assertIn("'Traducción'", render)
+        self.assertIn('id="homeQuoteEs" lang="es"', read('cfa-buda-ops-hub-complete.html'))
+        self.assertIn("quoteBox.classList.toggle('is-boh', boh)", read('static', 'js', 'right-now.js'))
+        css = read('static', 'css', 'theme-cfa.css')
+        self.assertIn('.home-quote-es{display:none;', css)
+        self.assertIn('.home-quote-box.is-boh .home-quote-es:not(:empty){display:block;}', css)
 
     def test_one_quote_a_day_the_same_on_every_device(self):
         self.assertNotIn('cfaBudaQuoteIdx', self.js)          # no longer a place kept per device

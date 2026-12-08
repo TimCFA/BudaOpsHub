@@ -608,7 +608,9 @@ document.addEventListener('click', e => {
     trSend('mark', {trial: s.trial, item: s.item, grade: s.grade, note: s.note.trim()});
     trCloseSheet();
     trRender();
-    if(typeof showToast === 'function') showToast(s.grade >= 2 ? 'Signed off' : 'Saved · still open');
+    // Crushing it says so, by name (Tim, Dec 8 2026: encouraging lines).
+    const who = trFirst((trFind(s.trial) || {}).name);
+    if(typeof showToast === 'function') showToast(s.grade >= 3 ? `Signed off. Crushing it${who ? `, ${who}` : ''}.` : s.grade >= 2 ? 'Signed off' : 'Saved · still open');
     return;
   }
   if(q('[data-tr-save-decision]')){

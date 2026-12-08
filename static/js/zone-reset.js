@@ -608,63 +608,62 @@ let txData = JSON.parse(JSON.stringify(defaultTXData));
 
 // Home screen quotes. Every one is checked word for word against a published
 // source (Chick-fil-A's own pages and press coverage, S. Truett Cathy's books,
-// the leadership team's books, or the authors' and publishers' own pages and
-// transcripts); nothing is paraphrased. Two passages of one source may be
-// joined with an ellipsis. Add new ones only with a source.
+// the leadership team's books, the coaches the team studies in their own
+// words: Duke's and Alabama's own transcripts and magazines, Nike's Mamba
+// Mentality pages, the books); nothing is paraphrased. Two passages of one
+// source may be joined with an ellipsis. Add new ones only with a source.
+// Tim, Dec 8 2026 ("Are they the most impactful? Are they the most succinct
+// and clear?"; the team studies Coach Saban, Coach K and Kobe Bryant): a line
+// anyone on the team can act on today beats one only a leader can, and a
+// quote that needs its story to make sense is left out.
+// `es` is the kitchen's Spanish, shown under the English on the kitchen's
+// side only and marked as a translation (Tim picked it the same day): the
+// English is the quote of record.
 const TRUETT = 'S. Truett Cathy';
 const homeQuotes = [
-  {text: "Food is essential to life. Therefore, make it good.", author: TRUETT, source: "On the wall of Chick-fil-A restaurants"},
-  {text: "We should be about more than just selling chicken; we should be a part of our customers' lives and the communities in which we serve.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by QSR Magazine)"},
-  {text: "How do you know someone needs encouragement? If they're breathing.", author: TRUETT, source: "Chick-fil-A, A Heartfelt Tribute to Our Founder"},
-  {text: "If you're not having fun, you're not doing it right.", author: TRUETT, source: "Chick-fil-A, A Heartfelt Tribute to Our Founder"},
-  {text: "If we're willing to do that for the president, why not treat every customer that well?", author: TRUETT, source: "Eat Mor Chikin: Inspire More People"},
-  {text: "Nearly every moment of every day we have the opportunity to give something to someone else – our time, our love, our resources.", author: TRUETT, source: "Eat Mor Chikin: Inspire More People"},
-  {text: "I delivered each paper as if I were delivering it to the front door of the governor's mansion.", author: TRUETT, source: "On his first job, delivering newspapers"},
-  {text: "We built our business and made friends at the same time, always seeking to meet their needs wherever we could.", author: TRUETT, source: "Chick-fil-A, Humble Beginnings"},
-  {text: "You expect that from a five-star hotel. But to have teenagers in a fast-food atmosphere saying it's their pleasure to serve—that's a real head-turner.", author: TRUETT, source: "On \u201cMy pleasure\u201d"},
-  {text: "It's easier to build boys and girls than to mend men and women.", author: TRUETT, source: "It's Better to Build Boys Than Mend Men"},
-  {text: "I'd like to be remembered as one who kept my priorities in the right order.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by NBC News)"},
-  {text: "We live in a changing world, but we need to be reminded that the important things have not changed.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by NBC News)"},
+  {text: "Food is essential to life. Therefore, make it good.", author: TRUETT, source: "On the wall of Chick-fil-A restaurants", es: "La comida es esencial para la vida. Por eso, hazla buena."},
+  {text: "We should be about more than just selling chicken; we should be a part of our customers' lives and the communities in which we serve.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by QSR Magazine)", es: "Debemos ser más que vender pollo; debemos ser parte de la vida de nuestros clientes y de las comunidades a las que servimos."},
+  {text: "How do you know someone needs encouragement? If they're breathing.", author: TRUETT, source: "Chick-fil-A, A Heartfelt Tribute to Our Founder", es: "¿Cómo sabes si alguien necesita ánimo? Si está respirando."},
+  {text: "If you're not having fun, you're not doing it right.", author: TRUETT, source: "Chick-fil-A, A Heartfelt Tribute to Our Founder", es: "Si no te estás divirtiendo, no lo estás haciendo bien."},
+  {text: "Nearly every moment of every day we have the opportunity to give something to someone else – our time, our love, our resources.", author: TRUETT, source: "Eat Mor Chikin: Inspire More People", es: "Casi en cada momento de cada día tenemos la oportunidad de dar algo a alguien: nuestro tiempo, nuestro amor, nuestros recursos."},
+  {text: "I delivered each paper as if I were delivering it to the front door of the governor's mansion.", author: TRUETT, source: "On his first job, delivering newspapers", es: "Entregaba cada periódico como si lo llevara a la puerta de la mansión del gobernador."},
+  {text: "I'd like to be remembered as one who kept my priorities in the right order.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by NBC News)", es: "Me gustaría que me recordaran como alguien que mantuvo sus prioridades en el orden correcto."},
+  {text: "We live in a changing world, but we need to be reminded that the important things have not changed.", author: TRUETT, source: "Chick-fil-A, 2014 (as quoted by NBC News)", es: "Vivimos en un mundo que cambia, pero necesitamos recordar que las cosas importantes no han cambiado."},
 
-  {text: "Others control our opportunities, we control our readiness.", author: "Mark Miller", source: "The Heart of Leadership"},
-  {text: "When you expect the best from people, you will often see more in them than they see in themselves.", author: "Mark Miller", source: "The Heart of Leadership"},
-  {text: "You can lead with or without a title. If you wait until you get a title, you may wait forever.", author: "Mark Miller", source: "The Heart of Leadership"},
-  {text: "The best leaders don't blame others. They own their actions and their outcomes.", author: "Mark Miller", source: "The Heart of Leadership"},
-  {text: "Getting the right plate to the right person at the right table is service. But genuinely engaging with the person you're serving, so you can make an authentic connection—that's hospitality.", author: "Will Guidara", source: "Unreasonable Hospitality"},
-  {text: "A leader's responsibility is to identify the strengths of the people on their team, no matter how buried those strengths might be.", author: "Will Guidara", source: "Unreasonable Hospitality"},
-  {text: "The difference between good organizations and great ones is not the caliber of the ideas, but whether people are empowered to act on them.", author: "Will Guidara", source: "Unreasonable Hospitality, the lost chapter"},
-  {text: "It is teamwork that remains the ultimate competitive advantage, both because it is so powerful and so rare.", author: "Patrick Lencioni", source: "The Five Dysfunctions of a Team"},
-  {text: "Successful teamwork is not about mastering subtle, sophisticated theories, but rather about embracing common sense with uncommon levels of discipline and persistence.", author: "Patrick Lencioni", source: "Conquer Team Dysfunction (The Table Group)"},
-  {text: "Ironically, teams succeed because they are exceedingly human.", author: "Patrick Lencioni", source: "Conquer Team Dysfunction (The Table Group)"},
-  {text: "Do what the customer loves, and the money will follow.", author: "Horst Schulze", source: "Excellence Wins"},
-  {text: "We are not servants. We are ladies and gentlemen serving ladies and gentlemen.", author: "Horst Schulze", source: "Interview with Chief Executive"},
-  {text: "If you want to change the world, start off by making your bed.", author: "Admiral William H. McRaven", source: "Make Your Bed"},
-  {text: "If you can't do the little things right, you will never do the big things right.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
-  {text: "If you want to change the world, find someone to help you paddle.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
-  {text: "Start each day with a task completed. Find someone to help you through life. Respect everyone.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014"},
-  {text: "Good is the enemy of great.", author: "Jim Collins", source: "Good to Great"},
-  {text: "They were seemingly ordinary people quietly producing extraordinary results.", author: "Jim Collins", source: "Good to Great"},
-  {text: "You must never confuse faith that you will prevail in the end—which you can never afford to lose—with the discipline to confront the most brutal facts of your current reality, whatever they might be.", author: "Admiral Jim Stockdale", source: "As told in Good to Great"},
-  {text: "If you're not keeping score, you're just practicing.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution"},
-  {text: "To achieve a goal you've never achieved before, you must do things you've never done before.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution"},
-  {text: "People play differently when they are keeping score.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
-  {text: "Great teams know at every moment whether or not they are winning.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
-  {text: "People are more likely to commit to their own ideas than to orders from above.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
-  {text: "Where do you find people who are passionately committed to their work? You find them working for leaders who are passionately committed to them.", author: "FranklinCovey", source: "The 4 Disciplines of Execution"},
-  {text: "Fix what bugs you.", author: "Paul Akers", source: "2 Second Lean"},
-  {text: "Leadership is not a rank, it is a responsibility. Leadership is not about being in charge, it is about taking care of those in your charge.", author: "Simon Sinek", source: "Leaders Eat Last"},
-  {text: "Leaders are not responsible for the results, leaders are responsible for the people who are responsible for the results.", author: "Simon Sinek", source: "The Infinite Game"},
-  {text: "There is a difference between a group of people who work together and a group of people who trust each other.", author: "Simon Sinek", source: "The Infinite Game"},
-  {text: "To ask, 'What's best for me' is finite thinking. To ask, 'What's best for us' is infinite thinking.", author: "Simon Sinek", source: "The Infinite Game"},
-  {text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear", source: "Atomic Habits"},
-  {text: "Every action you take is a vote for the type of person you wish to become.", author: "James Clear", source: "Atomic Habits"},
-  {text: "All big things come from small beginnings. The seed of every habit is a single, tiny decision.", author: "James Clear", source: "Atomic Habits"},
-  {text: "Ultimately, it is your commitment to the process that will determine your progress.", author: "James Clear", source: "Atomic Habits"},
-  {text: "Leaders who refuse to listen will eventually be surrounded by people who have nothing helpful to say.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast"},
-  {text: "What we want to hear least is generally what we need to hear most.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast"},
-  {text: "There are no neutral words.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
-  {text: "What's rewarded is repeated and our words can be rewards.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
-  {text: "Culture isn't built through policies, perks, or mission statements. It's built by the tone set through how we communicate with one another.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast, May 2025 episode guide"},
+  {text: "I don't believe in rules. I believe in standards.", author: "Coach Mike Krzyzewski", source: "Duke Magazine, “Next Play”", es: "No creo en las reglas. Creo en los estándares."},
+  {text: "Whatever you have just done is not nearly as important as what you are doing right now.", author: "Coach Mike Krzyzewski", source: "On “Next play” (Duke Magazine)", es: "Lo que acabas de hacer no es ni de cerca tan importante como lo que estás haciendo ahora mismo."},
+  {text: "This is our floor. And we should want to take care of it.", author: "Coach Mike Krzyzewski", source: "To his team, on a paper left on the locker room floor (Duke Magazine)", es: "Este es nuestro piso. Y deberíamos querer cuidarlo."},
+  {text: "Everyone wants to win. But not everyone wants to prepare to win.", author: "Coach Mike Krzyzewski", source: "Duke Medicine Grand Rounds, October 2025", es: "Todos quieren ganar. Pero no todos quieren prepararse para ganar."},
+  {text: "Your team knows things you don't. Listening creates ownership.", author: "Coach Mike Krzyzewski", source: "Duke Medicine Grand Rounds, October 2025", es: "Tu equipo sabe cosas que tú no sabes. Escuchar crea compromiso."},
+  {text: "Every choice, every decision, everything that we do every day, we want to be a champion.", author: "Coach Nick Saban", source: "Introductory press conference, University of Alabama, January 2007", es: "Cada elección, cada decisión, todo lo que hacemos cada día, queremos ser campeones."},
+  {text: "Positively affect your teammates every day in the choices and decisions that you make.", author: "Coach Nick Saban", source: "Introductory press conference, University of Alabama, January 2007", es: "Influye de forma positiva en tus compañeros cada día con las elecciones y decisiones que tomas."},
+  {text: "Not going to talk about what we're going to accomplish; we're going to talk about how we're going to do it.", author: "Coach Nick Saban", source: "Introductory press conference, University of Alabama, January 2007", es: "No vamos a hablar de lo que vamos a lograr; vamos a hablar de cómo lo vamos a hacer."},
+  {text: "It's a constant quest to try to be better today than you were yesterday.", author: "Kobe Bryant", source: "On the Mamba Mentality (Nike)", es: "Es una búsqueda constante de ser mejor hoy de lo que fuiste ayer."},
+  {text: "Everything negative—pressure, challenges—is all an opportunity for me to rise.", author: "Kobe Bryant", source: "Nike, Mamba Mentality", es: "Todo lo negativo, la presión, los retos, es una oportunidad para superarme."},
+  {text: "If the price was a lot of work and a few missed shots, I was OK with that.", author: "Kobe Bryant", source: "The Mamba Mentality", es: "Si el precio era mucho trabajo y algunos tiros fallados, me parecía bien."},
+  {text: "The mindset isn't about seeking a result—it's more about the process of getting to that result.", author: "Kobe Bryant", source: "The Mamba Mentality", es: "La mentalidad no se trata de buscar un resultado; se trata más del proceso para llegar a ese resultado."},
+  {text: "Be quick, but don't hurry.", author: "Coach John Wooden", source: "Be Quick—But Don't Hurry! (with Andrew Hill)", es: "Sé rápido, pero no te apresures."},
+
+  {text: "Others control our opportunities, we control our readiness.", author: "Mark Miller", source: "The Heart of Leadership", es: "Otros controlan nuestras oportunidades; nosotros controlamos nuestra preparación."},
+  {text: "When you expect the best from people, you will often see more in them than they see in themselves.", author: "Mark Miller", source: "The Heart of Leadership", es: "Cuando esperas lo mejor de las personas, a menudo ves en ellas más de lo que ellas ven en sí mismas."},
+  {text: "You can lead with or without a title. If you wait until you get a title, you may wait forever.", author: "Mark Miller", source: "The Heart of Leadership", es: "Puedes liderar con o sin un título. Si esperas a tener un título, quizá esperes para siempre."},
+  {text: "Getting the right plate to the right person at the right table is service. But genuinely engaging with the person you're serving, so you can make an authentic connection—that's hospitality.", author: "Will Guidara", source: "Unreasonable Hospitality", es: "Llevar el plato correcto a la persona correcta en la mesa correcta es servicio. Pero conectar de verdad con la persona a la que sirves, para lograr una conexión auténtica, eso es hospitalidad."},
+  {text: "It is teamwork that remains the ultimate competitive advantage, both because it is so powerful and so rare.", author: "Patrick Lencioni", source: "The Five Dysfunctions of a Team", es: "El trabajo en equipo sigue siendo la mayor ventaja competitiva, porque es tan poderoso y tan poco común."},
+  {text: "Do what the customer loves, and the money will follow.", author: "Horst Schulze", source: "Excellence Wins", es: "Haz lo que le encanta al cliente, y el dinero vendrá después."},
+  {text: "We are not servants. We are ladies and gentlemen serving ladies and gentlemen.", author: "Horst Schulze", source: "Interview with Chief Executive", es: "No somos sirvientes. Somos damas y caballeros sirviendo a damas y caballeros."},
+  {text: "If you want to change the world, start off by making your bed.", author: "Admiral William H. McRaven", source: "Make Your Bed", es: "Si quieres cambiar el mundo, empieza por tender tu cama."},
+  {text: "If you can't do the little things right, you will never do the big things right.", author: "Admiral William H. McRaven", source: "University of Texas commencement, 2014", es: "Si no puedes hacer bien las cosas pequeñas, nunca harás bien las grandes."},
+  {text: "Good is the enemy of great.", author: "Jim Collins", source: "Good to Great", es: "Lo bueno es enemigo de lo excelente."},
+  {text: "If you're not keeping score, you're just practicing.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution", es: "Si no llevas la cuenta, solo estás practicando."},
+  {text: "To achieve a goal you've never achieved before, you must do things you've never done before.", author: "McChesney, Covey & Huling", source: "The 4 Disciplines of Execution", es: "Para lograr una meta que nunca has logrado, tienes que hacer cosas que nunca has hecho."},
+  {text: "Fix what bugs you.", author: "Paul Akers", source: "2 Second Lean", es: "Arregla lo que te molesta."},
+  {text: "Leadership is not a rank, it is a responsibility. Leadership is not about being in charge, it is about taking care of those in your charge.", author: "Simon Sinek", source: "Leaders Eat Last", es: "El liderazgo no es un rango, es una responsabilidad. No se trata de estar a cargo, sino de cuidar a quienes están a tu cargo."},
+  {text: "Leaders are not responsible for the results, leaders are responsible for the people who are responsible for the results.", author: "Simon Sinek", source: "The Infinite Game", es: "Los líderes no son responsables de los resultados; son responsables de las personas que son responsables de los resultados."},
+  {text: "There is a difference between a group of people who work together and a group of people who trust each other.", author: "Simon Sinek", source: "The Infinite Game", es: "Hay una diferencia entre un grupo de personas que trabajan juntas y un grupo de personas que confían entre sí."},
+  {text: "You do not rise to the level of your goals. You fall to the level of your systems.", author: "James Clear", source: "Atomic Habits", es: "No te elevas al nivel de tus metas. Caes al nivel de tus sistemas."},
+  {text: "Every action you take is a vote for the type of person you wish to become.", author: "James Clear", source: "Atomic Habits", es: "Cada acción que tomas es un voto por el tipo de persona que quieres ser."},
+  {text: "Leaders who refuse to listen will eventually be surrounded by people who have nothing helpful to say.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast", es: "Los líderes que se niegan a escuchar terminarán rodeados de personas que no tienen nada útil que decir."},
+  {text: "What we want to hear least is generally what we need to hear most.", author: "Andy Stanley", source: "Andy Stanley Leadership Podcast", es: "Lo que menos queremos oír suele ser lo que más necesitamos oír."},
 ];
 
 // One quote a day, the same one on every device in the store (Tim, Dec 6

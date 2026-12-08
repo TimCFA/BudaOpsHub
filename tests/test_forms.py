@@ -490,7 +490,7 @@ class Feedback(Base):
         self.assertIsNone(d['ok'])
         self.assertEqual(d['es'], [])
         self.assertTrue(d['noDraft'])
-        self.assertEqual(d['success'][0], 'Thanks, Tim will see this.')
+        self.assertEqual(d['success'][0], 'Thank you. Tim will see this, and it’s how the hub gets better.')
         # Nobody signed in, opened straight from an address: nothing filled in.
         bare = self.defs()
         self.assertEqual(bare['page'], '')

@@ -486,7 +486,8 @@ async function fsAfterChange(){
   if(change === 'completed'){
     const rec = fsRoundNow().rec;
     const mins = rec && fsRoundMinutes(rec);
-    showToast(`✓ Food Safety Walkthrough complete!${mins ? ` · ${fsMinutesText(mins)}` : ''}`);
+    // Tim, Dec 8 2026: one encouraging line when someone finishes something.
+    showToast(`✓ Walkthrough done${mins ? ` · ${fsMinutesText(mins)}` : ''}. Safe food is how we care for every guest. · ${esText('Walkthrough done. Safe food is how we care for every guest.')}`);
   }
 }
 

@@ -325,6 +325,14 @@ function renderHomeQuote(){
   const box = document.getElementById('homeQuoteBox');
   // The opening mark is drawn big in red by the stylesheet; the words stand alone.
   document.getElementById('homeQuote').textContent = quote.text;
+  // The kitchen's Spanish, under the English and marked as a translation;
+  // it shows only while Home is on the kitchen's side (right-now.js sets
+  // is-boh on the box).
+  const es = document.getElementById('homeQuoteEs');
+  if(es){
+    es.textContent = quote.es || '';
+    if(quote.es){ const t = document.createElement('small'); t.textContent = 'Traducción'; es.appendChild(t); }
+  }
   document.getElementById('homeQuoteAuthor').textContent = quote.author;
   document.getElementById('homeQuoteSource').textContent = quote.source;
   box.classList.remove('is-short', 'is-long');

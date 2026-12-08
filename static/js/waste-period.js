@@ -481,9 +481,11 @@ function wpPatternsHtml(rows, oldest){
   const streak = typeof wasteStreak === 'number' ? wasteStreak : 0;
   const fs = typeof foodSafetyStreak === 'number' ? foodSafetyStreak : 0;
   const inRow = n => n === 1 ? 'day in a row' : 'days in a row';
+  // Two days or more under the limit: keep it going (Tim, Dec 8 2026).
+  const cheer = streak >= 2 ? `<em class="wp-cheer">Keep it going${wpEs('Keep it going')}</em>` : '';
   const tile = (k, n, sub, cls) => `<div class="wp-streak${cls ? ' ' + cls : ''}"><small>${k}</small><b>${n}</b><span>${sub}</span></div>`;
   const streaks = `<div class="wp-streaks">
-    ${tile('Under the limit' + wpEs('Under the limit'), streak, inRow(streak) + wpEs(inRow(streak)), streak > 0 ? 'is-good' : '')}
+    ${tile('Under the limit' + wpEs('Under the limit'), streak, inRow(streak) + wpEs(inRow(streak)) + cheer, streak > 0 ? 'is-good' : '')}
     ${tile('Food safety', fs, inRow(fs), 'sb-not-waste' + (fs > 0 ? ' is-good' : ''))}
   </div>`;
 

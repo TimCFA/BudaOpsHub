@@ -1170,6 +1170,14 @@ function rnNewHireCard(card, v, day){
   if(typeof hlWantPlan === 'function') hlWantPlan();
   return card;
 }
+// One encouraging line on the new hire's card (Tim, Dec 8 2026): Day 1 says
+// everyone started there; their last day of the card says how far they've
+// come; every other day, glad you're here.
+function rnNewHireCheer(nh, esLine){
+  if(nh.day === 1) return `<p>Everyone here started on Day 1. Ask anything, anytime.${esLine(esText('Everyone here started on Day 1'))}</p>`;
+  if(nh.day && nh.day === nh.of) return `<p>${nh.of} days in. Look how far you’ve come.${esLine(esText('N days in, look how far you have come', nh.of))}</p>`;
+  return `<p>We’re glad you’re here. Ask anything, anytime.${esLine(esText('Glad you are here'))}</p>`;
+}
 function rnNewHireHtml(nh, boh){
   if(!nh) return '';
   const es = t => boh && t ? esSpan(t, false) : '';
@@ -1177,7 +1185,7 @@ function rnNewHireHtml(nh, boh){
   return `<section class="rn-sec rn-new" aria-label="Your first ${nh.of} days">
       <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>Your first ${nh.of} days${es(esText('Your first 30 days'))}</span></h3>
       ${nh.day ? `<div class="rn-new-day"><b>Day ${nh.day}</b><span>of ${nh.of}${es(esText('Day N of M', nh.day, nh.of))}</span></div>${rnBarHtml(nh.day / nh.of)}` : ''}
-      <p>We’re glad you’re here. Ask anything, anytime.${esLine(esText('Glad you are here'))}</p>
+      ${rnNewHireCheer(nh, esLine)}
       ${nh.before ? `<div class="rn-new-before"><h4>Before your shift${es(esText('Before your shift'))}</h4><ul>${nh.before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${nh.before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
     </section>`;
 }
@@ -1643,6 +1651,8 @@ function renderRightNow(){
   if(who !== rnSeen){ rnSeen = who; rnEnter = true; }
   root.className = `rn${boh ? ' rn-boh' : ''}${rnEnter ? ' rn-enter' : ''}`;
   if(typeof hubStarted === 'undefined' || hubStarted || hubWarming) rnEnter = false;
+  const quoteBox = document.getElementById('homeQuoteBox');   // the quote's Spanish goes with the card's side
+  if(quoteBox) quoteBox.classList.toggle('is-boh', boh);
   root.innerHTML = `
     <div class="rn-top${card.sideSwitch ? ' is-switch' : ''}">
       <h2 class="rn-kicker">${escapeHtml(kicker)}${day.closed ? '' : ` · <b>${escapeHtml(rnClock(day.now))}</b>`}${boh && kickerEs ? `<span class="es" lang="es">${escapeHtml(kickerEs)}</span>` : ''}</h2>
