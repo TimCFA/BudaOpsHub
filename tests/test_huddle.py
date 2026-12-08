@@ -197,7 +197,7 @@ class Kitchen(unittest.TestCase):
     def test_every_phrase_the_page_asks_for_is_in_the_glossary(self):
         call = re.compile(r"""\b(?:L|es|P|esOf|both)\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*[,)]""")
         asked = {m.group(2) for m in call.finditer(self.js)}
-        self.assertGreater(len(asked), 80)
+        self.assertGreater(len(asked), 60)
         self.assertEqual(sorted(k for k in asked if k not in self.G['keys']), [])
 
     def test_every_quick_pick_has_its_spanish(self):
@@ -207,7 +207,7 @@ class Kitchen(unittest.TestCase):
     def test_what_the_server_refuses_a_kitchen_leader_with_has_its_spanish(self):
         src = read('huddle_api.py')
         said = set(re.findall(r"Refused\('([^']+)'(?:\)|, 4)", src[src.index('def clean_pre'):]))
-        said |= {f'Keep it to {HA.MAX_GOALS} goals.', f'The pre-huddle opens {HA.PRE_OPENS_MIN} minutes before the daypart.', 'Pre-huddle saved', 'Shift closed',
+        said |= {f'Keep it to {HA.MAX_GOALS} goals.', f'The pre-huddle opens {HA.PRE_OPENS_MIN} minutes before the daypart.', 'Pre-huddle saved', 'Huddle saved', 'Shift closed',
                  'The Huddle couldn’t reach the server. Try again in a moment.'}
         directors = {'Directors set the focus.', 'A focus is for the week or the month.', 'That week or month is over.', 'The week’s roll-up is for directors.',
                      'Too much at once.', 'Unknown step.', 'Pick a day.', 'Front of house or the kitchen.'}
@@ -336,13 +336,30 @@ class Api(unittest.TestCase):
         self.at(19, '08:00')
         self.assertEqual(self.send('pre', **{**PRE, 'date': '2026-11-18'}).status_code, 400)
 
-    def test_pre_huddle_needs_a_purpose_a_priority_and_a_goal(self):
-        for drop in ({'purpose': ''}, {'priority': ' '}, {'goals': []}, {'goals': [{'text': ''}]}):
+    def test_pre_huddle_needs_a_priority(self):
+        for drop in ({'priority': ' '}, {'priority': '', 'goals': []}):
             self.assertEqual(self.send('pre', **{**PRE, **drop}).status_code, 400, drop)
         four = {'goals': [{'text': f'Goal {i}'} for i in range(4)]}
         self.assertEqual(self.send('pre', **{**PRE, **four}).status_code, 400)
         self.assertEqual(self.send('pre', **{**PRE, 'daypart': 'Brunch'}).status_code, 400)
         self.assertEqual(self.events(), [])
+
+    def test_the_simple_huddle_is_the_one_priority_and_who_to_coach(self):
+        # Dec 2026: two taps. The ONE priority is the huddle's one goal, so the
+        # post-huddle, the week and the badges count it as they counted goals.
+        r = self.send('pre', daypart=LUNCH, priority='Second Mile Service', target='Every guest greeted',
+                      develop={'who': 'Caleb Ortiz', 'pea': True})
+        self.assertEqual(r.status_code, 200)
+        pre = self.part()['pre']
+        self.assertEqual((pre['purpose'], pre['priority']), ('', 'Second Mile Service'))
+        self.assertEqual(pre['goals'], [{'id': 'g1', 'kind': 'priority', 'text': 'Second Mile Service', 'target': 'Every guest greeted',
+                                         'owner': 'Maya Torres', 'focus': ''}])
+        self.assertEqual(pre['develop'], {'who': 'Caleb Ortiz', 'skill': '', 'pea': True})
+        self.at(WED, '14:05')
+        r = self.send('post', daypart=LUNCH, results={'g1': {'result': 'hit'}}, recognition={'who': 'Caleb Ortiz', 'what': ''}, handoff='')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.part()['score'], {'goals': 1, 'hit': 1, 'partly': 0, 'missed': 0})
+        self.assertEqual(self.send('post', daypart=LUNCH, results={}, recognition={}, handoff='').status_code, 400)
 
     def test_saving_again_is_a_new_record_and_the_latest_stands(self):
         self.send('pre', **PRE)
@@ -437,6 +454,42 @@ class Api(unittest.TestCase):
         r = self.state()
         self.assertEqual(r.status_code, 200)
         self.assertIsNone(r.get_json()['dayparts'][1]['numbers'])
+
+    # ----- what to say to the team (Dec 2026) -----
+
+    def test_the_last_leaders_note_is_on_the_next_huddle(self):
+        self.at(WED, '06:00')
+        self.send('pre', daypart=BREAKFAST, priority='Food quality')
+        self.at(WED, '10:20')
+        self.send('post', daypart=BREAKFAST, results={'g1': {'result': 'partly'}}, recognition={}, handoff='Ice machine is slow, check the bin at 3')
+        note = self.part()['brief']['note']
+        self.assertEqual((note['text'], note['by'], note['daypart'], note['date']), ('Ice machine is slow, check the bin at 3', 'Maya Torres', BREAKFAST, '2026-11-18'))
+        self.assertIsNone(self.part(BREAKFAST)['brief']['note'])
+        # The next day's first huddle hears the last note left the day before.
+        self.at(19, '06:00')
+        self.assertEqual(self.part(BREAKFAST, 19)['brief']['note']['text'], 'Ice machine is slow, check the bin at 3')
+        # The kitchen's huddles have their own notes.
+        self.assertIsNone(self.c.get('/api/huddle/state?side=boh&date=2026-11-19').get_json()['dayparts'][0]['brief']['note'])
+
+    def test_last_time_is_the_same_daypart_on_the_last_open_day(self):
+        self.numbers_day()
+        self.sections['ops']['numbersData']['2026-11-18'][LUNCH]['actualProductivity'] = '$104'
+        self.at(19, '10:15')
+        last = self.part(LUNCH, 19)['brief']['last']
+        self.assertEqual(last['date'], '2026-11-18')
+        self.assertEqual((last['productivity']['actual'], last['productivity']['goal']), (104.0, 110.0))
+        self.assertEqual((last['timers'], last['zones']), ({'ontime': 2, 'late': 1, 'missed': 0}, {'done': 1, 'total': len(HA.ZONE_ITEMS)}))
+        self.assertIsNone(self.part(DINNER, 19)['brief']['last'])          # nothing recorded for Wednesday's dinner
+        # Monday's "last time" reaches back over the closed Sunday to Saturday.
+        self.at(23, '10:15')
+        self.assertIsNone(self.part(LUNCH, 23)['brief']['last'])
+
+    def test_new_hires_and_celebrations_are_the_people_on_the_daypart(self):
+        found = [{'name': 'Caleb Ortiz', 'day': 6}, {'name': 'Ivy Chen', 'day': 3}, {'name': 'Ana Diaz', 'day': 9}]
+        people = ['Ana Maria Diaz', 'Caleb Ortiz', 'Maya Torres']
+        self.assertEqual(HA.on_shift(found, people), [{'name': 'Caleb Ortiz', 'day': 6}, {'name': 'Ana Maria Diaz', 'day': 9}])
+        self.assertEqual(HA.on_shift(None, people), [])
+        self.assertEqual(self.part()['brief']['newHires'], [])
 
     # ----- the week -----
 

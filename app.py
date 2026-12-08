@@ -2323,6 +2323,23 @@ def _pea_board_ratings(token, now=None):
         _pea_board_cache.update(at=now, ratings=ratings)
         return ratings, now, None
 
+def _pea_on_team(ratings, aliases):
+    """The Levelset names (rated or rating) that are someone on Profiles' list
+    today (Tim, Dec 7 2026: list "active team members" only; pea_mine.on_team).
+    None, and nobody hidden, when the list can't be read."""
+    try:
+        if not (_auth_lists().get('pins') or {}):
+            return None                      # no PIN list read: the Directors alone would hide the team
+        team = [p['name'] for p in _pass_people()]
+    except Exception as e:
+        print(f'[PEA BOARD] team list not read: {type(e).__name__}')
+        return None
+    names = set()
+    for r in ratings or ():
+        if isinstance(r, dict):
+            names.update(n for n in (r.get('employee'), r.get('leader')) if isinstance(n, str) and n)
+    return pea_mine.on_team(names, team, aliases)
+
 @app.route('/api/pea/board')
 def pea_board_get():
     if not _signed_in_by_name():
@@ -2346,10 +2363,12 @@ def pea_board_get():
     # directors (pea_insights). Labels are the saved section's, already cached.
     level = 'director' if session.get('manager') else 'lead' if _lead_or_up() else 'team'
     try:
-        labels = ((((_read_sections() or {}).get('pea') or {}).get('peaRatings') or {}).get('labels')) or {}
+        pea = (_read_sections() or {}).get('pea') or {}
+        labels = (pea.get('peaRatings') or {}).get('labels') or {}
+        aliases = pea.get('peaNameAliases') or {}
     except Exception:
-        labels = {}
-    out['insights'] = pea_insights.story(ratings, today=today, level=level, labels=labels)
+        labels, aliases = {}, {}
+    out['insights'] = pea_insights.story(ratings, today=today, level=level, labels=labels, team=_pea_on_team(ratings, aliases))
     out['insightsLevel'] = level
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
@@ -3974,8 +3993,21 @@ def _huddle_timer_events():
 # The shift's numbers are read from what the hub already holds: Know the
 # Numbers, waste, food safety and Zone Resets in the saved state (read only),
 # and the Timers page's events.
+# What to say to the team (Dec 2026): who is new (the first 60 days, Home's
+# window, name and day number only) and whose birthday or work anniversary
+# it is (name and kind only, never a year or an age), from Profiles.
+def _huddle_extras(iso):
+    import celebrate_api
+    profs = _profiles_all() or {}
+    crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
+    found = [v for v in profs.values() if isinstance(v, dict) and v.get('name')] if isinstance(profs, dict) else []
+    d = datetime.strptime(iso, '%Y-%m-%d').date()
+    return {'newHires': new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
+            'celebrate': [{'name': o['name'], 'kind': o['kind']} for o in celebrate_api.occurrences(crew, found, d, d)]}
+
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
-                    tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events)
+                    tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events,
+                    extras=_huddle_extras)
 
 # ===== SCOREBOARD: THE LEAD MEASURES (Dec 4 2026) =====
 # The Scoreboard's six lead measures by week (scoreboard_api.py; the page is
