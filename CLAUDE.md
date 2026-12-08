@@ -304,6 +304,17 @@ stays as the director set it, on or off, and their sheet shows a lock in
 place of its switch. Reset to default goes back to the role's; View as
 shows the person's own choices over the role's, read only. No default set,
 nothing changes.
+The banner can be chosen too (Tim, Dec 8 2026: "it'd be nice to give the
+option of customization to the team. I really don't want to add decision
+fatigue though, because only a minority of people will go in and customize
+to that level"): one folded line on the sheet, "Banner: Automatic
+(recommended)", that opens a short list (`RN_BANNER_PICKS` per layout, only
+sections already on their list). A pick turns that section's line into the
+banner (`rnApplyBanner`, after `rnApplyPrefs`) and takes the row away;
+what needs them still wins (a red banner, a break, their zone), and a pick
+with nothing to say today leaves it Automatic. Kept as `banner` beside
+their order ('' is Automatic; app.py `_home_banner`); Reset to default
+clears it; View as shows theirs; not on a role's default.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.

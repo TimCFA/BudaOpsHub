@@ -1400,7 +1400,40 @@ const RN_ITEM_LABELS = {
 const RN_LEADER_LABELS = {zone: 'Zone resets', tickets: 'Tickets waiting on you'};
 const RN_DIRECTOR_LABELS = {openspots: 'Staffed now', breaks: 'Breaks left'};
 const RN_NEEDS = ['bad', 'flag'];      // a line that needs someone shows even when hidden
-const RN_PREFS_KEY = 'hubHomePrefs';    // {person: {order, hidden, at, dirty}}
+const RN_PREFS_KEY = 'hubHomePrefs';    // {person: {order, hidden, banner, at, dirty}}
+
+// What the banner shows (Tim, Dec 8 2026: "Could have the ability to choose
+// what shows on the banner as well? ... I really don't want to add decision
+// fatigue though, because only a minority of people will go in and
+// customize to that level, so they are better off with the defaults"):
+// Automatic (rnBannerFor, rnDirectorHead) unless they pick one of a few of
+// their sections; that section's line then becomes the banner. What needs
+// them right away still wins (a red banner, a break's countdown), and a
+// pick with nothing to say today leaves it Automatic. Kept with their Edit
+// Home choices (`banner`, '' is Automatic).
+const RN_BANNER_PICKS = {
+  team: ['shift', 'pea', 'leading', 'cal'],
+  lead: ['shift', 'peascores', 'newhires', 'roster', 'cal'],
+  admin: ['hospitality', 'coming', 'cal'],
+  director: ['peascores', 'newhires', 'huddles', 'leaders', 'cal'],
+};
+function rnApplyBanner(card, v, pick){
+  const layout = rnLayoutOf(v);
+  if(!pick || !card.first || card.sideSwitch || !(RN_BANNER_PICKS[layout] || []).includes(pick)) return card;
+  const f = card.first;
+  if(f.tone === 'bad' || f.until || f.kind === 'break' || f.kind === 'zone') return card;     // what needs them first
+  const r = card.rows.find(x => rnItemOf(x, card) === pick);
+  if(!r) return card;
+  const p = rnParts(r.text), big = (r.n && !/^\d+\/\d+$/.test(r.n) ? r.n + ' ' : '') + rnCap(p.value);
+  const head = rnHead({text: rnSentence(rnCap(r.text)), es: r.es || '', go: r.go || '', kind: 'pick'},
+    p.kicker || rnItemLabel(pick, layout), big.length <= 40 ? big : '', big.length <= 40 ? [/^\d+\/\d+$/.test(r.n) ? r.n : '', p.detail, r.note].filter(Boolean).join(' · ') : '', r.tone === 'ok' ? 'ok' : '');
+  if(big.length > 40) head.text = rnSentence(big);
+  const bar = rnBarOf(r);
+  if(bar !== null) head.bar = bar;
+  card.first = head;
+  card.rows = card.rows.filter(x => x !== r);
+  return card;
+}
 
 function rnLayoutOf(v){
   return ['member', 'trainer'].includes(v.role) ? 'team' : v.role === 'lead' ? 'lead' : v.role === 'admin' ? 'admin' : ['director', 'manager'].includes(v.role) ? 'director' : '';
@@ -1481,7 +1514,7 @@ function rnSeenPrefs(v){
     fetch(vaUrl('/api/me/home'), {credentials: 'same-origin', cache: 'no-store'}).then(r => (r.ok ? r.json() : null)).catch(() => null).then(got => {
       if(rnAsPrefs.who !== who || !got) return;
       const was = JSON.stringify(rnAsPrefs.prefs);
-      rnAsPrefs.prefs = got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null;
+      rnAsPrefs.prefs = got.at ? {order: got.order || [], hidden: got.hidden || [], banner: got.banner || '', at: got.at} : null;
       if(JSON.stringify(rnAsPrefs.prefs) !== was && typeof renderRightNow === 'function'){
         const home = document.getElementById('homeView');
         if(home && home.classList.contains('active')) renderRightNow();
@@ -1513,11 +1546,11 @@ function rnRoleOf(layout){
 function rnEffectivePrefs(v, mine){
   const layout = rnLayoutOf(v), role = rnRoleOf(layout);
   const own = mine && (mine.order.length || (mine.hidden || []).length) ? mine : null;
-  if(!role) return own;
+  if(!role) return own || (mine && mine.banner ? {order: [], hidden: [], banner: mine.banner} : null);
   const order = rnOrderOf(own && own.order.length ? own.order : role.order, RN_LAYOUTS[layout]);
   const hidden = (own ? own.hidden || [] : role.hidden).filter(k => !role.locked.includes(k)).concat(role.hidden.filter(k => role.locked.includes(k)));
   // The layout's own order is kept as none: the lines stay as the card made them.
-  return {order: JSON.stringify(order) === JSON.stringify(RN_LAYOUTS[layout]) ? [] : order, hidden};
+  return {order: JSON.stringify(order) === JSON.stringify(RN_LAYOUTS[layout]) ? [] : order, hidden, banner: own ? own.banner || '' : mine && mine.banner || ''};
 }
 // Hide, then order: lines by their section's place, keeping their own order
 // inside it; a line of no section stays after the one before it. On a
@@ -1556,7 +1589,11 @@ function renderRightNow(){
     rnBadgeRow(card);
     // Their own Home over their role's default; View as shows that person's
     // own choices too (rnSeenPrefs), so it is the Home they see.
-    if(v.name && rnLayoutOf(v)) rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)));
+    if(v.name && rnLayoutOf(v)){
+      const prefs = rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v));
+      rnApplyPrefs(card, v, prefs);
+      rnApplyBanner(card, v, prefs && prefs.banner);
+    }
   }catch(err){
     console.warn('Right Now card:', err);
     root.innerHTML = '';

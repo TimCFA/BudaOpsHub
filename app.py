@@ -4385,6 +4385,13 @@ def _home_pref_ids(v):
             out.append(x)
     return out
 
+# What their banner shows (Tim, Dec 8 2026: "the option of customization to
+# the team ... only a minority of people will go in and customize"): '' is
+# Automatic, the hub's pick; else one of their sections (right-now.js
+# RN_BANNER_PICKS), checked for its shape only.
+def _home_banner(v):
+    return v if isinstance(v, str) and HOME_PREF_ID.match(v) else ''
+
 def _home_me():
     p = _pass_me()
     return p if p and p.get('id') != 'director' and p.get('name') else None
@@ -4471,18 +4478,19 @@ def my_home():
             return _badges_reply({'error': 'Couldn’t load your Home.'}, 503)
         got = got if isinstance(got, dict) else {}
         return _badges_reply({'order': _home_pref_ids(got.get('order')) or [], 'hidden': _home_pref_ids(got.get('hidden')) or [],
-                              'at': int(got.get('at') or 0), 'roles': _home_defaults()})
+                              'banner': _home_banner(got.get('banner')), 'at': int(got.get('at') or 0), 'roles': _home_defaults()})
     body = request.get_json(silent=True) or {}
     order, hidden = _home_pref_ids(body.get('order')), _home_pref_ids(body.get('hidden'))
     if order is None or hidden is None:
         return _badges_reply({'error': 'That isn’t a Home layout.'}, 400)
-    rec = {'order': order, 'hidden': hidden, 'at': int(time.time() * 1000), 'name': p['name']}
+    banner = _home_banner(body.get('banner'))
+    rec = {'order': order, 'hidden': hidden, 'banner': banner, 'at': int(time.time() * 1000), 'name': p['name']}
     try:
         ref.set(rec)
     except Exception as e:
         print(f'[HOME] not saved: {type(e).__name__}')
         return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
-    return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'at': rec['at']})
+    return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'banner': banner, 'at': rec['at']})
 
 # ===== START SERVER =====
 

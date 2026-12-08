@@ -65,10 +65,10 @@ function heSync(){
     if(!now || now.name !== v.name) return;
     const local = rnPrefsFor(v.name);
     if(local && local.dirty) return;
-    const was = JSON.stringify([local ? [local.order, local.hidden] : null, rnRoleDefaults()]);
-    rnPrefsKeep(v.name, got.at ? {order: got.order || [], hidden: got.hidden || [], at: got.at} : null);
+    const was = JSON.stringify([local ? [local.order, local.hidden, local.banner || ''] : null, rnRoleDefaults()]);
+    rnPrefsKeep(v.name, got.at ? {order: got.order || [], hidden: got.hidden || [], banner: got.banner || '', at: got.at} : null);
     if(got.roles && !heRoleTimer) rnRoleKeep(got.roles);         // each role's default Home rides along
-    const is = JSON.stringify([got.at ? [got.order || [], got.hidden || []] : null, rnRoleDefaults()]);
+    const is = JSON.stringify([got.at ? [got.order || [], got.hidden || [], got.banner || ''] : null, rnRoleDefaults()]);
     if(was !== is && !heSheet) heRedraw();
   }).catch(() => { heRead.at = 0; });
 }
@@ -80,12 +80,12 @@ function heSend(name){
   heTimer = setTimeout(() => {
     const now = rnPrefsFor(name);
     if(!now || !now.dirty){ heTimer = null; return; }
-    heApi('POST', {order: now.order, hidden: now.hidden}).then(got => {
+    heApi('POST', {order: now.order, hidden: now.hidden, banner: now.banner || ''}).then(got => {
       heTimer = null; heTry = 0;
       const latest = rnPrefsFor(name);
       // Changed again while this was on its way: send that too.
-      if(latest && JSON.stringify([latest.order, latest.hidden]) !== JSON.stringify([now.order, now.hidden])){ heSend(name); return; }
-      rnPrefsKeep(name, {order: got.order, hidden: got.hidden, at: got.at});
+      if(latest && JSON.stringify([latest.order, latest.hidden, latest.banner || '']) !== JSON.stringify([now.order, now.hidden, now.banner || ''])){ heSend(name); return; }
+      rnPrefsKeep(name, {order: got.order, hidden: got.hidden, banner: got.banner || '', at: got.at});
       heRead = {who: name, at: Date.now()};
     }).catch(() => {
       // Offline or the server is restarting: it stays unsent and goes again.
@@ -104,7 +104,7 @@ function heKeep(){
   // follows. With a role's default behind it, a switch that differs from the
   // role's keeps the order too, which is what marks the choice as their own.
   const sameOrder = heSame(s.order, s.base.order), sameHidden = heSameSet(s.hidden, s.base.hidden);
-  rnPrefsKeep(s.name, {order: sameOrder && (sameHidden || !s.base.role) ? [] : s.order, hidden: sameOrder && sameHidden ? [] : s.hidden, at: Date.now(), dirty: true});
+  rnPrefsKeep(s.name, {order: sameOrder && (sameHidden || !s.base.role) ? [] : s.order, hidden: sameOrder && sameHidden ? [] : s.hidden, banner: s.banner || '', at: Date.now(), dirty: true});
   heSend(s.name);
   heRedraw();
   heDraw();
@@ -147,7 +147,8 @@ function heOpen(){
   const locked = role ? role.locked : [];
   const base = {role: !!role, order: rnOrderOf(role ? role.order : [], RN_LAYOUTS[layout]), hidden: role ? role.hidden.slice() : []};
   heSheet = {name: v.name, layout, locked, base, order: rnOrderOf(own && own.order.length ? own.order : base.order, RN_LAYOUTS[layout]),
-    hidden: (own ? own.hidden || [] : base.hidden).filter(k => !locked.includes(k)).concat(base.hidden.filter(k => locked.includes(k)))};
+    hidden: (own ? own.hidden || [] : base.hidden).filter(k => !locked.includes(k)).concat(base.hidden.filter(k => locked.includes(k))),
+    banner: (mine && mine.banner) || '', bannerOpen: false};
   let el = document.getElementById('homeEditModal');
   if(!el){
     el = document.createElement('div');
@@ -213,15 +214,39 @@ function heDraw(){
     <button type="button" class="he-reset" data-he-reset ${set ? '' : 'disabled'}>Back to the hub’s own order for ${escapeHtml(who)}</button>`;
     return;
   }
-  const changed = !heSame(ids, s.base.order) || !heSameSet(s.hidden, s.base.hidden);
+  const changed = !heSame(ids, s.base.order) || !heSameSet(s.hidden, s.base.hidden) || !!s.banner;
   el.querySelector('.sheet').innerHTML = `
     <h2 class="he-title" id="heTitle">Edit Home${boh ? esLine('Edit Home') : ''}</h2>
     <p class="he-sub">Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.${heEs('Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.')}</p>
     <div class="he-fixed">${HE_ICON_LOCK}<span>Always first: the greeting, the quote and the banner${heEs('Always first: the greeting, the quote and the banner')}</span></div>
+    ${heBannerHtml(s)}
     <ul class="he-list">${ids.map(row).join('')}</ul>
     <button type="button" class="btn btn-primary he-done" data-he-done>Done${heEs('Done')}</button>
     <button type="button" class="he-reset" data-he-reset ${changed ? '' : 'disabled'}>Reset to default${heEs('Reset to default')}</button>
     ${heCanSetRoles() ? `<button type="button" class="he-reset he-roles-link" data-he-roles>Set each role’s Home</button>` : ''}`;
+}
+
+// The banner's one choice, folded to a line (Tim, Dec 8 2026: customizing
+// for the few who want it, no decision fatigue for the rest): Automatic is
+// the default and says so; a tap opens the few sections it can show instead.
+function heBannerHtml(s){
+  const picks = (RN_BANNER_PICKS[s.layout] || []).filter(id => s.order.includes(id));
+  if(!picks.length) return '';
+  const cur = picks.includes(s.banner) ? s.banner : '';
+  const name = id => id ? rnItemLabel(id, s.layout) : 'Automatic';
+  const chev = `<svg class="he-banner-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+  const opt = (id, sub) => `<button type="button" class="he-banner-opt${id === cur ? ' is-on' : ''}" role="radio" aria-checked="${id === cur}" data-he-banner="${escapeHtml(id)}">
+      <i aria-hidden="true"></i><span><b>${escapeHtml(name(id))}${id ? heEs(name(id)) : heEs('Automatic')}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  return `<div class="he-banner${s.bannerOpen ? ' is-open' : ''}">
+    <button type="button" class="he-banner-head" data-he-banner-open aria-expanded="${!!s.bannerOpen}">
+      <span><small>Banner${heEs('Banner')}</small><b>${escapeHtml(name(cur))}${cur ? '' : ' <em>recommended</em>'}</b></span>${chev}
+    </button>
+    ${s.bannerOpen ? `<div class="he-banner-opts" role="radiogroup" aria-label="What the banner shows">
+      ${opt('', `The most important thing for you right now${heEs('The most important thing for you right now')}`)}
+      ${picks.map(id => opt(id, '')).join('')}
+      <p class="he-banner-note">Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.${heEs('Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.')}</p>
+    </div>` : ''}
+  </div>`;
 }
 
 function heClick(e){
@@ -241,6 +266,21 @@ function heClick(e){
     if(again) again.focus();
     return;
   }
+  if(e.target.closest('[data-he-banner-open]')){
+    s.bannerOpen = !s.bannerOpen;
+    heDraw();
+    const again = document.querySelector('[data-he-banner-open]');
+    if(again) again.focus();
+    return;
+  }
+  const bn = e.target.closest('[data-he-banner]');
+  if(bn && !s.role){
+    s.banner = bn.dataset.heBanner;
+    heKeep();
+    const again = document.querySelector(`[data-he-banner="${s.banner}"]`);
+    if(again) again.focus();
+    return;
+  }
   const show = e.target.closest('[data-he-show]');
   if(show){
     const id = show.dataset.heShow;
@@ -254,6 +294,7 @@ function heClick(e){
     s.order = (s.role ? RN_LAYOUTS[s.layout] : s.base.order).slice();
     s.hidden = s.role ? [] : s.base.hidden.slice();
     if(s.role) s.locked = [];
+    else s.banner = '';
     heKeep();
   }
 }
