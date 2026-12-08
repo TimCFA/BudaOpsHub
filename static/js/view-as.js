@@ -1,26 +1,32 @@
 // ===== VIEW AS (Tim, Nov 23 2026) =====
-// "I need to know what everyone at every level is seeing." Tim, and only
-// Tim (app.py _may_view_as: the owner's Google sign-in, or his clock-in PIN),
-// gets a "View as" button by the badge top right. It draws the hub as a Team
-// Member, a Trainer, a Team Lead or the Admin Team would see it, for a person
-// he picks from the schedule (Home is built around that person's day: their
-// spots, shift, zone and PEA). Director is himself again.
+// "I need to know what everyone at every level is seeing." Every director
+// signed in by name, the owner's Google sign-in and the Admin Team (app.py
+// _view_as_tier; Tim's alone until Dec 8 2026: "Can we give all directors,
+// executives, admin and operator the View As option?") get a "View as"
+// button by the badge top right. It draws the hub as a Team Member, a
+// Trainer, a Team Lead or the Admin Team would see it, for a person picked
+// from the schedule (Home is built around that person's day: their spots,
+// shift, zone and PEA). Never above your own tier: the server says which is
+// yours (vaTop), and that tier is you again (a director's Director, the
+// Admin Team's Admin Team). The shared manager PIN has no name: not it.
 //
 // A look only. Nothing changes on the server: the page sets who it thinks is
-// signed in (acUser, siIdentity, launchManager) and draws again, and puts his
-// own back when he's done. While it's on, nothing he changes is saved
-// (siMayChange says no, so a change is put back), Manage is closed, his
-// tickets stay off the card (they'd be his, not theirs), and a reload is
-// himself again. The one thing it asks the server for is that person's PEA
-// scores (/api/me/pea?as=), which his director session already holds.
+// signed in (acUser, siIdentity, launchManager) and draws again, and puts the
+// viewer's own back when they're done. While it's on, nothing they change is
+// saved (siMayChange says no, so a change is put back), Manage is closed,
+// their own tickets stay off the card, and a reload is them again. The server
+// answers every read with the viewer's own session; Home's per-person reads
+// are asked as that person (vaUrl below), data their session already holds.
 //
 // A change to what a role sees needs nothing here: every page already asks
 // acUser / siIdentity / launchManager, which this sets.
 
 let vaAllowed = false;    // the server says this sign-in may (status, sign-in reply)
+let vaTop = 'director';   // the highest tier it may look as, which is itself: 'director' or 'admin'
 let vaAs = null;          // {role, name} while viewing as someone
 let vaReal = null;        // his own: {acUser, siIdentity, manager}
 let vaPick = {role: 'member', name: ''};   // the sheet's choice
+let vaFind = '';          // what's typed in the sheet's "Find someone"
 
 const VA_ROLES = [['member', 'Team Member'], ['trainer', 'Trainer'], ['lead', 'Team Lead'], ['admin', 'Admin Team'], ['director', 'Director']];
 const VA_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -29,10 +35,14 @@ const VA_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke
 
 function vaActive(){ return !!vaAs; }
 function vaRoleLabel(r){ return (VA_ROLES.find(x => x[0] === r) || [r, r])[1]; }
+// The tiers this sign-in may pick: up to and including its own.
+function vaRank(r){ return VA_ROLES.findIndex(x => x[0] === r); }
+function vaRoles(){ return VA_ROLES.filter(([k]) => vaRank(k) <= vaRank(vaTop)); }
 
 // The server's word on whether this sign-in may (accounts.js calls it).
 function vaSetAllowed(on){
   vaAllowed = !!on;
+  vaTop = on === 'admin' ? 'admin' : 'director';   // the server sends the tier ('director' / 'admin'), or false
   if(!vaAllowed && vaAs) vaQuit();
   vaDrawButton();
 }
@@ -99,8 +109,8 @@ function vaDefaultName(role){ return vaNamesFor(role)[0] || ''; }
 
 // ----- Start and stop -----
 function vaStart(role, name){
-  if(!vaAllowed) return;
-  if(role === 'director'){ vaStop(); return; }
+  if(!vaAllowed || vaRank(role) < 0 || vaRank(role) > vaRank(vaTop)) return;   // never above your own tier
+  if(role === vaTop){ vaStop(); return; }   // your own tier is you
   if(!vaReal) vaReal = {acUser: acUser, siIdentity: Object.assign({}, siIdentity), manager: !!launchManager};
   const real = vaReal.acUser || {};
   // The Admin Team's card isn't about one person's day: it stays his name.
@@ -219,27 +229,38 @@ function vaSheet(){
     if(e.target.closest('[data-va-back-sheet]')){ vaClose(); vaStop(); return; }
     const r = e.target.closest('[data-va-role]');
     if(r){
-      // Director is himself: while viewing as someone, that tap is the way back.
-      if(r.dataset.vaRole === 'director' && vaAs){ vaClose(); vaStop(); return; }
+      // Your own tier is you: while viewing as someone, that tap is the way back.
+      if(r.dataset.vaRole === vaTop && vaAs){ vaClose(); vaStop(); return; }
+      if(vaRank(r.dataset.vaRole) > vaRank(vaTop)) return;
       vaPick.role = r.dataset.vaRole;
+      vaFind = '';
       if(!vaNamesFor(vaPick.role).includes(vaPick.name)) vaPick.name = vaDefaultName(vaPick.role);
       vaDrawSheet();
       return;
     }
+    // A person is one tap (Tim, Dec 8 2026: the drop down felt "a little low
+    // tech and old"): their row starts the view.
+    const who = e.target.closest('[data-va-person]');
+    if(who){
+      vaPick.name = who.dataset.vaPerson;
+      vaClose();
+      vaStart(vaPick.role, vaPick.name);
+      return;
+    }
     if(e.target.closest('[data-va-go]')){
-      const sel = document.getElementById('vaName');
-      if(sel) vaPick.name = sel.value;
       vaClose();
       vaStart(vaPick.role, vaPick.name);
     }
   });
-  sheet.addEventListener('change', e => { if(e.target.id === 'vaName') vaPick.name = e.target.value; });
+  // Typing redraws the list under the box, never the box.
+  sheet.addEventListener('input', e => { if(e.target.id === 'vaFind'){ vaFind = e.target.value; vaDrawPeople(); } });
   document.body.appendChild(sheet);
   return sheet;
 }
 function vaOpen(){
   if(!vaAllowed) return;
   vaPick = vaAs ? {role: vaAs.role, name: vaAs.name} : {role: 'member', name: vaDefaultName('member')};
+  vaFind = '';
   vaSheet().classList.add('active');
   vaDrawSheet();
   // Everyone's role is the PIN list's: fetched once, then the list again.
@@ -254,31 +275,65 @@ function vaClose(){
   const sheet = document.getElementById('vaSheet');
   if(sheet) sheet.classList.remove('active');
 }
+// The people in the tier: a list of rows, each their initials and name,
+// under On today / Later this week / Not on the schedule, with "Find
+// someone" over it once there are more than a handful. The one they're
+// viewing as is marked.
+function vaInitials(name){
+  const parts = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (parts[0] || '?').slice(0, 2).toUpperCase();
+}
+function vaMatches(name, q){
+  const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const want = fold(q).trim();
+  return !want || fold(name).split(/\s+/).some(w => w.startsWith(want)) || fold(name).includes(want);
+}
+function vaPeopleHtml(role){
+  const {today: t, later, off} = vaPeople(role);
+  const current = vaAs && vaAs.role === role ? vaAs.name : '';
+  const row = n => {
+    const on = n === current;
+    return `<button type="button" class="va-person${on ? ' is-on' : ''}" data-va-person="${escapeHtml(n)}"${on ? ' aria-current="true"' : ''}>
+      <i class="va-av" aria-hidden="true">${escapeHtml(vaInitials(n))}</i><span class="va-person-name">${escapeHtml(n)}</span>
+      ${on ? '<span class="va-person-tag">Viewing</span>' : '<svg class="va-person-go" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'}</button>`;
+  };
+  const group = (label, list) => {
+    const shown = list.filter(n => vaMatches(n, vaFind));
+    return shown.length ? `<div class="va-group"><div class="va-group-h">${label}</div>${shown.map(row).join('')}</div>` : '';
+  };
+  const html = group('On today', t) + group('Later this week', later) + group('Not on the schedule', off);
+  return html || `<p class="si-hint va-none">Nobody matches “${escapeHtml(vaFind)}”.</p>`;
+}
+function vaDrawPeople(){
+  const box = document.getElementById('vaPeople');
+  if(box) box.innerHTML = vaPeopleHtml(vaPick.role);
+}
 function vaDrawSheet(){
   const body = document.getElementById('vaBody');
   if(!body) return;
   const role = vaPick.role;
   const label = vaRoleLabel(role);
   const {today: t, later, off} = vaPeople(role);
-  const opt = n => `<option value="${escapeHtml(n)}"${n === vaPick.name ? ' selected' : ''}>${escapeHtml(n)}</option>`;
-  const extra = vaPick.name && !t.concat(later, off).includes(vaPick.name) ? opt(vaPick.name) : '';
-  const none = !t.length && !later.length && !off.length && !extra;
-  const person = role === 'admin' || role === 'director' ? '' : none
+  const count = t.length + later.length + off.length;
+  const self = role === 'admin' || role === 'director';
+  const person = self ? '' : !count
     ? `<p class="si-hint va-none">Nobody on the team list is a ${escapeHtml(label)} yet.</p>`
     : `
-    <label class="va-label" for="vaName">Whose day <span class="va-label-tier">${escapeHtml(label)}s</span></label>
-    <select id="vaName" class="va-select">${extra}
-      ${t.length ? `<optgroup label="On today">${t.map(opt).join('')}</optgroup>` : ''}
-      ${later.length ? `<optgroup label="Later this week">${later.map(opt).join('')}</optgroup>` : ''}
-      ${off.length ? `<optgroup label="Not on the schedule">${off.map(opt).join('')}</optgroup>` : ''}
-    </select>
-    <p class="si-hint">Home is built around one person’s day: their spots, shift, zone and PEA.</p>`;
+    <div class="va-label">Whose day <span class="va-label-tier">${count} ${escapeHtml(label)}${count === 1 ? '' : 's'}</span></div>
+    ${count > 6 ? `<div class="va-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="vaFind" type="search" placeholder="Find someone" autocomplete="off" aria-label="Find someone" value="${escapeHtml(vaFind)}"></div>` : ''}
+    <div id="vaPeople" class="va-people">${vaPeopleHtml(role)}</div>
+    <p class="si-hint">Tap a name to see Home as their day: their spots, shift, zone and PEA.</p>`;
   const back = vaAs ? `<button type="button" class="va-sheet-back" data-va-back-sheet>${VA_BACK}<span>Back to me</span></button>` : '';
+  // A person's row is the button; the Admin Team (and your own tier) keeps one.
+  const go = self ? `<button type="button" class="btn btn-primary va-go" data-va-go ${role === vaTop ? 'disabled' : ''}>${role === vaTop ? 'This is you' : 'View'}</button>` : '';
   body.innerHTML = `${back}
-    <div class="va-roles" role="group" aria-label="Role">${VA_ROLES.filter(([k]) => k !== 'director' || !vaAs).map(([k, l]) => `<button type="button" class="va-role${k === role ? ' is-on' : ''}" data-va-role="${k}" aria-pressed="${k === role}">${escapeHtml(l)}</button>`).join('')}</div>
+    <div class="va-roles" role="group" aria-label="Role">${vaRoles().filter(([k]) => k !== vaTop || !vaAs).map(([k, l]) => `<button type="button" class="va-role${k === role ? ' is-on' : ''}" data-va-role="${k}" aria-pressed="${k === role}">${escapeHtml(l)}</button>`).join('')}</div>
     ${person}
-    <button type="button" class="btn btn-primary va-go" data-va-go ${role === 'director' || (none && role !== 'admin') ? 'disabled' : ''}>${role === 'director' ? 'This is you' : 'View'}</button>
-    <p class="si-hint">Only you have this. It’s a look only: nothing you change while viewing as someone is saved, and a reload is you again.</p>`;
+    ${go}
+    <p class="si-hint">For directors and the Admin Team. It’s a look only: nothing you change while viewing as someone is saved, and a reload is you again.</p>`;
+  // The one being viewed is in sight when the sheet opens.
+  const on = body.querySelector('.va-person.is-on');
+  if(on && typeof on.scrollIntoView === 'function') on.scrollIntoView({block: 'nearest'});
 }
 
 // ----- The same Home they see (Tim, Dec 7 2026) -----
@@ -286,8 +341,9 @@ function vaDrawSheet(){
 // Home's lines that only the server knows (celebrations, a trainer's PEAs,
 // a new hire's plan, badges, a trial, uniform credit, their own Edit Home
 // choices) are asked for as that person: the query to put on such a read,
-// '' when he is himself. The server answers it only for him (_seen_me) and
-// only on a read. Tickets stay his own, so they stay off the card.
+// '' when it's the viewer. The server answers it only for those who may view
+// as, never above their tier (_seen_me), and only on a read. Tickets stay
+// the viewer's own, so they stay off the card.
 function vaQuery(){
   return vaAs ? 'as=' + encodeURIComponent(vaAs.name) + '&role=' + encodeURIComponent(vaAs.role) : '';
 }
