@@ -114,9 +114,6 @@ class Report(unittest.TestCase):
         self.assertIn('Not scored (on the leader list): Aurora Diaz', got)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 @unittest.skipUnless(NODE, 'Node.js not installed')
 class Messages(unittest.TestCase):
@@ -144,9 +141,11 @@ class Messages(unittest.TestCase):
 
     def test_remove_an_event(self):
         got = run("""c => { setup(); const ev = pointsRecords['2026-Q4']['torres-maya'].events.find(e => e.type === 'tardy');
-          return [ptRemoveEvent('torres-maya', ev.id), ptRemoveEvent('torres-maya', ev.id), ptScored()['torres-maya'].score.total, ev.status]; }""")
-        # The late break is now the first punctuality event: 5 points.
-        self.assertEqual(got, [True, False, 5, 'removed'])
+          return [ptRemoveEvent('torres-maya', ev.id, ''), ptRemoveEvent('torres-maya', ev.id, 'Clock was down'), ptRemoveEvent('torres-maya', ev.id, 'again'),
+                  ptScored()['torres-maya'].score.total, ev.status, ev.removedWhy, ev.removedBy, ev.removedPts]; }""")
+        # A reason is needed; once removed it can't be removed again. The late
+        # break is now the first punctuality event: 5 points.
+        self.assertEqual(got, [False, True, False, 5, 'removed', 'Clock was down', 'TL', 5])
 
     def test_doctors_note(self):
         got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf');
@@ -314,3 +313,142 @@ class AddPointsAndSettings(unittest.TestCase):
         self.assertIn('Zed &lt;Q&gt;', got['html'])
         self.assertIn('Add points', got['panes'])
         self.assertIn('Settings', got['panes'])
+
+
+@unittest.skipUnless(NODE, 'Node.js not installed')
+class RemovingPoints(unittest.TestCase):
+    """Tim, Dec 8 2026: "an ability to remove points if you have admin
+    permissions". A director or the Admin Team signed in by name, never the
+    shared PIN or View as; every removal kept with who, when and why."""
+
+    def test_who_may_remove(self):
+        got = run("""c => { const out = [];
+          const as = (u, owner, va) => { acUser = u; acOwner = !!owner; vaActive = () => !!va; out.push(ptIsAdmin()); };
+          as(null); as({name: '', role: 'director'}); as({name: 'Timothy Lane', role: 'director'}); as({name: 'Paige Holloway', role: 'admin'});
+          as({name: 'Leo Park', role: 'lead'}); as(null, true); as({name: 'Timothy Lane', role: 'director'}, false, true);
+          return out; }""")
+        self.assertEqual(got, [False, False, True, True, False, True, False])
+
+    def test_remove_buttons_only_for_admin(self):
+        got = run("""c => { setup(); ptDetail = 'torres-maya';
+          acUser = null; const pin = ptBoardHtml();
+          acUser = {name: 'Timothy Lane', role: 'director'}; const dir = ptBoardHtml();
+          return {pin: [pin.includes('data-pt-remove'), pin.includes('data-pt-takeoff'), pin.includes('can remove points')],
+                  dir: [dir.includes('data-pt-remove'), dir.includes('data-pt-takeoff')]}; }""")
+        self.assertEqual(got['pin'], [False, False, True])
+        self.assertEqual(got['dir'], [True, True])
+
+    def test_put_back(self):
+        got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
+          const ev = pointsRecords['2026-Q4']['ruiz-ana'].events.find(e => e.type === 'ncns');
+          ptRemoveEvent('ruiz-ana', ev.id, 'Wrong person'); const off = ptScored()['ruiz-ana'].score.total;
+          const back = ptRestoreEvent('ruiz-ana', ev.id);
+          return {off, back, total: ptScored()['ruiz-ana'].score.total, status: ev.status, log: ev.log.map(l => [l.did, l.by, l.why || '']), why: ev.removedWhy || null}; }""")
+        self.assertEqual(got['off'], 0)
+        self.assertTrue(got['back'])
+        self.assertEqual(got['total'], 50)
+        self.assertEqual(got['status'], 'confirmed')
+        self.assertEqual(got['log'], [['removed', 'Timothy Lane', 'Wrong person'], ['put back', 'Timothy Lane', '']])
+        self.assertIsNone(got['why'])
+
+    def test_removal_undoes_the_ladder_step_it_triggered(self):
+        got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
+          const before = ptTasks().filter(t => t.tm === 'ruiz-ana').map(t => t.at);
+          const ev = pointsRecords['2026-Q4']['ruiz-ana'].events.find(e => e.type === 'ncns');
+          const effect = ptEffect('ruiz-ana', {remove: ev.id});
+          ptRemoveEvent('ruiz-ana', ev.id, 'Wrong person');
+          return {before, effect: [effect.before, effect.after, effect.gone.map(l => l.at)], after: ptTasks().filter(t => t.tm === 'ruiz-ana').map(t => t.at)}; }""")
+        self.assertEqual(got['before'], [50, 30, 20])
+        self.assertEqual(got['effect'], [50, 0, [20, 30, 50]])
+        self.assertEqual(got['after'], [])
+
+    def test_a_closed_step_keeps_its_memo(self):
+        got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
+          const r = pointsRecords['2026-Q4']['ruiz-ana']; r.acks = {20: {at: '2026-10-10T12:00:00Z', leader: 'Kianna Ramos'}};
+          const ev = r.events.find(e => e.type === 'ncns'); const f = ptEffect('ruiz-ana', {remove: ev.id});
+          ptRemoveEvent('ruiz-ana', ev.id, 'Wrong person');
+          return {kept: f.kept.map(l => l.at), gone: f.gone.map(l => l.at)}; }""")
+        self.assertEqual(got['kept'], [20])
+        self.assertEqual(got['gone'], [30, 50])
+
+    def test_told_already_means_a_correction_line(self):
+        got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
+          const maya = ptMessageCards().find(x => x.tm === 'torres-maya'); ptMarkSent('torres-maya', maya.ids, 'sent');
+          const ev = pointsRecords['2026-Q4']['torres-maya'].events.find(e => e.type === 'tardy');
+          ptRemoveEvent('torres-maya', ev.id, 'Clock was down');
+          const card = ptMessageCards().find(x => x.tm === 'torres-maya');
+          ptSetLang('torres-maya', 'es'); const es = ptMessageCards().find(x => x.tm === 'torres-maya').text;
+          const sent = ptMarkSent('torres-maya', card.ids, card.text);
+          return {ids: card.ids, text: card.text, es, sent, after: !!ptMessageCards().find(x => x.tm === 'torres-maya'), corrected: !!ev.correctedAt}; }""")
+        self.assertEqual(len(got['ids']), 1)
+        self.assertTrue(got['ids'][0].startswith('fix:'))
+        self.assertIn('Taken off your record (Tardy) (-5)', got['text'])
+        self.assertIn('Quitado de tu registro (Tardanza)', got['es'])
+        self.assertTrue(got['sent'])
+        self.assertFalse(got['after'])
+        self.assertTrue(got['corrected'])
+
+    def test_not_told_yet_just_drops_out(self):
+        got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
+          const ev = pointsRecords['2026-Q4']['torres-maya'].events.find(e => e.type === 'tardy');
+          ptRemoveEvent('torres-maya', ev.id, 'Clock was down');
+          const card = ptMessageCards().find(x => x.tm === 'torres-maya');
+          return {ids: card.ids.map(i => i.startsWith('fix:')), types: card.events.map(e => e.type)}; }""")
+        self.assertEqual(got['ids'], [False])
+        self.assertEqual(got['types'], ['latebreak'])
+
+    def test_take_points_off(self):
+        got = run("""c => { setup(); acUser = {name: 'Paige Holloway', role: 'admin'};
+          const errs = [ptTakeOff('ruiz-ana', 0, 'x'), ptTakeOff('ruiz-ana', 10, ' '), ptTakeOff('nobody', 10, 'x')];
+          const f = ptEffect('ruiz-ana', {n: 25});
+          const ok = ptTakeOff('ruiz-ana', 25, 'Covered three closes in a week', '2026-10-12');
+          const e = pointsRecords['2026-Q4']['ruiz-ana'].events.find(x => x.type === 'adjust');
+          const card = ptMessageCards().find(x => x.tm === 'ruiz-ana');
+          ptDetail = 'ruiz-ana';
+          return {errs, effect: [f.before, f.after, f.gone.map(l => l.at)], ok, total: ptScored()['ruiz-ana'].score.total,
+                  e: [e.points, e.why, e.by, e.status], line: card.text, detail: ptBoardHtml(), tasks: ptTasks().filter(t => t.tm === 'ruiz-ana').map(t => t.at)}; }""")
+        self.assertEqual(got['errs'], ['Pick how many points come off.', 'Say why. It stays on their record.', 'Pick a team member.'])
+        self.assertEqual(got['effect'], [50, 25, [30, 50]])
+        self.assertEqual(got['ok'], '')
+        self.assertEqual(got['total'], 25)
+        self.assertEqual(got['e'], [-25, 'Covered three closes in a week', 'Paige Holloway', 'confirmed'])
+        self.assertIn('Points taken off (-25)', got['line'])
+        self.assertIn('Points taken off', got['detail'])
+        self.assertIn('Covered three closes in a week', got['detail'])
+        self.assertEqual(got['tasks'], [20])
+
+    def test_engine_untouched(self):
+        # The rules stay the artifact's: points.js adds its two labels at load, never a rule.
+        with open(os.path.join(ROOT, 'static', 'js', 'points-engine.js'), encoding='utf-8') as f:
+            eng = f.read()
+        self.assertNotIn('adjust', eng)
+        got = run("c => [APS.TYPES.adjust.pts, APS.TYPES.fix.pts, APS.ES.labels.adjust, APS.scoreTM([{id: 'a', date: '2026-10-01', type: 'ncns', status: 'confirmed'}, {id: 'b', date: '2026-10-02', type: 'adjust', points: -60, status: 'confirmed'}]).total]")
+        self.assertEqual(got, [None, None, 'Puntos quitados', 0])
+
+
+@unittest.skipUnless(NODE, 'Node.js not installed')
+class TheLook(unittest.TestCase):
+    def test_board_rows_and_banner(self):
+        got = run("""c => { setup(); return ptBoardHtml(); }""")
+        self.assertIn('class="tr-ini"', got)
+        self.assertIn('acp-track', got)
+        self.assertIn('Find someone', got)
+        self.assertIn('Waiting on a leader', got)
+        self.assertIn('The ladder', got)
+
+    def test_review_choices_as_rows(self):
+        got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf'); return ptReviewHtml(); }""")
+        self.assertIn('Under 24 hrs, note promised<small>Drops to +10 with note</small>', got)
+        self.assertIn('acp-choice', got)
+
+    def test_leader_picker_is_rows_not_a_drop_down(self):
+        got = run("""c => { setup(); return ptTasksHtml(); }""")
+        self.assertIn('data-pt-pick=', got)
+        self.assertNotIn('<select', got)
+
+    def test_css_on_the_page(self):
+        self.assertIn('/static/css/points.css', PAGE)
+
+
+if __name__ == '__main__':
+    unittest.main()
