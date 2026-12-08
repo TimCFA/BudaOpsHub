@@ -232,10 +232,11 @@ def _when(rows, today):
                  weekdays=[{'name': WEEKDAYS[i], 'n': days[i]} for i in open_days])
 
 
-def _givers(rows, today):
-    """Who gives the PEAs (Team Leads and up): the share the busiest three gave."""
+def _givers(rows, today, keep=None):
+    """Who gives the PEAs (Team Leads and up): the share the busiest three gave.
+    Only raters still on the team (`keep`)."""
     since = today - timedelta(days=WINDOW - 1)
-    recent = [r for r in rows if _day(r) >= since and r.get('leader')]
+    recent = [r for r in rows if _day(r) >= since and r.get('leader') and (keep is None or r['leader'] in keep)]
     if not recent:
         return None
     by = {}
@@ -379,7 +380,7 @@ def _people_moving(rows, today, level):
     return out
 
 
-def _calibration(rows, today):
+def _calibration(rows, today, keep=None):
     """Team Leads and up (Tim, Dec 4 2026: "We want to rate very similarly to
     each other ... one-to-one tracking to see how much variance exists, whether
     being stricter than average or more generous than average"; anyone who
@@ -436,6 +437,11 @@ def _calibration(rows, today):
                     'sameGap': round(sg, 2) if sg is not None else None, 'sameN': len(s),
                     'lean': 'generous' if lean >= CAL_STEP else 'strict' if lean <= -CAL_STEP else 'even',
                     'vs': vs[:8]})
+    # Everyone's PEAs set the averages; only raters on the team are listed
+    # (Tim, Dec 7 2026).
+    if keep is not None:
+        out = [dict(x, vs=[v for v in x['vs'] if v['name'] in keep]) for x in out if x['name'] in keep]
+        pair = {k: v for k, v in pair.items() if k[0] in keep and k[1] in keep}
     if not out:
         return None
     key = lambda x: x['sameGap'] if x['sameGap'] is not None else x['gap']
@@ -467,8 +473,13 @@ def _calibration(rows, today):
     return _card('calibration', 'scores', tone, head, detail, raters=out, spread=spread, pairs=pairs[:5])
 
 
-def story(ratings, today=None, level='team', labels=None):
-    """{scope: {'cards': [...], 'summary': [...]}} for 'all', 'foh' and 'boh'."""
+def story(ratings, today=None, level='team', labels=None, team=None):
+    """{scope: {'cards': [...], 'summary': [...]}} for 'all', 'foh' and 'boh'.
+    `team` (pea_mine.on_team) is the Levelset names of the people on the team
+    today (Tim, Dec 7 2026: only active team members). The cards about people
+    (who is waiting, positions, scores, who moved, who gives the PEAs, the
+    raters) read only theirs; the PEAs given (pace, when) count every one.
+    None: everyone."""
     today = today or date.today()
     level = level if level in LEVELS else 'team'
     rows = _clean(ratings)
@@ -478,13 +489,18 @@ def story(ratings, today=None, level='team', labels=None):
         if not here:
             out[scope] = {'cards': [], 'summary': [], 'ratings': 0}
             continue
-        cards = [_pace(here, today), _reach(here, today, level), _where(here, today), _when(here, today)]
+        ours = here if team is None else [r for r in here if r['employee'] in team]
+        cards = [_pace(here, today)]
+        if ours:
+            cards += [_reach(ours, today, level), _where(ours, today)]
+        cards.append(_when(here, today))
         if level != 'team':
-            cards.append(_givers(here, today))
-        cards += [_direction(here, today), _movers(here, today), _holding_back(here, today, labels or {}),
-                  _people_moving(here, today, level)]
+            cards.append(_givers(here, today, team))
+        if ours:
+            cards += [_direction(ours, today), _movers(ours, today), _holding_back(ours, today, labels or {}),
+                      _people_moving(ours, today, level)]
         if level != 'team':
-            cards.append(_calibration(here, today))
+            cards.append(_calibration(here, today, team))
         cards = [c for c in cards if c]
         # The one-glance summary: what needs someone first, then what is going well.
         # Up to two that need someone, then what is going well, then the rest.
