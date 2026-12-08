@@ -3912,6 +3912,23 @@ body.cem-off .gx-cem-link{display:none !important;}
 .va-role.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
 .va-label{display:block;margin:0 0 6px;font-weight:700;font-size:14px;}
 .va-select{width:100%;min-height:48px;padding:0 10px;border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font-size:16px;}
+/* Whose day: rows of people, not a drop down (Tim, Dec 8 2026: "a little low tech and old") */
+.va-find{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;margin:0 0 10px;border:1px solid var(--inset-line, var(--border));border-radius:12px;background:var(--inset, var(--cfa-white));color:var(--text-secondary);}
+.va-find:focus-within{border-color:var(--cfa-navy);box-shadow:0 0 0 3px rgba(0,79,113,.15);}
+.va-find input{flex:1;min-width:0;border:0;background:transparent;color:var(--text-primary);font-family:var(--font-ui);font-size:16px;outline:none;}
+.va-people{max-height:min(44vh,340px);overflow-y:auto;margin:0 -4px;padding:0 4px;overscroll-behavior:contain;}
+.va-group + .va-group{margin-top:12px;}
+.va-group-h{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow, var(--cfa-navy));}
+.va-person{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px 6px 8px;margin:0 0 6px;border:1px solid var(--inset-line, var(--border));border-radius:14px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:border-color .15s,background .15s;}
+.va-person:hover{border-color:var(--cfa-navy);}
+.va-person:active{background:var(--inset, var(--cfa-white));}
+.va-person:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.va-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--inset-strong, var(--inset));color:var(--cfa-navy);font-style:normal;font-size:13px;font-weight:700;letter-spacing:.02em;}
+.va-person-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.va-person-go{flex:none;color:var(--text-secondary);}
+.va-person.is-on{border-color:var(--text-primary);box-shadow:inset 0 0 0 1px var(--text-primary);}
+.va-person.is-on .va-av{background:var(--text-primary);color:var(--cfa-white);}
+.va-person-tag{flex:none;padding:2px 8px;border-radius:999px;background:var(--text-primary);color:var(--cfa-white);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;}
 .va-go{width:100%;min-height:48px;margin-top:14px;}
 /* Back to me in one tap (Tim, Dec 7 2026): while he's viewing as someone the
    header's button is the way back, and the sheet opens with it on top. */

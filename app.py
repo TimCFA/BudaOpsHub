@@ -879,7 +879,7 @@ def manager_status():
     user = session.get('user') if isinstance(session.get('user'), dict) else None
     out = {'isManager': manager, 'isDirector': manager and bool(session.get('director')),
            'isOwner': manager and bool(session.get('owner')),
-           'viewAs': _may_view_as(),
+           'viewAs': _view_as_tier() or False,
            'directorPinSet': manager and bool(db.reference(DIRECTOR_PIN_PATH).get()),
            'user': {k: user.get(k) for k in ('name', 'role', 'via')} if user else None,
            'device': (session.get('device') or {}).get('name') if isinstance(session.get('device'), dict) else None,
@@ -1031,41 +1031,44 @@ def _sign_in(who):
         session['gen'] = int((_auth_lists().get('gen') or {}).get(_person_key(name), 0) or 0)
     session['user'] = {'name': name, 'role': role, 'via': who.get('via') or 'pin', 'email': who.get('email') or ''}
     return {'success': True, 'director': role in ('director', 'admin'), 'manager': manager,
-            'owner': bool(session.get('owner')), 'viewAs': _may_view_as(), 'role': role, 'roleLabel': ROLE_LABELS[role], 'name': name,
+            'owner': bool(session.get('owner')), 'viewAs': _view_as_tier() or False, 'role': role, 'roleLabel': ROLE_LABELS[role], 'name': name,
             'device': (device or {}).get('name') if isinstance(device, dict) else None}
 
-# ===== VIEW AS (Tim, Nov 23 2026) =====
-# Tim, and only Tim, can look at the hub as a Team Member, Trainer, Team
-# Lead or the Admin Team would see it (view-as.js), to check what each level
-# sees when a change goes in. Who: the hub's owner (an ACCOUNT_OWNER_EMAILS
-# Google sign-in) or a director signed in by name on VIEW_AS_NAMES (Tim's
-# clock-in PIN). It's a look only: the page draws as that role, and the only
-# thing the server adds is that person's own PEA scores (/api/me/pea?as=),
-# which a director session already has in the 'pea' section.
-VIEW_AS_NAMES = tuple(n.strip() for n in os.environ.get('VIEW_AS_NAMES', 'Timothy Lane').split(',') if n.strip())
+# ===== VIEW AS (Tim, Nov 23 2026; every director and the Admin Team, Dec 8 2026) =====
+# A look at the hub as a Team Member, Trainer, Team Lead or the Admin Team
+# would see it (view-as.js), to check what each level sees. It was Tim's alone
+# until Dec 8 2026 ("Can we give all directors, executives, admin and operator
+# the View As option?"). Who: the owner's Google sign-in (the operator), a
+# director signed in by name (PIN or Google), and the Admin Team. The shared
+# manager PIN carries no name, so it has no "me" to come back to: not it.
+# Never above your own tier (_view_as_tier): a director looks as any tier,
+# the Admin Team as the Admin Team and below, never as a director. It's a
+# look only: the page draws as that role, nothing is saved, and the server
+# answers its reads with the viewer's own session, so nobody reads more than
+# their own sign-in already reads. The only reads asked as someone else are
+# Home's per-person ones (_seen_me, /api/me/pea?as=), and every one of them
+# is data a director's or the Admin Team's session already holds.
+VIEW_AS_ORDER = ('member', 'trainer', 'lead', 'admin', 'director')
+
+def _view_as_tier():
+    """'director' or 'admin': the highest tier this sign-in may look as; ''
+    when it may not view as anyone."""
+    if not session.get('manager') or not session.get('director'):
+        return ''
+    if session.get('owner'):
+        return 'director'
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    if not str(user.get('name') or '').strip():
+        return ''
+    return user.get('role') if user.get('role') in ('director', 'admin') else ''
 
 def _may_view_as():
-    if not session.get('manager') or not session.get('director'):
-        return False
-    if session.get('owner'):
-        return True
-    user = session.get('user') if isinstance(session.get('user'), dict) else {}
-    name = str(user.get('name') or '').strip()
-    return bool(name) and user.get('role') == 'director' and any(_view_as_same(name, n) for n in VIEW_AS_NAMES)
+    return bool(_view_as_tier())
 
-def _view_as_same(a, b):
-    """The same person by name: equal, or the same last name and one first
-    name the start of the other ("Tim Lane" / "Timothy Lane"), as a Google
-    profile or a PIN list may write it."""
-    x, y = _name_key(a).split(), _name_key(b).split()
-    if not x or not y:
-        return False
-    if x == y:
-        return True
-    if len(x) < 2 or len(y) < 2 or x[-1] != y[-1]:
-        return False
-    f, g = sorted((x[0], y[0]), key=len)
-    return len(f) >= 3 and g.startswith(f)
+def _view_as_within(role):
+    """Is `role` at or below this sign-in's own tier?"""
+    tier = _view_as_tier()
+    return bool(tier) and role in VIEW_AS_ORDER and VIEW_AS_ORDER.index(role) <= VIEW_AS_ORDER.index(tier)
 
 def _sign_out(device_too=False):
     """Signs the person out; a shared device stays the device unless device_too."""
@@ -2431,7 +2434,7 @@ def my_pea():
     session without a name (the shared PINs, nobody) gets none. Tim viewing
     as someone (View as) gets that person's, with ?as=."""
     as_name = str(request.args.get('as') or '').strip()[:80]
-    if as_name and _may_view_as():
+    if as_name and _may_view_as() and (_view_as_within('director') or _name_key(as_name) not in _director_names()):
         name = as_name
     else:
         me = _pass_me()
@@ -3994,7 +3997,7 @@ def _pass_me():
 
 # View as (Tim, Dec 7 2026: "When i do View As i want it to be identical to
 # what they would see"): Home's per-person reads take ?as=<name>&role=<role>
-# from the one sign-in that may view as (_may_view_as), and answer for that
+# from a sign-in that may view as (_may_view_as), and answer for that
 # person. Reads only (GET): nothing is ever saved as someone else.
 SEEN_ROLES = ('member', 'trainer', 'lead', 'admin')
 
@@ -4008,6 +4011,8 @@ def _seen_me():
         key = _turnover_key(as_name)
         for x in _pass_people():
             if _turnover_key(x['name']) == key:
+                if x['role'] == 'director' and not _view_as_within('director'):
+                    return _pass_me()             # never above your own tier: the Admin Team doesn't look as a director
                 return {'id': x['id'], 'name': x['name'], 'role': role if role in SEEN_ROLES else x['role'], 'seen': True}
         if role == 'admin':                       # the Admin Team's card keeps his own name
             return {'id': _pass_key(as_name), 'name': as_name, 'role': 'admin', 'seen': True}

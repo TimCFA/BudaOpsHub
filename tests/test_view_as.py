@@ -1,6 +1,7 @@
-"""View as (Tim, Nov 23 2026): Tim, and only Tim, can look at the hub as a
-Team Member, Trainer, Team Lead or the Admin Team sees it (view-as.js). Who
-may is the server's (app.py _may_view_as); it's a look only, so nothing is
+"""View as (Tim, Nov 23 2026): directors and the Admin Team (Tim's alone
+until Dec 8 2026) can look at the hub as a Team Member, Trainer, Team Lead or
+the Admin Team sees it (view-as.js), never above their own tier. Who may is
+the server's (app.py _view_as_tier); it's a look only, so nothing is
 saved while it's on, and the one thing the server adds is that person's own
 PEA (/api/me/pea?as=). Names are made up, but Tim's.
 
@@ -25,6 +26,8 @@ def read(*p):
 
 
 TIM = {'manager': True, 'director': True, 'user': {'name': 'Timothy Lane', 'role': 'director', 'via': 'pin'}}
+KIANNA = dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'})
+ASHLEY = {'manager': True, 'director': True, 'user': {'name': 'Ashley Ramirez', 'role': 'admin', 'via': 'pin'}}   # the Admin Team signs in like this
 
 
 class Who(unittest.TestCase):
@@ -33,26 +36,48 @@ class Who(unittest.TestCase):
             appmod.session.update(sess)
             return appmod._may_view_as()
 
-    def test_tim_alone(self):
-        self.assertTrue(self.may(TIM))
-        self.assertTrue(self.may(dict(TIM, user={'name': 'timothy  lane', 'role': 'director', 'via': 'pin'})))
-        # As a Google profile or the PIN list may write his name (Nov 24 2026).
-        for n in ('Tim Lane', 'Timothy J Lane', 'TIM LANE'):
-            self.assertTrue(self.may(dict(TIM, user={'name': n, 'role': 'director', 'via': 'google'})), n)
-        for n in ('Ti Lane', 'Tom Lane', 'Tim Lang', 'Lane'):
-            self.assertFalse(self.may(dict(TIM, user={'name': n, 'role': 'director', 'via': 'google'})), n)
-        self.assertTrue(self.may({'manager': True, 'director': True, 'owner': True, 'user': {'name': 'Owner', 'role': 'director', 'via': 'google'}}))
-        # Another director, the Admin Team, the shared PINs, a team PIN with his name: no.
-        self.assertFalse(self.may(dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'})))
-        self.assertFalse(self.may(dict(TIM, user={'name': 'Timothy Lane', 'role': 'admin', 'via': 'pin'})))
+    def tier(self, sess):
+        with appmod.app.test_request_context():
+            appmod.session.update(sess)
+            return appmod._view_as_tier()
+
+    def test_every_director_the_operator_and_the_admin_team(self):
+        # Tim, Dec 8 2026: "Can we give all directors, executives, admin and operator the View As option?"
+        self.assertEqual(self.tier(TIM), 'director')
+        self.assertEqual(self.tier(KIANNA), 'director')
+        self.assertEqual(self.tier(dict(KIANNA, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'google'})), 'director')
+        self.assertEqual(self.tier({'manager': True, 'director': True, 'owner': True, 'user': {'name': 'Owner', 'role': 'director', 'via': 'google'}}), 'director')
+        self.assertEqual(self.tier(ASHLEY), 'admin')
+        self.assertTrue(self.may(ASHLEY))
+
+    def test_nobody_else(self):
+        # The shared PINs (no name, no "me" to come back to), the team's roles, nobody.
         self.assertFalse(self.may({'manager': True, 'director': True}))
-        self.assertFalse(self.may({'user': {'name': 'Timothy Lane', 'role': 'lead', 'via': 'pin'}}))
+        self.assertFalse(self.may({'manager': True, 'director': True, 'user': {'name': '', 'role': 'director', 'via': 'pin'}}))
+        self.assertFalse(self.may({'manager': True, 'user': {'name': 'Pat Moe', 'role': 'manager', 'via': 'pin'}}))
+        for role in ('lead', 'trainer', 'member'):
+            self.assertFalse(self.may({'user': {'name': 'Timothy Lane', 'role': role, 'via': 'pin'}}), role)
+            # even one somehow carrying a manager session
+            self.assertFalse(self.may({'manager': True, 'director': True, 'user': {'name': 'Leo Park', 'role': role, 'via': 'pin'}}), role)
         self.assertFalse(self.may({}))
+
+    def test_never_above_your_own_tier(self):
+        def within(sess, role):
+            with appmod.app.test_request_context():
+                appmod.session.update(sess)
+                return appmod._view_as_within(role)
+        for role in ('member', 'trainer', 'lead', 'admin'):
+            self.assertTrue(within(ASHLEY, role), role)
+            self.assertTrue(within(KIANNA, role), role)
+        self.assertFalse(within(ASHLEY, 'director'))
+        self.assertTrue(within(KIANNA, 'director'))
+        self.assertFalse(within({}, 'member'))
+        self.assertFalse(within(KIANNA, 'operator'))
 
     def test_status_and_sign_in_say_so(self):
         src = read('app.py')
-        self.assertIn("'viewAs': _may_view_as(),", src)
-        self.assertEqual(src.count("'viewAs': _may_view_as()"), 2)
+        self.assertIn("'viewAs': _view_as_tier() or False,", src)
+        self.assertEqual(src.count("'viewAs': _view_as_tier() or False"), 2)
 
 
 class Pea(unittest.TestCase):
@@ -74,11 +99,27 @@ class Pea(unittest.TestCase):
         self.as_(TIM)
         self.assertEqual([p['position'] for p in self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json()['positions']], ['iPOS'])
 
+    def test_every_director_and_the_admin_team(self):
+        for sess in (KIANNA, ASHLEY):
+            self.as_(sess)
+            self.assertEqual([p['position'] for p in self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json()['positions']], ['iPOS'])
+
     def test_nobody_else_can_ask(self):
         self.as_({'user': {'name': 'Ben Cole', 'role': 'member', 'via': 'pin'}})
         self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json(), {'name': None, 'positions': []})
-        self.as_(dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'}))
-        self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json(), {'name': None, 'positions': []})
+        self.as_({'user': {'name': 'Leo Park', 'role': 'lead', 'via': 'pin'}})
+        self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json()['positions'], [])
+
+    def test_the_admin_team_never_as_a_director(self):
+        names = appmod._director_names
+        appmod._director_names = lambda: {appmod._name_key('Ana Ruiz')}
+        try:
+            self.as_(ASHLEY)
+            self.assertEqual(self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json()['positions'], [])   # her own (none), not the director's
+            self.as_(KIANNA)
+            self.assertEqual([p['position'] for p in self.c.get('/api/me/pea?as=Ana%20Ruiz').get_json()['positions']], ['iPOS'])
+        finally:
+            appmod._director_names = names
 
 
 class TheSameHome(unittest.TestCase):
@@ -89,7 +130,9 @@ class TheSameHome(unittest.TestCase):
     def setUp(self):
         self._people = appmod._pass_people
         appmod._pass_people = lambda: [{'id': appmod._pass_key('Ana Ruiz'), 'name': 'Ana Ruiz', 'role': 'member'},
-                                       {'id': appmod._pass_key('Tia Wells'), 'name': 'Tia Wells', 'role': 'trainer'}]
+                                       {'id': appmod._pass_key('Tia Wells'), 'name': 'Tia Wells', 'role': 'trainer'},
+                                       {'id': appmod._pass_key('Kianna Ramos'), 'name': 'Kianna Ramos', 'role': 'director'},
+                                       {'id': appmod._pass_key('Ashley Ramirez'), 'name': 'Ashley Ramirez', 'role': 'admin'}]
 
     def tearDown(self):
         appmod._pass_people = self._people
@@ -106,11 +149,21 @@ class TheSameHome(unittest.TestCase):
         self.assertEqual(self.seen(TIM, '/api/home/lines?as=Tia%20Wells&role=director')['role'], 'trainer')  # never a made-up one
         self.assertEqual(self.seen(TIM, '/api/home/lines?as=Timothy%20Lane&role=admin')['role'], 'admin')   # the Admin Team's card, his name
 
-    def test_only_tim_and_only_a_read(self):
-        other = dict(TIM, user={'name': 'Kianna Ramos', 'role': 'director', 'via': 'pin'})
-        self.assertEqual(self.seen(other, '/api/home/lines?as=Ana%20Ruiz&role=member')['name'], 'Kianna Ramos')
+    def test_every_director_and_the_admin_team(self):
+        self.assertEqual(self.seen(KIANNA, '/api/home/lines?as=Ana%20Ruiz&role=member')['name'], 'Ana Ruiz')
+        self.assertEqual(self.seen(ASHLEY, '/api/home/lines?as=Tia%20Wells&role=trainer')['name'], 'Tia Wells')
+        # Never above their own tier: the Admin Team reads no director's Home, under any role.
+        for role in ('lead', 'admin', 'director', ''):
+            got = self.seen(ASHLEY, f'/api/home/lines?as=Kianna%20Ramos&role={role}')
+            self.assertEqual((got['name'], got.get('seen')), ('Ashley Ramirez', None), role)
+        self.assertEqual(self.seen(TIM, '/api/home/lines?as=Kianna%20Ramos&role=lead')['name'], 'Kianna Ramos')
+
+    def test_only_those_who_may_and_only_a_read(self):
         member = {'user': {'name': 'Ben Cole', 'role': 'member', 'via': 'pin'}}
         self.assertEqual(self.seen(member, '/api/home/lines?as=Ana%20Ruiz')['name'], 'Ben Cole')
+        lead = {'user': {'name': 'Leo Park', 'role': 'lead', 'via': 'pin'}}
+        self.assertEqual(self.seen(lead, '/api/home/lines?as=Ana%20Ruiz')['name'], 'Leo Park')
+        self.assertEqual(self.seen(ASHLEY, '/api/me/home?as=Ana%20Ruiz', 'POST')['name'], 'Ashley Ramirez')
         self.assertIsNone(self.seen({}, '/api/home/lines?as=Ana%20Ruiz'))
         self.assertEqual(self.seen(TIM, '/api/me/home?as=Ana%20Ruiz', 'POST')['name'], 'Timothy Lane')    # nothing saved as someone else
         self.assertEqual(self.seen(TIM, '/api/home/lines')['name'], 'Timothy Lane')
@@ -199,6 +252,13 @@ vm.runInContext('vaStart("lead", vaDefaultName("lead"))', ctx); out.lead = seen(
 vm.runInContext('vaStart("admin", "")', ctx); out.admin = seen();
 vm.runInContext('vaStop()', ctx); out.back = seen();
 vm.runInContext('vaStart("trainer", "Ana Ruiz"); vaQuit()', ctx); out.quit = seen();
+// The Admin Team (Dec 8 2026): up to its own tier, which is itself.
+vm.runInContext('acUser = {name: "Ashley Ramirez", role: "admin", via: "pin"}; siIdentity = Object.assign({}, siIdentity, {name: "Ashley Ramirez", role: "admin"}); vaSetAllowed("admin")', ctx);
+out.adminRoles = vm.runInContext('vaRoles().map(r => r[0])', ctx);
+vm.runInContext('vaStart("director", "")', ctx); out.adminAsDirector = seen();
+vm.runInContext('vaStart("lead", "Leo Park")', ctx); out.adminAsLead = seen();
+vm.runInContext('vaStart("admin", "")', ctx); out.adminSelf = seen();
+vm.runInContext('vaSetAllowed("director")', ctx); out.dirRoles = vm.runInContext('vaRoles().map(r => r[0])', ctx);
 out.drawn = vm.runInContext('drawn', ctx);
 process.stdout.write(JSON.stringify(out));
 """
@@ -216,6 +276,12 @@ class Page(unittest.TestCase):
         self.assertEqual(got['back'], me)
         self.assertEqual(got['quit'], me)
         self.assertGreater(got['drawn'], 0)
+        ash = {'role': 'admin', 'name': 'Ashley Ramirez', 'si': 'admin', 'mgr': True, 'may': True, 'on': False}
+        self.assertEqual(got['adminRoles'], ['member', 'trainer', 'lead', 'admin'])     # no Director
+        self.assertEqual(got['adminAsDirector'], ash)                                    # refused: above her tier
+        self.assertEqual(got['adminAsLead'], {'role': 'lead', 'name': 'Leo Park', 'si': 'lead', 'mgr': False, 'may': False, 'on': True})
+        self.assertEqual(got['adminSelf'], ash)                                          # her own tier is her
+        self.assertEqual(got['dirRoles'], ['member', 'trainer', 'lead', 'admin', 'director'])
 
     def test_wired_in(self):
         page = read('cfa-buda-ops-hub-complete.html')
@@ -264,6 +330,14 @@ vm.runInContext(`tmPinNames = [{name: 'Ana Ruiz', role: 'member'}, {name: 'Leo P
   {name: 'Priya Shah', role: 'lead'}, {name: 'Rosa Diaz', role: 'trainer'}];`, ctx);
 out.member = names('member'); out.trainer = names('trainer'); out.lead = names('lead');
 out.defaultTrainer = vm.runInContext('vaDefaultName("trainer")', ctx);
+// Whose day is a list of people, not a drop down (Tim, Dec 8 2026).
+const rows = h => (h.match(/data-va-person="([^"]+)"/g) || []).map(x => x.slice(16, -1));
+out.rows = rows(vm.runInContext('vaPeopleHtml("trainer")', ctx));
+out.groups = (vm.runInContext('vaPeopleHtml("trainer")', ctx).match(/va-group-h">([^<]+)/g) || []).map(x => x.slice(12));
+out.found = rows(vm.runInContext('vaFind = "ro"; vaPeopleHtml("trainer")', ctx));
+out.none = /Nobody matches/.test(vm.runInContext('vaFind = "zz"; vaPeopleHtml("trainer")', ctx));
+out.initials = vm.runInContext('[vaInitials("Maya Chen"), vaInitials("Dulce (Valeria) Delgado Garza"), vaInitials("Cher")]', ctx);
+vm.runInContext('vaFind = ""', ctx);
 vm.runInContext('vaSetAllowed(true)', ctx);
 out.offLabel = /View as/.test(btn.html);
 vm.runInContext('vaStart("trainer", "Maya Chen")', ctx);
@@ -289,6 +363,12 @@ class Tiers(unittest.TestCase):
         self.assertEqual(got['trainer'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
         self.assertEqual(got['lead'], ['Leo Park', 'Priya Shah'])
         self.assertEqual(got['defaultTrainer'], 'Diego Flores')
+        # A row a person, grouped, initials first; Find someone narrows them.
+        self.assertEqual(got['rows'], ['Diego Flores', 'Maya Chen', 'Rosa Diaz'])
+        self.assertEqual(got['groups'], ['On today', 'Not on the schedule'])
+        self.assertEqual(got['found'], ['Rosa Diaz'])
+        self.assertTrue(got['none'])
+        self.assertEqual(got['initials'], ['MC', 'DG', 'CH'])
         # The header button is View as, then Back to me, and one tap is him again.
         self.assertTrue(got['offLabel'])
         self.assertTrue(got['onLabel'])
@@ -297,6 +377,8 @@ class Tiers(unittest.TestCase):
 
     def test_sheet_offers_the_way_back(self):
         src = read('static', 'js', 'view-as.js')
-        self.assertIn("if(r.dataset.vaRole === 'director' && vaAs){ vaClose(); vaStop(); return; }", src)
+        self.assertIn("if(r.dataset.vaRole === vaTop && vaAs){ vaClose(); vaStop(); return; }", src)
         self.assertIn('data-va-back-sheet', src)
+        self.assertNotIn('<select', src)                                # no drop down (Tim, Dec 8 2026)
+        self.assertIn("e.target.closest('[data-va-person]')", src)      # a name is one tap
         self.assertIn('.va-sheet-back{', read('static', 'css', 'theme-cfa.css'))
