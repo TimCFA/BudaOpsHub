@@ -707,6 +707,22 @@ Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
 back. Insights are English only for now. Home's line still reads `month`.
 Tests: `tests/test_pea_insights.py`.
 
+Only the team today (Tim, Dec 7 2026: Levelset and PEAs listed people "that
+have long since left"; "We can pair it from our profile list, that should
+be an exhaustive list"): a Levelset name is listed only when it pairs with
+someone on Profiles' list, the clock-in PIN list and the Directors
+(`peaListed` / `peaOnTeam` in pea-ratings.js, `pea_mine.on_team` for
+Insights; a name linked by hand pairs with that name only, any other with
+every name the matcher fits, so a name that could be two people keeps
+both). Manage → Levelset's strength map and name matching, the All-Green
+fallback, Team, Raters and Insights' people cards (who is waiting,
+positions, scores, who moved, who gives them, calibration) follow it;
+the PEAs given (pace, when, Home's PEAs a day) still count every PEA. No PIN
+list read, nobody hidden. The names hidden fold away at the foot of Name
+matching, each with "On the team as…" to link it. Ratings are never
+deleted. Levelset's own embedded board is Levelset's. Tests:
+`tests/test_pea_active_team.py`.
+
 Team and Raters (Tim, Dec 4 2026: he loved them "to track upward and
 downward progression of our people and also how well leaders and trainers
 are doing with their submissions"; team-pea.js, `tp`) moved here from

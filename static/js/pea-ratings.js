@@ -433,6 +433,13 @@ function peaPositionSummaries(people){
   return byPos;
 }
 
+// The strength map's people: only the team today (peaListed).
+function peaStrengthListed(){
+  const all = peaStrengthByPerson(), out = {};
+  Object.keys(all).forEach(n => { if(peaListed(n)) out[n] = all[n]; });
+  return out;
+}
+
 function peaRenderPositionView(people){
   const byPos = peaPositionSummaries(people);
   const known = new Set(PEA_POSITION_GROUPS.flatMap(g => g.positions));
@@ -485,7 +492,7 @@ function peaRenderPersonList(people){
   const q = peaPersonFilter.trim().toLowerCase();
   const order = PEA_POSITION_GROUPS.flatMap(g => g.positions);
   const rank = pos => { const i = order.indexOf(pos); return i === -1 ? order.length : i; };
-  const names = Object.keys(people).filter(n => (!q || n.toLowerCase().includes(q)) && !(typeof teamHasLeft === 'function' && teamHasLeft(n))).sort((a, b) => a.localeCompare(b));
+  const names = Object.keys(people).filter(n => (!q || n.toLowerCase().includes(q)) && peaListed(n)).sort((a, b) => a.localeCompare(b));   // the team today
   if(!names.length) return `<p class="pea-muted">No one matches "${escapeHtml(peaPersonFilter)}".</p>`;
   // Each team member's side (from the rosters), so the card can say whether
   // they're all green there (every rated position green) and which of the
@@ -532,7 +539,7 @@ function renderPeaManage(){
     root.innerHTML = '<p class="pea-muted">Upload a PEA ratings PDF above to see where each team member stands in each position.</p>';
     return;
   }
-  const people = peaStrengthByPerson();
+  const people = peaStrengthListed();
   root.innerHTML = `
     <div class="pea-legend">
       ${PEA_TIERS.map(t => `<span class="pea-legend-item"><span class="pea-dot pea-${t.key}"></span>${t.label} <span class="pea-muted">${t.range}</span></span>`).join('')}
@@ -563,7 +570,7 @@ document.getElementById('peaStrengthRoot').addEventListener('click', e=>{
 document.getElementById('peaStrengthRoot').addEventListener('input', e=>{
   if(e.target.id !== 'peaPersonSearch') return;
   peaPersonFilter = e.target.value;
-  document.getElementById('peaPersonList').innerHTML = peaRenderPersonList(peaStrengthByPerson());
+  document.getElementById('peaPersonList').innerHTML = peaRenderPersonList(peaStrengthListed());
 });
 
 // ----- Matching Set Ups (HotSchedules) names to Levelset names -----
@@ -671,6 +678,61 @@ function peaMatchName(rosterName, peaNames){
   return peaMatchInfo(rosterName, peaNames).match;
 }
 
+// ----- Only the team today (Tim, Dec 7 2026) -----
+// "our Levelset and PEAs tab includes team members that have long since
+// left. Can we ensure we are limiting it to active team members? We can pair
+// it from our profile list, that should be an exhaustive list." Ratings are
+// kept a year, so anyone who left in that time was still listed unless their
+// departure was logged. A Levelset name is listed only when it pairs with
+// someone on Profiles' list: the clock-in PIN list (app.py /api/team/names)
+// and the Directors. A name linked by hand in Name matching pairs with that
+// Levelset name only (and "not in Levelset yet" with none); any other pairs
+// with every Levelset name the matcher fits, so a name that could be two
+// people keeps both rather than hiding someone on the team. Until the PIN
+// list is in, nobody is hidden. Nothing is deleted: the ratings stay, and
+// the server pairs the same way for the PEAs page's Insights
+// (pea_mine.on_team). peaListed(name) is the one test every list uses.
+let peaTeamAsked = false;
+const peaOnTeamCache = new Map();
+let peaOnTeamSig = '';
+function peaTeamNames(){
+  if(typeof tmPinNames === 'undefined' || !Array.isArray(tmPinNames) || !tmPinNames.length){
+    if(!peaTeamAsked && typeof teamNamesLoad === 'function'){
+      peaTeamAsked = true;
+      teamNamesLoad().then(n => { if(n && typeof stateRerender === 'function') stateRerender(); });
+    }
+    return null;
+  }
+  const out = tmPinNames.map(p => p && p.name).filter(Boolean);
+  if(typeof dirList === 'function') dirList().forEach(d => { if(d && d.name) out.push(d.name); });
+  return out;
+}
+function peaOnTeam(peaName){
+  const team = peaTeamNames();
+  if(!team) return true;
+  const aliases = peaAliasesShown() || {};
+  const sig = team.join('\u0001') + '\u0002' + JSON.stringify(aliases);
+  if(sig !== peaOnTeamSig){ peaOnTeamSig = sig; peaOnTeamCache.clear(); }
+  if(peaOnTeamCache.has(peaName)) return peaOnTeamCache.get(peaName);
+  const k = peaRosterKey(peaName);
+  const yes = team.some(t => {
+    const linked = aliases[peaRosterKey(t)];
+    if(linked === PEA_NOT_IN_LEVELSET) return false;
+    if(linked) return linked === peaName || (peaRosterKey(t) === k);
+    return peaRosterKey(t) === k || peaNameMatches(t, peaName);
+  });
+  peaOnTeamCache.set(peaName, yes);
+  return yes;
+}
+// Listed: on the team today and not logged as left.
+function peaListed(name){
+  return !(typeof teamHasLeft === 'function' && teamHasLeft(name)) && peaOnTeam(name);
+}
+// The Levelset names hidden because they pair with nobody on the team.
+function peaOffTeamNames(peaNames){
+  return peaTeamNames() ? peaNames.filter(n => !peaOnTeam(n)) : [];
+}
+
 // ----- Name Matching card (Manage) -----
 
 // The people to match: everyone on an imported HotSchedules roster still
@@ -715,8 +777,13 @@ function peaSuggestedNames(rosterName, peaNames){
 function renderPeaNameMatching(){
   const root = document.getElementById('peaNameMatchRoot');
   if(!root) return;
-  const peaNames = Object.keys(peaStrengthByPerson()).filter(n => !(typeof teamHasLeft === 'function' && teamHasLeft(n))).sort((a, b) => a.localeCompare(b));   // not who has left
-  if(!peaNames.length){ root.innerHTML = '<p class="pea-muted">Upload PEA ratings first.</p>'; return; }
+  const allNames = Object.keys(peaStrengthByPerson()).filter(n => !(typeof teamHasLeft === 'function' && teamHasLeft(n))).sort((a, b) => a.localeCompare(b));   // not who has left
+  if(!allNames.length){ root.innerHTML = '<p class="pea-muted">Upload PEA ratings first.</p>'; return; }
+  // Matching still reads every Levelset name, so someone scheduled is never
+  // left unmatched; the lists below show only the team today, and the names
+  // that pair with nobody on Profiles' list fold away at the foot (peaListed).
+  const offTeam = new Set(peaOffTeamNames(allNames));
+  const peaNames = allNames;
   // The PIN list's names, once fetched, count as real people too.
   if(typeof tmPinNames !== 'undefined' && !tmPinNames && typeof teamNamesLoad === 'function' && !renderPeaNameMatching.asked){
     renderPeaNameMatching.asked = true;
@@ -731,12 +798,14 @@ function renderPeaNameMatching(){
   const noProfile = rows.filter(r => r.info.how === 'none');
   const auto = rows.filter(r => r.info.how === 'auto');
   const matchedPea = new Set(rows.map(r => r.info.match).filter(Boolean));
-  const notOnRoster = peaNames.filter(n => !matchedPea.has(n));
+  const notOnRoster = peaNames.filter(n => !matchedPea.has(n) && !offTeam.has(n));
+  const hidden = peaNames.filter(n => !matchedPea.has(n) && offTeam.has(n));
+  const team = (peaTeamNames() || []).slice().sort((a, b) => a.localeCompare(b));
   const seenLabel = d => d ? ` · on a roster ${peaFormatDate(d)}` : '';
 
   const options = name=>{
     const suggested = peaSuggestedNames(name, peaNames).filter(n => !matchedPea.has(n));
-    const rest = peaNames.filter(n => !suggested.includes(n));
+    const rest = peaNames.filter(n => !suggested.includes(n) && !offTeam.has(n));
     return `<option value="">Link to a Levelset name…</option><option value="${PEA_NOT_IN_LEVELSET}">Not in Levelset yet (new hire)</option>` +
       (suggested.length ? `<optgroup label="Suggested">${suggested.map(n => `<option>${escapeHtml(n)}</option>`).join('')}</optgroup>` : '') +
       `<optgroup label="Everyone in Levelset">${rest.map(n => `<option>${escapeHtml(n)}</option>`).join('')}</optgroup>`;
@@ -766,10 +835,29 @@ function renderPeaNameMatching(){
         <p class="pea-muted">Usually people who haven't been scheduled recently, left, or are spelled differently in HotSchedules.</p>
         <div class="pea-muted" style="line-height:1.7;">${notOnRoster.map(escapeHtml).join(' · ')}</div>
       </details>` : ''}
+    ${hidden.length ? `
+      <details class="pea-match-details" data-pea-hidden><summary>Not on the team, hidden across Levelset and PEAs (${hidden.length})</summary>
+        <p class="pea-muted">These Levelset names pair with nobody on Profiles, so they're left off every list here and on the PEAs page. Their ratings are kept. If one is someone on the team under another name, link them.</p>
+        ${hidden.map(n => `
+          <div class="pea-match-row">
+            <div><b>${escapeHtml(n)}</b></div>
+            <select data-pea-team-link="${escapeHtml(n)}" aria-label="Link ${escapeHtml(n)} to someone on the team"><option value="">On the team as…</option>${(() => { const sug = peaSuggestedNames(n, team); return (sug.length ? `<optgroup label="Suggested">${sug.map(t => `<option>${escapeHtml(t)}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Everyone on Profiles">${team.filter(t => !sug.includes(t)).map(t => `<option>${escapeHtml(t)}</option>`).join('')}</optgroup>`; })()}</select>
+          </div>`).join('')}
+      </details>` : ''}
   `;
 }
 
 document.getElementById('peaNameMatchRoot').addEventListener('change', async e=>{
+  const link = e.target.closest('[data-pea-team-link]');
+  if(link){
+    if(!link.value) return;
+    peaNameAliases[peaRosterKey(link.value)] = link.dataset.peaTeamLink;
+    peaNameMatchCache.clear();
+    await saveState();
+    showToast(`✓ Linked ${link.value} → ${link.dataset.peaTeamLink}`);
+    renderPeaManage();
+    return;
+  }
   const sel = e.target.closest('[data-pea-alias]');
   if(!sel || !sel.value) return;
   peaNameAliases[peaRosterKey(sel.dataset.peaAlias)] = sel.value;
