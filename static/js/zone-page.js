@@ -155,7 +155,7 @@ function zrDayHtml(nowMin){
     <div class="zr-list">${cards}</div>
     <div class="zr-wide">
       ${zrBoardHtml(list, leader)}
-      <div class="zr-side">${zrHistoryHtml()}${leader ? zrRecentHtml() : ''}</div>
+      <div class="zr-side">${zrHistoryHtml()}${zrLeadersHtml(nowMin)}${leader ? zrRecentHtml() : ''}</div>
     </div>`;
 }
 
@@ -231,6 +231,121 @@ function zrRecentHtml(){
       <div class="zr-b-top"><h3 class="rn-kicker">Zones · last ${days.length} open days</h3></div>
       <p class="zr-recent-say">${escapeHtml(say)}</p>
       ${rows.map(r => `<div class="zr-recent-row"><span><i class="rn-ic">${ZONE_ICONS[r.zone] || ''}</i>${escapeHtml(r.zone)}</span>${zrBar(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '')}<b>${r.pct}%</b></div>`).join('')}
+    </section>`;
+}
+
+// ----- Zone reset leaders (Tim, Dec 8 2026: "Leaderboard for zone resets,
+// who is the best at completing them") -----
+// Who gets their zones done. A person's resets are the zones they owned at
+// each handoff (zrZoneOwners: their Set Ups position, or a zone handed to
+// them; the Lead Captain owns Final Check), on the open days of the week,
+// today's only once its hour is over. Their score is the share of those
+// zones' items that got ticked, whoever ticked them (the zone is theirs; a
+// shared zone counts for each owner). A share, not a count, so working more
+// shifts isn't a head start; three resets at least to be on the board
+// (ZR_LB_MIN), so one perfect reset doesn't top it. Ties go to more zones
+// finished, then more resets. Everything comes from what the phone already
+// holds (ticks and Set Ups keep 14 days), so This week and Last week are
+// both there; nothing new is saved.
+// Encouraging, never a list of shame (Tim, Dec 8 2026; Nov 23 2026: no
+// counts of what's wrong for the team): the team sees the top five and their
+// own week, worded as what's next; leaders see everyone on the board.
+const ZR_LB_MIN = 3;                // resets in the period to be on the board
+const ZR_LB_TEAM = 5;               // how many the team sees
+let zrLbPeriod = 'week';            // 'week' | 'last'
+function zrMonday(iso){
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return toLocalISODate(d);
+}
+function zrAddDays(iso, n){ const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return toLocalISODate(d); }
+// The period's open days: {from, to, days}. This week runs Monday to today.
+function zrLbRange(period, todayIso){
+  const mon = zrMonday(todayIso);
+  const from = period === 'last' ? zrAddDays(mon, -7) : mon;
+  const to = period === 'last' ? zrAddDays(mon, -1) : todayIso;
+  const days = [];
+  for(let d = from; d <= to; d = zrAddDays(d, 1)) if(new Date(d + 'T12:00:00').getDay() !== 0) days.push(d);
+  return {from, to, days};
+}
+// [{name, resets, finished, n, d, pct}] for everyone who owned a zone, the
+// board's order. `nowMin` decides which of today's handoffs are over.
+function zrLeaderboard(period, nowMin){
+  const {days} = zrLbRange(period, today);
+  const by = new Map();
+  days.forEach(day => zoneResetDayparts.forEach((h, i) => {
+    const end = i === zoneResetDayparts.length - 1 ? 1440 : zrMins(h.time) + 60;
+    if(day > today || (day === today && nowMin < end)) return;
+    ALL_ZONE_NAMES.forEach(zone => {
+      const owners = zrZoneOwners(day, h.name, zone).all;
+      if(!owners.length) return;
+      const {checked, total} = getZoneCompletion(day, h.name, zone);
+      if(!total) return;
+      owners.forEach(name => {
+        const key = String(name).trim().toLowerCase();
+        const row = by.get(key) || {name: String(name).trim(), resets: 0, finished: 0, n: 0, d: 0};
+        row.resets++; row.n += Math.min(checked, total); row.d += total;
+        if(checked >= total) row.finished++;
+        by.set(key, row);
+      });
+    });
+  }));
+  return [...by.values()].map(r => ({...r, pct: r.d ? Math.round(100 * r.n / r.d) : 0}))
+    .sort((a, b) => (b.n / b.d) - (a.n / a.d) || b.finished - a.finished || b.resets - a.resets || a.name.localeCompare(b.name));
+}
+function zrLbMe(rows){
+  const me = typeof acUser !== 'undefined' && acUser && acUser.name ? acUser.name : '';
+  if(!me) return null;
+  const same = typeof rnSame === 'function' ? rnSame : (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  return rows.find(r => same(r.name, me)) || null;
+}
+function zrLbRowHtml(r, rank, mine){
+  return `<li class="zr-lb-row${rank === 1 ? ' is-first' : ''}${mine ? ' is-me' : ''}">
+      <span class="zr-lb-rank">${rank}</span>
+      <i class="rn-ic rn-av zr-lb-av">${escapeHtml(zrInitials(r.name))}</i>
+      <span class="zr-lb-name"><b>${escapeHtml(mine ? 'You' : suDisplayName(r.name))}</b><small>${r.finished} of ${r.resets} finished</small></span>
+      ${zrBar(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '')}
+      <b class="zr-lb-pct">${r.pct}%</b>
+    </li>`;
+}
+// The team's own line, always worded as what's next.
+function zrLbMeLine(me, onBoard, rank){
+  if(!me) return '';
+  if(!me.n) return 'Tick your zone\u2019s list at the next handoff to get on the board.';
+  if(me.resets < ZR_LB_MIN){
+    const left = ZR_LB_MIN - me.resets;
+    return `${left} more zone reset${left === 1 ? '' : 's'} puts you on the board.`;
+  }
+  if(rank && rank <= ZR_LB_TEAM) return rank === 1 ? 'You’re leading the way. Keep it going!' : 'You’re in the top five. Nice work!';
+  const fifth = onBoard[ZR_LB_TEAM - 1];
+  const gap = fifth ? Math.max(1, fifth.pct - me.pct) : 0;
+  return gap ? `${gap}% more of your zones puts you in the top five.` : 'Every item you tick counts.';
+}
+function zrLeadersHtml(nowMin){
+  const leader = zrLeaderView();
+  const rows = zrLeaderboard(zrLbPeriod, nowMin);
+  const onBoard = rows.filter(r => r.resets >= ZR_LB_MIN && r.n > 0);   // a 0% is nobody's place on a board
+  const me = zrLbMe(rows);
+  const rank = me ? onBoard.indexOf(me) + 1 : 0;
+  const shown = leader ? onBoard : onBoard.slice(0, ZR_LB_TEAM);
+  const tabs = [['week', 'This week'], ['last', 'Last week']].map(([k, label]) =>
+    `<button type="button" class="zr-lb-tab${zrLbPeriod === k ? ' is-on' : ''}" data-zr-lb="${k}" aria-pressed="${zrLbPeriod === k}">${label}</button>`).join('');
+  const top = onBoard[0];
+  const head = top ? `<p class="zr-lb-say"><b>${escapeHtml(me && me === top ? 'You' : suDisplayName(top.name))}</b> ${me && me === top ? 'are' : 'is'} leading the way: ${top.pct}% of ${me && me === top ? 'your' : 'their'} zones done.</p>`
+    : `<p class="zr-lb-say">${zrLbPeriod === 'week' ? 'Nobody\u2019s on the board yet this week. Reset your zone to be the first.' : 'Nobody made the board last week.'}</p>`;
+  const mine = !leader && me && me.resets >= ZR_LB_MIN && rank > ZR_LB_TEAM ? `<ol class="zr-lb-list zr-lb-mine" start="${rank}">${zrLbRowHtml(me, rank, true)}</ol>` : '';
+  const meLine = leader ? '' : zrLbMeLine(me, onBoard, rank);
+  const few = leader ? rows.filter(r => r.resets < ZR_LB_MIN && r.n > 0) : [];
+  const none = leader ? rows.filter(r => !r.n) : [];
+  return `<section class="zr-lb" aria-label="Zone reset leaders">
+      <div class="zr-b-top"><h3 class="rn-kicker">Zone reset leaders</h3><span class="zr-lb-tabs">${tabs}</span></div>
+      ${head}
+      ${shown.length ? `<ol class="zr-lb-list">${shown.map((r, i) => zrLbRowHtml(r, i + 1, me === r)).join('')}</ol>` : ''}
+      ${mine}
+      ${meLine ? `<p class="zr-lb-me">${escapeHtml(meLine)}</p>` : ''}
+      ${few.length ? `<p class="zr-lb-few">Under ${ZR_LB_MIN} resets so far: ${escapeHtml(few.map(r => `${suDisplayName(r.name)} ${r.pct}%`).join(', '))}</p>` : ''}
+      ${none.length ? `<details class="zr-lb-few"><summary>Still to start on their zones: ${none.length}</summary>${escapeHtml(none.map(r => suDisplayName(r.name)).join(', '))}</details>` : ''}
+      <p class="zr-lb-how">The share of your zones' items done at each handoff you owned. ${ZR_LB_MIN} resets to be on the board.</p>
     </section>`;
 }
 
@@ -389,6 +504,8 @@ function zrCloseSheet(){
 }
 
 document.getElementById('zoneButtonRow').addEventListener('click', e => {
+  const lb = e.target.closest('[data-zr-lb]');
+  if(lb){ zrLbPeriod = lb.dataset.zrLb === 'last' ? 'last' : 'week'; renderZoneResetCard(); return; }
   const handoff = e.target.closest('[data-zr-handoff]');
   if(handoff || e.target.closest('[data-zr-back]')){
     currentZoneDaypart = handoff ? handoff.dataset.zrHandoff : '';

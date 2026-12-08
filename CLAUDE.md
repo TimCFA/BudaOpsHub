@@ -376,6 +376,21 @@ holds (`zrBoardHtml`, `zrRecentHtml`). A phone keeps the page as it was. Tests:
 `tests/test_zone_reset_flow.py` (runs the page in node) and
 `tests/test_zone_owners.py`.
 
+Zone reset leaders (Tim, Dec 8 2026: "Leaderboard for zone resets, who is
+the best at completing them"; `zrLeadersHtml` in zone-page.js, "Zone reset
+leaders" in theme-cfa.css), under the last six days on every screen size,
+This week or Last week. A person's resets are the zones they owned at each
+handoff (`zrZoneOwners`: their Set Ups spot, a zone handed to them, Final
+Check for the Lead Captain), today's only once its hour is over; the score
+is the share of those zones' items ticked, whoever ticked them, so more
+shifts is no head start. Three resets at least (`ZR_LB_MIN`) and something
+ticked to be on the board; ties go to zones finished, then resets. Leaders
+see everyone, then who is under three and who hasn't started (folded); the
+team sees the top five and their own row and one line on what's next, never
+who is behind. Read from the ticks and Set Ups the phone holds (14 days), so
+nothing is saved; a month or more would need owners kept in the nightly
+tally. English only (front of house). Tests: `tests/test_zone_leaders.py`.
+
 The Leader Transition List is off the hub for now (Tim, Nov 23 2026: it
 wasn't being used and added clutter; it comes back when list execution is
 stronger or leaders ask for it). Its pill, its page and its row in the
