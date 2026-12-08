@@ -3974,8 +3974,21 @@ def _huddle_timer_events():
 # The shift's numbers are read from what the hub already holds: Know the
 # Numbers, waste, food safety and Zone Resets in the saved state (read only),
 # and the Timers page's events.
+# What to say to the team (Dec 2026): who is new (the first 60 days, Home's
+# window, name and day number only) and whose birthday or work anniversary
+# it is (name and kind only, never a year or an age), from Profiles.
+def _huddle_extras(iso):
+    import celebrate_api
+    profs = _profiles_all() or {}
+    crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
+    found = [v for v in profs.values() if isinstance(v, dict) and v.get('name')] if isinstance(profs, dict) else []
+    d = datetime.strptime(iso, '%Y-%m-%d').date()
+    return {'newHires': new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
+            'celebrate': [{'name': o['name'], 'kind': o['kind']} for o in celebrate_api.occurrences(crew, found, d, d)]}
+
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
-                    tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events)
+                    tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events,
+                    extras=_huddle_extras)
 
 # ===== SCOREBOARD: THE LEAD MEASURES (Dec 4 2026) =====
 # The Scoreboard's six lead measures by week (scoreboard_api.py; the page is

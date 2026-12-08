@@ -382,7 +382,7 @@ button,input,select,textarea{font-family:inherit;}
    taller than the screen scrolls rather than running off its top. :where()
    keeps these at no weight, so a sheet's own rules still win.
    tests/test_sheet_scroll.py. */
-html:has(.overlay.active, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom),
+html:has(.overlay.active, .hd-scrim, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom),
 html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:hidden;}
 :where(.overlay){overscroll-behavior:contain;}
 :where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}

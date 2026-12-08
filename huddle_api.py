@@ -64,6 +64,7 @@ from datetime import date as _date, datetime, timedelta
 
 from flask import jsonify, request
 
+import celebrate_api
 import timers_api
 
 ROOT = 'huddle'
@@ -85,7 +86,7 @@ DAYPARTS = [
     ('Dinner (5:00-10:00)', '17:00'),
 ]
 # The kinds of goal on Tim's Pre-Shift Card, in its order.
-GOAL_KINDS = ('pec', 'lead', 'system')
+GOAL_KINDS = ('priority', 'pec', 'lead', 'system')     # 'priority': the ONE priority as the huddle's one goal (Dec 2026)
 RESULTS = ('hit', 'partly', 'missed')
 EVENT_TYPES = ('pre', 'post', 'focus')
 # Quick picks, from the card. The page offers them; the server keeps whatever was written.
@@ -316,6 +317,58 @@ def with_kept(live, kept):
     return {k: (v if v not in (None, 0) else kept.get(k, v)) for k, v in live.items()}
 
 
+# ----- what to say to the team ---------------------------------------------------------
+# Since Dec 2026 (Tim: "simpler and more of a value add") a huddle opens on a
+# short list the leader reads out, written from what the hub already holds:
+# the note the last leader left, who is new on this daypart, who to
+# celebrate, how this daypart went last time. Nothing here is typed in.
+
+NOTE_DAYS = 3          # a note for the next leader reaches back this many days (over a closed Sunday)
+LAST_DAYS = 7          # "last time" is the same daypart on the latest open day in this many
+
+
+def handoff_note(huddles, side, iso, daypart, days_before):
+    """The latest note for the next leader before this daypart on this
+    side: an earlier daypart today; the day's first daypart also hears the
+    latest one left on the days before (`days_before`, newest first), so
+    yesterday's close reaches the morning and no later. {text, by, date,
+    daypart} or None."""
+    names = [n for n, _ in DAYPARTS]
+    i = names.index(daypart)
+    order = [(iso, n) for n in reversed(names[:i])] + ([(d, n) for d in days_before for n in reversed(names)] if i == 0 else [])
+    for day, name in order:
+        post = (huddles.get(f'{day}|{side}|{name}') or {}).get('post')
+        if post and post.get('handoff'):
+            return {'text': post['handoff'], 'by': post.get('by', ''), 'date': day, 'daypart': name}
+    return None
+
+
+def last_time(numbers, date_iso):
+    """The parts of a daypart's numbers worth saying out loud: productivity,
+    the timers and how many zones were finished. None when none is known."""
+    if not isinstance(numbers, dict):
+        return None
+    p, t = numbers.get('productivity'), numbers.get('timers')
+    zones = [z for h in (numbers.get('zones') or []) for z in h.get('zones') or []]
+    out = {'date': date_iso,
+           'productivity': p if p and p.get('actual') is not None else None,
+           'timers': t if t and any(t.values()) else None,
+           'zones': {'done': sum(1 for z in zones if z['checked'] >= z['total']), 'total': len(zones)} if any(z['checked'] for z in zones) else None}
+    return out if out['productivity'] or out['timers'] or out['zones'] else None
+
+
+def on_shift(found, people):
+    """The entries of `found` ([{name, ...}]) who are among `people`, the
+    names on a daypart's Set Ups, under their Set Ups name. The hub's one
+    spelling rule (celebrate_api.same_person), never a guess."""
+    out = []
+    for f in found or ():
+        hit = [n for n in people if celebrate_api.same_person(n, f.get('name'))]
+        if len(hit) == 1:
+            out.append({**f, 'name': hit[0]})
+    return out
+
+
 # ----- the rules ---------------------------------------------------------------------
 
 def huddle_key(d):
@@ -415,9 +468,12 @@ def _text(v, cap):
 
 
 def clean_pre(d, me_name):
+    """The pre-huddle. Since Dec 2026 (Tim: "simpler and more of a value
+    add") it is the ONE priority, a number to hit if there is one, and who
+    the leader will coach: the priority is the huddle's one goal, so the
+    post-huddle, the week and the badges count it as they counted goals.
+    The old card's purpose and three goals are still taken as they were."""
     purpose, priority = _text(d.get('purpose'), 140), _text(d.get('priority'), 80)
-    if not purpose:
-        raise Refused('Say why you’re here today.')
     if not priority:
         raise Refused('Pick your ONE priority.')
     goals = []
@@ -433,7 +489,7 @@ def clean_pre(d, me_name):
                       'text': text, 'target': _text(g.get('target'), 24), 'owner': _text(g.get('owner'), 60) or me_name,
                       'focus': g.get('focus') if g.get('focus') in ('week', 'month') else ''})
     if not goals:
-        raise Refused('Write at least one goal you can check when the shift ends.')
+        goals = [{'id': 'g1', 'kind': 'priority', 'text': priority, 'target': _text(d.get('target'), 24), 'owner': me_name, 'focus': ''}]
     dev = d.get('develop') if isinstance(d.get('develop'), dict) else {}
     who = _text(dev.get('who'), 60)
     develop = {'who': who, 'skill': _text(dev.get('skill'), 120), 'pea': bool(dev.get('pea'))} if who else None
@@ -520,13 +576,15 @@ class HuddleStore:
 
 # ----- routes ----------------------------------------------------------------------------
 
-def register(app, me, setups, ref, tz, hours=None, sections=None, timer_events=None):
+def register(app, me, setups, ref, tz, hours=None, sections=None, timer_events=None, extras=None):
     """Add /api/huddle. `me()` is the signed-in person ({id, name, role}) or
     None; `setups()` Set Ups' posAssignments; `ref(path)` a Firebase
     reference; `tz` the store's time zone; `hours()` the store's hours (the
     Timers page's, timers_api.DEFAULT_CONFIG['hours'] by default);
     `sections()` the saved state's sections and `timer_events()` the Timers
-    page's events, for the shift's numbers (without them, none are shown)."""
+    page's events, for the shift's numbers (without them, none are shown);
+    `extras(iso)` that day's {newHires: [{name, day}], celebrate: [{name,
+    kind}]} for what to say to the team (without it, neither is said)."""
     store = HuddleStore(ref)
     app.extensions['huddle_store'] = store
 
@@ -554,13 +612,13 @@ def register(app, me, setups, ref, tz, hours=None, sections=None, timer_events=N
             print(f'[HUDDLE] {what} not read: {type(e).__name__}')
             return None
 
-    def numbers_for(day, now, side):
+    def numbers_for(day, now, side, secs=None, events=None):
         """A function giving a daypart's numbers on a day (the sources are read
         once), or one giving None when there are none to read."""
-        secs = read(sections, 'saved state')
+        secs = secs if secs is not None else read(sections, 'saved state')
         if secs is None:
             return lambda name, start, end: None
-        events = read(timer_events, 'timers') or []
+        events = events if events is not None else (read(timer_events, 'timers') or [])
         return lambda name, start, end: shift_numbers(secs, events, day.isoformat(), name, start, end, side) if start <= now else None
 
     @app.after_request
@@ -586,14 +644,37 @@ def register(app, me, setups, ref, tz, hours=None, sections=None, timer_events=N
         f = fold(store.events.values())
         now, iso, p_posa = now_ms(), day.isoformat(), posa()
         today = datetime.fromtimestamp(now / 1000, tz).date()
-        dayparts, numbers = [], numbers_for(day, now, side)
+        secs = read(sections, 'saved state')
+        events = (read(timer_events, 'timers') or []) if secs is not None else []
+        numbers = numbers_for(day, now, side, secs, events)
+        extra = read((lambda: extras(iso)) if extras else None, 'new hires and celebrations') or {}
+        # The latest open day before this one, for "last time".
+        before = []
+        for back in range(1, LAST_DAYS + 1):
+            d = day - timedelta(days=back)
+            w = windows(d, store_hours(), tz)
+            if w:
+                before.append((d, {n: (s0, e0) for n, s0, e0 in w}))
+                break
+        days_before = [(day - timedelta(days=b)).isoformat() for b in range(1, NOTE_DAYS + 1)]
+        dayparts = []
         for name, start, end in windows(day, store_hours(), tz):
             leads, people = on_set_up(p_posa, side, iso, name)
             h = f['huddles'].get(f'{iso}|{side}|{name}') or {'pre': None, 'post': None}
             live, kept = numbers(name, start, end), (h['post'] or {}).get('numbers')
+            last = None
+            for d, w in (before if secs is not None else ()):
+                if name in w:
+                    ph = f['huddles'].get(f'{d.isoformat()}|{side}|{name}') or {}
+                    lv = numbers_for(d, now, side, secs, events)(name, *w[name])
+                    kp = (ph.get('post') or {}).get('numbers')
+                    last = last_time(with_kept(lv, kp) if lv else kp, d.isoformat())
+            brief = {'note': handoff_note(f['huddles'], side, iso, name, days_before), 'last': last,
+                     'newHires': on_shift(extra.get('newHires'), people),
+                     'celebrate': on_shift(extra.get('celebrate'), people) if people else list(extra.get('celebrate') or [])}
             dayparts.append({'name': name, 'side': side, 'start': start, 'end': end, 'preOpens': start - PRE_OPENS_MIN * MIN,
                              'leads': leads, 'people': people, 'pre': h['pre'], 'post': h['post'], 'score': score(h),
-                             'numbers': with_kept(live, kept) if live else kept})
+                             'numbers': with_kept(live, kept) if live else kept, 'brief': brief})
         return {'serverTime': now, 'tz': str(tz), 'today': today.isoformat(), 'date': iso, 'week': week_of(day), 'month': month_of(day),
                 'me': {'name': p['name'], 'role': p['role'], 'canFocus': p['role'] in FOCUS_SETTERS},
                 'focus': {s: f['focus'].get((s, period_of(s, day))) for s in ('week', 'month')},
