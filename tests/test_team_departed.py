@@ -90,7 +90,7 @@ class Rosters(unittest.TestCase):
 class Lists(unittest.TestCase):
     def test_levelset_matching_and_the_trial_trackers_leave_them_out(self):
         pea = read('static', 'js', 'pea-ratings.js')
-        self.assertIn("const peaNames = Object.keys(peaStrengthByPerson()).filter(n => !(typeof teamHasLeft === 'function' && teamHasLeft(n)))", pea)
+        self.assertIn("const allNames = Object.keys(peaStrengthByPerson()).filter(n => !(typeof teamHasLeft === 'function' && teamHasLeft(n)))", pea)
         # The trial trackers are one page since Dec 3 2026 (trials.js): its board leaves them out.
         js = read('static', 'js', 'trials.js')
         self.assertIn("const all = (trData.trials || []).filter(t => !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)));", js)

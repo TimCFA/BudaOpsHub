@@ -472,7 +472,7 @@ class DepartedEverywhere(FixedDayTest):
     def test_every_list_leaves_them_out(self):
         for f, line in [('daypicker-and-positions.js', ".filter(p => !(typeof teamHasLeft === 'function' && teamHasLeft(p.name)))"),
                         ('team-schedule.js', "!onDay(t.name) && !(typeof teamHasLeft === 'function' && teamHasLeft(t.name))"),
-                        ('team-pea.js', "Object.keys(now).filter(name => !(typeof teamHasLeft === 'function' && teamHasLeft(name)))"),
+                        ('team-pea.js', "function tpListed(n){ return typeof peaListed === 'function' ? peaListed(n) : !(typeof teamHasLeft === 'function' && teamHasLeft(n)); }"),
                         ('all-green.js', "if(typeof teamHasLeft === 'function' && teamHasLeft(p.name)) return;"),
                         ('pea-ratings.js', "!(typeof teamHasLeft === 'function' && teamHasLeft(n))"),
                         ('leaders.js', "!(typeof teamHasLeft === 'function' && teamHasLeft(n))"),

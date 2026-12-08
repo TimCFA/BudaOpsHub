@@ -95,6 +95,34 @@ def match_name(roster_name, pea_names, aliases):
     return hits[0] if len(hits) == 1 else None
 
 
+def on_team(pea_names, team_names, aliases=None):
+    """The Levelset names that are someone on the team today (Tim, Dec 7
+    2026: Levelset and the PEAs listed people "that have long since left";
+    "We can pair it from our profile list, that should be an exhaustive
+    list"). `team_names` is the Profiles list (the clock-in PIN list and the
+    Directors). A team name a leader linked by hand in Manage pairs with that
+    Levelset name only; one marked not in Levelset with none; any other
+    pairs with every Levelset name the hub's matcher fits to it, so a name
+    that could be two people keeps both rather than hiding someone on the
+    team. None when there is no team list to pair with: then nobody is
+    hidden. Their ratings stay where they are; this only says who to list."""
+    team = [str(t or '').strip() for t in team_names or () if str(t or '').strip()]
+    if not team:
+        return None
+    names = {n for n in pea_names or () if isinstance(n, str) and n.strip()}
+    aliases = aliases if isinstance(aliases, dict) else {}
+    out = set()
+    for t in team:
+        linked = aliases.get(roster_key(t))
+        if linked == NOT_IN_LEVELSET:
+            continue
+        if linked:
+            out.update(n for n in names if n == linked or roster_key(n) == roster_key(t))
+            continue
+        out.update(n for n in names if roster_key(n) == roster_key(t) or name_matches(t, n))
+    return out
+
+
 def tier_for(avg):
     rounded = math.floor(avg * 100 + 0.5) / 100     # Math.round, as pea-ratings.js peaTierFor
     return next(t for t in TIERS if rounded >= t[2])

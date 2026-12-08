@@ -49,7 +49,7 @@ function agTeamMembers(strength){
     cutoff.setDate(cutoff.getDate() - AG_FALLBACK_DAYS);
     const since = toLocalISODate(cutoff);
     Object.entries(strength).forEach(([peaName, person])=>{
-      if(SU_LEADER_ROLES.includes(person.role) || person.lastAt.slice(0, 10) < since || (typeof teamHasLeft === 'function' && teamHasLeft(peaName))) return;
+      if(SU_LEADER_ROLES.includes(person.role) || person.lastAt.slice(0, 10) < since || (typeof peaListed === 'function' ? !peaListed(peaName) : typeof teamHasLeft === 'function' && teamHasLeft(peaName))) return;   // the team today
       const count = area => Object.keys(person.positions).filter(p => agAreaPositions(area).includes(p)).length;
       const foh = count('foh'), boh = count('boh');
       if(!foh && !boh) return;   // only a 3H Week so far

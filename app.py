@@ -2323,6 +2323,23 @@ def _pea_board_ratings(token, now=None):
         _pea_board_cache.update(at=now, ratings=ratings)
         return ratings, now, None
 
+def _pea_on_team(ratings, aliases):
+    """The Levelset names (rated or rating) that are someone on Profiles' list
+    today (Tim, Dec 7 2026: list "active team members" only; pea_mine.on_team).
+    None, and nobody hidden, when the list can't be read."""
+    try:
+        if not (_auth_lists().get('pins') or {}):
+            return None                      # no PIN list read: the Directors alone would hide the team
+        team = [p['name'] for p in _pass_people()]
+    except Exception as e:
+        print(f'[PEA BOARD] team list not read: {type(e).__name__}')
+        return None
+    names = set()
+    for r in ratings or ():
+        if isinstance(r, dict):
+            names.update(n for n in (r.get('employee'), r.get('leader')) if isinstance(n, str) and n)
+    return pea_mine.on_team(names, team, aliases)
+
 @app.route('/api/pea/board')
 def pea_board_get():
     if not _signed_in_by_name():
@@ -2346,10 +2363,12 @@ def pea_board_get():
     # directors (pea_insights). Labels are the saved section's, already cached.
     level = 'director' if session.get('manager') else 'lead' if _lead_or_up() else 'team'
     try:
-        labels = ((((_read_sections() or {}).get('pea') or {}).get('peaRatings') or {}).get('labels')) or {}
+        pea = (_read_sections() or {}).get('pea') or {}
+        labels = (pea.get('peaRatings') or {}).get('labels') or {}
+        aliases = pea.get('peaNameAliases') or {}
     except Exception:
-        labels = {}
-    out['insights'] = pea_insights.story(ratings, today=today, level=level, labels=labels)
+        labels, aliases = {}, {}
+    out['insights'] = pea_insights.story(ratings, today=today, level=level, labels=labels, team=_pea_on_team(ratings, aliases))
     out['insightsLevel'] = level
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
