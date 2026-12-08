@@ -31,7 +31,7 @@ def read(*parts):
 
 
 PAGE = read('cfa-buda-ops-hub-complete.html')
-FIRST = ['theme', 'state-and-utils', 'waste-catalog', 'setup-history', 'pea-ratings', 'setup-evaluate', 'setup-develop',
+FIRST = ['stuck-check', 'theme', 'state-and-utils', 'waste-catalog', 'setup-history', 'pea-ratings', 'setup-evaluate', 'setup-develop',
          'setup-planb', 'spanish', 'setups-board', 'setups-sheet', 'new-hires', 'setup-leaders', 'setup-rules', 'break-planner',
          'setup-fill', 'zone-reset', 'positions-editor', 'events', 'state-patch', 'storage', 'scoreboards-and-eoi',
          'navigation', 'shift-time', 'daypicker-and-positions', 'roster-changes', 'manage-and-import', 'accounts',

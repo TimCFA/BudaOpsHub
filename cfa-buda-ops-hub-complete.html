@@ -19,6 +19,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#E4EDF6">
+<!-- A page that didn't load whole (stuck-check.js; Dec 8 2026): a file of the hub's that failed to arrive, or came back as an error
+     page mid-deploy, is noted here before anything else loads, and the page reloads itself once. -->
+<script>window.hubLoadFails=[];addEventListener('error',function(e){try{var t=e.target,u=t&&t!==window&&(t.src||t.href);if(u&&String(u).indexOf(location.origin+'/static/')===0){hubLoadFails.push(String(u).split('/').pop().split('?')[0]);}else if(t===window&&e.filename&&String(e.filename).indexOf('/static/')>=0&&/SyntaxError|Unexpected token/.test(e.message||'')){hubLoadFails.push(String(e.filename).split('/').pop().split('?')[0]+' (unreadable)');}}catch(x){}},true);addEventListener('load',function(){setTimeout(function(){try{if(!hubLoadFails.length||window.stuckCheck)return;var k='cfaBudaAutoReload',w=+sessionStorage.getItem(k)||0;if(Date.now()-w>180000){sessionStorage.setItem(k,Date.now());location.reload();}}catch(x){}},1500);});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Zilla+Slab:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/main.css">
@@ -1253,6 +1256,7 @@
      managers' tools) is still coming down. Nothing can be changed until the
      rest has run and the saved data is in place (body.hub-warming), which is
      when the page starts for real, as it always did (manage-and-import.js). -->
+<script src="/static/js/stuck-check.js" defer></script>
 <script src="/static/js/theme.js" defer></script>
 <script src="/static/js/state-and-utils.js" defer></script>
 <script src="/static/js/waste-catalog.js" defer></script>

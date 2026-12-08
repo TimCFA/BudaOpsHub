@@ -1441,6 +1441,27 @@ new after their first read. Every database call is counted by path
 ("Database downloads"). Anything new that polls the database reads only
 what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
 
+## Frozen pages
+
+Tim's iPad (the Home screen app) stopped taking taps while it still
+scrolled, on Dec 7 2026 at 11 PM on Manage → Levelset and on Dec 8 at 9:21
+AM on Profiles as a deploy restarted the server, and a load at 9:24 came up
+bare (no styles); only closing the app brought it back. It couldn't be made
+to happen elsewhere, so the page watches for it (`static/js/stuck-check.js`,
+the first script, and the one-line `hubLoadFails` watcher at the top of the
+page, before any of the hub's files). A page that didn't load whole (a hub
+file failed or came back as an error page, the styles never applied, or
+`activateView` / `launchShowTab` / `stateRerender` / `saveState` missing)
+reloads itself once, not again within 3 minutes, then says "Part of the hub
+didn't load" with a Reload. Three taps on buttons that never become clicks
+show "Taps aren't getting through" with a Reload that answers the touch
+itself, not a click. Each case, plus scrolling with no touch, seconds of
+busy code, a page that ended frozen, and script errors, sends a note with no
+names to `/api/health/stuck` (one record each under `healthStuck/`, 30
+days, 30 an hour from one address, open signed out); Manage → Health lists
+the week under Frozen pages (its own read, so the week stays one read).
+Tests: `tests/test_stuck_check.py`.
+
 ## Deploying
 
 Merging to `main` deploys to Render and restarts the server for about a
