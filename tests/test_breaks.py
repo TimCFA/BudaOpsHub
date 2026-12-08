@@ -35,7 +35,11 @@ const out = vm.runInContext(`(() => {
 
   // A tablet 90 s slow: the server said 100000 at the middle of a 2 s round trip.
   serverClockNote(100000, 8000, 10000);
+  // The clock is pinned so serverNow() and Date.now() can't straddle a millisecond.
+  const realNow = Date.now, pinned = realNow();
+  Date.now = () => pinned;
   const offset = serverClockOffset, skewed = serverNow() - Date.now();
+  Date.now = realNow;
   serverClockNote(undefined, 0, 0);
   return {keys, fohSeesBoh, moved, adopted, offset, skewed, kept: serverClockOffset};
 })()`, ctx);
