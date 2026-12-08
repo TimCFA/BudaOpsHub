@@ -245,3 +245,13 @@ html[data-theme="dark"] #directorsRoot :is(.acp-drop,.acp-link,.acp-date-x,.tr-l
 html[data-theme="dark"] #directorsRoot .acp-step.is-mid{color:var(--warn-ink);}
 html[data-theme="dark"] #directorsRoot .acp-step.is-high,html[data-theme="dark"] #directorsRoot .acp-link.is-bad{color:var(--bad-ink);}
 .acp-more{margin-top:12px;}
+/* left the team (Tim, Dec 8 2026) */
+.acp-left > summary{display:flex;flex-direction:column;gap:2px;list-style:none;cursor:pointer;padding-bottom:12px;}
+.acp-left > summary::-webkit-details-marker{display:none;}
+.acp-left > summary .tr-eyebrow::after{content:"›";display:inline-block;margin-left:8px;transform:rotate(90deg);transition:transform .15s;}
+.acp-left[open] > summary .tr-eyebrow::after{transform:rotate(-90deg);}
+.acp-left > summary .acp-intro{padding-bottom:0;}
+.acp-row.is-left .tr-name{color:var(--text-secondary);}
+.acp-left-note{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--off-fill);}
+.acp-left-note b{display:block;font-size:15px;}
+.acp-left > summary .tr-eyebrow{justify-content:flex-start;gap:8px;}

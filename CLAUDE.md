@@ -858,7 +858,16 @@ acknowledgment and Add points' "what happened" are `acp-choice` buttons
 with their points, the roster is rows with switches and EN / ES, and
 Upload, Test run and Quarter close are cards like the rest. No native drop
 down, datalist or radio anywhere on the page. The Inbox draws calls and
-messages ten at a time (`PT_PAGE`, Show more). Tests: `tests/test_points.py`.
+messages ten at a time (`PT_PAGE`, Show more). People who left come off
+the Board and the Inbox (Tim, Dec 8 2026: people taken off the PIN list,
+"like McKenzie and Nathan", were still there; he picked "Hide them, keep
+records"): on the team is on the clock-in PIN list or the Directors, not
+logged as left, not Active off in Settings (`ptOnTeam`; a report's "Last,
+First (Nick)" is read with and without the nickname, matched by `rnSame`;
+nobody hidden until the PIN list is in). The rest fold under "Left the
+team" on the Board, every record kept; "Still on the team"
+(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair.
+Tests: `tests/test_points.py`.
 
 ## View as
 

@@ -432,6 +432,39 @@ class RemovingPoints(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, 'Node.js not installed')
+class LeftTheTeam(unittest.TestCase):
+    """Tim, Dec 8 2026: people taken off the PIN list were still on Points;
+    he picked "Hide them, keep records"."""
+
+    def test_nobody_hidden_before_the_pin_list(self):
+        got = run("""c => { setup(); return [ptGone('ruiz-ana'), ptGone('cole-ben'), ptBoardHtml().includes('Left the team')]; }""")
+        self.assertEqual(got, [False, False, False])
+
+    def test_off_the_pin_list_leaves_the_board_and_inbox(self):
+        got = run("""c => { setup(); const before = {msgs: ptMessageCards().map(x => x.tm).sort(), tasks: ptTasks().map(x => x.tm)};
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}];
+          const board = ptBoardHtml(), after = {msgs: ptMessageCards().map(x => x.tm).sort(), tasks: ptTasks().map(x => x.tm), review: ptReviewItems().map(e => e.tm)};
+          const kept = pointsRecords['2026-Q4']['cole-ben'].events.length;
+          pointsTeam['cole-ben'] = {name: 'Cole, Ben', onTeam: true}; const back = !ptGone('cole-ben');
+          delete pointsTeam['cole-ben']; pointsTeam['torres-maya'] = {name: 'Torres, Maya', active: false}; const inactive = ptGone('torres-maya');
+          tmPinNames = undefined; return {before, after, left: board.includes('Left the team'), coleRow: board.includes('data-pt-open="cole-ben"'), kept, back, inactive}; }""")
+        self.assertIn('cole-ben', got['before']['msgs'])
+        self.assertNotIn('cole-ben', got['after']['msgs'])
+        self.assertNotIn('cole-ben', got['after']['review'])
+        self.assertIn('ruiz-ana', got['after']['msgs'])
+        self.assertTrue(got['left'])
+        self.assertTrue(got['coleRow'])        # still there, folded, to open
+        self.assertGreater(got['kept'], 0)     # nothing deleted
+        self.assertTrue(got['back'])
+        self.assertTrue(got['inactive'])
+
+    def test_report_spelling_and_nicknames_pair(self):
+        got = run("""c => { tmPinNames = [{name: 'Kenzi Layne'}, {name: 'Nathan Ortiz'}];
+          const r = [ptOnTeam('x', 'Layne, Makenzi (Kenzi)'), ptOnTeam('y', 'Ortiz, Nathan'), ptOnTeam('z', 'Ortiz, Nate')];
+          tmPinNames = undefined; return r; }""")
+        self.assertEqual(got, [True, True, False])
+
+
 class TheLook(unittest.TestCase):
     def test_board_rows_and_banner(self):
         got = run("""c => { setup(); return ptBoardHtml(); }""")

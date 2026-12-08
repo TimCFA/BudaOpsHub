@@ -113,6 +113,56 @@ function ptImportedTwin(pool, e){
   return true;
 }
 
+// ----- Who is still on the team (Tim, Dec 8 2026: people taken off the
+// clock-in PIN list, "like McKenzie and Nathan", were still on Points; he
+// picked "Hide them, keep records") -----
+// On the team: on the PIN list (/api/team/names) or the Directors, not
+// logged as left, not turned off as Active in Settings. A punch report
+// spells a name "Last, First (Nick)", so each side is read first-name-first
+// with and without the nickname and matched the hub's one way (rnSame).
+// Until the PIN list is in, nobody is hidden. Someone not on the team
+// leaves the Board and the Inbox (their calls, messages and steps stop
+// counting) and is listed, folded, under "Left the team" with every record
+// kept; "Still on the team" (pointsTeam[tm].onTeam) brings back someone the
+// names didn't pair.
+function ptForms(n){
+  const d = APS.displayName(String(n || '')).trim();
+  const nick = (/[(\[]([^)\]]+)[)\]]/.exec(d) || [])[1];
+  const base = d.replace(/[(\[][^)\]]*[)\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  const out = [base];
+  if(nick){ const w = base.split(' '); if(w.length > 1) out.push([nick.trim()].concat(w.slice(1)).join(' ')); }
+  return out.filter(Boolean);
+}
+function ptTeamNames(){
+  if(typeof peaTeamNames === 'function') return peaTeamNames();
+  return typeof tmPinNames !== 'undefined' && Array.isArray(tmPinNames) && tmPinNames.length ? tmPinNames.map(p => p.name) : null;
+}
+const ptSameName = (a, b) => {
+  const f = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return f(a) === f(b) || (typeof rnSame === 'function' && rnSame(a, b));
+};
+const ptTeamCache = new Map();
+let ptTeamSig = '';
+function ptOnTeam(tm, name){
+  const t = (pointsTeam || {})[tm] || {};
+  if(t.onTeam === true) return true;
+  if(t.active === false) return false;
+  if(typeof teamHasLeft === 'function' && ptForms(name).some(f => teamHasLeft(f))) return false;
+  const team = ptTeamNames();
+  if(!team) return true;
+  const sig = team.length + '|' + team[0] + '|' + team[team.length - 1];
+  if(sig !== ptTeamSig){ ptTeamSig = sig; ptTeamCache.clear(); }
+  if(ptTeamCache.has(name)) return ptTeamCache.get(name);
+  const mine = ptForms(name);
+  const yes = team.some(x => ptForms(x).some(f => mine.some(m => ptSameName(f, m))));
+  ptTeamCache.set(name, yes);
+  return yes;
+}
+function ptGone(tm){
+  const r = ptQuarterRecords()[tm] || {};
+  return !ptOnTeam(tm, r.tmName || ((pointsTeam || {})[tm] || {}).name || tm);
+}
+
 // tm → {rec, score} for everyone scored this quarter.
 function ptScored(){
   const out = {}, recs = ptQuarterRecords();
@@ -129,7 +179,7 @@ function ptReviewItems(){
   const out = [], recs = ptQuarterRecords();
   Object.keys(recs).forEach(tm => {
     const r = recs[tm];
-    if(!r || ptExcluded(r.tmName)) return;
+    if(!r || ptExcluded(r.tmName) || ptGone(tm)) return;
     (r.events || []).forEach(e => { if(e.status === 'review') out.push(e); });
   });
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -328,8 +378,10 @@ const ptCount = (evs, types) => evs.filter(e => types.includes(e.type)).length;
 
 function ptBoardHtml(){
   const sc = ptScored();
+  ptTeamNames();   // asks for the PIN list once; the page draws again when it comes
   if(ptDetail && sc[ptDetail]) return ptDetailHtml(ptDetail, sc[ptDetail]);
-  const all = Object.keys(sc).map(tm => ({tm, name: APS.displayName(sc[tm].rec.tmName), ...sc[tm]}));
+  const everyone = Object.keys(sc).map(tm => ({tm, name: APS.displayName(sc[tm].rec.tmName), ...sc[tm]}));
+  const all = everyone.filter(r => !ptGone(r.tm)), left = everyone.filter(r => ptGone(r.tm)).sort((a, b) => a.name.localeCompare(b.name));
   const q = ptSearch.trim().toLowerCase();
   const rows = all.filter(r => (ptShowZero || r.score.total > 0 || r.score.events.length) && (!q || r.name.toLowerCase().includes(q)))
     .sort((a, b) => b.score.total - a.score.total || a.name.localeCompare(b.name));
@@ -361,6 +413,8 @@ function ptBoardHtml(){
       ${rows.length ? rows.map(row).join('') : `<p class="acp-empty">${tracked ? 'No one matches.' : 'No points recorded yet this quarter.'}</p>`}
       <label class="acp-zero"><input type="checkbox" data-pt-zero ${ptShowZero ? 'checked' : ''}> Show everyone at 0</label>
     </section>
+    ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept; nothing of theirs waits in the Inbox.</span></summary>
+      ${left.map(r => `<button type="button" class="tr-row acp-row is-left" data-pt-open="${escapeHtml(r.tm)}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b><span class="tr-meta">${r.score.events.length} event${r.score.events.length === 1 ? '' : 's'} this quarter</span></span><b class="acp-total is-clear">${r.score.total}</b></button>`).join('')}</details>` : ''}
     ${ptLadderHtml(null)}`;
 }
 
@@ -413,6 +467,8 @@ function ptDetailHtml(tm, s){
       <div class="tr-tile"><b>${ptCount(s.score.events, ['ncns', 'callout_lt24', 'callout_24', 'callout_doc'])}</b><span class="tr-tile-l">Shifts missed</span></div>
       <div class="tr-tile"><b>${ptCount(s.score.events, ['pickup', 'cover', 'aboveb', 'extended', 'adjust'])}</b><span class="tr-tile-l">Credits</span></div>
     </div>
+    ${ptGone(tm) ? `<div class="acp-left-note"><span class="tr-grow"><b>Left the team</b><span class="tr-meta">Not on the clock-in PIN list, so nothing of theirs is in the Inbox. Their record stays.</span></span><button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="1">Still on the team</button></div>`
+      : (pointsTeam[tm] || {}).onTeam === true ? `<div class="acp-left-note"><span class="tr-grow"><span class="tr-meta">Kept on the board by hand.</span></span><button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="">Go by the PIN list</button></div>` : ''}
     ${admin ? `<button type="button" class="tr-btn is-quiet acp-takeoff" data-pt-takeoff="${escapeHtml(tm)}" ${total > 0 ? '' : 'disabled'}>Take points off</button>`
       : `<p class="acp-intro acp-admin-note">${typeof vaActive === 'function' && vaActive() ? 'View as: removing points is off.' : 'Directors and the Admin Team, signed in by name, can remove points.'}</p>`}
     <section class="tr-card"><h3 class="tr-eyebrow">Events <span class="tr-count">newest first</span></h3><ol class="acp-evs">${all.map(ev).join('')}</ol></section>
@@ -607,7 +663,7 @@ function ptSetLang(tm, lang){
 function ptMessageCards(sc){
   sc = sc || ptScored();
   const s0 = ptSettings();
-  return Object.keys(sc).sort((a, b) => sc[b].score.total - sc[a].score.total || a.localeCompare(b)).map(tm => {
+  return Object.keys(sc).filter(tm => !ptGone(tm)).sort((a, b) => sc[b].score.total - sc[a].score.total || a.localeCompare(b)).map(tm => {
     const s = sc[tm], lang = ptLang(tm);
     // A removal they were already told about goes out as its own line (ptFixes).
     const fresh = s.score.events.filter(e => !e.messagedAt && e.type !== 'carryover').concat(ptFixes(s.rec, lang));
@@ -673,7 +729,7 @@ function ptOwed(s){
 function ptTasks(sc){
   sc = sc || ptScored();
   const out = [];
-  Object.keys(sc).forEach(tm => {
+  Object.keys(sc).filter(tm => !ptGone(tm)).forEach(tm => {
     const s = sc[tm];
     ptOwed(s).forEach(l => { const a = (s.rec.assign || {})[l.at]; out.push({tm, name: APS.displayName(s.rec.tmName), total: s.score.total, at: l.at, label: l.label, leader: (a && a.leader) || ''}); });
   });
@@ -1230,6 +1286,8 @@ document.addEventListener('click', e => {
   if(t.closest('[data-pt-close]')){ ptConfirm = 'close'; renderDirectorsView(); return; }
   if(t.closest('[data-pt-close-go]')){ if(ptCloseQuarter()){ saveState(); showToast('Quarter closed'); } ptConfirm = ''; renderDirectorsView(); return; }
   if(t.closest('[data-pt-confirm-cancel]')){ ptConfirm = ''; renderDirectorsView(); return; }
+  const onTeam = t.closest('[data-pt-onteam]');
+  if(onTeam){ const tm = onTeam.dataset.ptOnteam; const cur = Object.assign({}, pointsTeam[tm] || {}); if(onTeam.dataset.ptTo) cur.onTeam = true; else delete cur.onTeam; if(!cur.name) cur.name = (ptQuarterRecords()[tm] || {}).tmName || tm; pointsTeam[tm] = cur; saveState(); showToast(onTeam.dataset.ptTo ? 'Back on the board' : 'Going by the PIN list'); renderDirectorsView(); return; }
   const more = t.closest('[data-pt-more]');
   if(more){ ptShown[more.dataset.ptMore] += PT_PAGE; renderDirectorsView(); return; }
   const mfPick = t.closest('[data-pt-mf-pick]');
