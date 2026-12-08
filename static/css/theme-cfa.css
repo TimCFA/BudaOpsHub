@@ -4144,3 +4144,14 @@ body.locked-out #hdrWaste{display:none !important;}
 .rn:not(.rn-boh) :is(.rn-welcome, .rn-howto) .es{display:revert;}
 .rn :is(.rn-welcome, .rn-howto) .es-line,
 .rn:not(.rn-boh) :is(.rn-welcome, .rn-howto) .es-line{display:block;margin-top:2px;}
+
+/* ===== Stuck page (stuck-check.js; Tim, Dec 8 2026) =====
+   When taps stop turning into clicks the page says so, with a Reload that
+   answers the touch itself. Over everything, above the bottom bar. */
+.stuck-rescue{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--cfa-navy);color:#fff;font-family:var(--font-ui);font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.28);touch-action:manipulation;}
+.stuck-rescue i{display:block;font-weight:500;font-size:12.5px;opacity:.85;}
+.stuck-rescue button{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--cfa-red);color:#fff;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation;}
+.hh-stuck{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;}
+.hh-stuck li{padding:10px 12px;border-radius:12px;background:var(--inset);font-size:13.5px;}
+.hh-stuck li span{color:var(--text-secondary);font-weight:600;}
+.hh-stuck small{display:block;margin-top:3px;color:var(--text-secondary);font-size:12px;overflow-wrap:anywhere;}

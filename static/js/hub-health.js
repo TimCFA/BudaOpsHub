@@ -112,6 +112,11 @@ async function hhLoad(){
     const res = await fetch(`${API_BASE}/api/health`);
     if(!res.ok) throw new Error(res.status === 403 ? 'Sign in with the manager PIN or a director account.' : 'Couldn’t read the counts. Try again in a moment.');
     hhData = await res.json();
+    // Frozen pages (stuck-check.js) come apart, so the week stays one read.
+    try{
+      const st = await fetch(`${API_BASE}/api/health/stuck`);
+      hhData.stuck = st.ok ? (await st.json()).stuck || [] : null;
+    }catch(e){ hhData.stuck = null; }
     hhAt = Date.now();
     hhError = '';
   }catch(err){
@@ -186,6 +191,7 @@ function hhRender(){
         <div class="hh-bar${n / top < 0.05 ? ' is-dim' : ''}"><span class="hh-l">${escapeHtml(HH_VIEW_LABELS[v] || v)}</span><span class="hh-t"><i style="width:${Math.max(2, Math.round(n / top * 100))}%"></i></span><span class="hh-v">${Math.round(n / perDay)}</span></div>`).join('') : '<p class="dir-empty">No visits counted yet. Give it a day.</p>'}
       ${w.visits ? `<p class="hh-note">${w.visits.toLocaleString('en-US')} visits · ${Math.round(w.app / w.visits * 100)}% from the home-screen app · ${roles.map(([r, n]) => `${HH_ROLE_LABELS[r] || r} ${Math.round(n / w.visits * 100)}%`).join(', ')}</p>` : ''}
     </div>
+    ${hhStuckHtml(hhData.stuck)}
     ${hhSlowHtml(w)}
     ${hhDownHtml(w)}
     <div class="hh-sub">
@@ -219,6 +225,41 @@ function hhDownHtml(w){
       ${rows.slice(0, 10).map(([k, n]) => `
         <div class="hh-bar${n / top < 0.05 ? ' is-dim' : ''}"><span class="hh-l">${escapeHtml(hhDownName(k))}</span><span class="hh-t"><i style="width:${Math.max(2, Math.round(n / top * 100))}%"></i></span><span class="hh-v">${hhMB(n / days)}</span></div>`).join('')}
       <p class="hh-note">${hhMB(rows.reduce((a, [, n]) => a + n, 0) / days)} a day in all. Firebase's free plan allows 10 GB a month.</p>
+    </div>`;
+}
+
+// Frozen pages (stuck-check.js; Tim, Dec 8 2026): what a page saw when it
+// stopped taking taps, newest first, last 7 days.
+const HH_STUCK_KINDS = {
+  taps: 'Taps on buttons stopped working',
+  notouch: 'Scrolled, but no touch reached the page',
+  stall: 'The page was busy and couldn’t answer',
+  onscreen: 'Closed while it was frozen',
+  error: 'Script error',
+  partial: 'Didn’t load whole',
+};
+function hhStuckHtml(list){
+  if(list === null) return '';
+  const rows = Array.isArray(list) ? list : [];
+  if(!rows.length) return `<div class="hh-sub"><h4>Frozen pages <span>last 7 days</span></h4><p class="dir-empty">None. A page that stops taking taps reports it here.</p></div>`;
+  const what = r => {
+    const bits = [];
+    if(r.kind === 'taps' && r.n) bits.push(`${r.n} taps in a row`);
+    if(r.kind === 'stall' && r.ms) bits.push(`${(r.ms / 1000).toFixed(1)}s`);
+    if(r.kind === 'notouch' && r.ago) bits.push(`no touch for ${r.ago}s`);
+    if(r.kind === 'partial') bits.push(r.n > 1 ? 'still after reloading' : 'reloaded itself');
+    if(r.kind === 'onscreen' && r.ago) bits.push(`${Math.round(r.ago / 60)} min before this load`);
+    return bits.join(' · ');
+  };
+  return `<div class="hh-sub">
+      <h4>Frozen pages <span>last 7 days, newest first</span></h4>
+      <ul class="hh-stuck">${rows.slice(0, 20).map(r => `
+        <li><b>${escapeHtml(HH_STUCK_KINDS[r.kind] || r.kind)}</b>${what(r) ? ` <span>${escapeHtml(what(r))}</span>` : ''}
+          <small>${escapeHtml(hhWhen(r.ts))} · ${escapeHtml(r.view || '?')} · ${escapeHtml(r.device || '?')}${r.role ? ' · ' + escapeHtml(HH_ROLE_LABELS[r.role] || r.role) : ''}${r.build ? ' · build ' + escapeHtml(r.build) : ''}</small>
+          ${r.at ? `<small>At: ${escapeHtml(r.at)}</small>` : ''}
+          ${r.top ? `<small>On top: ${escapeHtml(r.top)}</small>` : ''}
+          ${(r.errors || []).length ? `<small>Errors: ${escapeHtml(r.errors.join(' / '))}</small>` : ''}
+        </li>`).join('')}</ul>
     </div>`;
 }
 
