@@ -124,6 +124,7 @@ body.es-off-waste .wp-card .es{display:none;}
 .wp-streak b{font:700 34px/1.05 var(--font-display);color:var(--text-tertiary);font-variant-numeric:tabular-nums;}
 .wp-streak.is-good b{color:var(--good-ink);}
 .wp-streak span{font-size:13px;color:var(--text-secondary);}
+.wp-cheer{display:block;font-style:normal;font-weight:700;color:var(--good-ink);margin-top:3px;}
 .wp-week{margin-bottom:4px;}
 .wp-week .wp-bar{cursor:default;}
 .wp-week .wp-bar.is-hi .wp-bar-col i{background:var(--eyebrow);}

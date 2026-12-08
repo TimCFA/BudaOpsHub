@@ -10,7 +10,7 @@ const vm = require('vm');
 const js = n => fs.readFileSync(path.join(__dirname, '..', 'static', 'js', n), 'utf8');
 const RealDate = Date;
 const fixedDate = iso => { const T = new RealDate(iso).getTime(); return class extends RealDate { constructor(...a){ if(a.length) super(...a); else super(T); } static now(){ return T; } }; };
-const el = {addEventListener(){}, classList: {contains: () => false}, className: '', innerHTML: ''};
+const el = {addEventListener(){}, classList: {contains: () => false, toggle(){}}, className: '', innerHTML: ''};
 const ctx = {console, setInterval(){}, document: {getElementById: () => el, addEventListener(){}, visibilityState: 'visible'},
   escapeHtml: s => (s === null || s === undefined) ? '' : String(s).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])),
   toLocalISODate: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,

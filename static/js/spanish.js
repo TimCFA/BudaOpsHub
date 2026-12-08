@@ -520,6 +520,11 @@ const ES = {
   'Day N of M': (n, m) => `Día ${n} de ${m}`,
   'Your first 30 days': 'Tus primeros 30 días',
   'Glad you are here': 'Nos alegra que estés aquí. Pregunta lo que sea, cuando sea.',
+  // Encouraging lines (Tim, Dec 8 2026).
+  'Everyone here started on Day 1': 'Todos aquí empezaron en el Día 1. Pregunta lo que sea, cuando sea.',
+  'N days in, look how far you have come': n => `${n} días. Mira cuánto has avanzado.`,
+  'Walkthrough done. Safe food is how we care for every guest.': 'Recorrido terminado. La comida segura es cómo cuidamos a cada invitado.',
+  'Keep it going': '¡Sigue así!',
   // A phone nobody signed in on, with sign-in required (right-now.js rnLockedExtraHtml; Dec 6 2026).
   'New here?': '¿Eres nuevo?',
   'Learn your first position': 'Aprende tu primera posición en las Guías de entrenamiento',
@@ -581,6 +586,10 @@ const ES = {
   'Pick what shows on your Home. Drag a row by its handle to change the order. Anything that needs you shows anyway.': 'Elige qué se ve en tu inicio. Arrastra una fila por su agarradera para cambiar el orden. Lo que te necesite se ve de todos modos.',
   'Always first: the greeting, the quote and the banner': 'Siempre primero: el saludo, la frase y el aviso',
   'Below this line, folded away': 'Debajo de esta línea, plegado',
+  'Banner': 'Aviso',
+  'Automatic': 'Automático',
+  'The most important thing for you right now': 'Lo más importante para ti ahora',
+  'Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.': 'Lo que te necesite de inmediato sigue ocupando el aviso, y una opción sin nada que decir hoy vuelve a Automático.',
   'Reset to default': 'Volver a lo original',
   'Your spots': 'Tus lugares',
   'Who’s leading the shift': 'Quién lidera el turno',

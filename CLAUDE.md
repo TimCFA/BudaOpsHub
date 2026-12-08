@@ -44,6 +44,26 @@ until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
 that were long or needed their context went that night. Tests: `TheQuote`
 in `tests/test_right_now.py`.
 
+The list was audited on Dec 8 2026 (Tim: "Are they the most impactful? Are
+they the most succinct and clear?"): 28 kept, 23 cut (lines that need their
+story, near-duplicates, a wording that didn't match its book), 13 added from
+the coaches the team studies (Coach K, Saban, Kobe, Wooden), each from a
+primary source (Duke's own magazine and talks, Alabama's press-conference
+transcript, Nike's Mamba Mentality pages, the books). A line anyone on the
+team can act on beats one only a leader can. Popular lines with no original
+found stay out (Saban's "this drill, on this play", Kobe's "Rest at the end").
+Every quote carries `es`, the kitchen's Spanish, shown under the English only
+while Home is on the kitchen's side (`is-boh` on the box, right-now.js) and
+marked "Traducción": the English is the quote of record.
+
+Encouraging lines (Tim, Dec 8 2026: "encouraging and inspirational language,
+keeping it simple"): one short line where someone just finished something,
+never on a screen used mid-rush and never the Home banner: a handoff's last
+zone reset, a Food Safety walkthrough, a form sent, Feedback on Ops Hub, a
+new hire's Day 1 and last day on the card, a waste streak of two days or
+more, a trial item signed off Crushing it. The kitchen's carry Spanish.
+Tests: `tests/test_encouraging_lines.py`.
+
 ## Spanish
 
 Everything the kitchen (BOH) team sees carries Spanish next to the English; FOH
@@ -251,6 +271,27 @@ scheduling breaks in the hub), an executive or operator tier (with the
 second store), directors setting each role's default Home (its own change).
 Tests: `tests/test_home_lines.py`.
 
+The banner is the one most important thing for whoever holds the device,
+in the same look on every tier (Tim, Dec 8 2026: one empty Breader spot was
+"fairly insignificant" for the top of a director's Home; "i want every tier
+to match aesthetic, having a similar banner that has the most important
+piece of information to that team member present"; he approved the
+mock-up). Each shows the first of its list that is true. A director: no
+leader on a side's floor, a side `RN_SHORT_FLOOR` (3) or more spots short
+now, a daypart running with no pre-huddle, then the Scoreboard's lead
+measure furthest behind this week with the $12M goal under it (navy), or
+"Winning this week" (green) (`rnDirectorHead`, `hlScoreHead`); one or two
+open spots stay on the Staffed tile. A Team Lead: their own pre-huddle once
+it opens and isn't written, then the floor as before. A Trainer on the
+clock: who they're training now. A new hire on their spot: their day and a
+tap to that position's guide. Before a shift or on a day off: their
+birthday or work anniversary. The Admin Team: a late hospitality order,
+then the Forms inbox. The front counter: a late timer, the next timer, then
+the zone handoff (never red); the kitchen iPad: prep still to make, the
+Food Safety walkthrough, all prep made. A break and one's own zone stay
+first for the team. A line the banner says leaves the rows (`drop`;
+`rnBannerFor`). Tests: the Banner tests in `tests/test_home_lines.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
@@ -283,6 +324,17 @@ stays as the director set it, on or off, and their sheet shows a lock in
 place of its switch. Reset to default goes back to the role's; View as
 shows the person's own choices over the role's, read only. No default set,
 nothing changes.
+The banner can be chosen too (Tim, Dec 8 2026: "it'd be nice to give the
+option of customization to the team. I really don't want to add decision
+fatigue though, because only a minority of people will go in and customize
+to that level"): one folded line on the sheet, "Banner: Automatic
+(recommended)", that opens a short list (`RN_BANNER_PICKS` per layout, only
+sections already on their list). A pick turns that section's line into the
+banner (`rnApplyBanner`, after `rnApplyPrefs`) and takes the row away;
+what needs them still wins (a red banner, a break, their zone), and a pick
+with nothing to say today leaves it Automatic. Kept as `banner` beside
+their order ('' is Automatic; app.py `_home_banner`); Reset to default
+clears it; View as shows theirs; not on a role's default.
 A new line on the card needs a section in `rnItemOf` and on its role's list
 (the tests check). Kitchen side carries Spanish (glossary). Tests:
 `tests/test_home_edit.py`.
@@ -314,7 +366,13 @@ each stands, their own zone first and marked in ink ("Your zone"), the other
 zones with whose they are, the list. Nothing in red but "now"; no counts of
 what's wrong, no Hand off. The last six days and their star show to
 everyone (Tim: the team should have them). Anything new on this page goes on
-the leaders' view unless the team acts on it. Tests:
+the leaders' view unless the team acts on it. From 860px (an iPad, a computer; Tim, Dec 8
+2026: his iPad's page "looks a little blank and empty") the day also has
+nine marks on each handoff card, one a zone, and under them "Who has each
+zone", every zone at every handoff (who, how far, done; a tap opens that
+zone's list and closing it goes back to the day), beside the last six days
+and, for leaders only, which zones got left most over the days the phone
+holds (`zrBoardHtml`, `zrRecentHtml`). A phone keeps the page as it was. Tests:
 `tests/test_zone_reset_flow.py` (runs the page in node) and
 `tests/test_zone_owners.py`.
 
@@ -1402,6 +1460,27 @@ new after their first read. Every database call is counted by path
 (`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
 ("Database downloads"). Anything new that polls the database reads only
 what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
+
+## Frozen pages
+
+Tim's iPad (the Home screen app) stopped taking taps while it still
+scrolled, on Dec 7 2026 at 11 PM on Manage → Levelset and on Dec 8 at 9:21
+AM on Profiles as a deploy restarted the server, and a load at 9:24 came up
+bare (no styles); only closing the app brought it back. It couldn't be made
+to happen elsewhere, so the page watches for it (`static/js/stuck-check.js`,
+the first script, and the one-line `hubLoadFails` watcher at the top of the
+page, before any of the hub's files). A page that didn't load whole (a hub
+file failed or came back as an error page, the styles never applied, or
+`activateView` / `launchShowTab` / `stateRerender` / `saveState` missing)
+reloads itself once, not again within 3 minutes, then says "Part of the hub
+didn't load" with a Reload. Three taps on buttons that never become clicks
+show "Taps aren't getting through" with a Reload that answers the touch
+itself, not a click. Each case, plus scrolling with no touch, seconds of
+busy code, a page that ended frozen, and script errors, sends a note with no
+names to `/api/health/stuck` (one record each under `healthStuck/`, 30
+days, 30 an hour from one address, open signed out); Manage → Health lists
+the week under Frozen pages (its own read, so the week stays one read).
+Tests: `tests/test_stuck_check.py`.
 
 ## Deploying
 

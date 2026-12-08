@@ -149,7 +149,8 @@ class Card(unittest.TestCase):
         self.assertEqual(kinds[0], 'shift')
         self.assertNotIn('leading', kinds)
         js = read('static', 'js', 'right-now.js')
-        self.assertIn("rnApplyPrefs(card, v, rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v)))", js)   # View as: that person's own (Dec 7 2026)
+        self.assertIn("const prefs = rnEffectivePrefs(v, rnMayEdit(v) ? rnPrefsFor(v.name) : rnSeenPrefs(v));", js)
+        self.assertIn("rnApplyPrefs(card, v, prefs);", js)   # View as: that person's own (Dec 7 2026)
         he = read('static', 'js', 'home-edit.js')
         for piece in ("'/api/home/defaults'", 'data-he-lock', 'data-he-role', 'if(got.roles && !heRoleTimer) rnRoleKeep(got.roles)'):
             self.assertIn(piece, he)
@@ -207,6 +208,69 @@ class Card(unittest.TestCase):
                       acUser = null; renderRightNow(); const b = document.getElementById('rightNow').innerHTML; return [a, b]; }}"""})[0]
         self.assertIn('data-rn-edit', got[0])
         self.assertNotIn('data-rn-edit', got[1])          # a phone nobody signed in on
+
+
+def banner_with(role, name, pick, extra=''):
+    """The banner after someone picks what it shows (rnApplyBanner)."""
+    return f"""c => {{ {SETUP} {extra}
+      acUser = {json.dumps({'role': role, 'name': name})};
+      launchManager = {'true' if role in ('director', 'manager') else 'false'};
+      const v = rnViewer(), card = rnCardFor(v, rnDay());
+      const was = card.first && card.first.k;
+      rnApplyBanner(card, v, {json.dumps(pick)});
+      return {{was, k: card.first && card.first.k, big: card.first && card.first.big, text: card.first && card.first.text,
+               tone: card.first && card.first.tone, rows: card.rows.map(r => rnItemOf(r, card))}};
+    }}"""
+
+
+class BannerChoice(unittest.TestCase):
+    """Tim, Dec 8 2026: "Could have the ability to choose what shows on the
+    banner as well? ... only a minority of people will go in and customize
+    ... they are better off with the defaults". Automatic unless they pick;
+    what needs them still wins."""
+
+    def test_automatic_changes_nothing(self):
+        got = run({'op': banner_with('member', 'Ana Ruiz', '')})[0]
+        self.assertEqual(got['k'], got['was'])
+
+    def test_a_pick_takes_the_banner_and_leaves_the_rows(self):
+        got = run({'op': banner_with('member', 'Ana Ruiz', 'shift')},
+                  {'op': banner_with('member', 'Ana Ruiz', 'leading')})
+        for g, sec in zip(got, ('shift', 'leading')):
+            self.assertNotEqual(g['k'], g['was'])
+            self.assertNotIn(sec, g['rows'])
+            self.assertTrue(g['text'])
+
+    def test_not_one_of_their_picks_is_automatic(self):
+        got = run({'op': banner_with('member', 'Ana Ruiz', 'roster')},
+                  {'op': banner_with('member', 'Ana Ruiz', 'nothing')})
+        for g in got:
+            self.assertEqual(g['k'], g['was'])
+
+    def test_what_needs_them_still_wins(self):
+        """A director with no leader on the Kitchen floor keeps that banner."""
+        got = run({'op': banner_with('director', 'Tim Lane', 'leaders')})[0]
+        self.assertEqual(got['tone'], 'bad')
+        self.assertEqual(got['k'], got['was'])
+
+    def test_every_pick_is_a_section_of_its_role(self):
+        rn = read('static', 'js', 'right-now.js')
+        layouts = run({'op': "c => RN_LAYOUTS"})[0]
+        picks = run({'op': "c => RN_BANNER_PICKS"})[0]
+        self.assertEqual(sorted(picks), sorted(layouts))
+        for layout, ids in picks.items():
+            for i in ids:
+                self.assertIn(i, layouts[layout], (layout, i))
+        self.assertIn('rnApplyBanner(card, v, prefs && prefs.banner)', rn)
+
+    def test_the_sheet_folds_it_to_one_line_automatic_first(self):
+        he = read('static', 'js', 'home-edit.js')
+        self.assertIn('heBannerHtml(s)', he)
+        self.assertIn("banner: now.banner || ''", he)               # sent
+        self.assertIn("banner: got.banner || ''", he)               # read back
+        self.assertIn("else s.banner = '';", he)                    # Reset to default
+        self.assertIn('bannerOpen: false', he)                      # folded until tapped
+        self.assertIn(" <em>recommended</em>", he)
 
 
 class Words(unittest.TestCase):
@@ -276,7 +340,7 @@ class Api(unittest.TestCase):
 
     def test_saved_to_the_person_and_read_back(self):
         self.as_('Ana Ruiz', 'member')
-        self.assertEqual(self.c.get('/api/me/home').get_json(), {'order': [], 'hidden': [], 'at': 0, 'roles': {}})
+        self.assertEqual(self.c.get('/api/me/home').get_json(), {'order': [], 'hidden': [], 'banner': '', 'at': 0, 'roles': {}})
         r = self.c.post('/api/me/home', json={'order': ['shift', 'spots', 'shift', 'Bad!', 3], 'hidden': ['pea']})
         self.assertEqual(r.status_code, 200)
         got = self.c.get('/api/me/home').get_json()
@@ -286,6 +350,17 @@ class Api(unittest.TestCase):
         # Someone else has their own.
         self.as_('Leo Park', 'lead')
         self.assertEqual(self.c.get('/api/me/home').get_json()['order'], [])
+
+    def test_the_banner_choice_is_kept(self):
+        self.as_('Ana Ruiz', 'member')
+        r = self.c.post('/api/me/home', json={'order': [], 'hidden': [], 'banner': 'pea'})
+        self.assertEqual(r.get_json()['banner'], 'pea')
+        self.assertEqual(self.c.get('/api/me/home').get_json()['banner'], 'pea')
+        # Anything not a section's shape is Automatic.
+        self.c.post('/api/me/home', json={'order': [], 'hidden': [], 'banner': '<b>'})
+        self.assertEqual(self.c.get('/api/me/home').get_json()['banner'], '')
+        self.c.post('/api/me/home', json={'order': [], 'hidden': []})
+        self.assertEqual(self.c.get('/api/me/home').get_json()['banner'], '')
 
     def test_a_director_sets_and_locks_a_roles_default(self):
         """Tim, Dec 6 2026: directors "set (and lock) each role's default Home"."""

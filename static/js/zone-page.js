@@ -41,6 +41,7 @@ const ZR_STAR = 95;                 // a day at 95% or more earns its star
 
 let zrPageDay = typeof today !== 'undefined' ? today : '';   // a new day starts back on the list
 let zrSheetReturn = null;                                     // the tile that opened the sheet: focus goes back to it
+let zrFromBoard = false;                                      // a zone's sheet opened from the day's board (a tablet or a computer)
 let zrEnter = true;                                           // the cards rise in when the page opens or changes step, never on a redraw
 function zrArrive(){ zrEnter = true; }                        // navigation.js: the Lists tab was opened
 
@@ -142,6 +143,7 @@ function zrDayHtml(nowMin){
           ${meta ? `<span class="zr-h-meta${mine.length ? ' zr-h-mine' : ''}">${meta}</span>` : ''}
           ${flags.map(f => `<span class="zr-h-flag">${escapeHtml(f)}</span>`).join('')}
           ${h.checked && !h.done || busy ? zrBar(h.total ? h.checked / h.total : 0, behind ? 'bad' : '') : ''}
+          ${zrPipsHtml(h, leader)}
         </span>
         <span class="zr-h-go">${ZR_ICON_GO}</span>
       </button>`;
@@ -151,7 +153,85 @@ function zrDayHtml(nowMin){
       ${leader ? `<span class="zr-pct${overall >= ZR_STAR ? ' is-high' : ''}"><b>${overall}%</b> done</span>` : ''}
     </div>
     <div class="zr-list">${cards}</div>
-    ${zrHistoryHtml()}`;
+    <div class="zr-wide">
+      ${zrBoardHtml(list, leader)}
+      <div class="zr-side">${zrHistoryHtml()}${leader ? zrRecentHtml() : ''}</div>
+    </div>`;
+}
+
+// ----- A tablet or a computer: the whole day at a glance (Dec 8 2026) -----
+// Tim's iPad (landscape) showed the five handoffs, a half-width strip and
+// half a screen of nothing. From 860px the room goes to what a leader scans
+// for: every zone at every handoff, who has it and how far along (the
+// board), beside the last six days and which zones get left the most. A
+// phone keeps the page as it was (the board and that card are hidden there).
+// Which zones get left is a leader's (Tim, Nov 23 2026: no counts of what's
+// wrong for the team); the board is everyone's, red only for leaders.
+
+// One zone at one handoff, as the board and the pips read it.
+function zrCell(handoffName, zone, leader, setUp){
+  const {checked, total} = getZoneCompletion(today, handoffName, zone);
+  const owners = zrZoneOwners(today, handoffName, zone);
+  const done = total > 0 && checked === total;
+  const mine = !leader && zrIsMine(owners.all);
+  const none = leader && setUp && !owners.all.length && !done;
+  return {checked, total, done, owners, mine, none, tone: done ? 'ok' : none ? 'bad' : checked ? 'part' : ''};
+}
+// Nine small marks under a handoff's name: one a zone, green done, half
+// filled under way, red where a leader has nobody on it.
+function zrPipsHtml(h, leader){
+  const setUp = zrSetupExists(today, h.dp.name);
+  return `<span class="zr-h-pips" aria-hidden="true">${ALL_ZONE_NAMES.map(z => {
+    const c = zrCell(h.dp.name, z, leader, setUp);
+    return `<i class="${c.tone ? 'is-' + c.tone : ''}${c.mine ? ' is-mine' : ''}"></i>`;
+  }).join('')}</span>`;
+}
+function zrBoardHtml(list, leader){
+  const setUps = list.map(h => zrSetupExists(today, h.dp.name));
+  const head = list.map(h => {
+    const {title} = zrHandoffParts(h.dp.name);
+    return `<span class="zr-b-hd su-col-${suDaypartColor(h.dp.leadFrom)}${h.up ? ' is-up' : ''}"><b>${zrClock(h.start)}</b>${escapeHtml(title)}</span>`;
+  }).join('');
+  const rows = ALL_ZONE_NAMES.map(zone => {
+    const cells = list.map((h, i) => {
+      const c = zrCell(h.dp.name, zone, leader, setUps[i]);
+      const names = c.owners.all.map(n => suDisplayName(n)).join(', ');
+      const who = c.mine ? 'You' : names || (c.done ? 'Done' : c.none ? 'Nobody' : setUps[i] ? '' : '–');
+      const n = c.checked && !c.done ? `<small>${c.checked}/${c.total}</small>` : '';
+      return `<button type="button" class="zr-b-cell${c.tone ? ' is-' + c.tone : ''}${c.mine ? ' is-mine' : ''}${h.up ? ' is-up' : ''}" data-zr-cell="${escapeHtml(h.dp.name)}" data-zr-zone="${escapeHtml(zone)}" aria-label="${escapeHtml(`${zone}, ${zrHandoffParts(h.dp.name).title}: ${who || 'not set up yet'}, ${c.checked} of ${c.total}`)}">
+          ${c.done ? ZR_ICON_CHECK : ''}<span>${escapeHtml(who)}</span>${n}${c.checked && !c.done ? zrBar(c.checked / c.total) : ''}
+        </button>`;
+    }).join('');
+    return `<span class="zr-b-zone"><i class="rn-ic">${ZONE_ICONS[zone] || ''}</i>${escapeHtml(zone)}</span>${cells}`;
+  }).join('');
+  return `<section class="zr-board" aria-label="Every zone at every handoff">
+      <div class="zr-b-top"><h3 class="rn-kicker">Who has each zone</h3><small>A tap opens its list</small></div>
+      <div class="zr-b-grid"><span class="zr-b-hd zr-b-corner">Zone</span>${head}${rows}</div>
+    </section>`;
+}
+// Which zones get left the most: each zone's items ticked out of its items,
+// every handoff of the finished open days the phone still holds (14 days).
+function zrRecentHtml(){
+  const days = Object.keys(zoneChecklistState || {}).filter(d => d < today && new Date(d + 'T12:00:00').getDay() !== 0).sort().slice(-12);
+  if(!days.length) return '';
+  const rows = ALL_ZONE_NAMES.map(zone => {
+    let n = 0, d = 0;
+    days.forEach(day => zoneResetDayparts.forEach(h => {
+      const st = ((zoneChecklistState[day] || {})[h.name] || {})[zone] || {};
+      const items = getZoneItems(zone);
+      n += items.filter(it => st[it]).length; d += items.length;
+    }));
+    return {zone, pct: d ? Math.round(100 * n / d) : 0};
+  }).sort((a, b) => a.pct - b.pct || a.zone.localeCompare(b.zone));
+  const best = rows[rows.length - 1];
+  const least = rows.filter(r => r.pct === rows[0].pct).map(r => r.zone);
+  const list = least.length > 3 ? `${least.length} zones are` : least.length > 1 ? `${least.slice(0, -1).join(', ')} and ${least[least.length - 1]} are` : `${least[0]} is`;
+  const say = best.pct === rows[0].pct ? `Every zone was reset ${best.pct}% of the time.` : `${list} left the most. ${best.zone} gets done the most, ${best.pct}% of the time.`;
+  return `<section class="zr-recent" aria-label="Zones, the last two weeks">
+      <div class="zr-b-top"><h3 class="rn-kicker">Zones · last ${days.length} open days</h3></div>
+      <p class="zr-recent-say">${escapeHtml(say)}</p>
+      ${rows.map(r => `<div class="zr-recent-row"><span><i class="rn-ic">${ZONE_ICONS[r.zone] || ''}</i>${escapeHtml(r.zone)}</span>${zrBar(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '')}<b>${r.pct}%</b></div>`).join('')}
+    </section>`;
 }
 
 // The last six open days (Sundays are closed), today last: the day's share
@@ -252,9 +332,11 @@ function renderZoneResetCard(){
   const h = currentZoneDaypart ? zrDay(today, nowMin).find(x => x.dp.name === currentZoneDaypart) : null;
   if(!h){ currentZoneDaypart = ''; currentChecklistZone = ''; }
   if(h && !ALL_ZONE_NAMES.includes(currentChecklistZone)) currentChecklistZone = '';
-  root.className = `zr-page${h ? ' is-handoff' : ''}${zrLeaderView() ? '' : ' is-team'}${zrEnter ? ' zr-enter' : ''}`;
+  if(zrFromBoard && !currentChecklistZone){ zrFromBoard = false; currentZoneDaypart = ''; }   // the board's sheet closed (its last tick): back to the day
+  const board = !!(h && zrFromBoard);
+  root.className = `zr-page${h && !board ? ' is-handoff' : ''}${zrLeaderView() ? '' : ' is-team'}${zrEnter ? ' zr-enter' : ''}`;
   zrEnter = false;
-  root.innerHTML = h ? zrHandoffHtml(h, nowMin) : zrDayHtml(nowMin);
+  root.innerHTML = h && !board ? zrHandoffHtml(h, nowMin) : zrDayHtml(nowMin);
   const sheet = document.getElementById('zrZoneSheet');
   if(!sheet) return;
   const open = !!(h && currentChecklistZone);
@@ -299,6 +381,7 @@ function zrBackToHome(){
 function zrCloseSheet(){
   if(zrFromHome){ zrBackToHome(); return; }
   currentChecklistZone = '';
+  if(zrFromBoard){ zrFromBoard = false; currentZoneDaypart = ''; }
   renderZoneResetCard();
   const back = zrSheetReturn && [...document.querySelectorAll('#zoneButtonRow [data-zone]')].find(t => t.dataset.zone === zrSheetReturn);
   zrSheetReturn = null;
@@ -314,6 +397,17 @@ document.getElementById('zoneButtonRow').addEventListener('click', e => {
     renderZoneResetCard();
     const card = document.getElementById('zoneResetCard');
     if(card) card.scrollIntoView({block: 'start'});
+    return;
+  }
+  const cell = e.target.closest('[data-zr-cell]');
+  if(cell){   // the board: straight to that zone's list, and back to the day when it closes
+    currentZoneDaypart = cell.dataset.zrCell;
+    currentChecklistZone = cell.dataset.zrZone;
+    zrFromBoard = true;
+    zrSheetReturn = null;
+    renderZoneResetCard();
+    const x = document.querySelector('#zrZoneSheet [data-zr-sheet-close]');
+    if(x) x.focus();
     return;
   }
   const tile = e.target.closest('[data-zone]');
@@ -376,7 +470,9 @@ function zrNoteZoneDone(daypart, zoneName){
   zrSheetReturn = null;
   const left = ALL_ZONE_NAMES.filter(z => { const c = getZoneCompletion(today, daypart, z); return c.total && c.checked < c.total; });
   const {title} = zrHandoffParts(daypart);
-  showToast(left.length ? `${zoneName} reset ✓ · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset ✓`);
+  // The handoff's last zone thanks the team for what guests walk into (Tim,
+  // Dec 8 2026: encouraging lines where someone just finished something).
+  showToast(left.length ? `${zoneName} reset ✓ · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset ✓ Guests walk into that. Thank you.`);
 }
 
 // ----- The owner sheet: hand a zone's reset to someone -----

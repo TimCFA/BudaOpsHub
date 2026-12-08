@@ -1159,6 +1159,7 @@ OPEN_KEYS = ('homeData', 'lxPillars', 'launchMode')
 OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', '/api/auth/google',
             '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
             '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
+            '/api/health/stuck',   # a page that stopped taking taps says so (stuck-check.js): written, never read back
             '/api/setup-feed', '/api/briefing'}   # read by token, never by a phone (_feed_token_matches)
 OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
 
@@ -3815,6 +3816,99 @@ def health_visit():
     return jsonify({'success': True})
 
 
+# ===== STUCK PAGES (Tim, Dec 8 2026) =====
+# Tim's iPad twice stopped taking taps while it still scrolled. A page that
+# sees it happen (static/js/stuck-check.js) sends a note: what it saw, the
+# page, the device, what was under the finger. No names. One record each
+# under STUCK_PATH/<ms>-<rand>, kept STUCK_DAYS_KEPT days, read by Manage →
+# Health. A phone sends six at most a load; the server takes STUCK_PER_HOUR
+# from one address.
+STUCK_PATH = 'healthStuck'
+STUCK_DAYS_KEPT = 30
+STUCK_PER_HOUR = 30
+STUCK_KINDS = ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial')
+_stuck_lock = threading.Lock()
+_stuck_seen = {}                     # {ip: [times]} this hour
+_stuck_cleaned = 0.0
+
+
+def _stuck_clean(rec):
+    """Bound every field of a note; None if it isn't one."""
+    if not isinstance(rec, dict) or rec.get('kind') not in STUCK_KINDS:
+        return None
+    out = {'kind': rec['kind']}
+    if rec.get('role') in HEALTH_ROLES:
+        out['role'] = rec['role']
+    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400)):
+        v = rec.get(k)
+        if isinstance(v, str) and v.strip():
+            out[k] = v.strip()[:n]
+    for k, hi in (('ms', 3600 * 1000), ('n', 1000), ('up', 7 * 86400), ('ago', 30 * 86400)):
+        v = rec.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= hi:
+            out[k] = int(v)
+    errs = rec.get('errors')
+    if isinstance(errs, list):
+        errs = [e.strip()[:160] for e in errs[:3] if isinstance(e, str) and e.strip()]
+        if errs:
+            out['errors'] = errs
+    return out
+
+
+@app.route('/api/health/stuck', methods=['POST'])
+def health_stuck():
+    global _stuck_cleaned
+    rec = _stuck_clean(request.get_json(force=True, silent=True))
+    if not rec:
+        return jsonify({'error': 'Send a note'}), 400
+    now = time.time()
+    ip = _client_ip()
+    with _stuck_lock:
+        seen = [t for t in _stuck_seen.get(ip, []) if now - t < 3600]
+        if len(seen) >= STUCK_PER_HOUR:
+            return jsonify({'success': True, 'kept': False})
+        seen.append(now)
+        _stuck_seen[ip] = seen
+        clean_due = now - _stuck_cleaned > 86400
+        if clean_due:
+            _stuck_cleaned = now
+            for k in [k for k, v in _stuck_seen.items() if not v or now - v[-1] > 3600]:
+                _stuck_seen.pop(k, None)
+    rec['ts'] = int(now * 1000)
+    key = f"{rec['ts']}-{secrets.token_hex(3)}"
+    try:
+        db.reference(f'{STUCK_PATH}/{key}').set(rec)
+        if clean_due:
+            old = str(int((now - STUCK_DAYS_KEPT * 86400) * 1000))
+            gone = db.reference(STUCK_PATH).order_by_key().end_at(old).get() or {}
+            for k in list(gone)[:200]:
+                db.reference(f'{STUCK_PATH}/{k}').delete()
+    except Exception as e:
+        print(f'[STUCK] not kept: {e}')
+        return jsonify({'error': 'Not kept'}), 500
+    print(f"[STUCK] {rec['kind']} on {rec.get('view', '?')} ({rec.get('device', '?')})")
+    return jsonify({'success': True, 'kept': True})
+
+
+@app.route('/api/health/stuck', methods=['GET'])
+def health_stuck_read():
+    """The last week's notes, newest first (Manage → Health, managers only)."""
+    if not session.get('manager'):
+        return jsonify({'error': 'Manager sign-in required'}), 403
+    try:
+        return jsonify({'stuck': _stuck_recent()})
+    except Exception as e:
+        print(f'[STUCK] read failed: {e}')
+        return jsonify({'error': 'Could not read them'}), 500
+
+
+def _stuck_recent(days=7):
+    since = str(int((time.time() - days * 86400) * 1000))
+    got = db.reference(STUCK_PATH).order_by_key().start_at(since).get() or {}
+    rows = [v for v in got.values() if isinstance(v, dict)] if isinstance(got, dict) else []
+    return sorted(rows, key=lambda r: r.get('ts') or 0, reverse=True)[:50]
+
+
 @app.route('/api/health', methods=['GET'])
 def health_read():
     """The last week, day by day (what Firebase has plus what's pending), and
@@ -4385,6 +4479,13 @@ def _home_pref_ids(v):
             out.append(x)
     return out
 
+# What their banner shows (Tim, Dec 8 2026: "the option of customization to
+# the team ... only a minority of people will go in and customize"): '' is
+# Automatic, the hub's pick; else one of their sections (right-now.js
+# RN_BANNER_PICKS), checked for its shape only.
+def _home_banner(v):
+    return v if isinstance(v, str) and HOME_PREF_ID.match(v) else ''
+
 def _home_me():
     p = _pass_me()
     return p if p and p.get('id') != 'director' and p.get('name') else None
@@ -4471,18 +4572,19 @@ def my_home():
             return _badges_reply({'error': 'Couldn’t load your Home.'}, 503)
         got = got if isinstance(got, dict) else {}
         return _badges_reply({'order': _home_pref_ids(got.get('order')) or [], 'hidden': _home_pref_ids(got.get('hidden')) or [],
-                              'at': int(got.get('at') or 0), 'roles': _home_defaults()})
+                              'banner': _home_banner(got.get('banner')), 'at': int(got.get('at') or 0), 'roles': _home_defaults()})
     body = request.get_json(silent=True) or {}
     order, hidden = _home_pref_ids(body.get('order')), _home_pref_ids(body.get('hidden'))
     if order is None or hidden is None:
         return _badges_reply({'error': 'That isn’t a Home layout.'}, 400)
-    rec = {'order': order, 'hidden': hidden, 'at': int(time.time() * 1000), 'name': p['name']}
+    banner = _home_banner(body.get('banner'))
+    rec = {'order': order, 'hidden': hidden, 'banner': banner, 'at': int(time.time() * 1000), 'name': p['name']}
     try:
         ref.set(rec)
     except Exception as e:
         print(f'[HOME] not saved: {type(e).__name__}')
         return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
-    return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'at': rec['at']})
+    return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'banner': banner, 'at': rec['at']})
 
 # ===== START SERVER =====
 
