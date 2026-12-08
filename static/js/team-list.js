@@ -63,29 +63,165 @@ function tlMismatch(rows){
   return {missing, extra};
 }
 
-// A Team Lead's focus: what's picked, and every choice once opened.
-const tlFocusOpen = new Set();   // names whose focus choices are open
+// ----- The look (Tim, Dec 8 2026: "Updating the UI on the team member level
+// and sign in"; the native drop downs read "low tech and old" on View as) -----
+// Everyone as a row: their initials, their name, a line under it (their
+// focus, or what needs a look), and the role on the right. Under Everyone
+// the rows sit under their role's name. A tap opens the row in place: the
+// role as buttons, a Team Lead's focus, Open profile, and Left the team.
+// A role change, and taking someone off, asks once in the row itself
+// (`tlAsk`) before anything is saved: this list decides what each person
+// can see and do, so nothing changes on a single slip of the finger.
+let tlOpen = '';         // the key of the row that is open
+let tlAsk = null;        // {key, kind: 'role' | 'remove', role}: waiting on a yes
+const TL_GROUP_NAMES = {director: 'Directors', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Leads', trainer: 'Trainers', member: 'Team Members'};
+const TL_ABOUT = {
+  director: 'Everything in the hub, Manage included.',
+  mp: 'Everything in the hub, Manage included.',
+  admin: 'Forms, orders, profiles and the office side of the hub; not Set Ups.',
+  lead: 'Runs the floor: Set Ups, huddles, PEAs, Lists and the leader pages.',
+  trainer: 'A Team Member who trains: their trainees and their PEAs.',
+  member: 'Their own day, their zone, their PEAs and the team’s pages.'};
+const TL_QUIET_DAYS = 14;  // no shift on the schedule in this long: worth a look
+
+function tlInitials(name){
+  const w = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return '+';
+  return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
+}
+// A row's key: a director or leader-list row by its place in that list, a
+// PIN row by name, so an open row stays open when a role moves it.
+function tlKeyOf(r){ return `${r.kind}:${r.kind === 'pin' ? r.name : r.i}`; }
+function tlDayLabel(iso){
+  const d = new Date(String(iso) + 'T12:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+}
+// The last day each name is on the rosters (two weeks back, and what's
+// published ahead), or null while the rosters hold nothing recent: no flag
+// is better than a wrong one.
+function tlLastShifts(){
+  const t = typeof today === 'string' ? today : '';
+  const since = t ? new Date(new Date(t + 'T12:00:00').getTime() - TL_QUIET_DAYS * 864e5).toISOString().slice(0, 10) : '';
+  const seen = new Map();
+  let any = false;
+  const srcs = [typeof fohRoster !== 'undefined' ? fohRoster : null, typeof bohRoster !== 'undefined' ? bohRoster : null, typeof truckShifts !== 'undefined' ? truckShifts : null];
+  srcs.forEach(src => Object.entries(src || {}).forEach(([iso, list]) => {
+    if(!Array.isArray(list) || !list.length) return;
+    if(since && iso >= since) any = true;
+    list.forEach(p => {
+      if(!p || !p.name) return;
+      const k = String(p.name).trim().toLowerCase().replace(/\s+/g, ' ');
+      if(!seen.has(k) || seen.get(k) < iso) seen.set(k, iso);
+    });
+  }));
+  if(!any) return null;
+  return {since, of(name){
+    const k = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if(seen.has(k)) return seen.get(k);
+    let best = '';
+    seen.forEach((iso, other) => { if(iso > best && tlSame(other, name)) best = iso; });
+    return best;
+  }};
+}
+// Gave notice: still on the PIN list through their last day (hcData.departed).
+function tlLeaving(name){
+  const list = typeof hcData !== 'undefined' && hcData && Array.isArray(hcData.departed) ? hcData.departed : [];
+  const hit = list.find(d => d && d.lastDay && tlSame(d.name, name));
+  return hit && (typeof today !== 'string' || hit.lastDay >= today) ? hit.lastDay : '';
+}
+// Someone on the floor with no shift in two weeks: maybe they left.
+function tlQuiet(r, shifts){
+  if(!shifts || r.kind !== 'pin' || !['member', 'trainer', 'lead'].includes(r.role) || tlLeaving(r.name)) return false;
+  const last = shifts.of(r.name);
+  return !last || last < shifts.since;
+}
+
+// A Team Lead's focus: what's picked, as chips (in the open row).
 function tlFocusHtml(r, key){
   const entry = tlLeaderFor(r.name);
   const on = entry && Array.isArray(entry.roles) ? entry.roles : [];
-  if(!tlFocusOpen.has(r.name)){
-    return `<div class="tl-focus is-folded">${on.map(role => `<span class="ld-chip is-on">${escapeHtml(role)}</span>`).join('') || '<span class="tl-focus-none">No focus yet</span>'}<button type="button" class="tl-focus-edit" data-tl-focus-open="${escapeHtml(r.name)}">${on.length ? 'Change' : 'Pick a focus'}</button></div>`;
-  }
-  return `<div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${LD_ROLES.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}<button type="button" class="tl-focus-edit" data-tl-focus-close="${escapeHtml(r.name)}">Done</button></div>`;
+  const roles = typeof LD_ROLES !== 'undefined' ? LD_ROLES : [];
+  return `<div class="tl-part"><span class="tl-part-h">Focus</span><p class="tl-part-note">Their PEC role card: it shows on their leader card. Tap to turn one on or off.</p>
+    <div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${roles.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}</div></div>`;
 }
 
-function tlRowHtml(r, n){
-  const key = `${r.kind}:${r.kind === 'pin' ? n : r.i}`;
+function tlSubLine(r, shifts){
+  if(r.kind === 'director' && !r.name) return '<span class="tl-sub is-warn">Type their name as HotSchedules has it</span>';
+  if(r.kind === 'leader') return '<span class="tl-sub is-warn">On the leader list, not the PIN list</span>';
+  const leaving = r.kind === 'pin' ? tlLeaving(r.name) : '';
+  if(leaving) return `<span class="tl-sub is-warn">Leaving · last day ${escapeHtml(tlDayLabel(leaving))}</span>`;
+  if(tlQuiet(r, shifts)){
+    const last = shifts.of(r.name);
+    return `<span class="tl-sub is-warn">${last ? `Last shift ${escapeHtml(tlDayLabel(last))}` : `No shifts in ${TL_QUIET_DAYS} days`} · still here?</span>`;
+  }
+  if(r.role === 'lead'){
+    const entry = tlLeaderFor(r.name);
+    const on = entry && Array.isArray(entry.roles) ? entry.roles : [];
+    return `<span class="tl-sub">${on.length ? escapeHtml(on.join(' · ')) : 'No focus yet'}</span>`;
+  }
+  return '';
+}
+
+function tlChevron(open){
+  return `<svg class="tl-go${open ? ' is-open' : ''}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+}
+
+function tlOpenHtml(r, key){
   const roles = r.kind === 'director' ? ['director', 'mp'] : r.kind === 'pin' ? TL_TEAM_ROLES : ['lead'];
-  const select = `<select class="tl-role" data-tl-role="${key}" aria-label="${escapeHtml(r.name || 'New director')}’s role"${r.kind === 'leader' || tlSaving === r.name ? ' disabled' : ''}>${roles.map(x => `<option value="${x}"${x === r.role ? ' selected' : ''}>${TL_ROLES[x]}</option>`).join('')}</select>`;
+  const first = String(r.name || 'them').split(/\s+/)[0];
+  const ask = tlAsk && tlAsk.key === key ? tlAsk : null;
+  key = escapeHtml(key);
+  const saving = tlSaving && tlSaving === r.name;
   const name = r.kind === 'director'
-    ? `<input type="text" class="tl-name-in" value="${escapeHtml(r.name)}" maxlength="80" placeholder="Name as in HotSchedules" data-tl-name="${key}" aria-label="Director’s name">`
-    : `<span class="tl-name">${escapeHtml(r.name)}</span>`;
-  const remove = r.kind === 'pin' ? '' : `<button type="button" class="dir-x" data-tl-remove="${key}" aria-label="Remove ${escapeHtml(r.name || 'this director')}">${UO_X_ICON}</button>`;
-  return `<li class="tl-row is-${r.role}" data-tl-row="${key}">
-      <div class="tl-main">${name}${select}${remove}</div>
-      ${r.kind === 'leader' ? '<p class="tl-tag">On the leader list, not on the PIN list: check the spelling, or remove them.</p>' : ''}
+    ? `<label class="tl-part"><span class="tl-part-h">Name</span><input type="text" class="tl-name-in" value="${escapeHtml(r.name)}" maxlength="80" placeholder="Name as in HotSchedules" data-tl-name="${key}" aria-label="Director’s name"></label>` : '';
+  const roleAsk = ask && ask.kind === 'role' ? `<div class="tl-ask" role="alert">
+      <p><b>Make ${escapeHtml(first)} ${/^[aeiou]/i.test(TL_ROLES[ask.role]) ? 'an' : 'a'} ${escapeHtml(TL_ROLES[ask.role])}?</b> ${escapeHtml(TL_ABOUT[ask.role])}${r.kind === 'pin' ? ' It changes what they see the next time they open the hub.' : ''}</p>
+      <div class="tl-ask-go"><button type="button" class="btn btn-primary" data-tl-yes="${key}">Yes, make ${escapeHtml(first)} ${/^[aeiou]/i.test(TL_ROLES[ask.role]) ? 'an' : 'a'} ${escapeHtml(TL_ROLES[ask.role])}</button><button type="button" class="btn btn-ghost" data-tl-no>Cancel</button></div>
+    </div>` : '';
+  const role = r.kind === 'leader' ? '' : `<div class="tl-part"><span class="tl-part-h">Role</span>
+      <div class="tl-roles" role="group" aria-label="${escapeHtml(r.name || 'New director')}’s role">${roles.map(x => {
+        const on = x === r.role, pending = ask && ask.kind === 'role' && ask.role === x;
+        return `<button type="button" class="tl-role-btn${on ? ' is-on' : ''}${pending ? ' is-pending' : ''}" data-tl-pick="${x}" data-tl-key="${key}" aria-pressed="${on}"${saving ? ' disabled' : ''}>${escapeHtml(TL_ROLES[x])}</button>`;
+      }).join('')}</div>
+      ${saving ? '<p class="tl-part-note">Saving…</p>' : `<p class="tl-part-note">${escapeHtml(TL_ABOUT[r.role] || '')}</p>`}
+      ${roleAsk}
+    </div>`;
+  const removeWhat = r.kind === 'director' ? (r.name ? 'Take off the director team' : 'Remove this row') : r.kind === 'leader' ? 'Take off the leader list' : '';
+  const removeAsk = ask && ask.kind === 'remove' ? `<div class="tl-ask is-bad" role="alert">
+      <p><b>${r.kind === 'director' ? `Take ${escapeHtml(r.name)} off the director team?` : `Take ${escapeHtml(r.name)} off the leader list?`}</b> ${r.kind === 'director' ? 'Their own clock-in PIN, if they have one, signs in as a team role again; Google stays a director’s sign-in until the owner takes it off Accounts.' : 'They stop counting as a leader on Set Ups and the leader pages.'}</p>
+      <div class="tl-ask-go"><button type="button" class="btn tl-btn-bad" data-tl-remove-yes="${key}">Yes, take them off</button><button type="button" class="btn btn-ghost" data-tl-no>Cancel</button></div>
+    </div>` : '';
+  const left = r.kind === 'pin' ? `<button type="button" class="tl-act" data-tl-left="${escapeHtml(r.name)}">${tlIcon('door')}<span><b>Left the team</b><small>Log their last day: they come off the PIN list and sign out the day after</small></span></button>` : '';
+  const profile = r.name && typeof pfOpenProfile === 'function' ? `<button type="button" class="tl-act" data-tl-profile="${escapeHtml(r.name)}">${tlIcon('person')}<span><b>Open profile</b><small>PEAs, attendance, badges and their record</small></span></button>` : '';
+  const remove = removeWhat && !(ask && ask.kind === 'remove') ? `<button type="button" class="tl-act is-bad" data-tl-remove="${key}">${tlIcon('minus')}<span><b>${removeWhat}</b></span></button>` : '';
+  return `<div class="tl-open">
+      ${name}${role}
       ${r.role === 'lead' ? tlFocusHtml(r, key) : ''}
+      ${r.kind === 'leader' ? '<p class="tl-part-note tl-warn-note">They’re on the hub’s leader list but not the clock-in PIN list, so they can’t sign in. Check the spelling against the PIN report, or take them off.</p>' : ''}
+      ${profile || left || remove || removeAsk ? `<div class="tl-acts">${profile}${left}${remove}</div>${removeAsk}` : ''}
+      <button type="button" class="tl-done" data-tl-close>Done</button>
+    </div>`;
+}
+function tlIcon(kind){
+  const d = {door: '<path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4"/><path d="M10 16l4-4-4-4"/><path d="M14 12H4"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    minus: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'}[kind] || '';
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
+
+function tlRowHtml(r, n, shifts){
+  const raw = tlKeyOf(r), key = escapeHtml(raw);
+  const open = tlOpen === raw;
+  const warn = r.kind === 'leader' || (r.kind === 'pin' && (tlLeaving(r.name) || tlQuiet(r, shifts)));
+  return `<li class="tl-row is-${r.role}${open ? ' is-open' : ''}${warn ? ' is-warn' : ''}" data-tl-row="${key}">
+      <button type="button" class="tl-head" data-tl-toggle="${key}" aria-expanded="${open}">
+        <i class="tl-av" aria-hidden="true">${escapeHtml(tlInitials(r.name))}</i>
+        <span class="tl-who"><span class="tl-name">${escapeHtml(r.name || 'New director')}</span>${tlSubLine(r, shifts)}</span>
+        <span class="tl-role-tag">${escapeHtml(TL_ROLES[r.role] || '')}</span>
+        ${tlChevron(open)}
+      </button>
+      ${open ? tlOpenHtml(r, raw) : ''}
     </li>`;
 }
 
@@ -95,33 +231,48 @@ function renderTeamList(){
   const {rows, loaded} = tlPeople();
   if(!loaded && typeof hcLoad === 'function') hcLoad();
   tlRowsShown = rows;
-  const count = role => rows.filter(r => r.role === role && (r.kind !== 'director' || r.name)).length;
-  const filters = [['all', 'Everyone', rows.filter(r => r.kind !== 'director' || r.name).length], ...TL_ORDER.map(x => [x, TL_ROLES[x], count(x)]).filter(f => f[2])];
+  const shifts = loaded ? tlLastShifts() : null;
+  const real = r => r.kind !== 'director' || r.name;
+  const count = role => rows.filter(r => r.role === role && real(r)).length;
+  const quiet = rows.filter(r => tlQuiet(r, shifts) || (r.kind === 'pin' && tlLeaving(r.name)) || r.kind === 'leader');
+  const filters = [['all', 'Everyone', rows.filter(real).length], ...TL_ORDER.map(x => [x, TL_ROLES[x], count(x)]).filter(f => f[2])];
+  if(quiet.length) filters.push(['check', 'Worth a look', quiet.length]);
+  if(tlFilter === 'check' && !quiet.length) tlFilter = 'all';
   const q = tlSearch.trim().toLowerCase();
-  const shown = rows.map((r, n) => ({r, n})).filter(({r}) => (tlFilter === 'all' || r.role === tlFilter) && (!q || r.name.toLowerCase().includes(q) || (r.kind === 'director' && !r.name)));
+  const shown = rows.map((r, n) => ({r, n})).filter(({r}) => (tlFilter === 'all' || (tlFilter === 'check' ? quiet.includes(r) : r.role === tlFilter)) && (!q || r.name.toLowerCase().includes(q) || (r.kind === 'director' && !r.name)));
   const mm = loaded ? tlMismatch(rows) : {missing: [], extra: []};
   const banner = mm.missing.length || mm.extra.length ? `<div class="tl-banner" role="status">
       <p>${[mm.missing.length && `${mm.missing.length} Team Lead${mm.missing.length === 1 ? ' isn’t' : 's aren’t'} counted as ${mm.missing.length === 1 ? 'a leader' : 'leaders'} yet (${mm.missing.slice(0, 3).map(r => escapeHtml(r.name)).join(', ')}${mm.missing.length > 3 ? '…' : ''})`,
         mm.extra.length && `${mm.extra.length} ${mm.extra.length === 1 ? 'person is' : 'people are'} counted as ${mm.extra.length === 1 ? 'a leader' : 'leaders'} but ${mm.extra.length === 1 ? 'isn’t a Team Lead' : 'aren’t Team Leads'} here (${mm.extra.slice(0, 3).map(r => escapeHtml(r.name)).join(', ')}${mm.extra.length > 3 ? '…' : ''})`].filter(Boolean).join('; ')}.</p>
       <button type="button" class="du-sync-btn" data-tl-match>Count exactly the Team Leads as leaders</button>
     </div>` : '';
+  // Under Everyone, with nothing typed: the rows under their role's name.
+  let list = '';
+  if(tlFilter === 'all' && !q){
+    TL_ORDER.forEach(role => {
+      const mine = shown.filter(({r}) => r.role === role);
+      if(!mine.length) return;
+      list += `<li class="tl-group-h" aria-hidden="true">${escapeHtml(TL_GROUP_NAMES[role])} <b>${mine.filter(({r}) => real(r)).length || ''}</b></li>${mine.map(({r, n}) => tlRowHtml(r, n, shifts)).join('')}`;
+    });
+  } else list = shown.map(({r, n}) => tlRowHtml(r, n, shifts)).join('');
   root.innerHTML = `
     ${tlError ? `<p class="tl-error" role="alert">${escapeHtml(tlError)}</p>` : ''}
     ${loaded ? '' : '<p class="dir-empty">Loading the PIN list…</p>'}
     ${loaded && !rows.some(r => r.kind === 'pin') ? '<p class="dir-empty">No clock-in PIN list yet: drop the store’s PIN report in Manage → Uploads and everyone shows here.</p>' : ''}
     ${banner}
     <div class="tl-tools">
-      <input type="search" class="tl-search" placeholder="Find someone" value="${escapeHtml(tlSearch)}" data-tl-search aria-label="Find someone">
-      <div class="tl-filters" role="group" aria-label="Show">${filters.map(([k, label, n]) => `<button type="button" class="tl-filter${tlFilter === k ? ' is-on' : ''}" data-tl-filter="${k}" aria-pressed="${tlFilter === k}">${escapeHtml(label)} <b>${n}</b></button>`).join('')}</div>
+      <label class="tl-find">${tlIcon('search')}<input type="search" class="tl-search" placeholder="Find someone" value="${escapeHtml(tlSearch)}" data-tl-search aria-label="Find someone" autocomplete="off"></label>
+      <div class="tl-filters" role="group" aria-label="Show">${filters.map(([k, label, n]) => `<button type="button" class="tl-filter${tlFilter === k ? ' is-on' : ''}${k === 'check' ? ' is-check' : ''}" data-tl-filter="${k}" aria-pressed="${tlFilter === k}">${escapeHtml(label)} <b>${n}</b></button>`).join('')}</div>
+      ${tlFilter === 'check' ? `<p class="tl-hint tl-check-note">People to check: no shift on the schedule in ${TL_QUIET_DAYS} days, leaving soon, or on the leader list without a PIN. Someone who left: tap them, then Left the team.</p>` : ''}
     </div>
-    <ul class="tl-list">${shown.map(({r, n}) => tlRowHtml(r, n)).join('') || '<li class="dir-empty">Nobody matches.</li>'}</ul>
-    <button type="button" class="btn btn-ghost dir-btn" data-tl-add-director>+ Add a director</button>
-    <p class="tl-hint">New team members come from the PIN report (Manage → Uploads). Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
+    <ul class="tl-list">${list || '<li class="dir-empty">Nobody matches.</li>'}</ul>
+    <button type="button" class="tl-add" data-tl-add-director><i class="tl-av" aria-hidden="true">+</i><span>Add a director</span></button>
+    <p class="tl-hint">New team members come from the PIN report (Manage → Uploads); uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
     <p class="mv-saved" data-mv-saved>Saves as you go</p>`;
 }
 function tlRowFor(key){
-  const [kind, n] = String(key).split(':');
-  if(kind === 'pin') return tlRowsShown[+n] || null;
+  const at = String(key).indexOf(':'), kind = String(key).slice(0, at), n = String(key).slice(at + 1);
+  if(kind === 'pin') return tlRowsShown.find(r => r.kind === 'pin' && r.name === n) || null;
   return tlRowsShown.find(r => r.kind === kind && r.i === +n) || null;
 }
 function tlAfterLeaders(){ saveState(); if(typeof dirRerender === 'function') dirRerender(); }
@@ -149,18 +300,6 @@ async function tlSetTeamRole(r, role){
 document.addEventListener('change', e => {
   const t = e.target;
   if(!t || !t.closest || !t.closest('#teamListRoot')) return;
-  if(t.dataset.tlRole){
-    const r = tlRowFor(t.dataset.tlRole);
-    if(!r) return;
-    if(r.kind === 'director'){
-      dirEnsureOwn();
-      const d = directors[r.i];
-      if(d){ d.title = t.value === 'mp' ? 'Managing Partner' : 'Director'; saveState(); dirRerender(); renderTeamList(); }
-      return;
-    }
-    if(r.kind === 'pin') tlSetTeamRole(r, t.value);
-    return;
-  }
   if(t.dataset.tlName){
     const r = tlRowFor(t.dataset.tlName);
     if(!r || r.kind !== 'director') return;
@@ -178,14 +317,68 @@ document.addEventListener('input', e => {
   const again = document.querySelector('#teamListRoot [data-tl-search]');
   if(again){ again.focus(); again.setSelectionRange(pos, pos); }
 });
+// Someone left: Profiles → Team's own departure log, their name filled in
+// (the same as a profile's "Log a departure"), so a leaver goes the one way
+// the hub knows: off the schedule after their last day, off the PIN list
+// (signed out) the day after.
+function tlLogDeparture(name){
+  if(typeof hcForm === 'undefined'){ showToast('Open Profiles → Team to log a departure.'); return; }
+  const team = typeof hcData !== 'undefined' && hcData ? (hcData.team || []).find(x => tlSame(x.name, name)) : null;
+  hcForm = {type: '', rehire: 'unsure', name, role: team ? team.role : '', roleKnown: !!team};
+  if(typeof hcProfile !== 'undefined') hcProfile = null;
+  if(typeof pfView !== 'undefined'){ pfView = 'team'; pfOpen = ''; }
+  if(typeof launchShowTab === 'function') launchShowTab('headcount');
+  if(typeof pfAddress === 'function') pfAddress('', 'replace');
+  if(typeof pfRender === 'function') pfRender();
+  window.scrollTo(0, 0);
+}
+function tlSetRole(r, role){
+  if(r.kind === 'director'){
+    dirEnsureOwn();
+    const d = directors[r.i];
+    if(d){ d.title = role === 'mp' ? 'Managing Partner' : 'Director'; saveState(); dirRerender(); renderTeamList(); }
+    if(typeof mvSavedNote === 'function') mvSavedNote(document.getElementById('teamListRoot'));
+    return;
+  }
+  if(r.kind === 'pin') tlSetTeamRole(r, role);
+}
 document.addEventListener('click', e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#teamListRoot')) return;
   const f = t.closest('[data-tl-filter]');
-  if(f){ tlFilter = f.dataset.tlFilter; renderTeamList(); return; }
+  if(f){ tlFilter = f.dataset.tlFilter; tlOpen = ''; tlAsk = null; renderTeamList(); return; }
+  const tog = t.closest('[data-tl-toggle]');
+  if(tog){
+    const key = tog.dataset.tlToggle;
+    tlOpen = tlOpen === key ? '' : key; tlAsk = null; tlError = '';
+    renderTeamList();
+    const row = document.querySelector(`#teamListRoot [data-tl-row="${CSS.escape(key)}"]`);
+    if(row && tlOpen && row.scrollIntoView) row.scrollIntoView({block: 'nearest'});
+    return;
+  }
+  if(t.closest('[data-tl-close]')){ tlOpen = ''; tlAsk = null; renderTeamList(); return; }
+  if(t.closest('[data-tl-no]')){ tlAsk = null; renderTeamList(); return; }
+  const pick = t.closest('[data-tl-pick]');
+  if(pick){
+    const r = tlRowFor(pick.dataset.tlKey);
+    if(!r || pick.dataset.tlPick === r.role){ tlAsk = null; renderTeamList(); return; }
+    // A blank director row being filled in: nothing to undo yet, no question.
+    if(r.kind === 'director' && !r.name){ tlSetRole(r, pick.dataset.tlPick); return; }
+    tlAsk = {key: pick.dataset.tlKey, kind: 'role', role: pick.dataset.tlPick};
+    renderTeamList();
+    return;
+  }
+  const yes = t.closest('[data-tl-yes]');
+  if(yes && tlAsk && tlAsk.kind === 'role' && tlAsk.key === yes.dataset.tlYes){
+    const r = tlRowFor(tlAsk.key), role = tlAsk.role;
+    tlAsk = null;
+    if(r) tlSetRole(r, role);
+    return;
+  }
   if(t.closest('[data-tl-add-director]')){
     dirEnsureOwn(); directors.push({name: '', title: 'Director'});
-    tlFilter = 'all'; tlSearch = '';
+    tlFilter = 'all'; tlSearch = ''; tlAsk = null;
+    tlOpen = `director:${directors.length - 1}`;
     renderTeamList();
     const inputs = document.querySelectorAll('#teamListRoot [data-tl-name]');
     const blank = [...inputs].find(i => !i.value);
@@ -196,20 +389,26 @@ document.addEventListener('click', e => {
   if(rm){
     const r = tlRowFor(rm.dataset.tlRemove);
     if(!r) return;
-    if(r.kind === 'director'){
-      if(r.name && !confirm(`Take ${r.name} off the director team?`)) return;
-      dirEnsureOwn(); directors.splice(r.i, 1);
-    } else if(r.kind === 'leader'){
-      if(!confirm(`Take ${r.name} off the leader list?`)) return;
-      leaderRoster = tlLeaders().filter((x, i) => i !== r.i);
-    }
-    saveState(); dirRerender(); renderTeamList();
+    if(r.kind === 'director' && !r.name){ dirEnsureOwn(); directors.splice(r.i, 1); tlOpen = ''; saveState(); dirRerender(); renderTeamList(); return; }
+    tlAsk = {key: rm.dataset.tlRemove, kind: 'remove'};
+    renderTeamList();
     return;
   }
-  const fo = t.closest('[data-tl-focus-open]');
-  if(fo){ tlFocusOpen.add(fo.dataset.tlFocusOpen); renderTeamList(); return; }
-  const fc = t.closest('[data-tl-focus-close]');
-  if(fc){ tlFocusOpen.delete(fc.dataset.tlFocusClose); renderTeamList(); return; }
+  const rmYes = t.closest('[data-tl-remove-yes]');
+  if(rmYes && tlAsk && tlAsk.kind === 'remove' && tlAsk.key === rmYes.dataset.tlRemoveYes){
+    const r = tlRowFor(tlAsk.key);
+    tlAsk = null; tlOpen = '';
+    if(!r) return;
+    if(r.kind === 'director'){ dirEnsureOwn(); directors.splice(r.i, 1); }
+    else if(r.kind === 'leader'){ ldEnsureOwn(); leaderRoster = tlLeaders().filter((x, i) => i !== r.i); }
+    saveState(); dirRerender(); renderTeamList();
+    showToast(`${r.name || 'They'} ${r.kind === 'director' ? 'came off the director team' : 'came off the leader list'}`);
+    return;
+  }
+  const left = t.closest('[data-tl-left]');
+  if(left){ tlLogDeparture(left.dataset.tlLeft); return; }
+  const prof = t.closest('[data-tl-profile]');
+  if(prof){ if(typeof pfOpenProfile === 'function') pfOpenProfile(prof.dataset.tlProfile, 'overview'); return; }
   const focus = t.closest('[data-tl-focus]');
   if(focus){
     const r = tlRowFor(focus.dataset.tlKey);

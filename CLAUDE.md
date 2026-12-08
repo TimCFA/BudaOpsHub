@@ -175,6 +175,25 @@ uploaded); each card's intro is `.mg-intro`. Tests:
 `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
 
+## Team and sign-in
+
+Manage → Team and sign-in in the hub's language (Tim, Dec 8 2026: "Updating
+the UI on the team member level and sign in"; "some team members still
+listed who aren't on the team anymore"; team-list.js, "Team list" in
+theme-cfa.css): everyone as a row with initials, under their role's name
+on Everyone, the role on the right, never a drop down. A tap opens the row
+in place: the role as buttons, a Team Lead's focus, Open profile, Left the
+team (Profiles → Team's own departure log, name filled in: the one way a
+leaver comes off the PIN list), and for a director or a leader-list row
+Take off. A role change and a take-off ask once in the row (`tlAsk`) before
+anything saves; no `confirm()`. "Worth a look" lists who may have left
+(`tlQuiet`: a Team Member, Trainer or Team Lead with no shift on the rosters
+in 14 days, only while the rosters hold recent days), who gave notice
+(`tlLeaving`) and leader-list names with no PIN; it only marks, never
+removes. Require sign-in is a switch that says On / Off, store devices are
+rows with Remove in words, and the sign-in sheet says "Sign in" until
+someone is. Tests: TheLook in `tests/test_team_list.py`.
+
 ## Page links
 
 Every page has its own address (Tim, Nov 23 2026): `/setups`,

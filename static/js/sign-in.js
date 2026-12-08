@@ -110,6 +110,9 @@ function siDraw(){
     : '';
   // Signed in but this needs someone else (a Team Lead): their PIN right here.
   const handOver = siIdentity.name && siReason;
+  // Nobody in yet: the sheet is for signing in, and says so (Dec 8 2026).
+  const title = document.getElementById('siTitle');
+  if(title) title.textContent = siIdentity.name && !handOver ? 'Who’s signed in' : 'Sign in';
   body.innerHTML = `
     ${siReason ? `<p class="si-reason" role="alert">${escapeHtml(siReason)}</p>` : ''}
     ${device}
@@ -197,16 +200,22 @@ function siRenderSettings(){
   if(!manager) return;
   if(siDevices === null){ siDevices = []; siLoadDevices(); }
   const gaps = typeof hcPinGaps === 'function' && typeof hcData !== 'undefined' && hcData ? hcPinGaps() : null;
+  const on = !!siIdentity.required;
+  const devIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
+  // The look (Tim, Dec 8 2026): the switch as a switch with what it means
+  // now, the store devices as rows, Remove said in words.
   root.innerHTML = `
-    <label class="launch-setting">
-      <input type="checkbox" data-si-require ${siIdentity.required ? 'checked' : ''}>
-      <span><b>${siIdentity.required ? 'On' : 'Off'}</b> — ${siIdentity.required ? 'only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only Home, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span>
+    <label class="si-switch${on ? ' is-on' : ''}">
+      <span class="si-switch-text"><span class="si-switch-h">Require sign-in <i class="si-state">${on ? 'On' : 'Off'}</i></span>
+        <span class="si-switch-p">${on ? 'Only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only Home, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'Anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span></span>
+      <input type="checkbox" class="si-toggle" role="switch" data-si-require ${on ? 'checked' : ''} aria-label="Require sign-in">
     </label>
-    <p class="dir-note">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Our Team → PIN on file): they couldn’t make changes with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Our Team → PIN on file before turning this on.'}</p>
+    <p class="si-gap${gaps && gaps.missing.length ? ' is-warn' : ''}">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Profiles → Team → PIN on file): they couldn’t make changes with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Profiles → Team → PIN on file before turning this on.'}</p>
     <h4>Shared store devices</h4>
     <p class="dir-note">A shared device (the kitchen iPad, the counter tablet, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device, and keeps seeing the floor with sign-in required. Make each one a store device before turning sign-in on. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
-    ${siDevices.length ? `<ul class="ev-m-list">${siDevices.map(d => `<li class="ev-m-row"><div class="ev-m-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></div><button type="button" class="dir-x" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">${UO_X_ICON}</button></li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
-    <form class="ac-form" data-si-device-form>
+    ${siDevices.length ? `<ul class="si-devs">${siDevices.map(d => `<li class="si-dev"><i class="si-dev-ic">${devIcon}</i><span class="si-dev-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></span><button type="button" class="si-dev-del" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">Remove</button></li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
+    <form class="si-dev-form" data-si-device-form>
+      <span class="si-dev-ic">${devIcon}</span>
       <input type="text" id="siDeviceName" placeholder="This device’s name, e.g. Kitchen iPad" maxlength="40" required autocomplete="off">
       <button type="submit" class="btn btn-primary dir-btn">Make this a shared device</button>
     </form>
