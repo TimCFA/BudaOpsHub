@@ -190,6 +190,12 @@ class Card(unittest.TestCase):
         got = run(case("""pgToday = () => [{key: 'ipos', name: 'iPOS', side: 'foh', dayparts: ['Dinner']}]; PG_OF_POSITION = {Bagging: 'bagging'};
             have('member', 'Nora Vale', {plan: {week: 2, position: 'Bagging'}}); return rowsOf();"""))[0]
         rows = {r[1]: r for r in got['rows']}
+        # On their spot, the banner is it (Tim, Dec 8 2026): their day and a tap to the guide.
+        self.assertEqual(got['first'], ['Learning today', 'OMD 1', 'until 8:00 · open its guide', 'guide:ipos'])
+        self.assertNotIn('Today’s position: iPOS · open its Training Guide', rows)
+        before = run(case("""pgToday = () => [{key: 'ipos', name: 'iPOS', side: 'foh', dayparts: ['Dinner']}]; PG_OF_POSITION = {Bagging: 'bagging'};
+            have('member', 'Nora Vale', {plan: {week: 2, position: 'Bagging'}}); return rowsOf();""", at='2026-10-19T10:00:00-05:00'))[0]
+        rows = {r[1]: r for r in before['rows']}
         self.assertEqual(rows['Today’s position: iPOS · open its Training Guide'][2:4], ['guide:ipos', 'guide'])
         self.assertEqual(rows['Week 2: Bagging · your training plan this week'][2:4], ['plan:bagging', 'plan'])
         self.assertEqual(got['unlisted'], [])
@@ -200,7 +206,10 @@ class Card(unittest.TestCase):
         todo, done = run(case("have('trainer', 'Tia Wells', " + data % '[]' + "); return rowsOf();"),
                          case("have('trainer', 'Tia Wells', " + data % "['Nora Vale']" + "); return rowsOf();"))
         t = self.texts(todo)
-        self.assertIn('Training today: Nora on OMD 1 · Day 12', t)
+        # Who they're training now is the banner (Tim, Dec 8 2026); the line leaves the rows.
+        self.assertEqual(todo['first'], ['Training today', 'Nora on OMD 1', 'until 8:00 · Day 12', 'training:foh|Dinner (5:00-8:00)'])
+        self.assertEqual(done['first'][2], 'until 8:00 · Day 12 · Today’s PEA given, thank you')
+        self.assertFalse(any(x.startswith('Training today') for x in t))
         self.assertIn('Today’s PEA: Nora on OMD 1', t)
         self.assertIn('PEAs you’ve given this month · 0.6 a day', t)
         self.assertIn('Today’s PEA: Nora · given, thank you', self.texts(done))
@@ -269,8 +278,9 @@ class Card(unittest.TestCase):
     def test_the_front_counter_signed_out(self):
         got = run(case("""handoff = {name: 'Dinner to Late Night (7:00pm - 8:00pm)', owners: {}, done: {'Dining Room': {checked: 4, total: 4}}};
             acUser = null; const card = rnCardFor(rnViewer(), rnDay());
-            return card.rows.map(r => [r.n, r.text, r.go, r.tone]).concat([[card.floorTitle]]);"""))[0]
-        self.assertIn(['1/2', 'zones reset · Dinner → Late Night at 7:00', 'zone:Dinner to Late Night (7:00pm - 8:00pm)', ''], got)    # a count, never red
+            return [[card.first.k, card.first.big, card.first.go, card.first.tone]].concat(card.rows.map(r => [r.n, r.text, r.go, r.tone]), [[card.floorTitle]]);"""))[0]
+        # No timers: the handoff is the banner, a count, never red (Tim, Dec 8 2026: every Home has one).
+        self.assertEqual(got[0], ['Zones reset · Dinner → Late Night at 7:00', '1 of 2', 'zone:Dinner to Late Night (7:00pm - 8:00pm)', ''])
         self.assertIn(['', 'Leading the shift: Leo', 'setups:foh|2026-10-19|Dinner (5:00-8:00)', ''], got)
         self.assertEqual(got[-2][2], 'signin')
         self.assertEqual(got[-1], ['Today'])
@@ -303,6 +313,68 @@ class Card(unittest.TestCase):
         js = read('static', 'js', 'right-now.js')
         self.assertNotIn('credit', re.search(r'const RN_LAYOUTS = \{([\s\S]*?)\};', js).group(1))
         self.assertNotIn('waste', re.search(r'const RN_LAYOUTS = \{([\s\S]*?)\};', js).group(1))
+
+
+class Banner(unittest.TestCase):
+    """Tim, Dec 8 2026: "I don't think i like this banner being used for
+    something that is fairly insignificant" (one empty Breader spot, on his
+    director Home), then "i want every tier to match aesthetic, having a
+    similar banner that has the most important piece of information to that
+    team member present". He approved the mock-up: the order for each role."""
+    MS = "new Date(today + 'T%s:00').getTime()"
+    SB = """sbwLoad = () => Promise.resolve(); sbwLoading = false; sbwAt = Date.now(); sbwYtd = () => ({total: 9800000, to: today}); sbwMoney = n => '$' + (n / 1e6) + 'M';
+        SBW_WIG = {goal: 12000000, label: 'by Dec 31'}; sbwSellingDays = () => 5;
+        sbwData = {goals: {pea: 15, zones: 0.9, waste: 1}, measures: ['pea', 'zones', 'waste'],
+                   weeks: [{current: true, to: rnAddDays(today, 5), measures: {pea: {value: %s, tone: '%s'}, zones: {value: %s, tone: '%s'}, waste: {value: 1, n: 3, d: 3, tone: 'good'}}}]};
+        bohRoster[today][0].leader = true; """
+
+    def test_a_director_gets_the_lead_measure_most_behind(self):
+        dinner = "{side: 'foh', name: 'Dinner', start: %s, end: %s, preOpens: 0, pre: %%s, post: false}" % (self.MS % '17:00', self.MS % '20:00')
+        behind, winning, huddle = run(
+            case(self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner % 'true' + "]}); return rowsOf();"),
+            case(self.SB % (16, 'good', 0.95, 'good') + "have('director', 'Tim Lane', {huddles: []}); return rowsOf();"),
+            case(self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner % 'false' + "]}); return rowsOf();"))
+        self.assertEqual(behind['first'], ['This week’s lead measure · most behind', 'PEAs a day: 9', 'goal 15 · 5 days left · $9.8M of $12M by Dec 31', 'scoreboard'])
+        self.assertEqual(winning['first'], ['Winning this week', '3 of 3 on track', '$9.8M of $12M by Dec 31 · Go catch someone doing it right', 'scoreboard'])
+        # A daypart running with no pre-huddle goes before the Scoreboard.
+        self.assertEqual(huddle['first'], ['No pre-huddle · Dinner', 'Front', 'Dinner started at 5:00', 'huddle'])
+
+    def test_a_team_leads_own_pre_huddle_comes_first(self):
+        hud = "[{side: 'foh', name: 'Dinner', start: %s, end: %s, preOpens: %s, pre: %%s, post: false}]" % (self.MS % '17:00', self.MS % '20:00', self.MS % '16:30')
+        opens, late, written = run(
+            case("gaps = {}; have('lead', 'Leo Park', {huddles: " + hud % 'false' + "}); return rowsOf();", at='2026-10-19T16:40:00-05:00'),
+            case("have('lead', 'Leo Park', {huddles: " + hud % 'false' + "}); return rowsOf();"),
+            case("have('lead', 'Leo Park', {huddles: " + hud % 'true' + "}); return rowsOf();"))
+        self.assertEqual(opens['first'], ['Your pre-huddle · Dinner', 'Open now', 'Dinner starts at 5:00', 'huddle'])
+        self.assertEqual(late['first'], ['Your pre-huddle · Dinner', 'Not written yet', 'Dinner started at 5:00', 'huddle'])
+        self.assertNotEqual(written['first'][3], 'huddle')                      # written: the floor's banner as before
+
+    def test_their_birthday_before_their_shift(self):
+        got, on = run(case("have('member', 'Ana Ruiz', {celebrate: {mine: [{kind: 'birthday'}], shouts: []}}); return rowsOf();", at='2026-10-19T10:00:00-05:00'),
+                      case("have('member', 'Ana Ruiz', {celebrate: {mine: [{kind: 'birthday'}], shouts: []}}); return rowsOf();"))
+        self.assertEqual(got['first'], ['Today is yours', 'Happy birthday, Ana!', 'The whole team is celebrating you', 'celebrate'])
+        self.assertNotIn('Happy birthday, Ana!', [r[1] for r in got['rows']])     # said once
+        self.assertEqual(on['first'][:2], ['You’re on', 'Drinks 1'])               # on the floor, their spot stays first
+        self.assertIn('Happy birthday, Ana!', [r[1] for r in on['rows']])
+
+    def test_a_late_hospitality_order_goes_before_the_inbox(self):
+        got = run(case("""hsHomeRow = () => rnRow('Late', 'hospitality order for January’s kits · due Dec 15', '', 'hospitality', 'bad');
+            have('admin', 'Avery Office', {forms: {waiting: 3}}); return rowsOf();"""))[0]
+        self.assertEqual(got['first'], ['Late', 'Hospitality order', 'for January’s kits · due Dec 15', 'hospitality'])
+        self.assertFalse(any(r[2] == 'hospitality' for r in got['rows']))
+
+    def test_the_kitchen_ipad_has_a_banner(self):
+        prep = "pbForecast = () => ({stats: [{name: 'Filets', buildTo: 8}, {name: 'Nuggets', buildTo: 5}]}); pbMade = (d, n) => (n === 'Filets' ? 2 : %s);"
+        left, made = run(case(prep % '0' + "rnDeviceSide = () => 'boh'; acUser = null; const kc = rnCardFor(rnViewer(), rnDay()); return [kc.first.k, kc.first.big, kc.first.sub, kc.first.es, kc.first.go, kc.rows.some(r => r.go === 'prepboard')];"),
+                         case("pbForecast = () => ({stats: [{name: 'Filets', buildTo: 8}]}); pbMade = () => 8; fsDone = {done: 84, total: 84}; rnDeviceSide = () => 'boh'; acUser = null; const kc = rnCardFor(rnViewer(), rnDay()); return [kc.first.k, kc.first.big, kc.first.tone];"))
+        self.assertEqual(left[:3], ['Still to prep', '11 to make', 'Filets 6 · Nuggets 5'])
+        self.assertTrue(left[3])                                                 # the kitchen's Spanish
+        self.assertEqual(left[4:], ['prepboard', False])
+        self.assertEqual(made, ['Prep', 'All prep made', 'ok'])
+
+    def test_every_role_has_a_banner(self):
+        js = read('static', 'js', 'right-now.js')
+        self.assertNotIn('first: null', js)
 
 
 if __name__ == '__main__':

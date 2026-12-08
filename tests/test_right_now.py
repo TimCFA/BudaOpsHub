@@ -439,16 +439,18 @@ class TheQuote(unittest.TestCase):
 class CounterTimers(unittest.TestCase):
     def test_the_signed_out_front_card_shows_the_timers(self):
         """Tim, Nov 18 2026: the timers due now, else the next one coming."""
-        op = lambda lst: f"c => {{ rnTimers = {{at: Date.now(), list: {lst}}}; return rnCardFor(rnViewer(), rnDay()).rows.map(r => [r.n, r.text, r.go, r.tone]); }}"
+        op = lambda lst: f"c => {{ rnTimers = {{at: Date.now(), list: {lst}}}; const card = rnCardFor(rnViewer(), rnDay()); return [card.first ? [card.first.k, card.first.big, card.first.sub, card.first.go, card.first.tone] : null].concat(card.rows.map(r => [r.n, r.text, r.go, r.tone])); }}"
         got = run({'op': op("[{name: 'Restrooms', cls: 'late', left: -60000}, {name: 'Lot Sweep', cls: 'ok', left: 600000}, {name: 'Dining Room Touch', cls: 'missed', left: -900000}]")},
                   {'op': op("[{name: 'Restrooms', cls: 'ok', left: 720000}, {name: 'Lot Sweep', cls: 'ok', left: 3000000}, {name: 'Playground', cls: 'new'}]")},
                   {'op': op("[{name: 'Restrooms', cls: 'off'}]")}, {'op': op('null')})
-        self.assertEqual(got[0][0], ['2', 'timers due now: Restrooms, Dining Room Touch', 'timers', 'bad'])
-        self.assertEqual(got[1][0], ['12m', 'until the next timer: Restrooms', 'timers', ''])
+        # The banner since Dec 8 2026 (Tim: every Home has one); the line it says leaves the rows.
+        self.assertEqual(got[0][0], ['Timer due now', 'Restrooms', 'late · also Dining Room Touch', 'timers', 'bad'])
+        self.assertEqual(got[1][0], ['Next timer', 'Restrooms', 'due in 12 min · then Lot Sweep in 50 min', 'timers', ''])
+        self.assertFalse(any(r[2] == 'timers' for g in got for r in g[1:]))
         for g in got:
             self.assertEqual(g[-1][2], 'signin')
-        self.assertEqual(len(got[2]), 1)
-        self.assertEqual(len(got[3]), 1)
+        self.assertEqual(got[2], [None, got[2][1]])
+        self.assertEqual(got[3], [None, got[3][1]])
         self.assertIn('TimersPage = {S, cycle, cyclesOf, pausesOf, agg, ownerNow, onTheFloor, peek}', read('static', 'js', 'timers.js'))
 
 
@@ -520,12 +522,31 @@ class TeamLead(unittest.TestCase):
 
 
 class Director(unittest.TestCase):
+    def test_the_banner_is_what_needs_a_director(self):
+        """Tim, Dec 8 2026: "I don't think i like this banner being used for
+        something that is fairly insignificant". No leader on a side's floor,
+        then a side three spots short; one or two open spots never; until the
+        Scoreboard is in (home-lines.js), who is on the floor."""
+        lead_boh = "bohRoster[today][0].leader = true;"
+        head = lambda extra: card('director', '', extra=extra).replace('first: card.first ? card.first.text', 'head: [card.first.k, card.first.big, card.first.sub, card.first.tone, card.first.go], first: card.first ? card.first.text')
+        one, short, none = run({'op': head(lead_boh + "gaps['foh|Dinner'] = {open: ['Host 2'], unplaced: ['Mia Cole'], filled: 9}; gaps['boh|Dinner'] = {open: ['Fries'], unplaced: [], filled: 6};")},
+                               {'op': head(lead_boh + "gaps['foh|Dinner'] = {open: ['Host 2', 'OMD 2', 'Bagging', 'iPOS 2', 'Drinks 3'], unplaced: [], filled: 5};")},
+                               {'op': head("")})
+        self.assertEqual(one['head'], ['Right now · Dinner', '16 on the floor', 'Front 10 · Kitchen 6', '', 'setups:foh|2026-10-19|Dinner (5:00-8:00)'])
+        self.assertEqual(short['head'], ['Short on the floor · Dinner', '5 open spots', 'Front · Host 2, OMD 2, Bagging, iPOS 2…', 'bad', 'spot:foh|Dinner (5:00-8:00)|Host 2'])
+        self.assertEqual(none['head'][:4], ['No leader on the floor', 'Kitchen', 'Nobody on the schedule right now is a leader', 'bad'])
+        # The Staffed tile still flags the open spot.
+        self.assertEqual(one['rows'][0][:2], ['10', 'FOH staffed for Dinner · 1 open spot'])
+
+
     def test_the_whole_store_and_the_rest_of_the_day(self):
         got = run({'op': card('director', '', extra="""gaps['foh|Dinner'] = {open: ['Host 2'], unplaced: ['Mia Cole'], filled: 9};
                      gaps['boh|Dinner'] = {open: ['Fries'], unplaced: ['Mia Cole'], filled: 6};
                      gaps['foh|Close'] = {open: ['Floors'], unplaced: [], filled: 4};""")})[0]
         texts = [r[1] for r in got['rows']]
-        self.assertEqual(got['first'], 'Nobody is on Host 2 for Dinner (FOH).')
+        # Tim, Dec 8 2026: one empty spot is not a director's banner. The kitchen
+        # here has someone on the clock and no leader: that is.
+        self.assertEqual(got['first'], 'No leader on the floor: Kitchen.')
         # Tim, Nov 18 2026: how many people each house has, FOH and BOH apart.
         self.assertEqual(got['rows'][0][:2], ['10', 'FOH staffed for Dinner · 1 open spot'])
         self.assertEqual(got['rows'][1][:2], ['7', 'BOH staffed for Dinner · 1 open spot'])

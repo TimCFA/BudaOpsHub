@@ -144,17 +144,23 @@ function hlTrainerRows(v, card, day){
 // ----- a Team Lead's huddle -----
 // The dayparts on their side that their shift touches: the one to close (its
 // pre-huddle is written and it has started), and the next one to write.
-function hlHuddleRows(on, day){
+// Their huddles: the dayparts on their side that their shift touches.
+function hlMyHuddles(on){
   const d = hlGet();
-  if(!d || !Array.isArray(d.huddles)) return [];
+  if(!d || !Array.isArray(d.huddles)) return null;
   const floor = on.filter(o => RN_FLOOR.includes(o.side));
-  if(!floor.length) return [];
+  if(!floor.length) return null;
   const sides = [...new Set(floor.map(o => o.side))], both = sides.length > 1;
-  const base = new Date(today + 'T00:00:00').getTime(), now = Date.now();
+  const base = new Date(today + 'T00:00:00').getTime();
   const spans = floor.flatMap(o => (o.entry.blocks && o.entry.blocks.length ? o.entry.blocks : [o.entry]).map(b => [parseShiftTimeToMinutes(b.start), parseShiftTimeToMinutes(b.end)]))
     .filter(([s, e]) => s !== null && e !== null).map(([s, e]) => [base + s * 60000, base + (e <= s ? e + 1440 : e) * 60000]);
-  const mine = d.huddles.filter(h => sides.includes(h.side) && spans.some(([s, e]) => h.start < e && h.end > s));
-  const label = h => h.name + (both ? ` (${h.side === 'boh' ? 'Kitchen' : 'Front'})` : '');
+  return {mine: d.huddles.filter(h => sides.includes(h.side) && spans.some(([s, e]) => h.start < e && h.end > s)),
+          label: h => h.name + (both ? ` (${h.side === 'boh' ? 'Kitchen' : 'Front'})` : '')};
+}
+function hlHuddleRows(on, day){
+  const my = hlMyHuddles(on);
+  if(!my) return [];
+  const {mine, label} = my, now = Date.now();
   const rows = [];
   const close = mine.filter(h => h.pre && !h.post && h.start <= now).pop();
   if(close) rows.push(rnWith(rnRow('', `Close your huddle: ${label(close)} · ${now >= close.end ? 'the daypart is over' : 'ends at ' + hlClock(close.end)}`, hlEs(close.side === 'boh', 'Close your huddle'), 'huddle', ''), {icon: 'huddle'}));
@@ -196,6 +202,123 @@ function hlScoreboardRow(){
     return rnRow(`${on}/${ms.length}`, `lead measures on track this week${goal ? ' · ' + goal : ''}`, '', 'scoreboard', '');
   }
   return ytd ? rnRow(sbwMoney(ytd.total), `in sales this year · goal ${sbwMoney(SBW_WIG.goal)} ${SBW_WIG.label}`, '', 'scoreboard', '') : null;
+}
+
+// ----- the banner (Tim, Dec 8 2026) -----
+// "I don't think i like this banner being used for something that is fairly
+// insignificant ... i want every tier to match aesthetic, having a similar
+// banner that has the most important piece of information to that team
+// member present" (one empty Breader spot was a director's banner). Each
+// role's order is in right-now.js; these are the parts only this file can
+// answer: the huddles, the Scoreboard, who a Trainer trains, a celebration.
+const HL_SIDE_NAME = {foh: 'Front', boh: 'Kitchen'};
+
+// A Team Lead's own pre-huddle, once it opens and until it's written.
+function hlPreHuddleHead(on){
+  const my = hlMyHuddles(on);
+  if(!my) return null;
+  const now = Date.now();
+  const h = my.mine.find(x => !x.pre && x.end > now && now >= x.preOpens);
+  if(!h) return null;
+  const started = now >= h.start;
+  return rnHead({text: `Your pre-huddle for ${my.label(h)} is ${started ? 'not written yet' : 'open'}.`, es: hlEs(h.side === 'boh', 'Pre-huddle'), go: 'huddle', kind: 'huddle'},
+    `Your pre-huddle · ${my.label(h)}`, started ? 'Not written yet' : 'Open now', `${h.name} ${started ? 'started' : 'starts'} at ${hlClock(h.start)}`, 'bad');
+}
+
+// A director's: a daypart running on these sides with no pre-huddle written.
+function hlHuddleMissingHead(sides){
+  const d = hlGet();
+  if(!d || !Array.isArray(d.huddles)) return null;
+  const now = Date.now();
+  const late = d.huddles.filter(h => sides.includes(h.side) && h.start <= now && h.end > now && !h.pre);
+  if(!late.length) return null;
+  const h = late[0], where = late.length > 1 ? 'Front and Kitchen' : HL_SIDE_NAME[h.side] || h.side;
+  return rnHead({text: `No pre-huddle for ${h.name} (${where}).`, go: 'huddle', kind: 'huddle'},
+    `No pre-huddle · ${h.name}`, where, `${h.name} started at ${hlClock(h.start)}`, 'bad');
+}
+
+// The Scoreboard (4DX): the lead measure furthest behind its goal this week,
+// with the Wildly Important Goal under it, or green when every one is on track.
+const HL_MEASURE_HEAD = {pea: 'PEAs a day', zones: 'Zone Resets', timers: 'Timers on time', huddles: 'Huddles held',
+  foodSafety: 'Food Safety days', waste: 'Days under the waste limit'};
+function hlMeasureValue(key, m){
+  if(key === 'pea') return String(m.value);
+  if(key === 'zones' || key === 'timers') return Math.round(m.value * 100) + '%';
+  return `${m.n} of ${m.d}`;
+}
+function hlMeasureGoal(key, goal){
+  if(key === 'pea') return `goal ${goal}`;
+  if(key === 'zones' || key === 'timers' || goal < 1) return `goal ${Math.round(goal * 100)}%`;
+  return 'goal: every one';
+}
+function hlScoreHead(){
+  if(typeof sbwData === 'undefined' || !sbwData || !Array.isArray(sbwData.weeks) || !sbwData.weeks.length) return null;
+  const cur = sbwData.weeks.find(w => w.current) || sbwData.weeks[sbwData.weeks.length - 1];
+  const goals = sbwData.goals || {};
+  const ms = (sbwData.measures || []).map(k => ({k, m: cur.measures && cur.measures[k], goal: Number(goals[k])}))
+    .filter(x => x.m && x.m.value != null && x.goal > 0);
+  if(!ms.length) return null;
+  let ytd = null;
+  try{ ytd = typeof sbwYtd === 'function' ? sbwYtd() : null; }catch(e){ /* no figure */ }
+  const wig = ytd && typeof sbwMoney === 'function' ? `${sbwMoney(ytd.total)} of ${sbwMoney(SBW_WIG.goal)} ${SBW_WIG.label}` : '';
+  const behind = ms.filter(x => x.m.tone !== 'good').sort((a, b) => a.m.value / a.goal - b.m.value / b.goal)[0];
+  if(!behind){
+    return rnHead({text: `Every lead measure is on track this week${wig ? ` (${wig})` : ''}.`, go: 'scoreboard', kind: 'score'},
+      'Winning this week', `${ms.length} of ${ms.length} on track`, [wig, 'Go catch someone doing it right'].filter(Boolean).join(' · '), 'ok');
+  }
+  const name = HL_MEASURE_HEAD[behind.k] || behind.k, val = hlMeasureValue(behind.k, behind.m), goal = hlMeasureGoal(behind.k, behind.goal);
+  // Selling days left in the store's week, today included.
+  const left = cur.to && typeof sbwSellingDays === 'function' ? sbwSellingDays(rnAddDays(today, -1), cur.to) : 0;
+  const head = rnHead({text: `${name} is the lead measure furthest behind this week: ${val}, ${goal}.`, go: 'scoreboard', kind: 'score'},
+    'This week’s lead measure · most behind', `${name}: ${val}`,
+    [goal, left ? `${left} day${left === 1 ? '' : 's'} left` : '', wig].filter(Boolean).join(' · '), '');
+  head.bar = Math.max(0, Math.min(1, behind.m.value / behind.goal));
+  return head;
+}
+
+// A Trainer: the new hire they're training now, on the spot they're on.
+function hlTrainingHead(day, boh){
+  const d = hlGet();
+  if(!d || day.closed) return null;
+  for(const t of d.trainees || []){
+    const on = rnOnRoster(t.name, today);
+    if(!on.length) continue;
+    const name = on[0].entry.name;
+    const s = rnSpotsFor([name], today).find(x => x.dpIndex === rnDaypartIndex(x.side, day.now) && parseDaypartTimeToMinutes(x.dp.time) <= day.now);
+    if(!s) continue;
+    const end = rnClock(daypartTimeWindow(suDaypartsFor(s.side), s.dpIndex).endMin);
+    const given = d.given && (d.given.today || []).some(n => rnSame(n, name));
+    const who = suDisplayName(name);
+    return Object.assign(rnHead({text: `Training ${who} on ${s.slot} until ${end}.`, es: hlEs(boh, 'Training today'), go: `training:${s.side}|${s.dp.name}`, kind: 'training'},
+      'Training today', `${who} on ${s.slot}`, [`until ${end}`, t.day ? `Day ${t.day}` : '', given ? 'Today’s PEA given, thank you' : ''].filter(Boolean).join(' · ')),
+      {drop: r => r.text.startsWith(`Training today: ${hlFirst(name)}`)});
+  }
+  return null;
+}
+
+// A new hire on their spot: their day, and a tap to that position's guide.
+function hlNewHireHead(f, card){
+  const mine = typeof pgToday === 'function' ? pgToday() : [];
+  const g = mine[0];
+  const d = hlGet(), plan = d && d.plan;
+  const key = plan && plan.position && typeof PG_OF_POSITION !== 'undefined' ? PG_OF_POSITION[plan.position] : '';
+  const week = plan && plan.week && g && key === g.key ? `Week ${plan.week} of your plan` : '';
+  const n = card.newHire && card.newHire.day;
+  return Object.assign(f, {k: n ? `Day ${n} · learning` : 'Learning today', kind: 'newhire',
+    sub: [f.sub, week, g ? 'open its guide' : ''].filter(Boolean).join(' · ')},
+    g ? {go: `guide:${g.key}`, drop: r => r.go === `guide:${g.key}`} : {});
+}
+
+// Their own birthday or work anniversary, before their shift or on a day off.
+function hlCelebrateHead(v, boh){
+  const d = hlGet(), mine = d && d.celebrate && d.celebrate.mine || [];
+  const first = rnFirst(v.name);
+  const b = mine.find(m => m.kind === 'birthday'), a = mine.find(m => m.kind === 'anniversary');
+  if(b) return Object.assign(rnHead({text: `Happy birthday, ${first}!`, es: hlEs(boh, 'Happy birthday, NAME', first), go: 'celebrate', kind: 'celebrate'},
+    'Today is yours', `Happy birthday, ${first}!`, 'The whole team is celebrating you', 'ok'), {drop: r => r.text === `Happy birthday, ${first}!`});
+  if(a && a.years) return Object.assign(rnHead({text: `Happy work anniversary: ${a.years} year${a.years === 1 ? '' : 's'} with us today.`, es: hlEs(boh, 'Happy work anniversary, N years', a.years), go: 'celebrate', kind: 'celebrate'},
+    'Happy work anniversary', `${a.years} year${a.years === 1 ? '' : 's'} with us`, `Thank you, ${first}`, 'ok'), {drop: r => r.text.startsWith('Happy work anniversary')});
+  return null;
 }
 
 // ----- the Admin Team -----

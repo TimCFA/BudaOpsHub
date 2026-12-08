@@ -304,15 +304,18 @@ function rnPersonCard(v, day){
 
   if(!on.length && !spots.length){
     first = rnDayOff(v.name, today, '');
+    first.kind = 'dayoff';
   } else if(onBreak){
     const back = rnClock(day.now + Math.round((brkUntil - serverNow()) / 60000));
     first = {text: `On break, back at ${back}.`, es: esText('On break, back at TIME', back), until: brkUntil, back};
     rnHead(first, 'On break', '', `back at ${back}`);
+    first.kind = 'break';
   } else if(myZones.some(z => !z.done) && day.now >= hand.at - 30){
     const z = myZones.find(x => !x.done);
     first = {text: `Reset ${z.zone} for the ${hand.title} handoff (${z.checked} of ${z.total} done).`, go: `myzone:${hand.name}|${z.zone}`};
     rnHead(first, 'Reset your zone', z.zone, `for the ${hand.title} handoff · ${z.checked} of ${z.total} done`, 'bad');
     first.bar = z.total ? z.checked / z.total : 0;
+    first.kind = 'zone';
   } else if(nowSpot){
     nowFirst = true;
     const end = daypartTimeWindow(suDaypartsFor(nowSpot.side), nowSpot.dpIndex).endMin;
@@ -320,14 +323,17 @@ function rnPersonCard(v, day){
     rnHead(first, 'You’re on', nowSpot.slot, `until ${rnClock(end)}`);
     const began = parseDaypartTimeToMinutes(nowSpot.dp.time);
     if(end > began) first.bar = (day.now - began) / (end - began);   // how far through the daypart
+    first.kind = 'spot';
   } else if(startsAt !== null && startsAt > day.now){
     first = {text: `Your shift starts at ${rnClock(startsAt)}${nextSpot ? `, on ${nextSpot.slot}` : ''}.`, es: esText('Your shift starts at TIME', rnClock(startsAt))};
     rnHead(first, 'Your shift starts at', rnClock(startsAt), [nextSpot ? `on ${nextSpot.slot}` : '', `in ${rnDur(startsAt - day.now)}`].filter(Boolean).join(' · '));
+    first.kind = 'starts';
   } else if(prog && prog.bar === 1){
     // Their shift is over (it used to say "No spot yet, check with your leader": Nov 21 2026).
     const at = rnClock(prog.end % 1440);
     first = {text: `You’re done for today. Your shift ended at ${at}.`, es: esText('Done for today, shift ended at TIME', at)};
     rnHead(first, `Your shift ended at ${at}`, 'Done for today', 'Thank you for today.', 'ok');
+    first.kind = 'done';
   } else if(offFloor && !spots.length){
     first = {text: `Your ${RN_OFF_FLOOR[offFloor.side]} shift today: ${rnShiftText(offFloor.entry)}.`};
     rnHead(first, `Your ${RN_OFF_FLOOR[offFloor.side]} shift today`, rnShiftText(offFloor.entry), '');
@@ -335,6 +341,7 @@ function rnPersonCard(v, day){
     const dp = suDaypartsFor(side)[rnDaypartIndex(side, day.now)];
     first = {text: `No spot yet for ${rnShort(dp.name)}. Check with your leader.`, es: esText('No spot yet for DP', esDaypart(dp.name)), go: `setups:${side}|${today}|${dp.name}`};
     rnHead(first, `No spot yet for ${rnShort(dp.name)}`, 'Check with your leader', '', 'bad');
+    first.kind = 'nospot';
   }
 
   if(nowSpot && !nowFirst) rows.push(rnWith(rnRow('', `Now: ${nowSpot.slot} (${rnShort(nowSpot.dp.name)})`, esText('Your spot now') + (esPlace(nowSpot.slot) ? ': ' + esPlace(nowSpot.slot) : ''), `setups:${nowSpot.side}|${today}|${nowSpot.dp.name}`), {icon: 'pin'}));
@@ -479,6 +486,42 @@ function rnWeekRows(){
   const n = typeof dwPendingCount === 'function' ? dwPendingCount() : 0;
   return n ? [rnRow(String(n), `request${n === 1 ? '' : 's'} for your time waiting on you`, '', 'week', 'bad')] : [];
 }
+// A director's banner (Tim, Dec 8 2026: one empty Breader spot was "fairly
+// insignificant" for the top of Home). The first of these that is true: no
+// leader on a side's floor; a side RN_SHORT_FLOOR or more spots short now;
+// a daypart running with no pre-huddle; then the Scoreboard, the lead
+// measure furthest behind this week with the $12M goal under it, or green
+// when every one is on track (home-lines.js). One or two open spots stay on
+// the Staffed tile, flagged; they are the Team Lead's banner.
+const RN_SHORT_FLOOR = 3;
+const RN_SIDE_NAME = {foh: 'Front', boh: 'Kitchen'};
+function rnDirectorHead(sides, gaps, day){
+  if(day.now >= day.opensAt){
+    const on = side => rnRoster(side, today).filter(p => rosterOverlaps(p, day.now, day.now + 1));
+    const none = sides.filter(side => on(side).length && !on(side).some(p => p.leader));
+    if(none.length){
+      const where = none.map(s => RN_SIDE_NAME[s]).join(' and '), dp = gaps[sides.indexOf(none[0])].dp;
+      return rnHead({text: `No leader on the floor: ${where}.`, go: `setups:${none[0]}|${today}|${dp.name}`, kind: 'leader'},
+        'No leader on the floor', where, 'Nobody on the schedule right now is a leader', 'bad');
+    }
+  }
+  const short = gaps.map((g, i) => ({g, side: sides[i]})).filter(x => x.g.open.length >= RN_SHORT_FLOOR).sort((a, b) => b.g.open.length - a.g.open.length)[0];
+  if(short){
+    const {g, side} = short, n = g.open.length;
+    return rnHead({text: `${RN_SIDE_NAME[side]} is ${n} spots short for ${rnShort(g.dp.name)}.`, go: `spot:${side}|${g.dp.name}|${g.open[0].slot}`, kind: 'short'},
+      `Short on the floor · ${rnShort(g.dp.name)}`, `${n} open spots`, `${RN_SIDE_NAME[side]} · ${g.open.slice(0, 4).map(o => o.slot).join(', ')}${n > 4 ? '…' : ''}`, 'bad');
+  }
+  const huddle = typeof hlHuddleMissingHead === 'function' ? hlHuddleMissingHead(sides) : null;
+  if(huddle) return huddle;
+  const score = typeof hlScoreHead === 'function' ? hlScoreHead() : null;
+  if(score) return score;
+  // Until the Scoreboard is in: who is on the floor, never one empty spot.
+  const dp = gaps[0].dp;
+  const counts = gaps.map((g, i) => ({side: sides[i], n: typeof g.m.onShift === 'number' ? g.m.onShift : g.m.filled + g.unplaced.length}));
+  const total = counts.reduce((t, x) => t + x.n, 0);
+  return rnHead({text: `${total} on the floor for ${rnShort(dp.name)}.`, go: `setups:${sides[0]}|${today}|${dp.name}`, kind: 'floor'},
+    `Right now · ${rnShort(dp.name)}`, `${total} on the floor`, counts.length > 1 ? counts.map(x => `${RN_SIDE_NAME[x.side]} ${x.n}`).join(' · ') : '', '');
+}
 function rnLeadCard(v, day, store){
   const on = v.name ? rnOnRoster(v.name, today) : [];
   const onFloor = on.filter(o => RN_FLOOR.includes(o.side));
@@ -489,6 +532,8 @@ function rnLeadCard(v, day, store){
   // they are Lead Captain for and their huddle. No time left: "people don't
   // necessarily need to see time left on their homepage".
   if(!store && v.name) rnLeadOwnRows(v, on, day.closed ? day.next : today, day).forEach(r => rows.push(r));
+  // Their own pre-huddle, once it opens, before anything on the floor (Tim, Dec 8 2026).
+  if(!store && v.name && !day.closed && typeof hlPreHuddleHead === 'function') first = hlPreHuddleHead(on);
 
   if(day.closed){
     const date = day.next;
@@ -500,6 +545,9 @@ function rnLeadCard(v, day, store){
       if(!first && open) first = rnHead({text: `${dayName}’s ${side.toUpperCase()} Set Ups have ${open} open spot${open === 1 ? '' : 's'}.`, go: `setups:${side}|${date}|`}, `${dayName}’s ${side.toUpperCase()} Set Ups`, `${open} open spot${open === 1 ? '' : 's'}`, '', 'bad');
     });
     if(!first) first = rnHead({text: `${dayName}’s Set Ups are filled. Rest up.`}, '', `${dayName}’s Set Ups are filled`, 'Rest up', 'ok');
+    // A director's closed day: the week's scoreboard (home-lines.js), when it's in.
+    const score = store && typeof hlScoreHead === 'function' ? hlScoreHead() : null;
+    if(score) first = score;
     // The hospitality order isn't a shift's: it shows on a closed day too (hospitality.js).
     const hsClosed = typeof hsHomeRow === 'function' ? hsHomeRow(sides.length === 1 && sides[0] === 'boh') : null;
     if(hsClosed) rows.push(hsClosed);
@@ -520,7 +568,7 @@ function rnLeadCard(v, day, store){
     } else {
       rows.push(rnRow(String(g.open.length), `${label}open spot${g.open.length === 1 ? '' : 's'} for ${rnShort(g.dp.name)}`, side === 'boh' ? esText('Open spots now') : '', go, g.open.length ? 'bad' : 'ok'));
     }
-    if(!first && g.open.length) first = rnHead({text: `Nobody is on ${g.open[0].slot} for ${rnShort(g.dp.name)}${sides.length > 1 ? ` (${side.toUpperCase()})` : ''}.`, es: side === 'boh' ? esText('Nobody is on SPOT for DP', esPlace(g.open[0].slot) || g.open[0].slot, esDaypart(g.dp.name)) : '', go: `spot:${side}|${g.dp.name}|${g.open[0].slot}`}, 'Nobody is on', g.open[0].slot, `for ${rnShort(g.dp.name)}${sides.length > 1 ? ` (${side.toUpperCase()})` : ''}`, 'bad');
+    if(!first && !store && g.open.length) first = rnHead({text: `Nobody is on ${g.open[0].slot} for ${rnShort(g.dp.name)}${sides.length > 1 ? ` (${side.toUpperCase()})` : ''}.`, es: side === 'boh' ? esText('Nobody is on SPOT for DP', esPlace(g.open[0].slot) || g.open[0].slot, esDaypart(g.dp.name)) : '', go: `spot:${side}|${g.dp.name}|${g.open[0].slot}`}, 'Nobody is on', g.open[0].slot, `for ${rnShort(g.dp.name)}${sides.length > 1 ? ` (${side.toUpperCase()})` : ''}`, 'bad');
   });
   // Someone on both schedules counts once.
   const seen = new Set();
@@ -530,7 +578,7 @@ function rnLeadCard(v, day, store){
     const u = unplaced[0];
     const when = day.now < day.opensAt ? `scheduled for ${rnShort(u.dp.name)}` : 'on the clock';
     rows.push(rnRow(String(unplaced.length), `${when} with no spot: ${unplaced.slice(0, 3).map(x => suDisplayName(x.n)).join(', ')}${unplaced.length > 3 ? '…' : ''}`, sides.includes('boh') ? esText('Scheduled with no spot') : '', `setups:${u.side}|${today}|${u.dp.name}`, 'bad'));
-    if(!first) first = rnHead({text: rnSentence(`${unplaced.length} ${when} with no spot, starting with ${suDisplayName(u.n)}`), go: `setups:${u.side}|${today}|${u.dp.name}`}, `${when} with no spot`, unplaced.slice(0, 3).map(x => suDisplayName(x.n)).join(', ') + (unplaced.length > 3 ? ` +${unplaced.length - 3}` : ''), '', 'bad');
+    if(!first && !store) first = rnHead({text: rnSentence(`${unplaced.length} ${when} with no spot, starting with ${suDisplayName(u.n)}`), go: `setups:${u.side}|${today}|${u.dp.name}`}, `${when} with no spot`, unplaced.slice(0, 3).map(x => suDisplayName(x.n)).join(', ') + (unplaced.length > 3 ? ` +${unplaced.length - 3}` : ''), '', 'bad');
   }
   // The Zone Reset handoff (FOH).
   if(sides.includes('foh')){
@@ -538,7 +586,7 @@ function rnLeadCard(v, day, store){
     if(hand){
       const done = hand.zones.filter(z => z.done).length, nobody = hand.zones.filter(z => !z.owners.length && !z.done).length;
       rows.push(rnRow(`${done}/${hand.zones.length}`, `zones reset · ${hand.title} at ${rnClock(hand.at)}${nobody ? ` · ${nobody} with nobody` : ''}`, '', `zone:${hand.name}`, done === hand.zones.length ? 'ok' : day.now >= hand.at ? 'bad' : ''));
-      if(!first && done < hand.zones.length && day.now >= hand.at - 30) first = rnHead({text: `${hand.zones.length - done} zone${hand.zones.length - done === 1 ? '' : 's'} still to reset for ${hand.title}.`, go: `zone:${hand.name}`}, `Still to reset for ${hand.title}`, `${hand.zones.length - done} zone${hand.zones.length - done === 1 ? '' : 's'}`, '', 'bad');
+      if(!first && !store && done < hand.zones.length && day.now >= hand.at - 30) first = rnHead({text: `${hand.zones.length - done} zone${hand.zones.length - done === 1 ? '' : 's'} still to reset for ${hand.title}.`, go: `zone:${hand.name}`}, `Still to reset for ${hand.title}`, `${hand.zones.length - done} zone${hand.zones.length - done === 1 ? '' : 's'}`, '', 'bad');
     }
   }
   // Breaks: a Team Lead reads the ones coming up; a director reads how many
@@ -590,6 +638,7 @@ function rnLeadCard(v, day, store){
     const fs = rnFoodSafety();
     more(rnRow(fs ? `${fs.done}/${fs.total}` : '0', 'Food Safety walkthrough today', '', 'foodsafety', fs && fs.done === fs.total ? 'ok' : ''));
   }
+  if(store) first = rnDirectorHead(sides, gaps, day);
   if(!first){
     const dp = gaps[0].dp;
     first = rnHead({text: `${rnShort(dp.name)} is covered. Go catch someone doing it right.`, es: sides.length === 1 && sides[0] === 'boh' ? esText('Everything is covered for DP', esDaypart(dp.name)) : ''}, '', `${rnShort(dp.name)} is covered`, 'Go catch someone doing it right', 'ok');
@@ -686,12 +735,14 @@ function rnRosterHead(date, day){
 function rnAdminCard(v, day){
   const n = typeof hlFormsWaiting === 'function' ? hlFormsWaiting() : null;
   const rows = [];
-  const first = n === null ? rnHead({text: 'Your admin work for today.'}, 'Today', 'Your admin work', 'Forms, orders and celebrations')
+  let first = n === null ? rnHead({text: 'Your admin work for today.'}, 'Today', 'Your admin work', 'Forms, orders and celebrations')
     : n ? rnHead({text: `${n} form${n === 1 ? '' : 's'} waiting in the inbox.`, go: 'forms'}, 'Waiting on you', `${n} form${n === 1 ? '' : 's'}`, 'in the Forms inbox')
     : rnHead({text: 'The Forms inbox is clear.', go: 'forms'}, 'Forms inbox', 'The inbox is clear', 'Nothing waiting on you', 'ok');
   // The hospitality kits' order (hospitality.js): due, late or asks waiting.
   const hs = typeof hsHomeRow === 'function' ? hsHomeRow(false) : null;
-  if(hs) rows.push(hs);
+  // A late order goes before the inbox (Tim, Dec 8 2026: the banner is the most important thing).
+  if(hs && hs.tone === 'bad') first = rnHead({text: rnSentence(rnCap(hs.text)), go: hs.go, kind: 'hospitality'}, 'Late', 'Hospitality order', hs.text.replace(/^hospitality order /, ''), 'bad');
+  else if(hs) rows.push(hs);
   return {side: 'foh', first, rows, floorTitle: 'On your desk', title: v.name ? `Hi, ${rnFirst(v.name)}` : ''};
 }
 
@@ -801,9 +852,23 @@ function rnKitchenWaste(){
 // Safety, the kitchen's waste.
 function rnKitchenCard(day){
   const rows = [];
+  let first = null;
   if(!day.closed){
     const prep = rnPrepLeft();
-    if(prep){
+    // The banner (Tim, Dec 8 2026: every Home has one): what's still to prep,
+    // else the Food Safety walkthrough not done yet, else all prep made.
+    const fs0 = rnFoodSafety();
+    if(prep && prep.left.length){
+      first = rnHead({text: `${prep.units} still to prep.`, es: esText('Still to prep', prep.units), go: 'prepboard', kind: 'prep'},
+        'Still to prep', `${prep.units} to make`, prep.left.slice(0, 3).map(x => `${x.name} ${x.left}`).join(' · ') + (prep.left.length > 3 ? ` · ${prep.left.length - 3} more` : ''), '');
+    } else if(fs0 && fs0.done < fs0.total){
+      first = rnHead({text: `Food Safety walkthrough: ${fs0.done} of ${fs0.total} done.`, es: esText('Food Safety walkthrough'), go: 'foodsafety', kind: 'foodsafety'},
+        'Food Safety walkthrough', `${fs0.done} of ${fs0.total} done`, '', '');
+      first.bar = fs0.done / fs0.total;
+    } else if(prep){
+      first = rnHead({text: 'All prep made for today.', es: esText('All prep made today'), go: 'prepboard', kind: 'prep'}, 'Prep', 'All prep made', 'for today', 'ok');
+    }
+    if(prep && !(first && first.kind === 'prep')){
       rows.push(prep.left.length
         ? rnRow(String(prep.units), `still to prep: ${prep.left.slice(0, 3).map(x => `${x.name} ${x.left}`).join(' · ')}${prep.left.length > 3 ? ` · ${prep.left.length - 3} more` : ''}`, esText('Still to prep', prep.units), 'prepboard', 'warn')
         : rnRow('0', 'All prep made for today', esText('All prep made today'), 'prepboard', 'ok'));
@@ -817,13 +882,13 @@ function rnKitchenCard(day){
         `breaks:boh`, br.left.length ? '' : 'ok'), {bar: (br.total - br.left.length) / br.total}));
     }
     const fs = rnFoodSafety();
-    rows.push(rnRow(fs ? `${fs.done}/${fs.total}` : '0', 'Food Safety walkthrough today', esText('Food Safety walkthrough'), 'foodsafety', fs && fs.done === fs.total ? 'ok' : ''));
+    if(!(first && first.kind === 'foodsafety')) rows.push(rnRow(fs ? `${fs.done}/${fs.total}` : '0', 'Food Safety walkthrough today', esText('Food Safety walkthrough'), 'foodsafety', fs && fs.done === fs.total ? 'ok' : ''));
     const w = rnKitchenWaste();
     rows.push(rnRow(rnMoney(w.total), `kitchen waste today${w.top ? ` · most: ${w.top.name} ${rnMoney(w.top.cost)}` : ''}`,
       [esText('Kitchen waste today'), w.top ? esText('Most wasted', w.top.name, rnMoney(w.top.cost)) : ''].filter(Boolean).join(' · '), 'waste', ''));
   }
   rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', esText('Sign in to see your spot'), 'signin', ''));
-  return {side: 'boh', first: null, rows, team: true, title: '', sideSwitch: true};
+  return {side: 'boh', first, rows, team: true, title: '', sideSwitch: true};
 }
 
 // Nobody signed in: the day's marketing events and a way to sign in (Tim,
@@ -836,19 +901,25 @@ function rnTeamCard(day){
   // leading the shift, where the zone handoff stands (a count, never red:
   // what's wrong is the leaders'), the timers, and the day's events after.
   const rows = [];
+  let first = null;
   if(!day.closed){
     const i = rnDaypartIndex('foh', day.now), dp = fohDayparts[i];
     const hand = rnHandoff(today);
+    // The banner (Tim, Dec 8 2026): a timer that's late, else the next one
+    // due, else the zone handoff as a count (never red: what's wrong is the leaders').
+    first = rnTimerHead();
     if(hand){
       const done = hand.zones.filter(z => z.done).length;
-      rows.push(rnRow(`${done}/${hand.zones.length}`, `zones reset · ${hand.title} at ${rnClock(hand.at)}`, '', `zone:${hand.name}`, done === hand.zones.length ? 'ok' : ''));
+      if(!first) first = rnHead({text: `${done} of ${hand.zones.length} zones reset for ${hand.title}.`, go: `zone:${hand.name}`, kind: 'zones'},
+        `Zones reset · ${hand.title} at ${rnClock(hand.at)}`, `${done} of ${hand.zones.length}`, '', done === hand.zones.length ? 'ok' : '');
+      else rows.push(rnRow(`${done}/${hand.zones.length}`, `zones reset · ${hand.title} at ${rnClock(hand.at)}`, '', `zone:${hand.name}`, done === hand.zones.length ? 'ok' : ''));
     }
-    rnTimerRows().forEach(r => rows.push(r));
+    if(!first || first.kind !== 'timer') rnTimerRows().forEach(r => rows.push(r));
     const lead = day.now >= day.opensAt ? rnLeading('foh', today, i) : [];
     if(lead.length) rows.push(rnWith(rnRow('', `Leading the shift: ${lead.map(suDisplayName).join(', ')}`, '', `setups:foh|${today}|${dp.name}`), {who: lead[0]}));
   }
   rows.push(rnRow('', 'Sign in with your clock-in PIN to see your spot', '', 'signin', ''));
-  return {side: 'foh', first: null, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
+  return {side: 'foh', first, rows, team: true, title: '', sideSwitch: true, floorTitle: 'Today'};
 }
 
 // A phone nobody signed in on, with sign-in required (Tim, Dec 6 2026:
@@ -929,6 +1000,23 @@ function rnTimerRows(){
   return [rnRow(`${min}m`, `until the next timer: ${next.name}`, '', 'timers', next.cls === 'soon' ? 'warn' : '')];
 }
 
+// The front counter's banner: a timer that's late or missed, else the next one due.
+function rnTimerHead(){
+  rnTimersLoad();
+  const list = rnTimers.list || [];
+  const due = list.filter(t => t.cls === 'late' || t.cls === 'missed');
+  if(due.length){
+    const t = due[0], also = due.slice(1).map(x => x.name).join(', ');
+    return rnHead({text: `Timer due now: ${due.map(x => x.name).join(', ')}.`, go: 'timers', kind: 'timer'},
+      'Timer due now', t.name, [t.cls === 'missed' ? 'missed' : 'late', also ? `also ${also}` : ''].filter(Boolean).join(' · '), 'bad');
+  }
+  const next = list.filter(t => t.cls === 'ok' || t.cls === 'soon').sort((a, b) => a.left - b.left);
+  if(!next.length) return null;
+  const min = m => Math.max(1, Math.round(m.left / 60000));
+  return rnHead({text: `Next timer: ${next[0].name}, due in ${min(next[0])} min.`, go: 'timers', kind: 'timer'},
+    'Next timer', next[0].name, [`due in ${min(next[0])} min`, next[1] ? `then ${next[1].name} in ${min(next[1])} min` : ''].filter(Boolean).join(' · '), '');
+}
+
 // The Front / Kitchen switch on a signed-out card.
 function rnSideSwitchHtml(){
   const side = rnDeviceSide();
@@ -936,6 +1024,25 @@ function rnSideSwitchHtml(){
   return `<div class="rn-side" role="group" aria-label="This iPad: front or back of house">${btn('foh', 'Front', esText('Front'))}${btn('boh', 'Back', esText('Back'))}</div>`;
 }
 
+// A Team Member's, Trainer's and new hire's banner, past what their card
+// worked out (Tim, Dec 8 2026: "the most important piece of information to
+// that team member"; home-lines.js has the parts): a break and their zone
+// stay first. A Trainer on the clock: who they're training now. A new hire
+// on their spot: their day, and a tap to its Training Guide. Before a shift
+// or on a day off: their birthday or work anniversary. A line the banner
+// now says leaves the rows (`drop`).
+function rnBannerFor(v, card, day){
+  const f = card.first;
+  if(!f || !card.team || card.sideSwitch || card.locked || !v.name) return;
+  const boh = card.side === 'boh';
+  let head = null;
+  if(v.role === 'trainer' && (f.kind === 'spot' || f.kind === 'nospot') && typeof hlTrainingHead === 'function') head = hlTrainingHead(day, boh);
+  if(!head && card.newHire && f.kind === 'spot' && typeof hlNewHireHead === 'function') head = hlNewHireHead(f, card);
+  if(!head && (f.kind === 'starts' || f.kind === 'dayoff') && typeof hlCelebrateHead === 'function') head = hlCelebrateHead(v, boh);
+  if(!head) return;
+  card.first = head;
+  if(typeof head.drop === 'function') card.rows = card.rows.filter(r => !head.drop(r));
+}
 function rnCardFor(v, day){
   const card = rnCardForRole(v, day);
   // My level, PTO and uniform credit, and the Admin Team's requests to review
@@ -965,6 +1072,7 @@ function rnCardFor(v, day){
     const at = card.sideSwitch && card.rows.length ? card.rows.length - 1 : card.rows.length;
     card.rows = card.rows.slice(0, at).concat(evs, card.rows.slice(at));
   }
+  rnBannerFor(v, card, day);
   // What needs someone stays on top; the rest folds under "More about today".
   if(card.fold) card.rows = card.rows.filter(r => !r.more).concat(card.rows.filter(r => r.more));
   return card;

@@ -251,6 +251,27 @@ scheduling breaks in the hub), an executive or operator tier (with the
 second store), directors setting each role's default Home (its own change).
 Tests: `tests/test_home_lines.py`.
 
+The banner is the one most important thing for whoever holds the device,
+in the same look on every tier (Tim, Dec 8 2026: one empty Breader spot was
+"fairly insignificant" for the top of a director's Home; "i want every tier
+to match aesthetic, having a similar banner that has the most important
+piece of information to that team member present"; he approved the
+mock-up). Each shows the first of its list that is true. A director: no
+leader on a side's floor, a side `RN_SHORT_FLOOR` (3) or more spots short
+now, a daypart running with no pre-huddle, then the Scoreboard's lead
+measure furthest behind this week with the $12M goal under it (navy), or
+"Winning this week" (green) (`rnDirectorHead`, `hlScoreHead`); one or two
+open spots stay on the Staffed tile. A Team Lead: their own pre-huddle once
+it opens and isn't written, then the floor as before. A Trainer on the
+clock: who they're training now. A new hire on their spot: their day and a
+tap to that position's guide. Before a shift or on a day off: their
+birthday or work anniversary. The Admin Team: a late hospitality order,
+then the Forms inbox. The front counter: a late timer, the next timer, then
+the zone handoff (never red); the kitchen iPad: prep still to make, the
+Food Safety walkthrough, all prep made. A break and one's own zone stay
+first for the team. A line the banner says leaves the rows (`drop`;
+`rnBannerFor`). Tests: the Banner tests in `tests/test_home_lines.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
