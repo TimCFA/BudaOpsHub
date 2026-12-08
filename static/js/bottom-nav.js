@@ -16,9 +16,10 @@
 //     and Talent fill in, and with it back on the bars are as they were.
 //   A signed-out kitchen iPad (Right Now on Back): Home, Set Ups, Prep, Waste
 //     (Home stays: it is the kitchen's own Right Now card; Food Safety is in Hub)
-// then Hub. Hub (/hub) is a page, not a sheet: what you opened lately, a
-// search, and every other page in four groups named by the job. A page shows
-// there only for those who can open it (the same rules activateView keeps).
+// then Hub. Hub (/hub) is a page, not a sheet: a search, your go-tos, and
+// every other page in five groups by when it's used (Dec 8 2026, below). A
+// page shows there only for those who can open it (the same rules
+// activateView keeps).
 (function(){
   const ICON = {
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -101,6 +102,8 @@
     forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request', about: "Requests, orders and submissions"},
     manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin', about: "Uploads, settings and store setup"}
   };
+  // PAGES' groups: Manage's sections follow them (manage-and-import.js). The
+  // Hub page itself sorts pages by when they're used (HUB_GROUPS, below).
   const GROUPS = [
     {key: 'shift', label: 'Run the shift', es: 'El turno'},
     {key: 'people', label: 'People', es: 'Equipo'},
@@ -215,13 +218,75 @@
   });
 
   // ----- Hub -----
-  const RECENT_KEY = 'cfaBudaRecent';
-  function recent(){
-    try{ const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.filter(v => PAGES[v]) : []; }catch(e){ return []; }
+  // Sorted by when a page is used, not by its topic (Tim, Dec 8 2026: "it
+  // still feels a little difficult to navigate"; he called the mock-up
+  // "Better"): Find a page on top, your go-tos as big icons, then five
+  // groups, each one white card of rows, three columns on an iPad so the
+  // whole Hub sits on about one screen; Manage, Feedback and Dark mode in a
+  // small row at the foot. A page still shows only to those who can open it
+  // (can()), and never twice when it's on the bar. A page not named here
+  // falls into a group by its PAGES group (HUB_OF), so a new page is never
+  // lost; the Talent page itself isn't a row, its pages are.
+  const HUB_GROUPS = [
+    {key: 'shift', label: 'During the shift', es: 'Durante el turno', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'wastelog', 'prepboard']},
+    {key: 'plan', label: 'Plan and order', es: 'Planear y pedir', views: ['schedule', 'builder', 'calendar', 'hospitality', 'forms', 'tasks', 'roles']},
+    {key: 'talent', label: 'Talent', es: 'Talento', views: ['headcount', 'newhires', 'pea', 'trials', 'guides', 'tx', 'directors']},
+    {key: 'numbers', label: 'Numbers', es: 'Números', views: ['scoreboard', 'knownumbers', 'forecast', 'gx', 'lx', 'cem']},
+    {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate']}
+  ];
+  const HUB_OF = {shift: 'shift', people: 'plan', talent: 'talent', numbers: 'numbers', admin: 'plan'};
+  const HUB_FOOT = ['home', 'positions', 'hub', 'talent', 'manage'];   // the bar's own, the Talent page and Manage (the foot)
+  function hubGroupViews(g){
+    const named = g.views.filter(v => PAGES[v]);
+    const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !HUB_GROUPS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
+    return named.concat(others);
   }
-  function noteRecent(view){
-    if(!PAGES[view] || view === 'home' || view === 'hub') return;
-    try{ localStorage.setItem(RECENT_KEY, JSON.stringify([view].concat(recent().filter(v => v !== view)).slice(0, 6))); }catch(e){ /* this visit only */ }
+  // Your go-tos: the pages this person opens most on this device, the bar's
+  // own left out. Until they've opened enough, their role's list fills in.
+  // GOTOS_LEARN is Tim's call to make (Dec 8 2026, asked, not yet answered):
+  // false keeps each role's fixed list below.
+  const GOTOS_LEARN = true;
+  const GOTOS = {
+    director: ['huddle', 'builder', 'scoreboard', 'newhires', 'pea', 'forms', 'wastelog', 'calendar'],
+    lead: ['huddle', 'timers', 'foodsafety', 'wastelog', 'pea', 'newhires', 'schedule', 'safecount'],
+    member: ['schedule', 'guides', 'pea', 'foodsafety'],
+    kitchen: ['foodsafety', 'guides', 'schedule', 'pea'],
+    locked: []
+  };
+  const GOTO_N = {director: 8, lead: 8, member: 4, kitchen: 4, locked: 0};
+  const VISITS_KEY = 'cfaBudaVisits';
+  const HALF_LIFE = 14 * 864e5;   // a visit counts half as much two weeks on
+  function visits(){
+    try{ const v = JSON.parse(localStorage.getItem(VISITS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }catch(e){ return {}; }
+  }
+  const visitScore = (r, now) => Array.isArray(r) && r.length === 2 ? (+r[0] || 0) * Math.pow(0.5, Math.max(0, now - (+r[1] || 0)) / HALF_LIFE) : 0;
+  function noteVisit(view){
+    if(!PAGES[view] || HUB_FOOT.slice(0, 3).includes(view)) return;
+    const all = visits(), now = Date.now();
+    all[view] = [Math.round((visitScore(all[view], now) + 1) * 1000) / 1000, now];
+    try{ localStorage.setItem(VISITS_KEY, JSON.stringify(all)); }catch(e){ /* this visit only */ }
+  }
+  function goTos(who, mine){
+    const n = GOTO_N[who] || 0, ok = v => PAGES[v] && can(v) && !mine.includes(v) && !['home', 'positions', 'hub'].includes(v);
+    let picks = [];
+    if(GOTOS_LEARN){
+      const all = visits(), now = Date.now();
+      picks = Object.keys(all).filter(ok).map(v => [v, visitScore(all[v], now)]).filter(x => x[1] >= 2)   // opened at least twice lately
+        .sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    }
+    (GOTOS[who] || []).forEach(v => { if(!picks.includes(v) && ok(v)) picks.push(v); });
+    return picks.slice(0, n);
+  }
+  // Each group to the column with the fewest rows so far, in the groups'
+  // order, so three columns come out about as long as each other (a group's
+  // label counts as a row and a half).
+  function hubColumns(groups, n){
+    const cols = Array.from({length: n}, () => ({len: 0, items: []}));
+    groups.forEach(x => {
+      const c = cols.reduce((a, b) => b.len < a.len ? b : a);
+      c.items.push(x); c.len += x.views.length + 1.5;
+    });
+    return cols.map(c => c.items).filter(c => c.length);
   }
   // The page someone was on before Hub or Forms, this visit only: the
   // Feedback form (form-definitions.js, hub_feedback) starts with its name.
@@ -230,38 +295,45 @@
   let feedbackFrom = '', viewSince = Date.now() + 4000;
   window.hubFeedbackPage = () => feedbackFrom && PAGES[feedbackFrom] ? PAGES[feedbackFrom].label : '';
   let query = '';
-  function tile(view){
+  function row(view){
     const p = PAGES[view], n = badge(view);
-    return `<button type="button" class="hub-tile" data-hub-go="${view}"><span class="hub-ic">${svg(view, 19)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span></button>`;
+    return `<button type="button" class="hub-row" data-hub-go="${view}"><span class="hub-ic">${svg(view, 18)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+  }
+  function goTile(view){
+    const n = badge(view);
+    return `<button type="button" class="hub-go" data-hub-go="${view}"><span class="hub-go-ic">${svg(view, 22)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}</span><span class="hub-go-lb">${esc(PAGES[view].label)}</span></button>`;
   }
   function hubList(){
     const q = query.trim().toLowerCase();
     if(q){
       const hits = Object.keys(PAGES).filter(v => v !== 'hub' && can(v) &&
         (PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || '')).toLowerCase().includes(q));
-      return hits.length ? `<div class="hub-tiles">${hits.map(tile).join('')}</div>`
+      return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
-    const mine = barFor(role());
-    const lately = recent().filter(v => can(v)).slice(0, 4);
-    if(lately.length) html += `<section class="hub-grp"><h3 class="hub-h">Recent <i>Reciente</i></h3><div class="hub-recent">${lately.map(v => `<button type="button" class="hub-chip" data-hub-go="${v}">${esc(PAGES[v].label)}</button>`).join('')}</div></section>`;
-    GROUPS.forEach(g => {
-      const views = Object.keys(PAGES).filter(v => PAGES[v].group === g.key && can(v) && !mine.includes(v));
-      if(views.length) html += `<section class="hub-grp"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-tiles">${views.map(tile).join('')}</div></section>`;
-    });
-    // Feedback (Tim, Dec 7 2026): one of the Forms, a tap away from every page's Hub.
-    if(can('forms')) html += `<section class="hub-grp"><h3 class="hub-h">Ops Hub <i>Ops Hub</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-feedback><span class="hub-ic">${svg('chat', 19)}</span><span class="hub-tx"><span class="hub-lb">Feedback<i class="hub-es">Comentarios</i></span><span class="hub-about">Something broken, confusing, or great? Tell Tim</span></span></button></div></section>`;
+    const who = role(), mine = barFor(who);
+    const gos = goTos(who, mine);
+    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
+    const shown = HUB_GROUPS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
+    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
+      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
+    // The foot: Manage, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
+    // away from every page's Hub) and dark mode.
     const dark = document.documentElement.dataset.theme === 'dark';
-    html += `<section class="hub-grp"><h3 class="hub-h">Display <i>Pantalla</i></h3><div class="hub-tiles"><button type="button" class="hub-tile" data-hub-theme role="switch" aria-checked="${dark}"><span class="hub-ic">${svg('moon', 19)}</span><span class="hub-tx"><span class="hub-lb">Dark mode</span><span class="hub-about">${dark ? 'On' : 'Off'}</span></span></button></div></section>`;
+    let foot = '';
+    if(can('manage') && !mine.includes('manage')) foot += `<button type="button" class="hub-ft" data-hub-go="manage">${svg('manage', 17)}<span>${esc(PAGES.manage.label)}</span></button>`;
+    if(can('forms')) foot += `<button type="button" class="hub-ft" data-hub-feedback>${svg('chat', 17)}<span>Feedback</span></button>`;
+    foot += `<button type="button" class="hub-ft" data-hub-theme role="switch" aria-checked="${dark}">${svg('moon', 17)}<span>Dark mode</span><span class="hub-sw" aria-hidden="true"></span></button>`;
+    html += `<div class="hub-foot">${foot}</div>`;
     return html;
   }
   function renderHub(){
     const root = document.getElementById('hubRoot');
     if(!root) return;
     if(!root.querySelector('.hub-search')){
-      root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Hub <span>Todo</span></h2></div>
-        <label class="hub-search">${svg('search', 18)}<input type="search" id="hubSearch" placeholder="Find a page" aria-label="Find a page" autocomplete="off" enterkeyhint="go"></label>
+      root.innerHTML = `<div class="hub-top"><div class="hub-head"><h2 class="hub-title">Hub <span>Todo</span></h2></div>
+        <label class="hub-search">${svg('search', 18)}<input type="search" id="hubSearch" placeholder="Find a page" aria-label="Find a page" autocomplete="off" enterkeyhint="go"></label></div>
         <div class="hub-list" id="hubList"></div>`;
       const input = root.querySelector('#hubSearch');
       input.addEventListener('input', () => { query = input.value; document.getElementById('hubList').innerHTML = hubList(); });
@@ -339,7 +411,7 @@
       if(now === 'hub' && was !== 'hub') query = '';
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
-      if(now !== was) noteRecent(now);
+      if(now !== was) noteVisit(now);
       if(now !== was){
         if(!['hub', 'forms'].includes(was) && PAGES[was] && Date.now() - viewSince > 1200) feedbackFrom = was;
         viewSince = Date.now();

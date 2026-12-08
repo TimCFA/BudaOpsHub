@@ -346,6 +346,8 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
   :where(html[data-theme="dark"]) .bnav-btn.active .bnav-lb{color:var(--ink-dark-red);}
 }
 :where(html[data-theme="dark"]) .itip-ic{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .hub-go-ic{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .hub-ft svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .hub-ic{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-rowwrap + .su-rowwrap{border-top:1px solid #2B2E32;}
 :where(html[data-theme="dark"]) .su-row-choose{color:var(--ink-dark-red);}

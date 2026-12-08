@@ -3785,27 +3785,65 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .itip-ok .es{color:rgba(255,255,255,.85);}
 
 /* ===== Hub (bottom-nav.js; Tim, Nov 23 2026) =====
-   Every page that isn't in the bar: what you opened lately, a search, and
-   four groups named by the job, in Home's language (small-caps labels,
-   white tiles, red only for a count waiting on you). */
+   Every page that isn't in the bar, in Home's language (small-caps labels,
+   white cards, red only for a count waiting on you). Reorganized Dec 8 2026
+   (Tim: "still feels a little difficult to navigate"; the mock-up was
+   "Better"): Find a page on top, Your go-tos as big icons, then five groups
+   by when a page is used, each one white card of rows; one column on a
+   phone, three from 900px (an iPad holds it on about one screen). */
 .hub{max-width:640px;margin:0 auto;}
+@media (min-width:900px){.hub{max-width:1180px;}}
 .hub-head{margin:4px 2px 12px;}
 .hub-title{margin:0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.05;color:var(--text-primary);}
 .hub-title span{display:block;font-size:14px;font-style:italic;font-weight:500;color:var(--text-secondary);}
-.hub-search{display:flex;align-items:center;gap:10px;padding:0 14px;margin-bottom:18px;border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);color:var(--text-secondary);}
+.hub-top{margin-bottom:18px;}
+@media (min-width:640px){.hub-top{display:flex;align-items:center;gap:24px;}.hub-top .hub-head{margin:0;flex:none;}.hub-top .hub-search{flex:1;}}
+.hub-search{display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);color:var(--text-secondary);box-shadow:var(--card-shadow,none);}
 .hub-search:focus-within{border-color:var(--text-primary);}
 .hub-search input{flex:1;min-width:0;height:48px;border:0;background:transparent;font-family:var(--font-ui);font-size:16px;color:var(--text-primary);outline:none;}
 .hub-grp{margin-bottom:18px;}
 .hub-h{margin:0 2px 8px;font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-secondary);}
 .hub-h i{font-family:var(--font-display);font-size:12px;letter-spacing:0;text-transform:none;font-weight:400;margin-left:4px;}
-/* Each page carries a line on what it is for (PAGES `about`; Tim, Dec 6 2026,
-   from Levelset's menu), so a tile is a full-width row on a phone and two
-   across from 640px. */
-.hub-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
-@media (min-width:640px){.hub-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
-.hub-tile{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.hub-tile,.hub-chip{box-shadow:var(--card-shadow,none);}
-.hub-tile:active{transform:scale(.98);}
+.hub .hub-h{color:var(--eyebrow);font-weight:700;}
+.hub .hub-h i{color:var(--text-secondary);}
+/* Your go-tos: big icon tiles, four across on a phone, eight from 900px. */
+.hub-gos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+@media (min-width:900px){.hub-gos{grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;}}
+.hub-go{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:12px 4px 10px;border:0;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hub-go:active{transform:scale(.97);}
+.hub-go-ic{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--inset-strong);color:var(--cfa-navy);}
+.hub-go-ic .bnav-count{position:absolute;top:-5px;right:-7px;}
+.hub-go-lb{max-width:100%;font-size:12px;font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;}
+/* The groups: each one white card of rows, a page's line on what it is for
+   (PAGES `about`; Tim, Dec 6 2026, from Levelset's menu) under its name. */
+/* The three columns are filled in JS, each group to the shortest
+   (hubColumns); on a phone they melt into one, back in the groups' order. */
+.hub-cols{display:flex;flex-direction:column;}
+.hub-col{display:contents;}
+@media (min-width:900px){
+  .hub-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start;}
+  .hub-col{display:block;}
+}
+.hub-card{background:var(--cfa-white);border-radius:16px;box-shadow:var(--card-shadow,none);overflow:hidden;}
+.hub-row{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:9px 12px;border:0;border-top:1px solid var(--inset-line);background:transparent;color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hub-row:first-child{border-top:0;}
+.hub-row:active{background:var(--inset-faint);}
+.hub-row .hub-tx{flex:1;}
+.hub-row .hub-lb{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hub-row .hub-es{margin-left:5px;}
+.hub-row .hub-lb .bnav-badge{margin-left:4px;vertical-align:1px;}
+.hub-row .hub-ic{width:32px;height:32px;border-radius:9px;}
+.hub-row .hub-about{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hub-chev{flex:none;font-size:20px;line-height:1;color:var(--text-tertiary);}
+.hub-hits{margin-bottom:18px;}
+/* The foot: Manage, Feedback and Dark mode, small. */
+.hub-foot{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px;}
+.hub-ft{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hub-ft svg{color:var(--cfa-navy);}
+.hub-sw{position:relative;width:30px;height:18px;margin-left:2px;border-radius:9px;background:var(--inset-track);}
+.hub-sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--cfa-white);transition:transform .15s;}
+.hub-ft[aria-checked="true"] .hub-sw{background:var(--cfa-navy);}
+.hub-ft[aria-checked="true"] .hub-sw::after{transform:translateX(12px);}
 .hub-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--inset,var(--cfa-bg));color:var(--cfa-navy);}
 .hub-tx{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .hub-lb{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:700;line-height:1.2;}
@@ -3816,10 +3854,6 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .tab-dropdown-item.has-about{padding:10px 16px;}
 .tab-dropdown-item.has-about .sub-inline{display:inline;margin:0 0 0 6px;}
 .tab-dropdown-item .tab-about{display:block;margin-top:2px;font-family:var(--font-ui);font-size:12px;font-weight:400;line-height:1.3;color:var(--text-secondary);white-space:normal;}
-/* A row that scrolls sideways cuts off its chips' shadows at its edges: room
-   for them inside, taken back by the margin (as Manage's list). */
-.hub-recent{display:flex;gap:8px;overflow-x:auto;padding:12px 24px 28px;margin:-12px -24px -28px;scrollbar-width:none;}
-.hub-chip{flex:none;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:14px;font-weight:600;cursor:pointer;}
 .hub-none{margin:8px 2px;color:var(--text-secondary);}
 /* Talent (/talent; Tim, Dec 2 2026): the talent pages as full-width rows, each with what it's for. */
 body.talent-off .tab[data-view="talent"]{display:none !important;}
@@ -3840,7 +3874,7 @@ body.cem-off .gx-cem-link{display:none !important;}
 .talent-lb{font-size:16px;font-weight:700;line-height:1.2;}
 .talent-about{font-size:13px;color:var(--text-secondary);line-height:1.3;}
 .talent-go{flex:none;font-size:22px;color:var(--text-tertiary);}
-.hub-tile:focus-visible,.hub-chip:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.hub-row:focus-visible,.hub-go:focus-visible,.hub-ft:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .bnav-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--cfa-red);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;}
 
 /* ===== Set Ups and Lists: the Nov 2026 refresh (Tim, Nov 12 2026) =====

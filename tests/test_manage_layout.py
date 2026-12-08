@@ -26,7 +26,10 @@ class Chips(unittest.TestCase):
         with open(os.path.join(ROOT, 'static', 'js', 'bottom-nav.js'), encoding='utf-8') as f:
             nav = f.read()
         # The Hub's groups (label, then es); Talent has no section in Manage (Dec 2 2026).
-        hub = [g for g in re.findall(r"\{key: '[a-z]+', label: '([^']+)', es: ", nav) if g != 'Talent']
+        # PAGES' groups (GROUPS); the Hub page itself regrouped by when a page
+        # is used on Dec 8 2026 (HUB_GROUPS), Manage kept these.
+        groups = nav[nav.index('const GROUPS = ['):nav.index('const HUB_GROUPS')]
+        hub = [g for g in re.findall(r"\{key: '[a-z]+', label: '([^']+)', es: ", groups) if g != 'Talent']
         # Admin first on Manage (Tim, Dec 3 2026: "put the admin section at
         # the top"); the others keep the Hub's order.
         hub = ['Admin'] + [g for g in hub if g != 'Admin']

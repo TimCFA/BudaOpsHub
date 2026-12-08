@@ -4,7 +4,7 @@ On a touch screen (phones and every tablet) four places chosen for the role,
 then Hub, sit at the bottom (Nov 23 2026); a computer keeps the tab row at
 the top. Decided by touch, not width. Every page opens the one way
 (launchShowTab), so the bar and the top row never disagree. Hub is a page
-(/hub): recent pages, a search, and four groups named by the job, each page
+(/hub): a search, your go-tos, and five groups by when a page is used, each page
 only for those who can open it. Measured in a headless browser when made;
 this pins the rules.
 
@@ -218,3 +218,61 @@ class PageDescriptions(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HubLayout(unittest.TestCase):
+    """Hub reorganized (Tim, Dec 8 2026: "it still feels a little difficult
+    to navigate"; the mock-up was "Better"): Find a page, Your go-tos, five
+    groups by when a page is used, three columns on an iPad, a small foot."""
+    def setUp(self):
+        self.js = read('static', 'js', 'bottom-nav.js')
+        self.css = read('static', 'css', 'theme-cfa.css')
+        start = self.js.index('const PAGES = {')
+        self.pages = re.findall(r"^    (\w+): \{label: '", self.js[start:self.js.index('\n  };', start)], re.M)
+
+    def groups(self):
+        body = self.js[self.js.index('const HUB_GROUPS = ['):]
+        body = body[:body.index('\n  ];')]
+        return {k: re.findall(r"'(\w+)'", v) for k, v in re.findall(r"\{key: '(\w+)'.*?views: \[([^\]]*)\]", body)}
+
+    def test_five_groups_by_when_a_page_is_used(self):
+        g = self.groups()
+        self.assertEqual(list(g), ['shift', 'plan', 'talent', 'numbers', 'culture'])
+        for label in ("label: 'During the shift', es: 'Durante el turno'", "label: 'Plan and order', es: 'Planear y pedir'", "label: 'Culture', es: 'Cultura'"):
+            self.assertIn(label, self.js)
+
+    def test_every_page_has_one_place(self):
+        g = self.groups()
+        placed = [v for vs in g.values() for v in vs]
+        self.assertEqual(len(placed), len(set(placed)))
+        # The bar's own pages, the Talent page (its pages are rows) and Manage (the foot) aren't rows.
+        foot = ['home', 'positions', 'hub', 'talent', 'manage']
+        self.assertIn("const HUB_FOOT = ['home', 'positions', 'hub', 'talent', 'manage'];", self.js)
+        self.assertEqual(sorted(set(self.pages) - set(foot)), sorted(placed))
+        # A page added later still lands in a group by its PAGES group.
+        self.assertIn("HUB_OF[PAGES[v].group] === g.key", self.js)
+
+    def test_go_tos(self):
+        self.assertIn('Your go-tos <i>Lo de siempre</i>', self.js)
+        self.assertIn('const GOTOS_LEARN = true;', self.js)   # Tim's call, asked Dec 8 2026
+        self.assertIn("const VISITS_KEY = 'cfaBudaVisits';", self.js)
+        self.assertIn('if(now !== was) noteVisit(now);', self.js)
+        # Never a page that's on the bar, and only what the person can open.
+        self.assertIn("ok = v => PAGES[v] && can(v) && !mine.includes(v)", self.js)
+        g = self.groups()
+        placed = set(v for vs in g.values() for v in vs)
+        for role, views in re.findall(r"^    (\w+): \[([^\]]*)\],?$", self.js[self.js.index('const GOTOS = {'):self.js.index('const GOTO_N')], re.M):
+            for v in re.findall(r"'(\w+)'", views):
+                self.assertIn(v, placed, (role, v))
+
+    def test_three_columns_on_an_ipad_one_on_a_phone(self):
+        self.assertIn('function hubColumns(groups, n)', self.js)
+        self.assertIn('.hub-col{display:contents;}', self.css)
+        self.assertIn('.hub-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));', self.css)
+        self.assertIn('style="order:${i}"', self.js)   # a phone reads the groups in their order
+        self.assertIn('@media (min-width:900px){.hub{max-width:1180px;}}', self.css)
+
+    def test_the_foot(self):
+        for bit in ('data-hub-go="manage"', 'data-hub-feedback', 'data-hub-theme role="switch"'):
+            self.assertIn(bit, self.js)
+        self.assertNotIn('hub-recent', self.css)

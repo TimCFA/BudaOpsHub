@@ -97,8 +97,18 @@ page is theirs). While Tasks is off (see Tasks) Team Leads get Home, Set
 Ups, Lists, Talent (Waste if no Talent page is theirs) and directors Home,
 Set Ups, Lists, Talent; a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
-sheet: recent pages, a search ("Find a page"), every other page in five groups
-named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
+sheet. Reorganized Dec 8 2026 (Tim: "it still feels a little difficult to
+navigate"; the mock-up was "Better"): "Find a page" on top (beside the title
+from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
+this person opens most on this device (`cfaBudaVisits`, a visit counts half
+after two weeks, twice at least), topped up from their role's list (`GOTOS`;
+`GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
+other page in five groups by when it's used (`HUB_GROUPS`: During the shift,
+Plan and order, Talent, Numbers, Culture), each one white card of rows, three
+columns from 900px (`hubColumns`, each group to the shortest) and one on a
+phone in the groups' order; Manage, Feedback and Dark mode in a small row at
+the foot. A page added later lands in a group by its `PAGES` group
+(`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
