@@ -376,7 +376,9 @@ function zrNoteZoneDone(daypart, zoneName){
   zrSheetReturn = null;
   const left = ALL_ZONE_NAMES.filter(z => { const c = getZoneCompletion(today, daypart, z); return c.total && c.checked < c.total; });
   const {title} = zrHandoffParts(daypart);
-  showToast(left.length ? `${zoneName} reset ✓ · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset ✓`);
+  // The handoff's last zone thanks the team for what guests walk into (Tim,
+  // Dec 8 2026: encouraging lines where someone just finished something).
+  showToast(left.length ? `${zoneName} reset ✓ · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset ✓ Guests walk into that. Thank you.`);
 }
 
 // ----- The owner sheet: hand a zone's reset to someone -----

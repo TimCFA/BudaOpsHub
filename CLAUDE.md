@@ -44,6 +44,26 @@ until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
 that were long or needed their context went that night. Tests: `TheQuote`
 in `tests/test_right_now.py`.
 
+The list was audited on Dec 8 2026 (Tim: "Are they the most impactful? Are
+they the most succinct and clear?"): 28 kept, 23 cut (lines that need their
+story, near-duplicates, a wording that didn't match its book), 13 added from
+the coaches the team studies (Coach K, Saban, Kobe, Wooden), each from a
+primary source (Duke's own magazine and talks, Alabama's press-conference
+transcript, Nike's Mamba Mentality pages, the books). A line anyone on the
+team can act on beats one only a leader can. Popular lines with no original
+found stay out (Saban's "this drill, on this play", Kobe's "Rest at the end").
+Every quote carries `es`, the kitchen's Spanish, shown under the English only
+while Home is on the kitchen's side (`is-boh` on the box, right-now.js) and
+marked "Traducción": the English is the quote of record.
+
+Encouraging lines (Tim, Dec 8 2026: "encouraging and inspirational language,
+keeping it simple"): one short line where someone just finished something,
+never on a screen used mid-rush and never the Home banner: a handoff's last
+zone reset, a Food Safety walkthrough, a form sent, Feedback on Ops Hub, a
+new hire's Day 1 and last day on the card, a waste streak of two days or
+more, a trial item signed off Crushing it. The kitchen's carry Spanish.
+Tests: `tests/test_encouraging_lines.py`.
+
 ## Spanish
 
 Everything the kitchen (BOH) team sees carries Spanish next to the English; FOH
