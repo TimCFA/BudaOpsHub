@@ -6,6 +6,7 @@ Run: python3 -m unittest discover tests   (needs Node.js; skipped without it)
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -306,11 +307,15 @@ class AddPointsAndSettings(unittest.TestCase):
         self.assertEqual(got, [False, '2026-Q4', True])
 
     def test_add_view(self):
-        got = run("""c => { setup(); fohRoster = {'2026-10-12': [{name: 'Zed <Q>'}]}; bohRoster = {}; ptPane = 'add'; return {html: ptBodyHtml(), panes: ptActionsHtml()}; }""")
-        self.assertIn('Log an infraction or a credit', got['html'])
-        self.assertIn('No-call/no-show (+50)', got['html'])
-        self.assertIn('Picked up a shift (-10)', got['html'])
-        self.assertIn('Zed &lt;Q&gt;', got['html'])
+        got = run("""c => { setup(); fohRoster = {'2026-10-12': [{name: 'Zed <Q>'}]}; bohRoster = {}; ptPane = 'add'; const html = ptBodyHtml();
+          ptAddForm.find = 'zed'; const rows = ptAddWhoRows(); ptAddForm.find = ''; ptAddForm.name = 'Maya Torres';
+          return {html, rows, picked: ptAddHtml(), panes: ptActionsHtml()}; }""")
+        self.assertIn('What happened', got['html'])
+        self.assertIn('data-pt-add-type="ncns"><span>No-call/no-show</span><b>+50</b>', got['html'])
+        self.assertIn('data-pt-add-type="pickup"><span>Picked up a shift</span><b>−10</b>', got['html'])
+        self.assertIn('Zed &lt;Q&gt;', got['rows'])      # the schedule's names are found by typing
+        self.assertIn('data-pt-add-go disabled', got['html'])   # nobody picked yet
+        self.assertIn('Add +5 for Maya', got['picked'])
         self.assertIn('Add points', got['panes'])
         self.assertIn('Settings', got['panes'])
 
@@ -445,6 +450,38 @@ class TheLook(unittest.TestCase):
         got = run("""c => { setup(); return ptTasksHtml(); }""")
         self.assertIn('data-pt-pick=', got)
         self.assertNotIn('<select', got)
+
+    def test_more_has_no_drop_downs_or_bare_dates(self):
+        got = run("""c => { setup(); const out = [];
+          ptOpenMemo('ruiz-ana', 75); out.push(ptMemoFormHtml()); ptMemoDraft = null;
+          out.push(ptAddHtml(), ptSettingsHtml(), ptUploadHtml(), ptMemosHtml()); return out; }""")
+        for html in got:
+            self.assertNotIn('<select', html)
+            self.assertNotIn('<datalist', html)
+            self.assertNotIn('type="radio"', html)
+            for m in re.finditer(r'<input type="date"', html):
+                self.assertIn('acp-date', html[max(0, m.start() - 400):m.start()])   # every date sits in its labelled box
+        memo = got[0]
+        self.assertIn('Suspension start', memo)
+        self.assertIn('Pick the first day', memo)       # an empty date says so
+        self.assertIn('data-pt-mf-pick="leader"', memo)
+        self.assertIn('data-pt-mf-pick="ack"', memo)
+        self.assertIn('data-pt-team-lang=', got[2])
+
+    def test_picking_on_the_memo(self):
+        got = run("""c => { setup(); ptOpenMemo('ruiz-ana', 20);
+          ptMemoDraft.fields.leader = 'Kianna Ramos'; return [ptMemoFormHtml().includes('aria-checked="true" class="acp-opt is-sel" data-pt-mf-pick="leader" data-v="Kianna Ramos"'), ptMemoDraft.fields.leader]; }""")
+        self.assertEqual(got, [True, 'Kianna Ramos'])
+
+    def test_inbox_ten_at_a_time(self):
+        got = run("""c => { setup(); const q = pointsRecords['2026-Q4'];
+          for(let i = 0; i < 25; i++){ const tm = 'p' + i; q[tm] = {tm, tmName: 'Person, N' + i, events: [{id: tm + 'x', tm, date: '2026-10-05', type: 'uniform', status: 'confirmed'}]}; }
+          const n = ptMessageCards().length, a = ptMessagesHtml(); ptShown.messages += PT_PAGE; const b = ptMessagesHtml();
+          return [n, (a.match(/data-pt-msg=/g) || []).length, a.includes('data-pt-more="messages"'), (b.match(/data-pt-msg=/g) || []).length]; }""")
+        self.assertGreater(got[0], 20)
+        self.assertEqual(got[1], 10)
+        self.assertTrue(got[2])
+        self.assertEqual(got[3], 20)
 
     def test_css_on_the_page(self):
         self.assertIn('/static/css/points.css', PAGE)

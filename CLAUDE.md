@@ -847,8 +847,18 @@ had, with Put back (a `log` on the event); Take points off adds an
 (the new total, the steps no longer owed, a closed step's memo kept), and
 a removal someone was already told about goes in their next message as
 "Taken off your record" (`ptFixes`). The page enforces who; the points
-section is still saved by any manager session. More (memos, upload, add
-points, settings) keeps its older cards. Tests: `tests/test_points.py`.
+section is still saved by any manager session. More was brought up to the same look the
+same day (Tim, from his iPad: the PIP memo's date boxes ran into each
+other, "Audit everything in this tool"): every date is an `acp-date` box
+(`ptDateHtml`: the device's picker see-through over words that say the
+day, "None set" when empty, Clear on the optional ones), names are rows or
+chips to tap (`ptOptsHtml`; the memo's leader, Add points' who through
+"Find a team member" that redraws only its list), the memo's
+acknowledgment and Add points' "what happened" are `acp-choice` buttons
+with their points, the roster is rows with switches and EN / ES, and
+Upload, Test run and Quarter close are cards like the rest. No native drop
+down, datalist or radio anywhere on the page. The Inbox draws calls and
+messages ten at a time (`PT_PAGE`, Show more). Tests: `tests/test_points.py`.
 
 ## View as
 

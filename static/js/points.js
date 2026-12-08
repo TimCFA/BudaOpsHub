@@ -65,6 +65,9 @@ let ptSearch = '';
 let ptShowZero = false;
 let ptTaskFilter = '';    // '' everyone's | '__none' unassigned | a leader's name
 let ptMemoSearch = '';
+const PT_PAGE = 10;        // Inbox cards drawn at a time (Tim's Inbox read 291, Dec 8 2026)
+const ptShown = {review: PT_PAGE, messages: PT_PAGE};
+function ptMoreBtn(kind, n){ const left = n - ptShown[kind]; return left > 0 ? `<button type="button" class="tr-btn is-quiet acp-more" data-pt-more="${kind}">Show ${Math.min(PT_PAGE, left)} more <span class="tr-count">${left} left</span></button>` : ''; }
 let ptMemoDraft = null;   // the memo open in the form: {id, tm, at, existing, fields}
 const ptMsgEdits = {};    // tm → a message being edited before it's sent
 
@@ -241,37 +244,39 @@ function ptActionsHtml(){
   const chip = (attr, id, label, k) => `<button type="button" class="ld-chip" ${attr}="${id}" aria-pressed="${ptPane === id ? 'true' : 'false'}">${label}${k ? ` · ${k}` : ''}</button>`;
   const sub = g === 'inbox' ? `<div class="ld-chips pt-sub" aria-label="Inbox">${chip('data-pt-jump', 'review', 'Review', n)}${chip('data-pt-jump', 'messages', 'Messages', m)}${chip('data-pt-jump', 'tasks', 'Tasks', t)}</div>`
     : g === 'more' ? `<div class="ld-chips pt-sub" role="tablist" aria-label="More">${chip('data-pt-pane', 'memos', 'Memos')}${chip('data-pt-pane', 'upload', 'Upload')}${chip('data-pt-pane', 'add', 'Add points')}${chip('data-pt-pane', 'settings', 'Settings')}</div>` : '';
-  return `<div class="uo-panes dir-sub pt-panes" role="tablist" aria-label="Points">${b('board', 'board', 'Board')}${b('inbox', 'review', 'Inbox', n + m + t)}${b('more', ptMoreLast, 'More')}</div>${sub}`;
+  return `<div class="acp-nav"><div class="uo-panes dir-sub pt-panes" role="tablist" aria-label="Points">${b('board', 'board', 'Board')}${b('inbox', 'review', 'Inbox', n + m + t)}${b('more', ptMoreLast, 'More')}</div>${sub}</div>`;
 }
 
 function ptUploadHtml(){
   const ups = pointsUploads.filter(u => u.quarter === ptQ()).slice(0, 8);
   const p = ptPending;
   const preview = p ? `
-    <section class="dir-card pt-preview">
-      <h3>${escapeHtml(p.file)}</h3>
-      <p class="dir-note">${p.range ? `Covers ${escapeHtml(ptDay(p.range[0]))} – ${escapeHtml(ptDay(p.range[1]))}` : 'No date range found'}${p.runDate ? ` · run ${escapeHtml(ptDay(p.runDate))}` : ''}</p>
-      <div class="dir-nums">
-        <div class="dir-num"><span>New events</span><b>${p.fresh.length}</b><small>${p.dup ? `${p.dup} already recorded` : 'none already recorded'}</small></div>
-        ${Object.keys(p.byType).sort().map(t => `<div class="dir-num"><span>${escapeHtml(APS.TYPES[t] ? APS.TYPES[t].label : t)}</span><b>${p.byType[t]}</b><small>${p.fresh.some(e => e.type === t && e.status === 'review') ? 'needs a leader’s call' : 'counts now'}</small></div>`).join('')}
+    <section class="tr-card acp-form acp-preview">
+      <h3 class="tr-eyebrow">Ready to add</h3>
+      <div class="acp-file"><span class="acp-file-ic" aria-hidden="true">PDF</span><span class="tr-grow"><b>${escapeHtml(p.file)}</b>
+        <span class="tr-meta">${p.range ? `Covers ${escapeHtml(ptDay(p.range[0]))}${p.range[1] && p.range[1] !== p.range[0] ? ` – ${escapeHtml(ptDay(p.range[1]))}` : ''}` : 'No date range found'}${p.runDate ? ` · run ${escapeHtml(ptDay(p.runDate))}` : ''}</span></span></div>
+      <div class="tr-tiles acp-tiles">
+        <div class="tr-tile"><b>${p.fresh.length}</b><span class="tr-tile-l">New event${p.fresh.length === 1 ? '' : 's'}${p.dup ? ` · ${p.dup} already recorded` : ''}</span></div>
+        ${Object.keys(p.byType).sort().map(t => { const call = p.fresh.some(e => e.type === t && e.status === 'review');
+          return `<div class="tr-tile ${call ? 'is-low' : ''}"><b>${p.byType[t]}</b><span class="tr-tile-l">${escapeHtml(APS.TYPES[t] ? APS.TYPES[t].label : t)}${call ? ' · needs a leader’s call' : ''}</span></div>`; }).join('')}
       </div>
-      ${p.skipped.length ? `<p class="dir-note">Not scored (on the leader list): ${escapeHtml(p.skipped.join(', '))}</p>` : ''}
-      <div class="pt-actions">
-        <button type="button" class="btn dir-btn" data-pt-commit ${p.fresh.length ? '' : 'disabled'}>${p.fresh.length ? `Add ${p.fresh.length} event${p.fresh.length === 1 ? '' : 's'}` : 'Nothing new to add'}</button>
-        <button type="button" class="btn btn-ghost dir-btn" data-pt-cancel>Cancel</button>
-      </div>
+      ${p.skipped.length ? `<p class="acp-intro acp-pad">Not scored (on the leader list): ${escapeHtml(p.skipped.map(n => APS.displayName(n)).join(', '))}</p>` : ''}
+      <div class="acp-foot"><button type="button" class="tr-btn" data-pt-commit ${p.fresh.length ? '' : 'disabled'}>${p.fresh.length ? `Add ${p.fresh.length} event${p.fresh.length === 1 ? '' : 's'}` : 'Nothing new to add'}</button>
+        <button type="button" class="tr-link" data-pt-cancel>Cancel</button></div>
     </section>` : '';
   return `
-    <section class="dir-card">
-      <h3>Add yesterday’s punch report</h3>
-      <p class="dir-note">The Actual vs. Scheduled PDF. Only dates from ${escapeHtml(ptDay(ptSettings().quarterStartDate))} count, and anything already recorded is skipped, so overlapping reports are fine.</p>
-      <label class="pt-drop"><input type="file" accept="application/pdf,.pdf" data-pt-file hidden><span>Choose the PDF</span></label>
-      <p class="dir-note" data-pt-status role="status"></p>
+    <section class="tr-card acp-form">
+      <h3 class="tr-eyebrow">Yesterday’s punch report</h3>
+      <p class="acp-intro">The Actual vs. Scheduled PDF. Only dates from ${escapeHtml(ptDay(ptSettings().quarterStartDate))} count, and anything already recorded is skipped, so overlapping reports are fine.</p>
+      <label class="acp-drop"><input type="file" accept="application/pdf,.pdf" data-pt-file hidden><span class="acp-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><b>Choose the PDF</b><span>From Files, or wherever the report downloaded</span></label>
+      <p class="acp-status" data-pt-status role="status"></p>
     </section>
     ${preview}
     ${typeof piCardHtml === 'function' ? piCardHtml() : ''}
-    <section class="dir-card"><h3>Recent reports</h3>
-      ${ups.length ? `<ul class="dir-list dir-list-sm">${ups.map(u => `<li><span>${escapeHtml(ptDay(u.runDate) || '—')} report${u.coversTo ? ` · through ${escapeHtml(ptDay(u.coversTo))}` : ''}</span><span class="dir-muted">${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></li>`).join('')}</ul>` : '<p class="dir-empty">No reports added this quarter yet.</p>'}
+    <section class="tr-card"><h3 class="tr-eyebrow">Recent reports${ups.length ? ` <span class="tr-count">${ups.length}</span>` : ''}</h3>
+      ${ups.length ? ups.map(u => `<div class="tr-row acp-static"><span class="acp-day"><b>${u.runDate ? new Date(u.runDate + 'T12:00:00').getDate() : '–'}</b><span>${u.runDate ? new Date(u.runDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short'}).toUpperCase() : ''}</span></span>
+        <span class="tr-grow"><b class="tr-name">${escapeHtml(ptDay(u.runDate) || 'Report')} report</b><span class="tr-meta">${u.coversTo ? `Through ${escapeHtml(ptDay(u.coversTo))} · ` : ''}${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></span></div>`).join('')
+        : '<p class="acp-empty">No reports added this quarter yet.</p>'}
     </section>`;
 }
 
@@ -307,7 +312,7 @@ function ptReviewHtml(){
   if(!items.length) return `<section class="tr-card"><h3 class="tr-eyebrow">Needs a leader’s call</h3><p class="acp-empty">Nothing waiting on a decision.</p></section>`;
   return `<section class="tr-card"><h3 class="tr-eyebrow">Needs a leader’s call <span class="tr-count">${items.length}</span></h3>
     <p class="acp-intro">Nothing here counts until you pick what happened. An extended shift only earns −10 if it was to cover the team.</p>
-    ${items.map(e => `
+    ${items.slice(0, ptShown.review).map(e => `
       <div class="acp-call">
         <div class="acp-call-who"><span class="tr-ini">${escapeHtml(ptIni(e.tmName))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(APS.displayName(e.tmName))}</b><span class="tr-meta">${escapeHtml(ptDay(e.date))} · ${escapeHtml(e.detail || '')}</span></span></div>
         <div class="acp-choices">${(PT_REVIEW_CHOICES[e.type] || []).map(([as, label]) => {
@@ -316,7 +321,7 @@ function ptReviewHtml(){
           return `<button type="button" class="acp-choice ${tone}" data-pt-resolve="${escapeHtml(as)}" data-pt-tm="${escapeHtml(e.tm)}" data-pt-id="${escapeHtml(e.id)}" aria-label="${escapeHtml(label)}"><span>${escapeHtml(what)}${sub ? `<small>${escapeHtml(sub.charAt(0).toUpperCase() + sub.slice(1))}</small>` : ''}</span>${pts ? `<b>${escapeHtml(pts)}</b>` : ''}</button>`;
         }).join('')}</div>
       </div>`).join('')}
-  </section>`;
+  </section>${ptMoreBtn('review', items.length)}`;
 }
 
 const ptCount = (evs, types) => evs.filter(e => types.includes(e.type)).length;
@@ -803,7 +808,7 @@ function ptMessagesHtml(){
   if(!cards.length) return '<section class="tr-card"><h3 class="tr-eyebrow">Messages to send</h3><p class="acp-empty">Everyone is caught up. New messages appear here after a report is added or a call is made.</p></section>';
   return `<section class="tr-card acp-msgs-head"><h3 class="tr-eyebrow">Messages to send <span class="tr-count">${cards.length}</span></h3>
     <p class="acp-intro">One message a team member, covering everything since their last. Edit it if you like, copy it into Connecteam, then mark it sent.</p></section>
-    ${cards.map(c => {
+    ${cards.slice(0, ptShown.messages).map(c => {
       const text = ptMsgEdits[c.tm] !== undefined ? ptMsgEdits[c.tm] : c.text;
       const lang = (v, label) => `<button type="button" class="acp-lang-b ${c.lang === v ? 'is-on' : ''}" ${c.lang === v ? 'aria-pressed="true"' : `aria-pressed="false" data-pt-lang="${escapeHtml(c.tm)}" data-pt-to="${v}"`}>${label}</button>`;
       return `<section class="tr-card acp-msg">
@@ -816,7 +821,7 @@ function ptMessagesHtml(){
           <div class="acp-two"><button type="button" class="tr-btn" data-pt-copy="${escapeHtml(c.tm)}">Copy message</button>
             <button type="button" class="tr-btn is-quiet" data-pt-sent="${escapeHtml(c.tm)}" data-pt-ids="${escapeHtml(c.ids.join(','))}">Mark sent</button></div></div>
       </section>`;
-    }).join('')}`;
+    }).join('')}${ptMoreBtn('messages', cards.length)}`;
 }
 
 function ptTasksHtml(){
@@ -849,15 +854,38 @@ function ptTasksHtml(){
 function ptMemosHtml(){
   const list = ptMemosThisQuarter(), q = ptMemoSearch.toLowerCase();
   const shown = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
-  return `<section class="dir-card"><h3>Memos of documentation</h3>
-    <p class="dir-note">One memo for every ladder step a team member reaches. Closing a task writes it. Download any memo for the HR folder.</p>
-    <div class="pt-board-tools"><input type="search" placeholder="Search a name" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Search memos by name"></div>
-    ${shown.length ? `<ul class="dir-list pt-tasks">${shown.map(m => `
-      <li><span class="pt-step">${escapeHtml(m.at)}</span><span class="pt-task-what"><b>${escapeHtml(APS.displayName(m.tmName))}</b> · ${escapeHtml(m.title)}<br>
-        <span class="dir-muted">${escapeHtml(ptDay(m.date))} · ${escapeHtml(m.leader || '')} · ${escapeHtml((PT_ACKS.find(a => a[0] === m.ack) || [0, 'No acknowledgment'])[1])}${m.followUp ? ` · follow-up ${escapeHtml(ptDay(m.followUp))}` : ''}</span>
-        <span class="pt-task-acts"><button type="button" class="btn dir-btn" data-pt-memo-dl="${escapeHtml(m.id)}">Download for HR</button><button type="button" class="btn btn-ghost dir-btn" data-pt-memo-edit="${escapeHtml(m.id)}">View / edit</button></span></span></li>`).join('')}</ul>`
-      : `<p class="dir-empty">${list.length ? 'No memos match that name.' : 'No memos yet. They’re written when a leader closes a task.'}</p>`}
+  const owed = ptTasks().length;
+  return `<section class="tr-card"><h3 class="tr-eyebrow">Memos this quarter${list.length ? ` <span class="tr-count">${list.length}</span>` : ''}</h3>
+    <p class="acp-intro">One memo for every ladder step from 20. Writing one after the conversation closes the step. Download any memo for the HR folder.</p>
+    ${list.length > 5 ? `<div class="acp-find acp-find-in"><input type="search" placeholder="Find someone" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Find a memo by name"></div>` : ''}
+    ${shown.length ? shown.map(m => {
+      const ack = (PT_ACKS.find(a => a[0] === m.ack) || [0, 'No acknowledgment'])[1];
+      return `<div class="acp-memo-row"><button type="button" class="tr-row" data-pt-memo-edit="${escapeHtml(m.id)}">
+        <span class="acp-path-n ${m.at >= 50 ? 'is-high' : 'is-mid'}">${escapeHtml(m.at)}</span>
+        <span class="tr-grow"><b class="tr-name">${escapeHtml(APS.displayName(m.tmName))}</b><span class="tr-meta">${escapeHtml(m.title)}</span>
+          <span class="tr-meta">${escapeHtml(ptDay(m.date))}${m.leader ? ` · ${escapeHtml(m.leader)}` : ''} · ${escapeHtml(ack)}${m.followUp ? ` · follow-up ${escapeHtml(ptDay(m.followUp))}` : ''}</span></span>
+        <span class="acp-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="acp-link acp-dl" data-pt-memo-dl="${escapeHtml(m.id)}">Download for HR</button></div>`;
+    }).join('')
+      : `<p class="acp-empty">${list.length ? 'No memos match that name.' : `No memos yet this quarter.${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in the Inbox.` : ''}`}</p>`}
+    ${!list.length && owed ? '<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-jump="tasks">See what’s owed</button></div>' : ''}
   </section>`;
+}
+
+// A date as a tap target (Tim's iPad, Dec 8 2026: the bare date boxes ran
+// into each other and an empty one was a blank box). The device's own date
+// picker sits over it, see-through; the words under it say the date.
+const ptLongDay = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) : '';
+function ptDateHtml(attr, key, value, label, opts){
+  const o = opts || {};
+  return `<div class="acp-date ${value ? '' : 'is-empty'}"><span class="acp-date-l">${escapeHtml(label)}</span>
+    <b class="acp-date-v" data-pt-date-v>${value ? escapeHtml(ptLongDay(value)) : escapeHtml(o.empty || 'Add a date')}</b>
+    <input type="date" value="${escapeHtml(value || '')}" ${attr}="${key}" ${o.min ? `min="${o.min}"` : ''} aria-label="${escapeHtml(label)}" data-pt-empty="${escapeHtml(o.empty || 'Add a date')}">
+    ${o.clear && value ? `<button type="button" class="acp-date-x" data-pt-date-clear="${key}" data-pt-date-attr="${attr}" aria-label="Clear ${escapeHtml(label)}">Clear</button>` : ''}</div>`;
+}
+// Names as rows to tap, never a drop down (Tim, Dec 8 2026).
+function ptOptsHtml(attr, key, names, cur){
+  return `<div class="acp-opts" role="radiogroup">${names.map(n => `<button type="button" role="radio" aria-checked="${n === cur}" class="acp-opt ${n === cur ? 'is-sel' : ''}" ${attr}="${key}" data-v="${escapeHtml(n)}"><span class="acp-mini-ini">${escapeHtml(ptIni(n))}</span>${escapeHtml(n)}</button>`).join('')}</div>`;
 }
 
 function ptMemoFormHtml(){
@@ -866,23 +894,28 @@ function ptMemoFormHtml(){
   const name = APS.displayName((s && s.rec.tmName) || (m && m.tmName) || d.tm);
   const total = m ? m.total : s ? s.score.total : 0;
   const leaders = [...new Set([...ptLeaders(), ...(f.leader ? [f.leader] : [])])];
-  const field = (key, label, type) => `<label class="pt-field"><span>${label}</span><input type="${type || 'date'}" value="${escapeHtml(f[key])}" data-pt-mf="${key}"></label>`;
-  return `<section class="dir-card pt-memo-form">
-    <button type="button" class="btn btn-ghost dir-btn" data-pt-memo-cancel>← Memos</button>
-    <h3>${escapeHtml(t.title)}</h3>
-    <p class="dir-note">${escapeHtml(name)} · ${PT_STORE.name} · ${total} points QTD · ladder step ${d.at}</p>
-    <div class="pt-grid">${field('date', 'Date of conversation')}
-      <label class="pt-field"><span>Leader</span><select data-pt-mf="leader"><option value="">Pick a leader</option>${leaders.map(n => `<option ${n === f.leader ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></label>
-      ${field('followUp', 'Follow-up date')}${d.at === 75 ? field('susStart', 'Suspension start') + field('susEnd', 'Suspension end') : ''}</div>
-    <label class="pt-field"><span>What was discussed</span><textarea rows="5" data-pt-mf="notes" placeholder="What the leader said, what the team member said, anything they raised that is getting in the way.">${escapeHtml(f.notes)}</textarea></label>
-    <label class="pt-field"><span>Expectations and next step</span><textarea rows="4" data-pt-mf="plan">${escapeHtml(f.plan)}</textarea></label>
-    <fieldset class="pt-acks"><legend>Team member acknowledgment</legend>${PT_ACKS.map(([v, label]) => `<label><input type="radio" name="ptAck" value="${v}" data-pt-mf="ack" ${f.ack === v ? 'checked' : ''}> ${escapeHtml(label)}</label>`).join('')}</fieldset>
-    <p class="dir-note">The team member’s full event history this quarter is attached to the memo automatically.</p>
-    ${d.error ? `<p class="pt-error" role="alert">${escapeHtml(d.error)}</p>` : ''}
-    <div class="pt-actions"><button type="button" class="btn dir-btn" data-pt-memo-save>${d.existing ? 'Save changes' : 'Save memo and close the task'}</button>
-      ${d.existing ? `<button type="button" class="btn btn-ghost dir-btn" data-pt-memo-dl="${escapeHtml(d.id)}">Download for HR</button>` : ''}
-      <button type="button" class="btn btn-ghost dir-btn" data-pt-memo-cancel>Cancel</button></div>
-  </section>`;
+  const tone = d.at >= 50 ? 'is-bad' : 'is-warn';
+  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>‹ Memos</button></div>
+  <div class="tr-banner ${tone} acp-banner"><span class="tr-banner-k">Step ${escapeHtml(d.at)} · ${d.existing ? 'Memo on file' : 'New memo'}</span>
+    <span class="tr-banner-big acp-memo-title">${escapeHtml(t.title)}</span>
+    <span class="tr-banner-sub">${escapeHtml(name)} · ${total} points this quarter · ${PT_STORE.name}</span></div>
+  <section class="tr-card acp-form">
+    <h3 class="tr-eyebrow">The conversation</h3>
+    <div class="acp-dates">${ptDateHtml('data-pt-mf', 'date', f.date, 'Date of the conversation')}${ptDateHtml('data-pt-mf', 'followUp', f.followUp, 'Follow-up', {empty: 'None set', clear: true})}</div>
+    ${d.at === 75 ? `<h3 class="tr-eyebrow acp-sub-eyebrow">The suspension</h3><div class="acp-dates">${ptDateHtml('data-pt-mf', 'susStart', f.susStart, 'Suspension start', {empty: 'Pick the first day'})}${ptDateHtml('data-pt-mf', 'susEnd', f.susEnd, 'Suspension end', {empty: 'Pick the last day', min: f.susStart})}</div>` : ''}
+    <h3 class="tr-eyebrow acp-sub-eyebrow">Leader${f.leader ? '' : ' <span class="tr-count is-bad">needed</span>'}</h3>
+    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Settings).</p>'}
+  </section>
+  <section class="tr-card acp-form">
+    <label class="tr-field"><span class="tr-eyebrow">What was discussed</span><textarea class="tr-note-in" rows="5" data-pt-mf="notes" placeholder="What the leader said, what the team member said, anything they raised that is getting in the way.">${escapeHtml(f.notes)}</textarea></label>
+    <label class="tr-field"><span class="tr-eyebrow">Expectations and next step</span><textarea class="tr-note-in" rows="3" data-pt-mf="plan">${escapeHtml(f.plan)}</textarea></label>
+    <h3 class="tr-eyebrow acp-sub-eyebrow">Team member acknowledgment</h3>
+    <div class="acp-choices acp-acks" role="radiogroup">${PT_ACKS.map(([v, label]) => `<button type="button" role="radio" aria-checked="${f.ack === v}" class="acp-choice ${f.ack === v ? 'is-sel' : 'is-quiet'}" data-pt-mf-pick="ack" data-v="${v}"><span>${escapeHtml(label)}</span>${f.ack === v ? '<b aria-hidden="true">✓</b>' : ''}</button>`).join('')}</div>
+    <p class="acp-intro acp-pad">Their full event history this quarter goes with the memo.</p>
+  </section>
+  ${d.error ? `<p class="tr-err acp-err" role="alert">${escapeHtml(d.error)}</p>` : ''}
+  <button type="button" class="tr-btn" data-pt-memo-save>${d.existing ? 'Save changes' : 'Save memo and close the step'}</button>
+  <div class="tr-quiet-actions">${d.existing ? `<button type="button" class="tr-link" data-pt-memo-dl="${escapeHtml(d.id)}">Download for HR</button>` : ''}<button type="button" class="tr-link" data-pt-memo-cancel>Cancel</button></div>`;
 }
 
 // ----- Phase 3: add points -----
@@ -892,7 +925,7 @@ const PT_ADD_GROUPS = [
   ['Credits', ['pickup', 'cover', 'aboveb', 'extended']],
   ['No points', ['timeoff']]
 ];
-let ptAddForm = {name: '', date: '', type: 'uniform', note: '', out: '', ok: false};
+let ptAddForm = {name: '', find: '', date: '', type: 'uniform', note: '', out: '', ok: false};
 let ptConfirm = '';       // 'test' | 'close' while its confirmation shows
 
 // Everyone the points know, as the punch report spells them ("Last, First").
@@ -999,61 +1032,88 @@ function ptCloseQuarter(){
   return true;
 }
 
+function ptAddNames(){
+  const roster = typeof fohRoster === 'object' ? [...new Set(Object.values(fohRoster).concat(Object.values(typeof bohRoster === 'object' ? bohRoster : {}))
+    .flatMap(l => Array.isArray(l) ? l.map(p => p.name) : []))] : [];
+  return [...new Set([...ptKnownNames().map(APS.displayName), ...roster])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+// The names under the find box: up to eight that match, the typed name last.
+function ptAddWhoRows(){
+  const f = ptAddForm, q = String(f.find || '').trim().toLowerCase();
+  if(!q) return '<p class="acp-empty acp-hint">Type a few letters of their name.</p>';
+  const hits = ptAddNames().filter(n => n.toLowerCase().includes(q)).slice(0, 8);
+  const typed = String(f.find).trim(), exact = hits.some(n => n.toLowerCase() === typed.toLowerCase());
+  return hits.map(n => `<button type="button" class="tr-row" data-pt-add-who="${escapeHtml(n)}"><span class="tr-ini">${escapeHtml(ptIni(n))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(n)}</b></span></button>`).join('')
+    + (!exact && typed.includes(' ') ? `<button type="button" class="tr-row" data-pt-add-who="${escapeHtml(typed)}"><span class="tr-ini is-new">+</span><span class="tr-grow"><b class="tr-name">${escapeHtml(typed)}</b><span class="tr-meta">Not on a report yet</span></span></button>` : '')
+    + (!hits.length && !typed.includes(' ') ? '<p class="acp-empty acp-hint">No one by that name yet. Type their first and last name.</p>' : '');
+}
+
 function ptAddHtml(){
   const f = ptAddForm;
   if(!f.date) f.date = today;
-  const roster = typeof fohRoster === 'object' ? [...new Set(Object.values(fohRoster).concat(Object.values(typeof bohRoster === 'object' ? bohRoster : {}))
-    .flatMap(l => Array.isArray(l) ? l.map(p => p.name) : []))] : [];
-  const names = [...new Set([...ptKnownNames().map(APS.displayName), ...roster])].sort((a, b) => a.localeCompare(b));
-  return `<section class="dir-card pt-add">
-    <h3>Log an infraction or a credit</h3>
-    <p class="dir-note">Attendance comes from the daily report; add a call-out here if a report hasn’t been run yet. Let the team member know the same day.</p>
-    <datalist id="ptNames">${names.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>
-    <div class="pt-grid">
-      <label class="pt-field"><span>Team member</span><input type="text" list="ptNames" autocomplete="off" value="${escapeHtml(f.name)}" data-pt-add="name" placeholder="Name"></label>
-      <label class="pt-field"><span>Date</span><input type="date" value="${escapeHtml(f.date)}" data-pt-add="date"></label>
-      <label class="pt-field"><span>What happened</span><select data-pt-add="type">${PT_ADD_GROUPS.map(([g, types]) => `<optgroup label="${g}">${types.map(t => `<option value="${t}" ${t === f.type ? 'selected' : ''}>${escapeHtml(APS.TYPES[t].label)} (${APS.TYPES[t].pts > 0 ? '+' : ''}${APS.TYPES[t].pts})</option>`).join('')}</optgroup>`).join('')}</select></label>
-    </div>
-    <label class="pt-field"><span>Note (optional; the team member may see it)</span><textarea rows="2" data-pt-add="note">${escapeHtml(f.note)}</textarea></label>
-    ${f.out ? `<p class="${f.ok ? 'pt-ok' : 'pt-error'}" role="status">${escapeHtml(f.out)}</p>` : ''}
-    <div class="pt-actions"><button type="button" class="btn dir-btn" data-pt-add-go>Add</button></div>
-  </section>`;
+  const ty = APS.TYPES[f.type];
+  const yest = (() => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); })();
+  return `<section class="tr-card acp-form">
+    <h3 class="tr-eyebrow">Who</h3>
+    ${f.name ? `<div class="tr-row acp-static is-sel"><span class="tr-ini">${escapeHtml(ptIni(f.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(f.name)}</b></span><button type="button" class="acp-link" data-pt-add-who="">Change</button></div>`
+      : `<div class="acp-find acp-find-in"><input type="search" placeholder="Find a team member" value="${escapeHtml(f.find || '')}" data-pt-add-find aria-label="Find a team member" autocomplete="off"></div>
+        <div data-pt-add-list>${ptAddWhoRows()}</div>`}
+  </section>
+  <section class="tr-card acp-form">
+    <h3 class="tr-eyebrow">When</h3>
+    <div class="acp-when"><div class="acp-seg" role="group" aria-label="Day">
+      <button type="button" class="acp-seg-b ${f.date === today ? 'is-on' : ''}" data-pt-add-day="${today}">Today</button>
+      <button type="button" class="acp-seg-b ${f.date === yest ? 'is-on' : ''}" data-pt-add-day="${yest}">Yesterday</button></div>
+      ${ptDateHtml('data-pt-add', 'date', f.date, 'Or another day')}</div>
+  </section>
+  <section class="tr-card acp-form">
+    <h3 class="tr-eyebrow">What happened</h3>
+    <p class="acp-intro">Attendance comes from the daily report; add a call-out here only if the report hasn’t been run yet.</p>
+    ${PT_ADD_GROUPS.map(([g, types]) => `<h4 class="acp-group">${escapeHtml(g)}</h4><div class="acp-choices">${types.map(t => {
+      const p = APS.TYPES[t].pts, sel = t === f.type;
+      return `<button type="button" role="radio" aria-checked="${sel}" class="acp-choice ${sel ? 'is-sel' : ''} ${p < 0 ? 'is-credit' : p === 0 ? 'is-quiet' : ''}" data-pt-add-type="${t}"><span>${escapeHtml(APS.TYPES[t].label)}</span><b>${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}</b></button>`;
+    }).join('')}</div>`).join('')}
+    <label class="tr-field"><span class="tr-eyebrow">Note <span class="tr-count">optional · they may see it</span></span><textarea class="tr-note-in" rows="2" data-pt-add="note">${escapeHtml(f.note)}</textarea></label>
+  </section>
+  ${f.out ? `<p class="${f.ok ? 'acp-ok' : 'tr-err acp-err'}" role="status">${escapeHtml(f.out)}</p>` : ''}
+  <button type="button" class="tr-btn" data-pt-add-go ${f.name && ty ? '' : 'disabled'}>${f.name && ty ? `Add ${ty.pts > 0 ? '+' : ty.pts < 0 ? '−' : ''}${Math.abs(ty.pts)} for ${escapeHtml(f.name.split(' ')[0])}` : 'Pick who and what happened'}</button>`;
 }
 
 function ptSettingsHtml(){
   const s = ptSettings(), roster = ptRoster(), carry = s.testMode ? [] : ptCarryList(), nq = APS.nextQuarter(s.quarter);
-  const num = (key, label, step) => `<label class="pt-field"><span>${label}</span><input type="number" min="0" step="${step || 1}" value="${escapeHtml(s[key])}" data-pt-rule="${key}"></label>`;
+  const num = (key, label, sub, step) => `<label class="acp-set"><span class="tr-grow"><b>${label}</b><span class="tr-meta">${sub}</span></span><input type="number" inputmode="decimal" min="0" step="${step || 1}" value="${escapeHtml(s[key])}" data-pt-rule="${key}" aria-label="${escapeHtml(label)}"></label>`;
   const recsN = Object.keys((pointsRecords || {}).TEST || {}).length, upsN = pointsUploads.filter(u => u.quarter === 'TEST').length;
+  const sw = (r, what, on, label) => `<label class="acp-sw"><input type="checkbox" data-pt-team="${what}" data-pt-tm="${escapeHtml(r.tm)}" ${on ? 'checked' : ''} aria-label="${escapeHtml(APS.displayName(r.name))} ${label.toLowerCase()}"><i aria-hidden="true"></i><span>${label}</span></label>`;
+  const lang = (r, v, label) => `<button type="button" class="acp-lang-b ${r.lang === v ? 'is-on' : ''}" aria-pressed="${r.lang === v}" ${r.lang === v ? '' : `data-pt-team-lang="${escapeHtml(r.tm)}" data-pt-to="${v}"`}>${label}</button>`;
   return `
-    <section class="dir-card"><h3>Rules the system applies</h3>
-      <div class="pt-grid">${num('breakMinutes', 'Break length (min)')}${num('graceMinutes', 'Break grace (min, leaders only)')}${num('clockGraceMinutes', 'Clock-in grace (min, leaders only)')}${num('extendedHours', 'Extended shift (hrs past scheduled)', 0.5)}</div>
-      <div class="pt-grid"><label class="pt-field"><span>Message signature</span><input type="text" value="${escapeHtml(s.signature)}" data-pt-rule="signature"></label>
-        <label class="pt-field"><span>Messages come from</span><input type="text" value="${escapeHtml(s.leader)}" data-pt-rule="leader"></label></div>
-      <p class="dir-note">A clock-in within the clock-in grace counts as on time; later is a tardy. A break up to its length plus the break grace is on time. Team members are never shown either grace. New rules apply to reports added from now on.</p>
-      <div class="pt-actions"><button type="button" class="btn dir-btn" data-pt-rules-save>Save rules</button></div>
+    <section class="tr-card acp-form"><h3 class="tr-eyebrow">Rules the system applies</h3>
+      ${num('breakMinutes', 'Break length', 'Minutes')}${num('graceMinutes', 'Break grace', 'Minutes, leaders only')}${num('clockGraceMinutes', 'Clock-in grace', 'Minutes, leaders only')}${num('extendedHours', 'Extended shift', 'Hours past scheduled', 0.5)}
+      <label class="tr-field acp-pad"><span class="tr-eyebrow">Message signature</span><input type="text" value="${escapeHtml(s.signature)}" data-pt-rule="signature"></label>
+      <label class="tr-field acp-pad"><span class="tr-eyebrow">Messages come from</span><input type="text" value="${escapeHtml(s.leader)}" data-pt-rule="leader"></label>
+      <p class="acp-intro acp-pad">A clock-in within the clock-in grace counts as on time; later is a tardy. A break up to its length plus the break grace is on time. Team members are never shown either grace. New rules apply to reports added from now on.</p>
+      <div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-rules-save>Save rules</button></div>
     </section>
-    <section class="dir-card"><h3>Team roster</h3>
-      <p class="dir-note">Names come from the punch reports. Mark anyone who left as inactive so they’re left out of carryover. Leaders on the leader list aren’t scored unless you tick them back in here.</p>
-      ${roster.length ? `<div class="pt-table-wrap"><table class="pt-table pt-roster"><thead><tr><th>Name</th><th>Active</th><th>Scored</th><th>Messages</th></tr></thead><tbody>${roster.map(r => `
-        <tr><td><b>${escapeHtml(APS.displayName(r.name))}</b></td>
-          <td><input type="checkbox" data-pt-team="active" data-pt-tm="${escapeHtml(r.tm)}" ${r.active ? 'checked' : ''} aria-label="${escapeHtml(APS.displayName(r.name))} active"></td>
-          <td><input type="checkbox" data-pt-team="scored" data-pt-tm="${escapeHtml(r.tm)}" ${r.excluded ? '' : 'checked'} aria-label="${escapeHtml(APS.displayName(r.name))} scored"></td>
-          <td><select data-pt-team="lang" data-pt-tm="${escapeHtml(r.tm)}"><option value="en" ${r.lang === 'en' ? 'selected' : ''}>English</option><option value="es" ${r.lang === 'es' ? 'selected' : ''}>Español</option></select></td></tr>`).join('')}</tbody></table></div>`
-        : '<p class="dir-empty">The roster fills in from the first punch report.</p>'}
+    <section class="tr-card"><h3 class="tr-eyebrow">Team roster${roster.length ? ` <span class="tr-count">${roster.length}</span>` : ''}</h3>
+      <p class="acp-intro">Names come from the punch reports. Turn off Active for anyone who left, so they’re left out of carryover. Leaders on the leader list aren’t scored unless you turn Scored back on.</p>
+      ${roster.length ? roster.map(r => `<div class="acp-person ${r.active ? '' : 'is-off'}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
+        <b class="tr-name tr-grow">${escapeHtml(APS.displayName(r.name))}</b>
+        <span class="acp-person-ctl">${sw(r, 'active', r.active, 'Active')}${sw(r, 'scored', !r.excluded, 'Scored')}
+          <span class="acp-lang" role="group" aria-label="Messages in">${lang(r, 'en', 'EN')}${lang(r, 'es', 'ES')}</span></span></div>`).join('')
+        : '<p class="acp-empty">The roster fills in from the first punch report.</p>'}
     </section>
-    <section class="dir-card"><h3>Test run</h3>
-      <p class="dir-note">A test run scores into a sandbox instead of the real quarter, with no date limit, so you can add an older report and walk the whole flow. Ending it deletes everything from the test; roster changes are kept.</p>
-      ${ptConfirm === 'test' ? `<div class="pt-confirm"><p>This deletes <b>${recsN} test record${recsN === 1 ? '' : 's'}</b> and ${upsN} test upload${upsN === 1 ? '' : 's'}. The real quarter (${escapeHtml(ptQLabel(s.quarter))}) is untouched.</p>
-        <div class="pt-actions"><button type="button" class="btn dir-btn" data-pt-test-end>Yes, clear the test and go live</button><button type="button" class="btn btn-ghost dir-btn" data-pt-confirm-cancel>Cancel</button></div></div>`
-        : `<div class="pt-actions"><button type="button" class="btn ${s.testMode ? '' : 'btn-ghost'} dir-btn" data-pt-test>${s.testMode ? 'End test run and clear test data' : 'Start a test run'}</button></div>`}
+    <section class="tr-card acp-form"><h3 class="tr-eyebrow">Test run${s.testMode ? ' <span class="tr-count is-warn">on</span>' : ''}</h3>
+      <p class="acp-intro">A test run scores into a sandbox instead of the real quarter, with no date limit, so you can add an older report and walk the whole flow. Ending it deletes everything from the test; roster changes are kept.</p>
+      ${ptConfirm === 'test' ? `<div class="acp-confirm"><p>This deletes <b>${recsN} test record${recsN === 1 ? '' : 's'}</b> and ${upsN} test upload${upsN === 1 ? '' : 's'}. The real quarter (${escapeHtml(ptQLabel(s.quarter))}) is untouched.</p>
+        <button type="button" class="tr-btn" data-pt-test-end>Yes, clear the test and go live</button><button type="button" class="tr-link" data-pt-confirm-cancel>Cancel</button></div>`
+        : `<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-test>${s.testMode ? 'End test run and clear test data' : 'Start a test run'}</button></div>`}
     </section>
-    <section class="dir-card"><h3>Quarter close</h3>
-      ${s.testMode ? '<p class="dir-note">Quarter close is off during a test run.</p>' : `
-      <p class="dir-note">Current quarter: ${escapeHtml(ptQLabel(s.quarter))}. Closing it carries 50% of each active team member’s total (rounded down, at most 20, never below 0) into ${escapeHtml(ptQLabel(nq))} and switches the page to that quarter.</p>
-      ${ptConfirm === 'close' ? `<div class="pt-confirm"><p><b>${carry.length} team member${carry.length === 1 ? '' : 's'}</b> will carry points into ${escapeHtml(ptQLabel(nq))}. Everyone else starts at 0.</p>
-        ${carry.length ? `<ul class="dir-list dir-list-sm">${carry.map(c => `<li><span>${escapeHtml(APS.displayName(c.tmName))}</span><span class="dir-muted">${c.total} → carries ${c.carry}</span></li>`).join('')}</ul>` : ''}
-        <div class="pt-actions"><button type="button" class="btn dir-btn" data-pt-close-go>Yes, close the quarter</button><button type="button" class="btn btn-ghost dir-btn" data-pt-confirm-cancel>Cancel</button></div></div>`
-        : '<div class="pt-actions"><button type="button" class="btn btn-ghost dir-btn" data-pt-close>Close quarter…</button></div>'}`}
+    <section class="tr-card acp-form"><h3 class="tr-eyebrow">Quarter close</h3>
+      ${s.testMode ? '<p class="acp-intro">Quarter close is off during a test run.</p>' : `
+      <p class="acp-intro">Current quarter: ${escapeHtml(ptQLabel(s.quarter))}. Closing it carries 50% of each active team member’s total (rounded down, at most 20, never below 0) into ${escapeHtml(ptQLabel(nq))} and switches the page to that quarter.</p>
+      ${ptConfirm === 'close' ? `<div class="acp-confirm"><p><b>${carry.length} team member${carry.length === 1 ? '' : 's'}</b> will carry points into ${escapeHtml(ptQLabel(nq))}. Everyone else starts at 0.</p>
+        ${carry.length ? `<div class="acp-carry">${carry.map(c => `<div class="acp-carry-r"><span class="tr-grow">${escapeHtml(APS.displayName(c.tmName))}</span><span class="tr-meta">${c.total} → <b>${c.carry}</b></span></div>`).join('')}</div>` : ''}
+        <button type="button" class="tr-btn" data-pt-close-go>Yes, close the quarter</button><button type="button" class="tr-link" data-pt-confirm-cancel>Cancel</button></div>`
+        : '<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-close>Close the quarter…</button></div>'}`}
     </section>`;
 }
 
@@ -1170,6 +1230,28 @@ document.addEventListener('click', e => {
   if(t.closest('[data-pt-close]')){ ptConfirm = 'close'; renderDirectorsView(); return; }
   if(t.closest('[data-pt-close-go]')){ if(ptCloseQuarter()){ saveState(); showToast('Quarter closed'); } ptConfirm = ''; renderDirectorsView(); return; }
   if(t.closest('[data-pt-confirm-cancel]')){ ptConfirm = ''; renderDirectorsView(); return; }
+  const more = t.closest('[data-pt-more]');
+  if(more){ ptShown[more.dataset.ptMore] += PT_PAGE; renderDirectorsView(); return; }
+  const mfPick = t.closest('[data-pt-mf-pick]');
+  if(mfPick && ptMemoDraft){ ptMemoDraft.fields[mfPick.dataset.ptMfPick] = mfPick.dataset.v; ptMemoDraft.error = ''; renderDirectorsView(); return; }
+  const dateX = t.closest('[data-pt-date-clear]');
+  if(dateX){
+    const key = dateX.dataset.ptDateClear;
+    if(dateX.dataset.ptDateAttr === 'data-pt-mf'){ if(ptMemoDraft) ptMemoDraft.fields[key] = ''; }
+    else ptAddForm[key] = '';
+    renderDirectorsView();
+    return;
+  }
+  // A computer's date box opens its calendar on a click anywhere on it; a touch screen does that by itself.
+  if(t.matches('.acp-date input[type=date]') && typeof t.showPicker === 'function' && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)){ try{ t.showPicker(); }catch(err){} return; }
+  const who = t.closest('[data-pt-add-who]');
+  if(who){ Object.assign(ptAddForm, {name: who.dataset.ptAddWho, find: '', out: ''}); renderDirectorsView(); return; }
+  const day = t.closest('[data-pt-add-day]');
+  if(day){ Object.assign(ptAddForm, {date: day.dataset.ptAddDay, out: ''}); renderDirectorsView(); return; }
+  const ty = t.closest('[data-pt-add-type]');
+  if(ty){ Object.assign(ptAddForm, {type: ty.dataset.ptAddType, out: ''}); renderDirectorsView(); return; }
+  const tl = t.closest('[data-pt-team-lang]');
+  if(tl){ ptSetLang(tl.dataset.ptTeamLang, tl.dataset.ptTo); saveState(); showToast('Saved'); renderDirectorsView(); return; }
   const res = t.closest('[data-pt-resolve]');
   if(res){
     if(ptResolve(res.dataset.ptTm, res.dataset.ptId, res.dataset.ptResolve)){
@@ -1197,6 +1279,12 @@ document.addEventListener('input', e => {
   }
   if(t.matches('[data-pt-mf]') && ptMemoDraft){ if(t.type !== 'radio' || t.checked) ptMemoDraft.fields[t.dataset.ptMf] = t.value; return; }
   if(t.matches('[data-pt-add]')){ ptAddForm[t.dataset.ptAdd] = t.value; return; }
+  if(t.matches('[data-pt-add-find]')){
+    ptAddForm.find = t.value;   // the list under the box redraws, never the box
+    const list = document.querySelector('#directorsRoot [data-pt-add-list]');
+    if(list) list.innerHTML = ptAddWhoRows();
+    return;
+  }
   if(t.matches('[data-pt-memo-search]')){
     ptMemoSearch = t.value;
     const pos = t.selectionStart;
@@ -1218,6 +1306,13 @@ document.addEventListener('change', async e => {
   const t = e.target;
   if(!t || !t.closest || !t.closest('#directorsRoot')) return;
   if(t.matches('[data-pt-zero]')){ ptShowZero = t.checked; renderDirectorsView(); return; }
+  // A date picked: kept, then drawn again so the words say the new day.
+  if(t.matches('.acp-date input[type=date]')){
+    if(t.matches('[data-pt-mf]') && ptMemoDraft) ptMemoDraft.fields[t.dataset.ptMf] = t.value;
+    else if(t.matches('[data-pt-add]')) ptAddForm[t.dataset.ptAdd] = t.value;
+    renderDirectorsView();
+    return;
+  }
   if(t.matches('[data-pt-add]')){ ptAddForm[t.dataset.ptAdd] = t.value; return; }
   if(t.matches('[data-pt-team]')){
     const tm = t.dataset.ptTm, what = t.dataset.ptTeam;
