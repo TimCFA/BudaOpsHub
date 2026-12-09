@@ -84,5 +84,70 @@ class Wiring(unittest.TestCase):
         self.assertIn("else if(role !== 'lead' && entry){ leaderRoster = tlLeaders().filter(x => x !== entry); tlAfterLeaders(); }", js)
 
 
+QUIET = r"""
+const fs = require('fs'), vm = require('vm');
+const src = fs.readFileSync(process.argv[1] + '/static/js/team-list.js', 'utf8');
+const ctx = {document: {addEventListener(){}}, dirList: () => [], today: '2026-12-08',
+  hcData: {team: [{name: 'Ana Here', role: 'member'}, {name: 'Ben Gone', role: 'member'}, {name: 'Cy Leaving', role: 'trainer'},
+                  {name: 'Dot Office', role: 'admin'}, {name: 'Eli Old', role: 'lead'}],
+           departed: [{name: 'Cy Leaving', lastDay: '2026-12-12'}]},
+  leaderRoster: [{name: 'Eli Old', roles: []}],
+  fohRoster: {'2026-12-07': [{name: 'Ana Here'}], '2026-11-10': [{name: 'Eli Old'}]}, bohRoster: {}, truckShifts: {}};
+vm.createContext(ctx);
+vm.runInContext(src, ctx);
+vm.runInContext(`
+  const s = tlLastShifts();
+  const rows = tlPeople().rows;
+  globalThis.out = {quiet: rows.filter(r => tlQuiet(r, s)).map(r => r.name), leaving: tlLeaving('Cy Leaving'),
+    initials: [tlInitials('Ana Maria Diaz'), tlInitials('Dulce (Vale) Garza'), tlInitials('')]};
+  fohRoster = {'2026-10-01': [{name: 'Ana Here'}]};
+  globalThis.out.stale = tlLastShifts() === null;
+`, ctx);
+process.stdout.write(JSON.stringify(ctx.out));
+"""
+
+
+class TheLook(unittest.TestCase):
+    """Dec 8 2026 (Tim: "Updating the UI on the team member level and sign
+    in"; "some team members still listed who aren't on the team anymore"):
+    rows with initials, the role as buttons that ask first, Left the team,
+    and who has had no shift in two weeks marked."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = json.loads(subprocess.run(['node', '-e', QUIET, ROOT], capture_output=True, text=True, check=True).stdout)
+        cls.js = read('static', 'js', 'team-list.js')
+
+    def test_no_shift_in_two_weeks_is_worth_a_look(self):
+        # Ben has no shift, Eli's last was a month ago. Cy gave notice (a
+        # last day, not a question); the Admin Team aren't on the floor.
+        self.assertEqual(sorted(self.d['quiet']), ['Ben Gone', 'Eli Old'])
+        self.assertEqual(self.d['leaving'], '2026-12-12')
+
+    def test_no_recent_rosters_no_flag(self):
+        self.assertTrue(self.d['stale'])
+
+    def test_initials(self):
+        self.assertEqual(self.d['initials'], ['AD', 'DG', '+'])
+
+    def test_no_drop_down_and_a_role_asks_first(self):
+        self.assertNotIn('<select', self.js)
+        self.assertIn("tlAsk = {key: pick.dataset.tlKey, kind: 'role', role: pick.dataset.tlPick};", self.js)
+        self.assertIn('data-tl-yes', self.js)
+        # Taking someone off asks in the row, never the browser's confirm().
+        self.assertNotIn('confirm(', self.js)
+        self.assertIn("tlAsk = {key: rm.dataset.tlRemove, kind: 'remove'};", self.js)
+
+    def test_left_the_team_goes_to_the_departure_log(self):
+        self.assertIn('data-tl-left', self.js)
+        self.assertIn("hcForm = {type: '', rehire: 'unsure', name, role: team ? team.role : '', roleKnown: !!team};", self.js)
+        self.assertIn("launchShowTab('headcount')", self.js)
+
+    def test_the_switch_and_devices(self):
+        si = read('static', 'js', 'sign-in.js')
+        self.assertIn('class="si-toggle" role="switch" data-si-require', si)
+        self.assertIn('class="si-dev-del" data-si-device-del', si)
+
+
 if __name__ == '__main__':
     unittest.main()

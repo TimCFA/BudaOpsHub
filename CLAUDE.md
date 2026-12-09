@@ -97,8 +97,18 @@ page is theirs). While Tasks is off (see Tasks) Team Leads get Home, Set
 Ups, Lists, Talent (Waste if no Talent page is theirs) and directors Home,
 Set Ups, Lists, Talent; a signed-out kitchen iPad (Right Now on Back) gets Home,
 Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
-sheet: recent pages, a search ("Find a page"), every other page in five groups
-named by the job (Run the shift, People, Talent, Numbers, Admin), then dark mode. A
+sheet. Reorganized Dec 8 2026 (Tim: "it still feels a little difficult to
+navigate"; the mock-up was "Better"): "Find a page" on top (beside the title
+from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
+this person opens most on this device (`cfaBudaVisits`, a visit counts half
+after two weeks, twice at least), topped up from their role's list (`GOTOS`;
+`GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
+other page in five groups by when it's used (`HUB_GROUPS`: During the shift,
+Plan and order, Talent, Numbers, Culture), each one white card of rows, three
+columns from 900px (`hubColumns`, each group to the shortest) and one on a
+phone in the groups' order; Manage, Feedback and Dark mode in a small row at
+the foot. A page added later lands in a group by its `PAGES` group
+(`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
 has one name everywhere (`PAGES` in bottom-nav.js; the computer's Lists menu
@@ -174,6 +184,25 @@ and folds the form behind "Edit the figures" (open when nothing is
 uploaded); each card's intro is `.mg-intro`. Tests:
 `tests/test_manage_uploads.py`. A breadcrumb in the hub's text
 ("Manage → Levelset") uses these names. Tests: `tests/test_manage_layout.py`.
+
+## Team and sign-in
+
+Manage → Team and sign-in in the hub's language (Tim, Dec 8 2026: "Updating
+the UI on the team member level and sign in"; "some team members still
+listed who aren't on the team anymore"; team-list.js, "Team list" in
+theme-cfa.css): everyone as a row with initials, under their role's name
+on Everyone, the role on the right, never a drop down. A tap opens the row
+in place: the role as buttons, a Team Lead's focus, Open profile, Left the
+team (Profiles → Team's own departure log, name filled in: the one way a
+leaver comes off the PIN list), and for a director or a leader-list row
+Take off. A role change and a take-off ask once in the row (`tlAsk`) before
+anything saves; no `confirm()`. "Worth a look" lists who may have left
+(`tlQuiet`: a Team Member, Trainer or Team Lead with no shift on the rosters
+in 14 days, only while the rosters hold recent days), who gave notice
+(`tlLeaving`) and leader-list names with no PIN; it only marks, never
+removes. Require sign-in is a switch that says On / Off, store devices are
+rows with Remove in words, and the sign-in sheet says "Sign in" until
+someone is. Tests: TheLook in `tests/test_team_list.py`.
 
 ## Page links
 
@@ -847,8 +876,27 @@ had, with Put back (a `log` on the event); Take points off adds an
 (the new total, the steps no longer owed, a closed step's memo kept), and
 a removal someone was already told about goes in their next message as
 "Taken off your record" (`ptFixes`). The page enforces who; the points
-section is still saved by any manager session. More (memos, upload, add
-points, settings) keeps its older cards. Tests: `tests/test_points.py`.
+section is still saved by any manager session. More was brought up to the same look the
+same day (Tim, from his iPad: the PIP memo's date boxes ran into each
+other, "Audit everything in this tool"): every date is an `acp-date` box
+(`ptDateHtml`: the device's picker see-through over words that say the
+day, "None set" when empty, Clear on the optional ones), names are rows or
+chips to tap (`ptOptsHtml`; the memo's leader, Add points' who through
+"Find a team member" that redraws only its list), the memo's
+acknowledgment and Add points' "what happened" are `acp-choice` buttons
+with their points, the roster is rows with switches and EN / ES, and
+Upload, Test run and Quarter close are cards like the rest. No native drop
+down, datalist or radio anywhere on the page. The Inbox draws calls and
+messages ten at a time (`PT_PAGE`, Show more). People who left come off
+the Board and the Inbox (Tim, Dec 8 2026: people taken off the PIN list,
+"like McKenzie and Nathan", were still there; he picked "Hide them, keep
+records"): on the team is on the clock-in PIN list or the Directors, not
+logged as left, not Active off in Settings (`ptOnTeam`; a report's "Last,
+First (Nick)" is read with and without the nickname, matched by `rnSame`;
+nobody hidden until the PIN list is in). The rest fold under "Left the
+team" on the Board, every record kept; "Still on the team"
+(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair.
+Tests: `tests/test_points.py`.
 
 ## View as
 
