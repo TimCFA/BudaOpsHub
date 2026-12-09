@@ -209,6 +209,20 @@ const ES = {
   'Pick them from the list': 'Elígelo de la lista',
 
   // ----- Waste -----
+  // The next waste deadline on the Waste page (systems.js syWasteLine; Dec 9 2026)
+  'Lunch waste due by TIME': t => `Registra el desperdicio del almuerzo antes de las ${t}`,
+  'Close waste due by TIME': t => `Registra el desperdicio del cierre antes de las ${t}`,
+  'Lunch waste was due at TIME': t => `El desperdicio del almuerzo se debía registrar a las ${t}`,
+  'Close waste was due at TIME': t => `El desperdicio del cierre se debía registrar a las ${t}`,
+  'Lunch waste logged · TIME': t => `Desperdicio del almuerzo registrado · ${t}`,
+  'Close waste logged · TIME': t => `Desperdicio del cierre registrado · ${t}`,
+  'Nothing logged on this side yet': 'Todavía no hay nada registrado en este lado',
+  'Nothing logged on this side yet · log it now': 'Todavía no hay nada registrado en este lado · regístralo ahora',
+  'N min left': n => `Quedan ${n} min`,
+  'Next: by close, TIME': t => `Siguiente: al cierre, ${t}`,
+  'All logged for today': 'Todo registrado por hoy',
+  'Nothing to log': 'Nada que registrar',
+  'Marked: nothing to log': 'Marcado: nada que registrar',
   'Sign in first (top right)': 'Primero inicia sesión (arriba a la derecha)',
   '✓ Under limit': 'Bajo el límite',
   'Near the limit': 'Cerca del límite',

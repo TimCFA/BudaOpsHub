@@ -645,6 +645,32 @@ before (said plainly when those aren't kept); its trend is a bar a day up to
 31 days, a bar a week past that, and a tap on a bar opens that day or week.
 Tests: `tests/test_waste_period.py`.
 
+## Systems
+
+Was each system done by its deadline (Tim, Dec 9 2026: "for the sake of
+systems completion tracking, to track waste logging, the two deadlines will
+be 2pm and 10:30pm (on weekdays) and 11:30pm (on weekends)";
+`systems_api.py`, `static/js/systems.js`, `static/css/systems.css`, prefix
+`sy`). Scoreboards → Systems, Team Leads and up (`lead` in `BOARDS`,
+`syShown`; the build's assumption). Waste logging is the first system: each
+open day, Front and Kitchen each, logged by lunch (2:00 PM) and by close
+(10:30 PM, 11:30 PM on the late nights, Friday and Saturday: the nights the
+store closes at 11; the build's reading of "weekends" until Tim confirms),
+from the waste log's own times, nothing typed: on time, late (the first
+entry within two hours after, `LATE_MIN`; the close window then starts 30
+minutes after that entry, so one late log isn't both) or missed. Entries
+before 4 AM belong to the night before. "Nothing to log" on the Waste page
+(from 90 minutes before a deadline) counts for a window where nothing was
+wasted. Week / Month / Quarter, the share on time, each window a row, the
+days as a grid (tap a time for who), the misses and late ones, and the
+deadlines, which directors change on the board (`config` event). The Waste
+page carries one line for its side (`syWasteLine`: the next deadline, red
+inside the last hour or past it, then logged), never a pop-up; the kitchen's
+side carries Spanish. Events under `systems/events/<id>` in Firebase, one
+record each, never a saved-state section; the waste entries are read only.
+A later system (zone resets, food safety, PEAs a day) is another row in
+`SYSTEMS`. Tests: `tests/test_systems.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's
