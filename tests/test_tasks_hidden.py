@@ -66,7 +66,7 @@ class EveryWayIn(unittest.TestCase):
     def test_the_page_and_its_address_are_kept(self):
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('<div class="view" id="tasksView"></div>', page)
-        self.assertEqual(cat_of('tasks'), 'plan')
+        self.assertEqual(cat_of('tasks'), 'requests')   # task delegation, under Requests (Dec 9 2026)
         self.assertIn("tasks: '/tasks'", read('static', 'js', 'page-links.js'))
         self.assertIn("'/tasks'", read('app.py'))
 

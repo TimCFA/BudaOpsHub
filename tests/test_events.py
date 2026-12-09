@@ -164,7 +164,7 @@ class CalendarPage(unittest.TestCase):
         root = os.path.join(os.path.dirname(__file__), '..')
         read = lambda *p: open(os.path.join(root, *p), encoding='utf-8').read()
         page, nav, launch = read('cfa-buda-ops-hub-complete.html'), read('static', 'js', 'navigation.js'), read('static', 'js', 'launch-mode.js')
-        self.assertEqual(cat_of('calendar'), 'plan')                     # Plan and order, the same menu for everyone
+        self.assertEqual(cat_of('calendar'), 'plan')                     # Plan, the same menu for everyone
         self.assertTrue(menu_on_computer('plan'))
         self.assertNotIn("view === 'calendar' ||", nav)
         self.assertRegex(launch, r"const LAUNCH_VIEWS = \[[^\]]*'calendar'")

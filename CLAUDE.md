@@ -95,11 +95,18 @@ never opened one starts on its Prep Board.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
-category"): every page is in one of five categories with one name everywhere
-(`CATS` in bottom-nav.js: Lists, Scoreboards, Talent, Plan and order,
-Culture), or is one of the bar's own (`HUB_FOOT`). Hub shows the five as its
+category"): every page is in one of six categories with one name everywhere
+(`CATS` in bottom-nav.js: Lists, Scoreboards, Talent, Plan, Requests,
+Culture), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
+one, "Plan and order", until Tim split them (Dec 9 2026: "Plan could house
+set ups, schedule, calendar, schedule builder ... Order houses all of the
+forms, maybe we combine task delegation on this one"; he took "Requests"):
+Plan is the Schedule, Schedule Builder, Calendar, Forecast and Roles;
+Requests is Forms, Hospitality Supplies and Tasks (still switched off). Set
+Ups stays on the bar. A category's name lives in `CATS` only; the
+computer's menu label is drawn from it. Hub shows the six as its
 groups; the computer's tab row is Home, Set Ups, Lists, Waste, then the
-Scoreboards, Talent, Plan and order and Culture menus, then Manage, the same
+Scoreboards, Talent, Plan, Requests and Culture menus, then Manage, the same
 row for everyone: each menu is filled from `CATS` through `can()`
 (`menus()`), and a menu with nothing the person can open hides. Launch mode
 no longer changes how anyone gets around, only what `can()` lets them open.
@@ -116,8 +123,7 @@ from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
 this person opens most on this device (`cfaBudaVisits`, a visit counts half
 after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
-other page in five groups by when it's used (`HUB_GROUPS`: During the shift,
-Plan and order, Talent, Numbers, Culture), each one white card of rows, three
+other page in the six categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
 phone in the groups' order; Manage, Feedback and Dark mode in a small row at
 the foot. A page added later lands in a group by its `PAGES` group
@@ -504,7 +510,7 @@ Roles and the computer's Tools tab went the same way that night (Tim:
 "lets hide roles as well ... Same with tools"): `ROLES_SHOWN` takes Roles
 off its tab and Hub (the page and `/roles` stay, Team Leads and up);
 the Tools tab is gone for good since Dec 8 2026: the Prep Board is under
-Lists, Know the Numbers under Scoreboards, the Forecast under Plan and order.
+Lists, Know the Numbers under Scoreboards, the Forecast under Plan.
 CEM Insights is off the site (`CEM_SHOWN`; "we don't need that
 functionality at all right now"): no pill, no Hub row, no Guest Obsession
 link, and `/numbers/cem` opens Home; its code, the CEM uploads in Manage and

@@ -1,6 +1,6 @@
 """Tools (Tim, Oct 23 2026) was a tab of the pages that work the numbers for
 us. Gone since Dec 8 2026: each of its pages lives in its category (Lists,
-Scoreboards, Plan and order), the same for everyone.
+Scoreboards, Plan), the same for everyone.
 
 Run: python3 -m unittest discover tests
 """

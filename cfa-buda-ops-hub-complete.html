@@ -87,7 +87,7 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="positionsView" data-view="positions">Set Ups <span class="sub"><i>Configuración</i></span></button>
 
       <!-- One row for everyone (Tim, Dec 8 2026: "Can you analyze every view and the entire website to try to
-           unify the navigation"): the bar's places, then the five categories as menus, then Manage. Each
+           unify the navigation"): the bar's places, then the six categories as menus, then Manage. Each
            menu is filled from the Hub's own list (bottom-nav.js CATS) with only what the person can open,
            so the computer, the Hub and the bar always agree; a menu with nothing to open hides. -->
       <div class="tab-group" data-cat="lists">
@@ -104,7 +104,11 @@
         <div class="tab-dropdown" role="menu"></div>
       </div>
       <div class="tab-group" data-cat="plan">
-        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Plan and order <span class="chevron-mini">▾</span><span class="sub"><i>Planear y pedir</i></span></button>
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Plan <span class="chevron-mini">▾</span><span class="sub"><i>Planear</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="requests">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Requests <span class="chevron-mini">▾</span><span class="sub"><i>Solicitudes</i></span></button>
         <div class="tab-dropdown" role="menu"></div>
       </div>
       <div class="tab-group" data-cat="culture">
