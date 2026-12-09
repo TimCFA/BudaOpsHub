@@ -59,9 +59,9 @@ def asked_phrases():
 
 class Wiring(unittest.TestCase):
     def test_tab_and_view(self):
-        # Under Plan and order on every site (Dec 8 2026); its count is kept where the Hub and the
+        # Under Requests on every site (Dec 9 2026: task delegation); its count is kept where the Hub and the
         # menus read it (bottom-nav.js BADGES).
-        self.assertEqual(cat_of('tasks'), 'plan')
+        self.assertEqual(cat_of('tasks'), 'requests')
         self.assertIn('<span class="ps-tab-badge" id="tasksTabBadge" hidden></span>', PAGE)
         self.assertIn('<div class="view" id="tasksView"></div>', PAGE)
         self.assertIn('<link rel="stylesheet" href="/static/css/pass.css">', PAGE)
