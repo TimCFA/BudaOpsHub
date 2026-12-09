@@ -213,12 +213,12 @@ function piCardHtml(){
   const last = ptSettings().lastImport;
   const p = piPending && piPending.plan;
   const c = p && p.counts;
-  const num = (label, n, sub) => `<div class="dir-num"><span>${escapeHtml(label)}</span><b>${n}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</div>`;
+  const num = (label, n, sub) => `<div class="tr-tile"><b>${n}</b><span class="tr-tile-l">${escapeHtml(label)}${sub ? `<br>${escapeHtml(sub)}` : ''}</span></div>`;
   const preview = p ? `
-      <div class="pt-preview">
-        <h4>${escapeHtml(piPending.file)}</h4>
-        ${p.problems.length ? `<div class="dir-flag-text">${p.problems.map(x => `<p>${escapeHtml(x)}</p>`).join('')}<p>Nothing was brought in.</p></div>` : `<p class="dir-note">All ${p.totalsChecked} totals come out the same with the hub’s scoring. Nothing is saved until you bring it in.</p>`}
-        ${c ? `<div class="dir-nums">
+      <div class="acp-preview-in">
+        <div class="acp-file"><span class="acp-file-ic" aria-hidden="true">XLSX</span><span class="tr-grow"><b>${escapeHtml(piPending.file)}</b></span></div>
+        ${p.problems.length ? `<div class="acp-confirm">${p.problems.map(x => `<p>${escapeHtml(x)}</p>`).join('')}<p><b>Nothing was brought in.</b></p></div>` : `<p class="acp-intro acp-pad">All ${p.totalsChecked} totals come out the same with the hub’s scoring. Nothing is saved until you bring it in.</p>`}
+        ${c ? `<div class="tr-tiles acp-tiles">
           ${num('Events', c.events, `${c.confirmed || 0} counting · ${c.dismissed || 0} dismissed${c.already ? ` · ${c.already} already here` : ''}`)}
           ${num('Team members', p.people)}
           ${num('Messages sent', c.messages)}
@@ -226,18 +226,16 @@ function piCardHtml(){
           ${num('Memos', c.memos)}
           ${num('Roster', c.teamNew, c.teamKept ? `${c.teamKept} already set here` : 'not scored, language, active')}
         </div>` : ''}
-        <div class="pt-actions">
-          <button type="button" class="btn dir-btn" data-pi-commit ${!p.problems.length && (c.events || c.messages || c.memos || c.teamNew || c.closed || c.open) ? '' : 'disabled'}>Bring it in</button>
-          <button type="button" class="btn btn-ghost dir-btn" data-pi-cancel>Cancel</button>
-        </div>
+        <div class="acp-foot"><button type="button" class="tr-btn" data-pi-commit ${!p.problems.length && (c.events || c.messages || c.memos || c.teamNew || c.closed || c.open) ? '' : 'disabled'}>Bring it in</button>
+          <button type="button" class="tr-link" data-pi-cancel>Cancel</button></div>
       </div>` : '';
   return `
-    <section class="dir-card">
-      <h3>Bring in the old tracker</h3>
-      <p class="dir-note">The “Export all” workbook (.xlsx) from the Accountability Points artifact. Its points, leaders’ calls, messages sent, ladder steps, memos and roster land in this quarter as they were there. Bringing the same file in twice adds nothing twice.</p>
-      ${last ? `<p class="dir-note">Brought in ${escapeHtml(ptDay(String(last.at || '').slice(0, 10)))}${last.by ? ` by ${escapeHtml(last.by)}` : ''}: ${last.events} events for ${last.people} team members.</p>` : ''}
-      <label class="pt-drop"><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-pi-file hidden><span>Choose the .xlsx</span></label>
-      <p class="dir-note" data-pi-status role="status"></p>
+    <section class="tr-card acp-form">
+      <h3 class="tr-eyebrow">Bring in the old tracker</h3>
+      <p class="acp-intro">The “Export all” workbook (.xlsx) from the Accountability Points artifact. Its points, leaders’ calls, messages sent, ladder steps, memos and roster land in this quarter as they were there. Bringing the same file in twice adds nothing twice.</p>
+      ${last ? `<p class="acp-intro"><b>Brought in ${escapeHtml(ptDay(String(last.at || '').slice(0, 10)))}${last.by ? ` by ${escapeHtml(last.by)}` : ''}:</b> ${last.events} events for ${last.people} team members.</p>` : ''}
+      ${p ? '' : `<label class="acp-drop"><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-pi-file hidden><span class="acp-drop-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><b>Choose the .xlsx</b><span>The artifact’s Export all file</span></label>`}
+      <p class="acp-status" data-pi-status role="status"></p>
       ${preview}
     </section>`;
 }
