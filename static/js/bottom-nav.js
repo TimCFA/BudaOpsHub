@@ -1,25 +1,24 @@
-// The bottom tab bar (Tim, Nov 12 2026; a bar for each role and the Hub page,
-// Nov 23 2026). On a touch screen four places sit in thumb reach, chosen for
-// who is holding the device, and Hub holds the rest; a computer keeps the
-// tab row at the top. Which one shows is CSS's call (theme-cfa.css, "Bottom
-// tab bar": hover:none and pointer:coarse).
+// The bottom tab bar (Tim, Nov 12 2026) and the Hub page (Nov 23 2026). On a
+// touch screen five places sit in thumb reach and a computer keeps the tab
+// row at the top. Which one shows is CSS's call (theme-cfa.css, "Bottom tab
+// bar": hover:none and pointer:coarse).
 //
-// The bars (Tim approved the mock-up, Nov 23 2026):
-//   Team Member, Trainer, a signed-out phone: Home, Set Ups, Lists, Waste
-//     (Tim, Nov 23 2026: the team logs waste; their Tasks are in Hub)
-//   Team Lead:                                Home, Set Ups, Lists, Talent
-//   Director, Admin Team, the manager PIN:    Home, Set Ups, Lists, Talent
-//     (Tim, Dec 2 2026: Talent in place of Our Team, which is in Hub and on
-//     the Talent page; Calendar for anyone who can open nothing in Talent)
-//     Tasks held the third spot (a lead's fourth) until Tim took it off every
-//     tab (Dec 4 2026, TASKS_SHOWN in launch-mode.js); while it's off Lists
-//     and Talent fill in, and with it back on the bars are as they were.
-//   A signed-out kitchen iPad (Right Now on Back): Home, Set Ups, Prep, Waste
-//     (Home stays: it is the kitchen's own Right Now card; Food Safety is in Hub)
-// then Hub. Hub (/hub) is a page, not a sheet: a search, your go-tos, and
-// every other page in five groups by when it's used (Dec 8 2026, below). A
-// page shows there only for those who can open it (the same rules
-// activateView keeps).
+// One bar for everyone (Tim, Dec 8 2026: "I do think we want the bottom bar
+// to be the same for all levels"; he picked the five on Dec 9): Home, Set
+// Ups, Lists, Waste, Hub, for every level and every store device. Lists opens
+// the list last used on this device (the kitchen iPad lands on its Prep
+// Board), Zone Resets the first time. Only a phone locked out by Require
+// sign-in has its own three (Home, Our Why, Guides): that is the sign-in
+// screen, not a level.
+//
+// One way to everything (Tim, Dec 8 2026: "different levels had different
+// ways of accessing certain things ... Scoreboards should all be moved and
+// housed only in a scoreboards category"): every other page sits in one of
+// five categories (CATS), named the same in Hub, in the computer's menus and
+// on the bar: Lists, Scoreboards, Talent, Plan and order, Culture. A page is
+// in exactly one (tests/test_bottom_nav.py), and shows only to those who can
+// open it (can(), the rules activateView keeps), so a Team Member sees the
+// same places as a director, with fewer rows.
 (function(){
   const ICON = {
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -82,7 +81,7 @@
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working', about: "Who's working, by day"},
     builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
-    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list', about: "Everyone on the team, one by one"},
+    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list tenure seniority time with us how long first 90 days anniversary', about: "Everyone on the team, one by one"},
     roles: {label: 'Roles', es: 'Roles', group: 'people', about: "Who does what on each shift"},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
@@ -92,13 +91,13 @@
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
     pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression', about: "Live scores from Levelset, and trends"},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
-    scoreboard: {label: 'Scoreboard', es: 'Tableros', group: 'numbers', find: 'waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics', about: "This week's goal, lead measures and waste"},
+    scoreboard: {label: 'Scoreboards', es: 'Tableros', group: 'numbers', find: 'scoreboard waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics guest osat speed zones zone reset leaders leaderboard', about: "Every scoreboard: waste, zones and more"},
     knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools', about: "Sales and productivity by daypart"},
     forecast: {label: 'Forecast', es: 'Pronóstico', group: 'numbers', find: 'tools', about: "Sales ahead, by day and daypart"},
     cem: {label: 'CEM', es: 'CEM', group: 'numbers', find: 'guest survey osat tools', about: "Guest survey results"},
-    gx: {label: 'Guest Obsession', es: 'Experiencia', group: 'numbers', find: 'gx experience', about: "OSAT, speed and the guest numbers"},
+    gx: {label: 'GX', es: 'Experiencia', group: 'numbers', find: 'guest obsession gx experience wave theory', about: "Wave Theory and guest experience"},
     tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role', about: "Talent experience: next roles and events"},
-    lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership', about: "Leadership pillars and business metrics"},
+    lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership playbook', about: "Leadership playbook and pillars"},
     forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request', about: "Requests, orders and submissions"},
     manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin', about: "Uploads, settings and store setup"}
   };
@@ -113,8 +112,9 @@
     {key: 'numbers', label: 'Numbers', es: 'Números'},
     {key: 'admin', label: 'Admin', es: 'Administración'}
   ];
-  // The Lists pages: Lists in the bar stands for them all.
-  const LISTS = ['zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'hospitality'];
+  // The Lists pages: Lists in the bar stands for them all (the same as the
+  // Lists category and the pill row on each of them, launch-mode.js LAUNCH_LISTS).
+  const LISTS = ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'prepboard'];
   const BADGES = {tasks: 'tasksTabBadge', calendar: 'weekTabBadge'};
 
   const tabs = document.querySelector('.tabs');
@@ -130,18 +130,19 @@
     if(!r && typeof rnDeviceSide === 'function' && rnDeviceSide() === 'boh') return 'kitchen';
     return 'member';
   }
+  const BAR = ['home', 'positions', 'zonereset', 'wastelog'];   // then Hub
   function barFor(who){
     if(who === 'locked') return ['home', 'ourwhy', 'guides'];   // signed out, sign-in required
-    if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];
-    const fourth = can('talent') ? 'talent' : 'calendar';
-    if(!can('tasks')){
-      // Tasks off (TASKS_SHOWN): Lists and Talent in its place.
-      if(who === 'director') return ['home', 'positions', 'zonereset', fourth];
-      if(who === 'lead') return ['home', 'positions', 'zonereset', can('talent') ? 'talent' : 'wastelog'];
-    }
-    if(who === 'director') return ['home', 'positions', 'tasks', fourth];
-    if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];
-    return ['home', 'positions', 'zonereset', 'wastelog'];
+    return BAR;
+  }
+  // Lists opens the list last used on this device; a kitchen iPad that has
+  // never opened one starts on its Prep Board.
+  const LAST_LIST_KEY = 'cfaBudaLastList';
+  function lastList(){
+    let v = '';
+    try{ v = localStorage.getItem(LAST_LIST_KEY) || ''; }catch(e){ /* nothing kept */ }
+    if(!LISTS.includes(v) || !can(v)) v = role() === 'kitchen' && can('prepboard') ? 'prepboard' : 'zonereset';
+    return v;
   }
 
   // Who can open a page: the same rules activateView keeps (navigation.js).
@@ -191,8 +192,6 @@
   function barKey(view, items){
     if(items.includes(view)) return view;
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
-    // A Talent page (New Hires, PEAs, Profiles, TX) lights Talent when it's on the bar.
-    if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';
     return 'hub';
   }
   function sync(){
@@ -204,8 +203,7 @@
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
     document.body.classList.toggle('locked-out', typeof hubLockedOut === 'function' && hubLockedOut());   // the computer's tabs (theme-cfa.css)
-    document.body.classList.toggle('talent-off', !can('talent'));   // the computer's Talent tab
-    document.body.classList.toggle('tasks-off', !can('tasks'));     // and its Tasks tab
+    menus();   // the computer's menus
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
     if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
@@ -214,7 +212,7 @@
   bar.addEventListener('click', e => {
     const b = e.target.closest('.bnav-btn');
     if(!b) return;
-    go(b.dataset.bnav);
+    go(b.dataset.bnav === 'zonereset' ? lastList() : b.dataset.bnav);
   });
 
   // ----- Hub -----
@@ -227,18 +225,31 @@
   // (can()), and never twice when it's on the bar. A page not named here
   // falls into a group by its PAGES group (HUB_OF), so a new page is never
   // lost; the Talent page itself isn't a row, its pages are.
-  const HUB_GROUPS = [
-    {key: 'shift', label: 'During the shift', es: 'Durante el turno', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'wastelog', 'prepboard']},
-    {key: 'plan', label: 'Plan and order', es: 'Planear y pedir', views: ['schedule', 'builder', 'calendar', 'hospitality', 'forms', 'tasks', 'roles']},
-    {key: 'talent', label: 'Talent', es: 'Talento', views: ['headcount', 'newhires', 'pea', 'trials', 'guides', 'tx', 'directors']},
-    {key: 'numbers', label: 'Numbers', es: 'Números', views: ['scoreboard', 'knownumbers', 'forecast', 'gx', 'lx', 'cem']},
-    {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate']}
+  const CATS = [
+    {key: 'lists', label: 'Lists', es: 'Listas', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'prepboard']},
+    {key: 'scoreboards', label: 'Scoreboards', es: 'Tableros', views: ['scoreboard', 'knownumbers', 'cem']},
+    {key: 'talent', label: 'Talent', es: 'Talento', views: ['guides', 'pea', 'headcount', 'newhires', 'trials', 'tx', 'directors']},
+    {key: 'plan', label: 'Plan and order', es: 'Planear y pedir', views: ['schedule', 'builder', 'calendar', 'forecast', 'hospitality', 'forms', 'tasks', 'roles']},
+    {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']}
   ];
-  const HUB_OF = {shift: 'shift', people: 'plan', talent: 'talent', numbers: 'numbers', admin: 'plan'};
-  const HUB_FOOT = ['home', 'positions', 'hub', 'talent', 'manage'];   // the bar's own, the Talent page and Manage (the foot)
+  const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'plan'};
+  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
+  const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];
+  // Inside Scoreboards, each board has a line of its own in the computer's
+  // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
+  // are the full site's, as the page has them.
+  const BOARDS = [
+    {key: 'week', label: 'This week', es: 'Esta semana', about: 'The goal and the six lead measures', full: true},
+    {key: 'quarter', label: 'Quarter', es: 'Trimestre', about: 'Week by week, and business metrics', full: true},
+    {key: 'waste', label: 'Waste', es: 'Desperdicio', about: 'Day, week, month, trends and streaks'},
+    {key: 'gx', label: 'Guest', es: 'Huéspedes', about: 'OSAT, speed of service, DT rank', full: true},
+    {key: 'zones', label: 'Zones', es: 'Zonas', about: 'Zone reset leaders, and the weak zones'}
+  ];
+  const boardShown = b => !b.full || !(typeof launchIsOn === 'function' && launchIsOn());
+  window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
     const named = g.views.filter(v => PAGES[v]);
-    const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !HUB_GROUPS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
+    const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !CATS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
     return named.concat(others);
   }
   // Your go-tos: the pages this person opens most on this device, the bar's
@@ -247,8 +258,8 @@
   // false keeps each role's fixed list below.
   const GOTOS_LEARN = true;
   const GOTOS = {
-    director: ['huddle', 'builder', 'scoreboard', 'newhires', 'pea', 'forms', 'wastelog', 'calendar'],
-    lead: ['huddle', 'timers', 'foodsafety', 'wastelog', 'pea', 'newhires', 'schedule', 'safecount'],
+    director: ['huddle', 'builder', 'scoreboard', 'newhires', 'pea', 'forms', 'calendar', 'schedule'],
+    lead: ['huddle', 'timers', 'foodsafety', 'scoreboard', 'pea', 'newhires', 'schedule', 'safecount'],
     member: ['schedule', 'guides', 'pea', 'foodsafety'],
     kitchen: ['foodsafety', 'guides', 'schedule', 'pea'],
     locked: []
@@ -312,10 +323,10 @@
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
-    const who = role(), mine = barFor(who);
+    const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     const gos = goTos(who, mine);
     if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
-    const shown = HUB_GROUPS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
+    const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
     if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
       `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
     // The foot: Manage, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
@@ -360,6 +371,34 @@
     document.getElementById('hubList').innerHTML = hubList();
   }
 
+  // ----- The computer's menus -----
+  // The five categories as menus in the top row, filled from CATS with what
+  // the person can open (one line each, with what it's for), Scoreboards a
+  // line a board; a menu with nothing in it hides.
+  let menusDrawn = '';
+  function menus(){
+    const groups = [...document.querySelectorAll('.tabs .tab-group[data-cat]')];
+    if(!groups.length) return;
+    const all = groups.map(g => {
+      const cat = CATS.find(c => c.key === g.dataset.cat);
+      if(!cat) return '';
+      let items = '';
+      hubGroupViews(cat).filter(v => can(v)).forEach(v => {
+        if(v === 'scoreboard'){
+          BOARDS.filter(boardShown).forEach(b => { items += `<button type="button" class="tab-dropdown-item has-about" role="menuitem" aria-controls="scoreboardView" data-view="scoreboard" data-board="${b.key}">${esc(b.label)} <span class="sub-inline">${esc(b.es)}</span><span class="tab-about">${esc(b.about)}</span></button>`; });
+          return;
+        }
+        const p = PAGES[v], n = badge(v);
+        items += `<button type="button" class="tab-dropdown-item has-about" role="menuitem" aria-controls="${v}View" data-view="${v}">${esc(p.label)}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''} <span class="sub-inline">${esc(p.es)}</span><span class="tab-about">${esc(p.about || '')}</span></button>`;
+      });
+      return items;
+    });
+    const key = all.join('|');
+    if(key === menusDrawn) return;
+    menusDrawn = key;
+    groups.forEach((g, i) => { g.querySelector('.tab-dropdown').innerHTML = all[i]; g.hidden = !all[i]; });
+  }
+
   // ----- Talent (/talent; Tim, Dec 2 2026) -----
   // "An entire category dedicated to it": every talent tool the person can
   // open, one row each with what it's for. Most are pages (their PAGES group
@@ -380,6 +419,8 @@
     {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, on your profile',
       shown: () => leadUp() && named() && typeof pfOpenMine === 'function', open: () => pfOpenMine('growth-badges')},
     {key: 'headcount', about: 'Everyone on the team, and a deep dive on each'},
+    {key: 'tenure', label: 'Tenure', icon: 'schedule', about: 'How long everyone has been with us: first 90 days to 5 years and up',
+      shown: () => typeof pfTenureShown === 'function' && pfTenureShown(), open: () => pfShowTenure()},
     {key: 'tx', about: 'Celebrations, next roles and talent events'}
   ];
   const talentShown = t => t.open ? t.shown() : can(t.key);
@@ -412,6 +453,7 @@
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
       if(now !== was) noteVisit(now);
+      if(LISTS.includes(now)) try{ localStorage.setItem(LAST_LIST_KEY, now); }catch(e){ /* this visit only */ }
       if(now !== was){
         if(!['hub', 'forms'].includes(was) && PAGES[was] && Date.now() - viewSince > 1200) feedbackFrom = was;
         viewSince = Date.now();

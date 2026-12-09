@@ -11,6 +11,8 @@ import os
 import re
 import sys
 import unittest
+
+from navcats import cat_of, menu_on_computer
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -605,6 +607,14 @@ class Page(unittest.TestCase):
             self.assertIn(c, css)
         self.assertNotRegex(css[css.index('The PEAs tile opens'):], r'#[0-9a-fA-F]{3,6}\b')   # tokens only
 
+    def test_a_missed_pea_keeps_the_tile_in_the_others_shade(self):
+        # Tim, Dec 9 2026: "I don't like it being red if we miss a single submission".
+        js = read('static', 'js', 'trainee-hours.js')
+        tile = js[js.index('tiles.push(`<button type="button" class="th-stat is-tap'):]
+        tile = tile[:tile.index('</button>')]
+        self.assertNotIn('is-bad', tile)
+        self.assertIn("${p.peaMissing ? '' : ' is-good'}", tile)
+
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
         self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)
@@ -635,7 +645,7 @@ class Page(unittest.TestCase):
             self.assertIn(line, bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)
-        self.assertIn('data-view="talent" data-views="newhires trials guides"', html)
+        self.assertEqual([cat_of(v) for v in ('newhires', 'trials', 'guides')], ['talent'] * 3)
 
     def test_the_card_reads_top_to_bottom(self):
         # Tim, Dec 4 2026: "easy for the human eye to decipher quickly": who

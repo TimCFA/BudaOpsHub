@@ -100,7 +100,9 @@ class WhoSeesWhat(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_on_the_day_beside_the_last_six_days(self):
         zp = read('static', 'js', 'zone-page.js')
-        self.assertIn('${zrHistoryHtml()}${zrLeadersHtml(nowMin)}${leader ? zrRecentHtml() : \'\'}', zp)
+        # The board lives in Scoreboards → Zones (Dec 8 2026); Zone Resets keeps one line to it.
+        self.assertIn('${zrHistoryHtml()}${zrLeadersLinkHtml()}${leader ? zrRecentHtml() : \'\'}', zp)
+        self.assertIn('zrLeadersHtml(', zp.split('function sbRenderZones(')[1].split('\n}')[0])
         self.assertIn("const lb = e.target.closest('[data-zr-lb]');", zp)
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('.zr-lb{margin-top:14px;', css)

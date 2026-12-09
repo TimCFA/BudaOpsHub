@@ -19,6 +19,8 @@ import re
 import sys
 import unittest
 
+from navcats import cat_of, menu_on_computer
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import app as appmod  # noqa: E402
@@ -97,7 +99,7 @@ class Page(unittest.TestCase):
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertLess(html.index('/static/js/headcount.js'), html.index('/static/js/profiles.js'))
         self.assertLess(html.index('/static/js/team-extras.js'), html.index('/static/js/profiles.js'))
-        self.assertIn('data-view="headcount">Profiles', html)
+        self.assertEqual(cat_of('headcount'), 'talent')
         self.assertIn("headcount: '/talent/profiles',", read('static', 'js', 'page-links.js'))
         self.assertIn("'/talent/profiles'", read('app.py'))
         self.assertIn("if(typeof pfRender === 'function'){ pfRender(); return; }", read('static', 'js', 'headcount.js'))

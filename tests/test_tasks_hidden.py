@@ -15,6 +15,8 @@ import os
 import re
 import unittest
 
+from navcats import cat_of
+
 import badges
 import pass_api
 
@@ -44,12 +46,10 @@ class EveryWayIn(unittest.TestCase):
     def test_bar_and_hub_ask_the_switch(self):
         js = read('static', 'js', 'bottom-nav.js')
         self.assertIn("case 'tasks': return typeof tasksShown !== 'function' || tasksShown();", js)
-        # Lists and Talent fill the spot (Calendar or Waste when Talent has nothing of theirs).
-        self.assertIn("if(who === 'director') return ['home', 'positions', 'zonereset', fourth];", js)
-        self.assertIn("if(who === 'lead') return ['home', 'positions', 'zonereset', can('talent') ? 'talent' : 'wastelog'];", js)
-        # The computer's tab.
-        self.assertIn("document.body.classList.toggle('tasks-off', !can('tasks'));", js)
-        self.assertIn('body.tasks-off .tab[data-view="tasks"]{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
+        # Never on the bar (one bar for everyone since Dec 8 2026), and the computer's Plan and
+        # order menu is filled through can(), so it isn't there either.
+        self.assertIn("const BAR = ['home', 'positions', 'zonereset', 'wastelog'];", js)
+        self.assertIn('hubGroupViews(cat).filter(v => can(v))', js[js.index('function menus('):])
 
     def test_home_has_no_ticket_lines_or_choice(self):
         js = read('static', 'js', 'right-now.js')
@@ -66,7 +66,7 @@ class EveryWayIn(unittest.TestCase):
     def test_the_page_and_its_address_are_kept(self):
         page = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('<div class="view" id="tasksView"></div>', page)
-        self.assertIn('data-view="tasks"', page)
+        self.assertEqual(cat_of('tasks'), 'plan')
         self.assertIn("tasks: '/tasks'", read('static', 'js', 'page-links.js'))
         self.assertIn("'/tasks'", read('app.py'))
 
@@ -99,7 +99,7 @@ class RolesToolsCem(unittest.TestCase):
         self.css = read('static', 'css', 'theme-cfa.css')
 
     def test_switches_off_for_now(self):
-        for name in ('ROLES_SHOWN', 'TOOLS_TAB_SHOWN', 'CEM_SHOWN'):
+        for name in ('ROLES_SHOWN', 'CEM_SHOWN'):   # the Tools tab is gone for good (Dec 8 2026)
             self.assertIn(f'const {name} = false;', self.launch)
 
     def test_roles_off_the_tab_and_hub_but_kept(self):
@@ -109,15 +109,10 @@ class RolesToolsCem(unittest.TestCase):
         self.assertIn('<div class="view" id="rolesView">', self.page)
 
     def test_tools_pages_move_so_none_is_lost(self):
-        self.assertIn('body.tools-off .tab[data-views~="knownumbers"],', self.css)
-        self.assertIn('body:not(.tools-off) .tools-moved{display:none !important;}', self.css)
-        lists = self.page[self.page.index('data-group="oe"'):self.page.index('data-group="experience"')]
-        self.assertIn('class="tab-dropdown-item tools-moved" role="menuitem" aria-controls="prepboardView" data-view="prepboard">Prep Board', lists)
-        numbers = self.page[self.page.index('data-group="numbers"'):]
-        numbers = numbers[:numbers.index('</div>\n      </div>')]
-        for view in ('scoreboard', 'knownumbers', 'forecast'):
-            self.assertIn(f'data-view="{view}"', numbers)
-        self.assertIn('class="tab-group full-only tools-moved" data-group="numbers"', self.page)
+        # Each in its category since Dec 8 2026; nothing hides by a tools-off class any more.
+        self.assertNotIn('tools-moved', self.page)
+        self.assertNotIn('tools-off', self.css)
+        self.assertEqual([cat_of(v) for v in ('prepboard', 'scoreboard', 'knownumbers', 'forecast')], ['lists', 'scoreboards', 'scoreboards', 'plan'])
 
     def test_cem_off_the_site_data_kept(self):
         self.assertIn("if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';", read('static', 'js', 'navigation.js'))

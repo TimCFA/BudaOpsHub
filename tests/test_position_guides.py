@@ -23,6 +23,8 @@ import subprocess
 import sys
 import unittest
 
+from navcats import cat_of, menu_on_computer
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
 import app as appmod  # noqa: E402
@@ -371,7 +373,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("{key: 'guides', about: 'What good looks like at every position: its card and its guide'}", bn)
         self.assertRegex(bn, r"\n    guides: '<path")                      # a line icon, never emoji
         self.assertNotIn("key: 'training'", bn)
-        self.assertIn('data-view="talent" data-views="newhires trials guides"', read('cfa-buda-ops-hub-complete.html'))
+        self.assertEqual(cat_of('guides'), 'talent')
 
     def test_a_position_has_its_own_link_and_back_undoes_it(self):
         js = read('static', 'js', 'position-guides.js')
