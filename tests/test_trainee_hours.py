@@ -605,6 +605,14 @@ class Page(unittest.TestCase):
             self.assertIn(c, css)
         self.assertNotRegex(css[css.index('The PEAs tile opens'):], r'#[0-9a-fA-F]{3,6}\b')   # tokens only
 
+    def test_a_missed_pea_keeps_the_tile_in_the_others_shade(self):
+        # Tim, Dec 9 2026: "I don't like it being red if we miss a single submission".
+        js = read('static', 'js', 'trainee-hours.js')
+        tile = js[js.index('tiles.push(`<button type="button" class="th-stat is-tap'):]
+        tile = tile[:tile.index('</button>')]
+        self.assertNotIn('is-bad', tile)
+        self.assertIn("${p.peaMissing ? '' : ' is-good'}", tile)
+
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
         self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)

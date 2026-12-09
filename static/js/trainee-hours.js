@@ -497,7 +497,10 @@ function thStatsHtml(p){
   if(thHasPeaCheck(p) && p.peaShifts.length){
     const total = p.peaShifts.length, done = total - p.peaMissing;
     // A tap opens the days, PEA or not, and who was training them (Tim, Dec 6 2026).
-    tiles.push(`<button type="button" class="th-stat is-tap ${p.peaMissing ? 'is-bad' : 'is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="PEAs: ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
+    // Missing PEAs keep the tile in the same shade as the others, never red
+    // (Tim, Dec 9 2026: "I don't like it being red if we miss a single submission");
+    // green still marks every shift covered.
+    tiles.push(`<button type="button" class="th-stat is-tap${p.peaMissing ? '' : ' is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="PEAs: ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
       <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}<span class="th-stat-go" aria-hidden="true">›</span></span>
       <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></button>`);
   }
