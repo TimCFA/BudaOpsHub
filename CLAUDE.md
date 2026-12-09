@@ -223,6 +223,23 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+Add a team member (Tim, Dec 9 2026: "Is there an easy way to add individual
+team members when they're hired for easy onboarding? Or do i have to just
+upload a new pin list"): Profiles → Team's "Add and bring in" card, and a
+row under the list on Team and sign-in that opens it (`hcAddHtml` /
+`hcSaveAdd` in headcount.js, `tlAddMember`; app.py `/api/team/add`): name,
+clock-in PIN, role as buttons, hire date (today to start), birthday if
+known, one save. The PIN goes on the list as Set PIN puts one
+(`_put_team_pin`), so they sign in at once and count as joined; the dates
+go on their profile, so Profiles, New Hires and Tenure have them that day.
+Names on the schedule with no PIN are a tap away on the form. Directors,
+the manager PIN and the Admin Team (`_turnover_access`; the build's pick,
+Tim may change it). Front or kitchen is not asked: it comes from the
+schedule. The next PIN report finds them by PIN; a report that spells them
+another way moves their profile to its spelling (`_profiles_follow_pins`).
+"No PIN for them? Save a profile only" is the old profile-only add. Tests:
+`tests/test_team_add.py`.
+
 ## Turnover over time
 
 Profiles → Team, under Rotated off (Tim, Dec 9 2026: "a way to analyze not

@@ -119,8 +119,10 @@ class Page(unittest.TestCase):
         self.assertIn("const mine = pfIsMine(name) && !(typeof vaActive === 'function' && vaActive());", self.pf)
 
     def test_our_teams_tools_are_on_profiles(self):
-        for attr in ('data-hc-import', 'data-hc-export', 'data-hc-profile-new', 'id="hcImportFile"'):
+        for attr in ('data-hc-import', 'data-hc-export', 'data-hc-add', 'id="hcImportFile"'):
             self.assertIn(attr, self.pf)
+        # A profile without a PIN: from Add a team member's form (Dec 9 2026).
+        self.assertIn('data-hc-profile-new', read('static', 'js', 'headcount.js'))
         self.assertIn('Import birthdays and hire dates', self.pf)   # Tim, Dec 3 2026
         self.assertIn('hcProfileHtml(true)', self.pf)               # the profile form on the Record tab
         self.assertIn('function hcTeamPageHtml(){', read('static', 'js', 'headcount.js'))

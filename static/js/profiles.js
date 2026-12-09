@@ -348,10 +348,10 @@ function pfListHtml(){
 // ----- Team: what Our Team was, for directors and the Admin Team -----
 function pfTeamHtml(){
   const sheets = `<section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">Spreadsheets</span><small>directors and the Admin Team</small></div>
+      <div class="pf-hd"><span class="pf-eyebrow">Add and bring in</span><small>directors and the Admin Team</small></div>
       <div class="pf-line"><span class="pf-ico">${pfSvg('upload')}</span><span class="pf-grow"><span class="pf-v">Import birthdays and hire dates</span><span class="pf-m">An Excel or CSV file with a name column, and a birthday, hire date or permit column. You check every change before it saves.</span></span><button type="button" class="pf-btn is-ink" data-hc-import>Choose file</button></div>
       <div class="pf-line"><span class="pf-ico">${pfSvg('download')}</span><span class="pf-grow"><span class="pf-v">Export team list</span><span class="pf-m">Name, job level, hub role, hire date, time with us (CSV)</span></span><button type="button" class="pf-btn" data-hc-export>Download</button></div>
-      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add someone not on the PIN list</span><span class="pf-m">A profile for a name the PIN report doesn't have</span></span><button type="button" class="pf-btn" data-hc-profile-new>Add</button></div>
+      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add a team member</span><span class="pf-m">Someone just hired: name, clock-in PIN, role and hire date. No PIN report needed.</span></span><button type="button" class="pf-btn is-ink" data-hc-add>Add</button></div>
       <input type="file" id="hcImportFile" accept=".xlsx,.csv" hidden>
     </section>`;
   return `${sheets}${pfMissingHtml()}${typeof hcTeamPageHtml === 'function' ? hcTeamPageHtml() : ''}`;
@@ -640,8 +640,9 @@ function pfRender(){
   const teamForm = typeof hcForm !== 'undefined' && hcForm ? (typeof hcFormHtml === 'function' ? hcFormHtml() : '') : '';
   const importing = typeof hcImport !== 'undefined' && hcImport && typeof hcImportHtml === 'function' ? hcImportHtml() : '';
   const newProfile = typeof hcProfile !== 'undefined' && hcProfile && hcProfile.isNew && typeof hcProfileHtml === 'function' ? hcProfileHtml() : '';
+  const adding = typeof hcAdd !== 'undefined' && hcAdd && typeof hcAddHtml === 'function' ? hcAddHtml() : '';
   if(pfView === 'team' && pfFull()){
-    root.innerHTML = `<div class="pf-wrap">${top}${seg}${importing}${teamForm}${newProfile}${pfTeamHtml()}</div>`;
+    root.innerHTML = `<div class="pf-wrap">${top}${seg}${adding}${importing}${teamForm}${newProfile}${pfTeamHtml()}</div>`;
     if(teamForm && hcForm && !hcForm.id && typeof hcPickDraw === 'function') hcPickDraw();
     return;
   }

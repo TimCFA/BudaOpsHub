@@ -266,6 +266,83 @@ async function hcSavePin(name){
   }
 }
 
+// ----- Add a team member (Tim, Dec 9 2026: "Is there an easy way to add
+// individual team members when they're hired for easy onboarding? Or do i
+// have to just upload a new pin list") -----
+// One person the day they're hired: name, clock-in PIN, role, hire date and
+// birthday, saved in one step (`/api/team/add`). They can sign in at once,
+// show on Profiles, New Hires (Day N of 60) and Tenure, and the next PIN
+// report matches them by their PIN. Directors, the manager PIN and the Admin
+// Team (hcAllowed), as Set PIN is. Front or kitchen isn't asked: the hub
+// reads it from the schedule, as it does for everyone.
+let hcAdd = null;         // {name, role, hireDate, birthday} while the form is open
+const HC_ADD_ROLES = ['member', 'trainer', 'lead', 'admin'];
+
+function hcAddOpen(name){
+  hcAdd = {name: name || '', pin: '', role: 'member', hireDate: today, birthday: ''};
+  hcProfile = null; hcForm = null; hcImport = null;
+}
+function hcAddRead(){
+  if(!hcAdd) return;
+  const v = id => { const el = document.getElementById(id); return el ? el.value : null; };
+  // The PIN is kept only while the form is open, so a tap on a role (which
+  // draws the form again) doesn't empty it; it is never put anywhere else.
+  ['name', 'pin', 'hireDate', 'birthday'].forEach(k => { const x = v({name: 'hcaName', pin: 'hcaPin', hireDate: 'hcaHire', birthday: 'hcaBday'}[k]); if(x !== null) hcAdd[k] = x; });
+}
+function hcAddHtml(){
+  const a = hcAdd;
+  // Someone already on the imported schedule with no PIN is most likely who
+  // is being added: one tap fills the name the way the schedule spells it.
+  const gaps = hcData ? hcPinGaps().missing.slice(0, 6) : [];
+  const ahead = hcAddDays(today, 60);
+  return `
+    <form class="hc-form hc-add" data-hc-add-form>
+      <h3 class="hc-h">Add a team member</h3>
+      <p class="hc-note">For someone just hired. They can sign in with their PIN as soon as you save, and show on Profiles, New Hires and Tenure right away.</p>
+      <div class="field"><label for="hcaName">Name</label><input type="text" id="hcaName" maxlength="80" value="${escapeHtml(a.name)}" placeholder="First and last, as the schedule spells it" autocomplete="off" required></div>
+      ${gaps.length ? `<div class="hc-add-gaps"><span class="hc-role-label">On the schedule with no PIN</span><div class="uo-choices">${gaps.map(n => `<button type="button" class="uo-choice${hcKey(n) === hcKey(a.name) ? ' is-on' : ''}" data-hc-add-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join('')}</div></div>` : ''}
+      <div class="field"><label for="hcaPin">6-digit clock-in PIN</label><input type="password" id="hcaPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" value="${escapeHtml(a.pin || '')}" required></div>
+      <div class="uo-q"><span class="hc-role-label">Role</span><div class="uo-choices">${HC_ADD_ROLES.map(r => `<button type="button" class="uo-choice${a.role === r ? ' is-on' : ''}" aria-pressed="${a.role === r}" data-hc-add-role="${r}">${HC_ROLE_LABELS[r]}</button>`).join('')}</div></div>
+      <div class="hc-form-row">
+        <div class="field"><label for="hcaHire">Hire date</label><input type="date" id="hcaHire" value="${escapeHtml(a.hireDate)}" max="${ahead}" required></div>
+        <div class="field"><label for="hcaBday">Birthday <small>if you have it</small></label><input type="date" id="hcaBday" value="${escapeHtml(a.birthday)}" max="${today}"></div>
+      </div>
+      <p class="hc-hint">The PIN is saved scrambled and nobody can view it afterward, so tell them in person. It must be the PIN they clock in with, so the store’s next PIN report finds them.</p>
+      <div class="hc-form-go">
+        <button type="submit" class="btn btn-primary" ${hcBusy ? 'disabled' : ''}>Add to the team</button>
+        <button type="button" class="btn btn-ghost" data-hc-add-cancel>Cancel</button>
+      </div>
+      <button type="button" class="ld-link hc-add-alt" data-hc-profile-new>No PIN for them? Save a profile only</button>
+    </form>`;
+}
+async function hcSaveAdd(){
+  hcAddRead();
+  const a = hcAdd, pin = a.pin || '';
+  if(!a.name.trim()){ showToast('Who are you adding?'); return; }
+  if(!/^\d{6}$/.test(pin)){ showToast('A clock-in PIN is 6 digits.'); return; }
+  hcBusy = true;
+  renderHeadcountView();
+  try{
+    const res = await fetch(`${API_BASE}/api/team/add`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: a.name.trim(), pin, role: a.role, hireDate: a.hireDate, birthday: a.birthday})});
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ showToast(data.error || 'Couldn’t add them. Try again.'); return; }
+    hcData = data;
+    hcAdd = null;
+    showToast(`${data.added} is on the team`);
+    // Every list that offers people (Set Ups, Profiles, the team list) has them now.
+    if(typeof tmPinNames !== 'undefined' && typeof teamNamesLoad === 'function'){ tmPinNames = null; teamNamesLoad(); }
+    if(typeof pfLoadList === 'function') pfLoadList(true);
+    if(typeof renderTeamList === 'function') renderTeamList();
+    if(typeof renderRightNow === 'function') renderRightNow();
+  }catch(err){
+    showToast('Couldn’t reach the server. Try again.');
+  }finally{
+    hcBusy = false;
+    renderHeadcountView();
+  }
+}
+
 // ----- Permit dates from a spreadsheet (Tim, Oct 20 2026) -----
 // The server reads the sheet (permit_sheet.py) and hands back rows; each is
 // matched to someone on the PIN list, shown with what it would change, and
@@ -689,7 +766,11 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
     document.getElementById('headcountRoot').scrollIntoView({block: 'start'});
     return;
   }
-  if(t.hasAttribute('data-hc-profile-new')){ hcProfile = {isNew: true}; hcForm = null; renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); return; }
+  if(t.hasAttribute('data-hc-add')){ hcAddOpen(); renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); const b = document.getElementById('hcaName'); if(b) b.focus(); return; }
+  if(t.hasAttribute('data-hc-add-cancel')){ hcAdd = null; renderHeadcountView(); return; }
+  if(t.dataset.hcAddRole && hcAdd){ hcAddRead(); hcAdd.role = t.dataset.hcAddRole; renderHeadcountView(); return; }
+  if(t.dataset.hcAddName !== undefined && hcAdd){ hcAddRead(); hcAdd.name = t.dataset.hcAddName; renderHeadcountView(); const p = document.getElementById('hcaPin'); if(p) p.focus(); return; }
+  if(t.hasAttribute('data-hc-profile-new')){ hcAdd = null; hcProfile = {isNew: true}; hcForm = null; renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); return; }
   if(t.hasAttribute('data-hc-profile-close')){ hcProfile = null; renderHeadcountView(); return; }
   if(t.hasAttribute('data-hc-export')){ if(typeof apExportTeam === 'function') apExportTeam(); return; }
   if(t.hasAttribute('data-hc-import')){ const f = document.getElementById('hcImportFile'); if(f){ f.value = ''; f.click(); } return; }
@@ -702,7 +783,7 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
     return;
   }
   if(t.hasAttribute('data-hc-imp-save')){ if(!hcBusy) hcSaveImport(); return; }
-  if(t.hasAttribute('data-hc-new')){ hcForm = {type: '', rehire: 'unsure'}; hcProfile = null; renderHeadcountView(); return; }
+  if(t.hasAttribute('data-hc-new')){ hcForm = {type: '', rehire: 'unsure'}; hcProfile = null; hcAdd = null; renderHeadcountView(); return; }
   if(t.hasAttribute('data-hc-cancel')){ hcForm = null; renderHeadcountView(); return; }
   if(t.hasAttribute('data-hc-all')){ hcShowAll = true; renderHeadcountView(); return; }
   if(t.dataset.hcExplain || t.dataset.hcEdit){
@@ -751,6 +832,7 @@ document.getElementById('headcountRoot').addEventListener('submit', async e => {
   const pinForm = e.target.closest('[data-hc-pin-form]');
   if(pinForm){ e.preventDefault(); e.stopPropagation(); if(!hcBusy) hcSavePin(pinForm.dataset.hcPinForm); return; }
   if(e.target.closest('[data-hc-profile-form]')){ e.preventDefault(); if(!hcBusy) hcSaveProfile(); return; }
+  if(e.target.closest('[data-hc-add-form]')){ e.preventDefault(); if(!hcBusy) hcSaveAdd(); return; }
   if(!e.target.closest('[data-hc-form]')) return;
   e.preventDefault();
   if(hcBusy) return;

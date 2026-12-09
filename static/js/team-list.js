@@ -266,8 +266,9 @@ function renderTeamList(){
       ${tlFilter === 'check' ? `<p class="tl-hint tl-check-note">People to check: no shift on the schedule in ${TL_QUIET_DAYS} days, leaving soon, or on the leader list without a PIN. Someone who left: tap them, then Left the team.</p>` : ''}
     </div>
     <ul class="tl-list">${list || '<li class="dir-empty">Nobody matches.</li>'}</ul>
+    ${typeof hcAllowed === 'function' && hcAllowed() ? '<button type="button" class="tl-add" data-tl-add-member><i class="tl-av" aria-hidden="true">+</i><span>Add a team member</span></button>' : ''}
     <button type="button" class="tl-add" data-tl-add-director><i class="tl-av" aria-hidden="true">+</i><span>Add a director</span></button>
-    <p class="tl-hint">New team members come from the PIN report (Manage → Uploads); uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
+    <p class="tl-hint">Someone just hired: Add a team member puts them on with their clock-in PIN, no PIN report needed. The PIN report (Manage → Uploads) still brings in everyone at once; uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
     <p class="mv-saved" data-mv-saved>Saves as you go</p>`;
 }
 function tlRowFor(key){
@@ -326,6 +327,17 @@ function tlLogDeparture(name){
   const team = typeof hcData !== 'undefined' && hcData ? (hcData.team || []).find(x => tlSame(x.name, name)) : null;
   hcForm = {type: '', rehire: 'unsure', name, role: team ? team.role : '', roleKnown: !!team};
   if(typeof hcProfile !== 'undefined') hcProfile = null;
+  if(typeof pfView !== 'undefined'){ pfView = 'team'; pfOpen = ''; }
+  if(typeof launchShowTab === 'function') launchShowTab('headcount');
+  if(typeof pfAddress === 'function') pfAddress('', 'replace');
+  if(typeof pfRender === 'function') pfRender();
+  window.scrollTo(0, 0);
+}
+// Someone just hired: Profiles → Team's own Add a team member (headcount.js),
+// the one form for it, the way Left the team opens its departure log.
+function tlAddMember(){
+  if(typeof hcAddOpen !== 'function'){ showToast('Open Profiles → Team to add someone.'); return; }
+  hcAddOpen();
   if(typeof pfView !== 'undefined'){ pfView = 'team'; pfOpen = ''; }
   if(typeof launchShowTab === 'function') launchShowTab('headcount');
   if(typeof pfAddress === 'function') pfAddress('', 'replace');
@@ -405,6 +417,7 @@ document.addEventListener('click', e => {
     showToast(`${r.name || 'They'} ${r.kind === 'director' ? 'came off the director team' : 'came off the leader list'}`);
     return;
   }
+  if(t.closest('[data-tl-add-member]')){ tlAddMember(); return; }
   const left = t.closest('[data-tl-left]');
   if(left){ tlLogDeparture(left.dataset.tlLeft); return; }
   const prof = t.closest('[data-tl-profile]');

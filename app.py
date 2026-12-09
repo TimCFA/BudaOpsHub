@@ -1405,6 +1405,33 @@ def accounts_google():
         ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': 'director', 'addedAt': int(time.time())})
     return jsonify(dict(_accounts_out(), success=True))
 
+def _profiles_follow_pins(before, after):
+    """Someone added by hand (Add a team member) whom the store's report
+    spells another way keeps their profile: the same PIN is the same person,
+    so the hire date and birthday move to the report's spelling, unless that
+    name already has a profile. Never fails the PIN save it follows."""
+    try:
+        moved = 0
+        for k, v in (after or {}).items():
+            b = (before or {}).get(k)
+            if not (isinstance(v, dict) and isinstance(b, dict) and b.get('name') and v.get('name')):
+                continue
+            if _turnover_key(b.get('name')) == _turnover_key(v.get('name')):
+                continue
+            old_ref = db.reference(f'{PROFILES_PATH}/{_profile_key(b.get("name"))}')
+            new_ref = db.reference(f'{PROFILES_PATH}/{_profile_key(v.get("name"))}')
+            had = old_ref.get()
+            if isinstance(had, dict) and not new_ref.get():
+                new_ref.set(dict(had, name=v.get('name')))
+                old_ref.delete()
+                moved += 1
+        if moved:
+            _profiles_changed()
+            print(f'[TEAM] {moved} profile(s) followed a renamed PIN')
+    except Exception as e:
+        print(f'[TEAM] profiles not moved after the PIN report: {type(e).__name__}')
+
+
 @app.route('/api/accounts/pins', methods=['POST', 'DELETE'])
 def accounts_pins():
     """Replace or add to the team PIN list (POST {rows: [{name, pin, role}],
@@ -1481,6 +1508,7 @@ def accounts_pins():
     # The whole report replaces the list: whoever dropped off it left.
     _turnover_after_pins(before, after, source='pin-report' if body.get('replace') else '',
                          directors=directors if body.get('replace') else None)
+    _profiles_follow_pins(before, after)
     _auth_changed()
     return jsonify(dict(_accounts_out(), success=True, added=len(clean), skipped=skipped))
 
@@ -1890,6 +1918,32 @@ def team_role():
     return resp
 
 
+def _put_team_pin(name, pin, role):
+    """Put one person's PIN on the list (an HMAC, never the PIN), replacing
+    any PIN that name had. Returns (the keys they had before, error)."""
+    salt = _team_pin_salt(create=True)
+    key = _team_pin_key(pin, salt)
+    with _turnover_lock:
+        before = dict(db.reference(TEAM_PINS_PATH).get() or {})
+        theirs = [k for k, v in before.items() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)]
+        holder = before.get(key)
+        if (isinstance(holder, dict) and _turnover_key(holder.get('name')) != _turnover_key(name)) or (key not in before and _manage_pin_checker()(pin)):
+            return theirs, 'That PIN can’t be used. Pick another.'
+        if not role:
+            role = next((before[k].get('role') for k in theirs if before[k].get('role') in TEAM_ROLES), 'member')
+        rec = {'name': name, 'role': role, 'addedAt': int(time.time())}
+        db.reference(f'{TEAM_PINS_PATH}/{key}').set(rec)
+        for k in theirs:
+            if k != key:
+                db.reference(f'{TEAM_PINS_PATH}/{k}').delete()
+    after = {k: v for k, v in before.items() if k not in theirs}
+    after[key] = rec
+    if not theirs:
+        _turnover_after_pins(before, after, source='pin-added')
+    _auth_changed()
+    return theirs, ''
+
+
 @app.route('/api/team/pin', methods=['POST'])
 def team_pin():
     """Put someone's clock-in PIN on file ({name, pin, role?}) from Our Team
@@ -1910,28 +1964,76 @@ def team_pin():
         return jsonify({'error': 'A clock-in PIN is 6 digits.'}), 400
     if role and role not in TEAM_ROLES:
         return jsonify({'error': 'Pick Team Member, Trainer, Team Lead or Admin Team.'}), 400
-    salt = _team_pin_salt(create=True)
-    key = _team_pin_key(pin, salt)
-    with _turnover_lock:
-        before = dict(db.reference(TEAM_PINS_PATH).get() or {})
-        theirs = [k for k, v in before.items() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)]
-        holder = before.get(key)
-        if (isinstance(holder, dict) and _turnover_key(holder.get('name')) != _turnover_key(name)) or (key not in before and _manage_pin_checker()(pin)):
-            return jsonify({'error': 'That PIN can’t be used. Pick another.'}), 400
-        if not role:
-            role = next((before[k].get('role') for k in theirs if before[k].get('role') in TEAM_ROLES), 'member')
-        rec = {'name': name, 'role': role, 'addedAt': int(time.time())}
-        db.reference(f'{TEAM_PINS_PATH}/{key}').set(rec)
-        for k in theirs:
-            if k != key:
-                db.reference(f'{TEAM_PINS_PATH}/{k}').delete()
-    after = {k: v for k, v in before.items() if k not in theirs}
-    after[key] = rec
-    if not theirs:
-        _turnover_after_pins(before, after, source='pin-added')
+    theirs, err = _put_team_pin(name, pin, role)
+    if err:
+        return jsonify({'error': err}), 400
     print('[TEAM] PIN put on file' + (' (changed)' if theirs else ''))
-    _auth_changed()
     resp = jsonify(dict(_turnover_out(), success=True))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+# ===== ADD A TEAM MEMBER =====
+# Tim, Dec 9 2026: "Is there an easy way to add individual team members when
+# they're hired for easy onboarding? Or do i have to just upload a new pin
+# list". One person, the day they're hired: their name, clock-in PIN, role,
+# hire date and birthday, in one step (Profiles → Team, or Manage → Team and
+# sign-in). The PIN goes on the list the way Set PIN puts one there, so they
+# sign in at once and the next PIN report matches them by PIN (the same PIN
+# is the same person); the dates go on their profile, so New Hires, Tenure
+# and Celebrate count them from today. Directors, the manager PIN and the
+# Admin Team, as Set PIN is (`_turnover_access`).
+TEAM_ADD_AHEAD_DAYS = 60     # a hire date can be a start date up to this far ahead
+
+@app.route('/api/team/add', methods=['POST'])
+def team_add():
+    if not _turnover_access():
+        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+    pin = str(body.get('pin') or '').strip()
+    role = str(body.get('role') or 'member').strip().lower()
+    hire = str(body.get('hireDate') or '').strip()
+    bday = str(body.get('birthday') or '').strip()
+    today = _turnover_today()
+    if len(name.split(' ')) < 2:
+        return jsonify({'error': 'Their first and last name, the way the schedule spells it.'}), 400
+    if not TEAM_PIN_RE.match(pin):
+        return jsonify({'error': 'A clock-in PIN is 6 digits.'}), 400
+    if role not in TEAM_ROLES:
+        return jsonify({'error': 'Pick Team Member, Trainer, Team Lead or Admin Team.'}), 400
+    for v in (hire, bday):
+        if v and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', v):
+            return jsonify({'error': 'Dates as year-month-day.'}), 400
+    try:
+        ahead = (datetime.fromisoformat(hire).date() - datetime.fromisoformat(today).date()).days if hire else 0
+    except ValueError:
+        return jsonify({'error': 'That hire date isn’t a day.'}), 400
+    if ahead > TEAM_ADD_AHEAD_DAYS:
+        return jsonify({'error': 'That hire date is more than two months away.'}), 400
+    if bday and bday >= today:
+        return jsonify({'error': 'That birthday is in the future.'}), 400
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    if any(isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name) for v in pins.values()):
+        return jsonify({'error': f'{name} is already on the team. Open their profile to change their PIN or role.'}), 400
+    _, err = _put_team_pin(name, pin, role)
+    if err:
+        return jsonify({'error': err}), 400
+    # Their profile: what was typed over anything already kept for the name
+    # (a profile saved before they had a PIN keeps its permit and notes).
+    ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+    had = ref.get()
+    rec = dict(had) if isinstance(had, dict) else {}
+    rec['name'] = name
+    rec['hireDate'] = hire or today
+    if bday:
+        rec['birthday'] = bday
+    rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
+    rec['at'] = int(time.time())
+    ref.set(rec)
+    _profiles_changed()
+    print(f"[TEAM] added: {ROLE_LABELS[role]}")
+    resp = jsonify(dict(_turnover_out(), success=True, added=name))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
