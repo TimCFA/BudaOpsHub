@@ -14,8 +14,8 @@
 // One way to everything (Tim, Dec 8 2026: "different levels had different
 // ways of accessing certain things ... Scoreboards should all be moved and
 // housed only in a scoreboards category"): every other page sits in one of
-// five categories (CATS), named the same in Hub, in the computer's menus and
-// on the bar: Lists, Scoreboards, Talent, Plan and order, Culture. A page is
+// six categories (CATS), named the same in Hub, in the computer's menus and
+// on the bar: Lists, Scoreboards, Talent, Plan, Requests, Culture. A page is
 // in exactly one (tests/test_bottom_nav.py), and shows only to those who can
 // open it (can(), the rules activateView keeps), so a Team Member sees the
 // same places as a director, with fewer rows.
@@ -218,7 +218,7 @@
   // ----- Hub -----
   // Sorted by when a page is used, not by its topic (Tim, Dec 8 2026: "it
   // still feels a little difficult to navigate"; he called the mock-up
-  // "Better"): Find a page on top, your go-tos as big icons, then five
+  // "Better"): Find a page on top, your go-tos as big icons, then six
   // groups, each one white card of rows, three columns on an iPad so the
   // whole Hub sits on about one screen; Manage, Feedback and Dark mode in a
   // small row at the foot. A page still shows only to those who can open it
@@ -229,10 +229,16 @@
     {key: 'lists', label: 'Lists', es: 'Listas', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'prepboard']},
     {key: 'scoreboards', label: 'Scoreboards', es: 'Tableros', views: ['scoreboard', 'knownumbers', 'cem']},
     {key: 'talent', label: 'Talent', es: 'Talento', views: ['guides', 'pea', 'headcount', 'newhires', 'trials', 'tx', 'directors']},
-    {key: 'plan', label: 'Plan and order', es: 'Planear y pedir', views: ['schedule', 'builder', 'calendar', 'forecast', 'hospitality', 'forms', 'tasks', 'roles']},
+    // Plan and Requests were one, "Plan and order", until Tim split them
+    // (Dec 9 2026: "Plan could house set ups, schedule, calendar, schedule
+    // builder ... Order houses all of the forms, maybe we combine task
+    // delegation on this one"; he took "Requests" for its name). A name
+    // lives here only: Hub, the computer's menus and Spanish read it.
+    {key: 'plan', label: 'Plan', es: 'Planear', views: ['schedule', 'builder', 'calendar', 'forecast', 'roles']},
+    {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']}
   ];
-  const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'plan'};
+  const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
   const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];
   // Inside Scoreboards, each board has a line of its own in the computer's
@@ -242,10 +248,12 @@
     {key: 'week', label: 'This week', es: 'Esta semana', about: 'The goal and the six lead measures', full: true},
     {key: 'quarter', label: 'Quarter', es: 'Trimestre', about: 'Week by week, and business metrics', full: true},
     {key: 'waste', label: 'Waste', es: 'Desperdicio', about: 'Day, week, month, trends and streaks'},
+    {key: 'systems', label: 'Systems', es: 'Sistemas', about: 'Waste logged by its deadlines', lead: true},
     {key: 'gx', label: 'Guest', es: 'Huéspedes', about: 'OSAT, speed of service, DT rank', full: true},
     {key: 'zones', label: 'Zones', es: 'Zonas', about: 'Zone reset leaders, and the weak zones'}
   ];
-  const boardShown = b => !b.full || !(typeof launchIsOn === 'function' && launchIsOn());
+  // `lead`: Team Leads and up, on either site (Systems; systems.js syShown).
+  const boardShown = b => (!b.full || !(typeof launchIsOn === 'function' && launchIsOn())) && (!b.lead || (typeof siLeadOrUp === 'function' && siLeadOrUp()));
   window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
     const named = g.views.filter(v => PAGES[v]);
@@ -372,9 +380,10 @@
   }
 
   // ----- The computer's menus -----
-  // The five categories as menus in the top row, filled from CATS with what
+  // The six categories as menus in the top row, filled from CATS with what
   // the person can open (one line each, with what it's for), Scoreboards a
-  // line a board; a menu with nothing in it hides.
+  // line a board; a menu with nothing in it hides. Its name is CATS's too,
+  // so a category renamed there is renamed on the computer.
   let menusDrawn = '';
   function menus(){
     const groups = [...document.querySelectorAll('.tabs .tab-group[data-cat]')];
@@ -396,7 +405,12 @@
     const key = all.join('|');
     if(key === menusDrawn) return;
     menusDrawn = key;
-    groups.forEach((g, i) => { g.querySelector('.tab-dropdown').innerHTML = all[i]; g.hidden = !all[i]; });
+    groups.forEach((g, i) => {
+      g.querySelector('.tab-dropdown').innerHTML = all[i]; g.hidden = !all[i];
+      const cat = CATS.find(c => c.key === g.dataset.cat), lb = g.querySelector('.tab-group-label');
+      const name = cat && `${esc(cat.label)} <span class="chevron-mini">▾</span><span class="sub"><i>${esc(cat.es)}</i></span>`;
+      if(lb && name && lb.innerHTML !== name) lb.innerHTML = name;
+    });
   }
 
   // ----- Talent (/talent; Tim, Dec 2 2026) -----

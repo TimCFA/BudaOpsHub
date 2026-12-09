@@ -79,6 +79,7 @@ async function wasteAfterChange(item){
   renderTape();
   renderWasteMeters();
   renderScoreboardView();
+  if(typeof syWasteLine === 'function') syWasteLine();     // systems.js: the deadline line counts it at once
   await saveState();
 }
 

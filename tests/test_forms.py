@@ -261,12 +261,12 @@ class InStep(unittest.TestCase):
 
     def test_page_wiring(self):
         page = read('cfa-buda-ops-hub-complete.html')
-        self.assertEqual(cat_of('forms'), 'plan')
+        self.assertEqual(cat_of('forms'), 'requests')
         self.assertIn('<div class="view" id="formsView">', page)
         self.assertIn('data-manage-go="forms" data-mg-ic="forms"><span class="mg-lb">Forms</span>', page)
         self.assertIn('<script src="/static/forms/form-definitions.js" defer></script>\n<script src="/static/forms/forms-engine.js" defer></script>\n<script src="/static/js/forms.js" defer></script>', page)
-        # On the simplified site too (Tim, Oct 27 2026): the Plan and order menu is everyone's.
-        self.assertTrue(menu_on_computer('plan'))
+        # On the simplified site too (Tim, Oct 27 2026): the Requests menu is everyone's.
+        self.assertTrue(menu_on_computer('requests'))
         self.assertIn("'forms'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])
         self.assertIn("if(typeof fmSync === 'function') fmSync();", read('static', 'js', 'fohoe-and-safecount.js'))
         self.assertIn('.fm-page .of-root,.of-toast{--of-bg:var(--cfa-bg);', read('static', 'css', 'theme-cfa.css'))

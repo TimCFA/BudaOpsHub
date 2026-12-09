@@ -34,7 +34,7 @@ function tasksShown(){ return TASKS_SHOWN; }
 // row; the page and /roles stay for Team Leads and up. The Tools tab is gone
 // for good since Dec 8 2026 (one row for everyone, bottom-nav.js CATS): the
 // Prep Board is under Lists, Know the Numbers under Scoreboards, the
-// Forecast under Plan and order.
+// Forecast under Plan.
 const ROLES_SHOWN = false;
 // CEM Insights is off the site for now ("we can add it back on in the
 // future but we don't need that functionality at all right now"): no pill,
@@ -59,7 +59,7 @@ const LAUNCH_LISTS = [
   {view: 'foodsafety', label: 'Food Safety', sub: 'Seguridad'},
   {view: 'safecount', label: 'Safe Count', sub: 'Caja Fuerte'},
   // The Prep Board: a list for everyone since Dec 9 2026 (it was the full
-  // site's Tools). Hospitality Supplies moved to Plan and order then
+  // site's Tools). Hospitality Supplies moved to Requests then
   // (bottom-nav.js CATS): it's the month's order, not a list for the shift.
   {view: 'prepboard', label: 'Prep Board', sub: 'Preparación'},
 ];

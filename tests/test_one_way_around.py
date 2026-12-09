@@ -47,9 +47,9 @@ class OneWayAround(unittest.TestCase):
 
     def test_every_board_in_scoreboards(self):
         self.assertIn("{key: 'zones', label: 'Zones'", self.js)
-        self.assertEqual(re.findall(r"\{key: '(\w+)', label: '[^']+', es: '[^']+', about: '[^']+'(?:, full: true)?\}",
+        self.assertEqual(re.findall(r"\{key: '(\w+)', label: '[^']+', es: '[^']+', about: '[^']+'(?:, full: true|, lead: true)?\}",
                                     self.js[self.js.index('const BOARDS = ['):self.js.index('];', self.js.index('const BOARDS = ['))]),
-                         ['week', 'quarter', 'waste', 'gx', 'zones'])
+                         ['week', 'quarter', 'waste', 'systems', 'gx', 'zones'])
         # The zone reset leaderboard and Zones this quarter live on Scoreboards → Zones.
         zp = read('static', 'js', 'zone-page.js')
         self.assertIn("document.getElementById('sbZonesRoot')", zp)

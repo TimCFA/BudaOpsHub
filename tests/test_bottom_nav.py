@@ -238,12 +238,25 @@ class HubLayout(unittest.TestCase):
         body = body[:body.index('\n  ];')]
         return {k: re.findall(r"'(\w+)'", v) for k, v in re.findall(r"\{key: '(\w+)'.*?views: \[([^\]]*)\]", body)}
 
-    def test_five_groups_by_when_a_page_is_used(self):
+    def test_six_groups_by_when_a_page_is_used(self):
         g = self.groups()
-        # Five categories, one name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly").
-        self.assertEqual(list(g), ['lists', 'scoreboards', 'talent', 'plan', 'culture'])
-        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan and order', es: 'Planear y pedir'", "label: 'Culture', es: 'Cultura'"):
+        # One name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly");
+        # Plan and order split into Plan and Requests (Tim, Dec 9 2026).
+        self.assertEqual(list(g), ['lists', 'scoreboards', 'talent', 'plan', 'requests', 'culture'])
+        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'"):
             self.assertIn(label, self.js)
+        self.assertNotIn("label: 'Plan and order'", self.js)
+
+    def test_plan_and_requests(self):
+        # Tim, Dec 9 2026: Plan is the schedule, the calendar and the like; Requests is the forms,
+        # the orders and task delegation (Tasks stays switched off, launch-mode.js).
+        g = self.groups()
+        self.assertEqual(g['plan'], ['schedule', 'builder', 'calendar', 'forecast', 'roles'])
+        self.assertEqual(g['requests'], ['forms', 'hospitality', 'tasks'])
+        self.assertIn("admin: 'requests'", self.js)   # a later admin page lands in Requests
+        self.assertIn('const TASKS_SHOWN = false;', read('static', 'js', 'launch-mode.js'))
+        # The computer's menu takes its name from CATS, so the name is one place.
+        self.assertIn("lb.innerHTML !== name) lb.innerHTML = name;", self.js)
 
     def test_every_page_has_one_place(self):
         g = self.groups()
