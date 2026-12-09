@@ -1,0 +1,29 @@
+/* ===== Tenure (tenure.js; Tim, Dec 9 2026): a view of Profiles =====
+   Profiles' own pieces (pf-chip, pf-card, pf-row, pf-banner) with a bar a
+   band. Navy sums up (the banner), the bars go from the newest band (red,
+   "needs someone": the first 90 days) through the brand's navy. */
+.tn-page .pf-chips + .pf-chips{margin-top:6px;}
+.tn-banner{background:var(--cfa-navy);cursor:default;}
+.tn-bands{padding:2px 0 8px;}
+.tn-band + .tn-band{border-top:1px solid var(--border);}
+.tn-bandhd{display:grid;grid-template-columns:minmax(118px,32%) 1fr auto;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:none;text-align:left;font-family:var(--font-ui);color:var(--text-primary);cursor:pointer;}
+.tn-bandhd:disabled{cursor:default;opacity:.6;}
+.tn-band.is-open .tn-bandhd{background:var(--inset);}
+.tn-bl{font-weight:700;font-size:15px;line-height:1.2;}
+.tn-track{height:12px;border-radius:6px;background:var(--inset-track, var(--inset-strong));overflow:hidden;}
+.tn-fill{display:block;height:100%;min-width:3px;border-radius:6px;background:var(--cfa-navy);}
+.tn-fill.is-d90{background:var(--cfa-red);}
+.tn-fill.is-d180{background:color-mix(in srgb, var(--cfa-red) 55%, var(--cfa-navy));}
+.tn-fill.is-y1{background:color-mix(in srgb, var(--cfa-navy) 70%, #fff);}
+.tn-fill.is-y2{background:color-mix(in srgb, var(--cfa-navy) 85%, #fff);}
+.tn-n{min-width:52px;text-align:right;font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1;}
+.tn-n small{display:block;margin-top:2px;font-family:var(--font-ui);font-size:12px;font-weight:600;color:var(--text-tertiary);}
+.tn-band .pf-list{border-top:1px solid var(--border);}
+.tn-row .pf-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tn-len{flex:none;font-size:13.5px;font-weight:700;color:var(--cfa-navy);text-align:right;}
+.tn-len small{display:block;margin-top:2px;font-size:11.5px;font-weight:500;color:var(--text-tertiary);}
+.tn-intro{margin:0;padding:0 16px 8px;font-size:14px;color:var(--text-secondary);}
+.tn-act{padding:0 16px 12px;}
+@media (min-width:860px){
+  .tn-page{max-width:820px;}
+}

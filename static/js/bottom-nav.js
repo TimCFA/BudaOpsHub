@@ -82,7 +82,7 @@
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working', about: "Who's working, by day"},
     builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
-    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list', about: "Everyone on the team, one by one"},
+    headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list tenure seniority time with us how long first 90 days anniversary', about: "Everyone on the team, one by one"},
     roles: {label: 'Roles', es: 'Roles', group: 'people', about: "Who does what on each shift"},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
@@ -380,6 +380,8 @@
     {key: 'badges', label: 'Badges', icon: 'badge', about: 'Your badges, on your profile',
       shown: () => leadUp() && named() && typeof pfOpenMine === 'function', open: () => pfOpenMine('growth-badges')},
     {key: 'headcount', about: 'Everyone on the team, and a deep dive on each'},
+    {key: 'tenure', label: 'Tenure', icon: 'schedule', about: 'How long everyone has been with us: first 90 days to 5 years and up',
+      shown: () => typeof pfTenureShown === 'function' && pfTenureShown(), open: () => pfShowTenure()},
     {key: 'tx', about: 'Celebrations, next roles and talent events'}
   ];
   const talentShown = t => t.open ? t.shown() : can(t.key);

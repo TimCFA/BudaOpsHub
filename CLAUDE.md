@@ -1050,6 +1050,23 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## Tenure
+
+How long the team has been with us (Tim, Dec 9 2026: "who is within their
+first 90 days, 180 days, 2 years, etc"): a view of Profiles, People |
+Tenure | Team (`/talent/profiles#tenure`; a "Tenure" row on Talent opens it;
+`static/js/tenure.js`, prefix `tn`, `static/css/tenure.css`). It reads
+Profiles' own list (`/api/profiles`: the PIN list and the Directors, leavers
+out, each with Profiles' hire date), so who sees whom is Profiles' rule:
+Team Leads their Team Members and Trainers, directors, the Admin Team and
+the manager PIN everyone (the build's assumption, leaders and up; Tim may
+change it). Front / Kitchen (the side the rosters show) and role chips; a
+navy banner with the typical (median) time with us; a bar a band, a tap
+for its names, newest first; Coming up, who crosses into the next band in
+30 days (`TN_SOON_DAYS`); No hire date yet, with where to fill it in. The
+bands are `TN_BANDS`, one line each (`under`: "90d", "6m", "2y"), by the
+calendar. Nothing saved. English only. Tests: `tests/test_tenure.py`.
+
 ## Training Guides
 
 A page a position (`/talent/guides`, under Talent; `static/js/position-guides.js`,
