@@ -98,15 +98,17 @@ class BottomNav(unittest.TestCase):
         self.assertEqual(re.findall(r'activateView\((?!view\)\{)', self.js), [])
 
     def test_a_bar_for_each_role(self):
-        self.assertIn("if(who === 'kitchen') return ['home', 'positions', 'prepboard', 'wastelog'];", self.js)
-        self.assertIn("const fourth = can('talent') ? 'talent' : 'calendar';", self.js)
-        self.assertIn("if(who === 'director') return ['home', 'positions', 'tasks', fourth];", self.js)   # Talent, not Our Team (Tim, Dec 2 2026)
-        self.assertIn("if(who === 'lead') return ['home', 'positions', 'zonereset', 'tasks'];", self.js)
-        self.assertIn("return ['home', 'positions', 'zonereset', 'wastelog'];", self.js)   # team members keep Waste (Tim, Nov 23 2026)
+        # One bar for every level (Tim, Dec 8 2026: "I do think we want the bottom bar to be the
+        # same for all levels"; he picked Home, Set Ups, Lists, Waste, Hub on Dec 9).
+        self.assertIn("const BAR = ['home', 'positions', 'zonereset', 'wastelog'];", self.js)
+        self.assertIn("if(who === 'locked') return ['home', 'ourwhy', 'guides'];", self.js)
+        self.assertIn("return BAR;", self.js)
+        self.assertNotIn("who === 'director') return [", self.js)
+        self.assertNotIn("who === 'kitchen') return [", self.js)
         self.assertIn("items.concat('hub')", self.js)
-        # A Talent page lights Talent on the directors' bar, as the Lists pages light Lists.
-        self.assertIn("if(PAGES[view] && PAGES[view].group === 'talent' && items.includes('talent')) return 'talent';", self.js)
-        # The kitchen bar is a signed-out iPad on Back (right-now.js).
+        # Lists opens the list last used on the device; a kitchen iPad starts on its Prep Board.
+        self.assertIn("const LAST_LIST_KEY = 'cfaBudaLastList';", self.js)
+        self.assertIn("v = role() === 'kitchen' && can('prepboard') ? 'prepboard' : 'zonereset';", self.js)
         self.assertIn("rnDeviceSide() === 'boh') return 'kitchen';", self.js)
         # The bar redraws when who's holding the device changes.
         for hook in ("'siRender', 'rnSetDeviceSide'", 'launchSetManager = async function'):
@@ -128,9 +130,10 @@ class BottomNav(unittest.TestCase):
         views = set(re.findall(r'class="view[^"]*" id="(\w+)View"', self.page))
         names = set(re.findall(r"^    (\w+): \{label: '", self.js, re.M))
         self.assertEqual(views, names)
-        # The top row's menu says the same names.
-        for name in ('>Zone Resets <', '>Food Safety <', '>Safe Count <', '>Waste <', 'aria-expanded="false">Lists <'):
-            self.assertIn(name, self.page)
+        # The top row's menus are filled from the same names (menus(): PAGES[v].label), never typed twice.
+        self.assertIn('aria-expanded="false">Lists <', self.page)
+        self.assertIn('>Waste <', self.page)
+        self.assertIn('${esc(p.label)}', self.js[self.js.index('function menus('):])
 
     def test_hub_text_is_escaped(self):
         self.assertIn('${esc(query.trim())}', self.js)
@@ -231,14 +234,15 @@ class HubLayout(unittest.TestCase):
         self.pages = re.findall(r"^    (\w+): \{label: '", self.js[start:self.js.index('\n  };', start)], re.M)
 
     def groups(self):
-        body = self.js[self.js.index('const HUB_GROUPS = ['):]
+        body = self.js[self.js.index('const CATS = ['):]
         body = body[:body.index('\n  ];')]
         return {k: re.findall(r"'(\w+)'", v) for k, v in re.findall(r"\{key: '(\w+)'.*?views: \[([^\]]*)\]", body)}
 
     def test_five_groups_by_when_a_page_is_used(self):
         g = self.groups()
-        self.assertEqual(list(g), ['shift', 'plan', 'talent', 'numbers', 'culture'])
-        for label in ("label: 'During the shift', es: 'Durante el turno'", "label: 'Plan and order', es: 'Planear y pedir'", "label: 'Culture', es: 'Cultura'"):
+        # Five categories, one name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly").
+        self.assertEqual(list(g), ['lists', 'scoreboards', 'talent', 'plan', 'culture'])
+        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan and order', es: 'Planear y pedir'", "label: 'Culture', es: 'Cultura'"):
             self.assertIn(label, self.js)
 
     def test_every_page_has_one_place(self):
@@ -246,8 +250,10 @@ class HubLayout(unittest.TestCase):
         placed = [v for vs in g.values() for v in vs]
         self.assertEqual(len(placed), len(set(placed)))
         # The bar's own pages, the Talent page (its pages are rows) and Manage (the foot) aren't rows.
-        foot = ['home', 'positions', 'hub', 'talent', 'manage']
-        self.assertIn("const HUB_FOOT = ['home', 'positions', 'hub', 'talent', 'manage'];", self.js)
+        foot = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage']
+        self.assertIn("const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];", self.js)
+        # Every scoreboard in Scoreboards, and only there.
+        self.assertEqual(g['scoreboards'], ['scoreboard', 'knownumbers', 'cem'])
         self.assertEqual(sorted(set(self.pages) - set(foot)), sorted(placed))
         # A page added later still lands in a group by its PAGES group.
         self.assertIn("HUB_OF[PAGES[v].group] === g.key", self.js)

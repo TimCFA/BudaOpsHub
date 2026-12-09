@@ -86,17 +86,30 @@ SVG), never emoji. New components go in the theme's conventions.
 
 On a touch screen (phones and every tablet) the tabs are a bar at the bottom
 (`static/js/bottom-nav.js`, "Bottom tab bar" in theme-cfa.css; Tim, Nov 12
-2026), with four places chosen for who is holding the device, then Hub (Tim,
-Nov 23 2026, from the navigation mock-up): Team Members, Trainers and a
-signed-out phone get Home, Set Ups, Lists, Waste (their Tasks are in Hub,
-with a dot on Hub when one waits); Team Leads get Home, Set Ups, Lists,
-Tasks; directors, the Admin
-Team and the manager PIN get Home, Set Ups, Tasks, Talent (Tim, Dec 2 2026:
-in place of Our Team, which stays in Hub and on Talent; Calendar if no Talent
-page is theirs). While Tasks is off (see Tasks) Team Leads get Home, Set
-Ups, Lists, Talent (Waste if no Talent page is theirs) and directors Home,
-Set Ups, Lists, Talent; a signed-out kitchen iPad (Right Now on Back) gets Home,
-Set Ups, Prep, Waste. Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
+2026), the same for everyone (Tim, Dec 8 2026: "I do think we want the
+bottom bar to be the same for all levels"; on Dec 9 he picked Home, Set
+Ups, Lists, Waste, Hub: `BAR`, `barFor`). Only a signed-out phone with
+sign-in required differs (Home, Our Why, Guides). Lists opens the list last
+used on that device (`cfaBudaLastList`, `lastList`); a kitchen iPad that
+never opened one starts on its Prep Board.
+
+One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
+items"; "Scoreboards should all be moved and housed only in a scoreboards
+category"): every page is in one of five categories with one name everywhere
+(`CATS` in bottom-nav.js: Lists, Scoreboards, Talent, Plan and order,
+Culture), or is one of the bar's own (`HUB_FOOT`). Hub shows the five as its
+groups; the computer's tab row is Home, Set Ups, Lists, Waste, then the
+Scoreboards, Talent, Plan and order and Culture menus, then Manage, the same
+row for everyone: each menu is filled from `CATS` through `can()`
+(`menus()`), and a menu with nothing the person can open hides. Launch mode
+no longer changes how anyone gets around, only what `can()` lets them open.
+Every scoreboard is a tab of the Scoreboards page (`/scoreboards`; the old
+`/scoreboard` still opens it, `OLD_PAGE_PATHS` / `PL_OLD_PATHS`): This week,
+Quarter, Waste, Guest, Zones (`BOARDS`; the first, second and fourth are the
+full site's), each its own line in the computer's menu and its own address
+(`/scoreboards#zones`). The Waste page and Zone Resets each keep one line
+to their board (`.waste-sb-link`, `.zr-lb-link`), never a pill row. A new
+page goes in a category in `CATS` (tests/test_one_way_around.py). Hub (`/hub`, "Hub" in theme-cfa.css) is a page, not a
 sheet. Reorganized Dec 8 2026 (Tim: "it still feels a little difficult to
 navigate"; the mock-up was "Better"): "Find a page" on top (beside the title
 from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
@@ -425,7 +438,9 @@ holds (`zrBoardHtml`, `zrRecentHtml`). A phone keeps the page as it was. Tests:
 
 Zone reset leaders (Tim, Dec 8 2026: "Leaderboard for zone resets, who is
 the best at completing them"; `zrLeadersHtml` in zone-page.js, "Zone reset
-leaders" in theme-cfa.css), under the last six days on every screen size,
+leaders" in theme-cfa.css), on Scoreboards → Zones since Dec 8 2026
+(`sbRenderZones`, with Zones this quarter under it on the full site), and
+Zone Resets keeps one line to it under the last six days,
 This week or Last week. A person's resets are the zones they owned at each
 handoff (`zrZoneOwners`: their Set Ups spot, a zone handed to them, Final
 Check for the Lead Captain), today's only once its hour is over; the score
@@ -488,9 +503,8 @@ kept; `true` brings it all back as it was. Tests:
 Roles and the computer's Tools tab went the same way that night (Tim:
 "lets hide roles as well ... Same with tools"): `ROLES_SHOWN` takes Roles
 off its tab and Hub (the page and `/roles` stay, Team Leads and up);
-`TOOLS_TAB_SHOWN` hides the Tools tab, and while it's off its pages sit
-where the Hub keeps them (`tools-moved`): the Prep Board in the Lists menu,
-Know the Numbers and the Forecast in a Scoreboard menu with the Scoreboard.
+the Tools tab is gone for good since Dec 8 2026: the Prep Board is under
+Lists, Know the Numbers under Scoreboards, the Forecast under Plan and order.
 CEM Insights is off the site (`CEM_SHOWN`; "we don't need that
 functionality at all right now"): no pill, no Hub row, no Guest Obsession
 link, and `/numbers/cem` opens Home; its code, the CEM uploads in Manage and
@@ -1068,6 +1082,23 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## Tenure
+
+How long the team has been with us (Tim, Dec 9 2026: "who is within their
+first 90 days, 180 days, 2 years, etc"): a view of Profiles, People |
+Tenure | Team (`/talent/profiles#tenure`; a "Tenure" row on Talent opens it;
+`static/js/tenure.js`, prefix `tn`, `static/css/tenure.css`). It reads
+Profiles' own list (`/api/profiles`: the PIN list and the Directors, leavers
+out, each with Profiles' hire date), so who sees whom is Profiles' rule:
+Team Leads their Team Members and Trainers, directors, the Admin Team and
+the manager PIN everyone (the build's assumption, leaders and up; Tim may
+change it). Front / Kitchen (the side the rosters show) and role chips; a
+navy banner with the typical (median) time with us; a bar a band, a tap
+for its names, newest first; Coming up, who crosses into the next band in
+30 days (`TN_SOON_DAYS`); No hire date yet, with where to fill it in. The
+bands are `TN_BANDS`, one line each (`under`: "90d", "6m", "2y"), by the
+calendar. Nothing saved. English only. Tests: `tests/test_tenure.py`.
+
 ## Training Guides
 
 A page a position (`/talent/guides`, under Talent; `static/js/position-guides.js`,
@@ -1154,9 +1185,10 @@ are in the hub's Forms. English only. Tests:
 
 The store's 4DX scoreboard (Tim, Dec 4 2026: "Build the Scoreboard and Our
 Why pages as mocked up"; `scoreboard_api.py`, `static/js/scoreboard-week.js`,
-`static/css/scoreboard-week.css`, prefix `sbw`, Quarter's `sbq`): three tabs,
-This week, Quarter and Waste. On the simplified site the team still gets the
-Waste panel only (`sb-not-waste` hides the rest); a director opens on This
+`static/css/scoreboard-week.css`, prefix `sbw`, Quarter's `sbq`): the
+Scoreboards page (Dec 8 2026), five tabs, This week, Quarter, Waste, Guest
+and Zones (see Tab bar and header). On the simplified site the team gets
+Waste and Zones (`sb-not-waste` hides the rest); a director opens on This
 week. This week: the Wildly Important Goal (`SBW_WIG`, $12M in sales by Dec
 31 2026; a new year is a new number there) from the year's sales the uploads
 hold (`rpWigPeriods`, else Guest Obsession's typed figure), with what it
@@ -1176,8 +1208,8 @@ and DT rank from the uploads, each with its date, red past 14 days; they and
 of its own now, a "‹ Scoreboard" back). Quarter: the measures week by week
 (this week first), LX's Business Metrics (moved from the LX tab, same ids,
 lx-quarters.js) and the cards that were on Waste but aren't waste (safe
-count, zone resets, food safety, custom scoreboards). Under the measures,
-Zones this quarter (Tim, Dec 7 2026, his pick for where leaders see which
+count, zone resets, food safety, custom scoreboards). On the Zones tab (it
+was under Quarter's measures until Dec 8 2026), Zones this quarter (Tim, Dec 7 2026, his pick for where leaders see which
 zones keep getting missed; `zone_board`, `zoneBoard` on `/api/scoreboard`,
 `sbwZonesHtml`): each zone's items ticked out of its items at every handoff
 of the quarter's finished days, weakest first, a bar against the zones goal,
@@ -1322,7 +1354,9 @@ The PEAs tile on the card opens the PEA days on a sheet (Tim, Dec 6 2026:
 missed submitting a pea"; `thPeaSheetOpen`): a calendar from Day 1 through
 yesterday (green PEA, red none, grey not counted, pale not on; a tap on a
 day says what happened), each trainer with their shifts and how many have
-no PEA, and the days without one. The trainer is Set Ups' pairing
+no PEA, and the days without one. The tile stays the other tiles' shade
+when PEAs are missing (Tim, Dec 9 2026: "I don't like it being red if we
+miss a single submission"), green when every shift has one. The trainer is Set Ups' pairing
 (`trainPairs`: the day's pick, else the standing trainer when both worked
 that side that day; `day_trainers`), kept for good beside the hours under
 `training/trainers/<date>` because day picks go after two weeks; a day

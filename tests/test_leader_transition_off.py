@@ -48,7 +48,7 @@ SAVED = ('fohLeaderTransitionChecked', 'fohLeaderTransitionDate', 'leaderTransit
 class OffTheHub(unittest.TestCase):
     def test_no_pill_and_no_page(self):
         launch = read('static', 'js', 'launch-mode.js')
-        lists = launch[launch.index('const LAUNCH_LISTS = ['):launch.index('const LAUNCH_TOOLS')]
+        lists = launch[launch.index('const LAUNCH_LISTS = ['):launch.index('];', launch.index('const LAUNCH_LISTS = ['))]
         self.assertNotIn('Leader Transition', lists)
         self.assertIn("{view: 'zonereset', label: 'Zone Resets', sub: 'Reinicios'},", lists)   # Zone Resets has its view to itself
         page = read('cfa-buda-ops-hub-complete.html')

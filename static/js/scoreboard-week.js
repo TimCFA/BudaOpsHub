@@ -238,8 +238,8 @@ function sbwHead(){
   const el = document.getElementById('sbHead');
   if(!el) return;
   const p = sbwPanel();
-  const sub = p === 'quarter' ? `Quarter · ${sbwData ? sbwData.quarter : 'week by week'}` : p === 'waste' ? 'Waste · today, the period and the trend' : p === 'gx' ? 'Guest Obsession' : sbwWeekLabel();
-  el.innerHTML = `<div class="tr-head"><span class="sbw-kicker">Numbers</span><h1 class="tr-h1">Scoreboard</h1><span class="tr-sub">${sbwEsc(sub)}</span></div>`;
+  const sub = p === 'quarter' ? `Quarter · ${sbwData ? sbwData.quarter : 'week by week'}` : p === 'waste' ? 'Waste · today, the period and the trend' : p === 'gx' ? 'Guest: OSAT, speed and DT rank' : p === 'zones' ? 'Zones: who finishes them, and the weak ones' : sbwWeekLabel();
+  el.innerHTML = `<div class="tr-head"><h1 class="tr-h1">Scoreboards</h1><span class="tr-sub">${sbwEsc(sub)}</span></div>`;
 }
 
 function sbwRenderWeek(){
@@ -296,7 +296,7 @@ function sbwRenderQuarter(){
   root.innerHTML = `<section class="tr-card"><h3 class="tr-eyebrow">${sbwEsc(sbwData.quarter)} <span class="tr-count">lead measures, week by week</span></h3>
     <div class="sbq-scroll"><table class="sbq-table"><thead><tr><th scope="col">Week of</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="sbw-foot">Green at the goal, red under three quarters of it. The goals other than the PEAs are the hub’s starting numbers.</p>
-  </section>` + sbwZonesHtml();
+  </section>`;
 }
 
 function sbwRender(){
@@ -309,7 +309,7 @@ function sbwRender(){
 // panel only, so there's nothing to add up there.
 let sbwChosen = false;      // a tab was tapped: keep it
 function sbwActivate(opened){
-  if(typeof launchIsOn === 'function' && launchIsOn()) return;
+  if(typeof launchIsOn === 'function' && launchIsOn()){ sbwHead(); return; }
   // The page opened while the simplified site was still on (before the
   // manager session was known) sits on Waste: a director starts on This week.
   if(!sbwChosen && sbwPanel() === 'waste') sbShowPanel('week');
@@ -317,7 +317,23 @@ function sbwActivate(opened){
   sbwLoad(!!opened && sbwData && Date.now() - sbwAt > SBW_FRESH_MS);
 }
 
+// Open one board (the computer's Scoreboards menu, a link from Waste or
+// Zone Resets, the address's #board). A board this device's site doesn't
+// have (This week, Quarter and Guest are the full site's) opens Waste.
+const SB_BOARDS = ['week', 'quarter', 'waste', 'gx', 'zones'];
+function sbBoardsShown(){ return typeof window.hubBoards === 'function' ? window.hubBoards() : SB_BOARDS; }
+function sbOpenBoard(board){
+  sbwChosen = true;
+  if(typeof launchShowTab === 'function') launchShowTab('scoreboard');
+  const ok = sbBoardsShown();
+  sbShowPanel(ok.includes(board) ? board : ok.includes('waste') ? 'waste' : ok[0]);
+  if(sbwPanel() === 'waste' && typeof renderScoreboardView === 'function') renderScoreboardView();
+  sbwHead();
+  window.scrollTo(0, 0);
+}
 document.addEventListener('click', e => {
+  const open = e.target.closest('[data-sb-open]');
+  if(open){ sbOpenBoard(open.dataset.sbOpen); return; }
   if(e.target.closest('#scoreboardView [data-sb-subtab]')) sbwChosen = true;
   const t = e.target.closest('[data-sbw-go], [data-sbw-panel], [data-sbw-gx], [data-sbw-back]');
   if(!t || !t.closest('#scoreboardView')) return;

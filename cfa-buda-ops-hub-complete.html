@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="/static/css/waste-period.css">
 <link rel="stylesheet" href="/static/css/trainee-hours.css">
 <link rel="stylesheet" href="/static/css/turnover-trend.css">
+<link rel="stylesheet" href="/static/css/tenure.css">
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/position-guides.css">
 <link rel="stylesheet" href="/static/css/celebrate.css">
@@ -85,71 +86,35 @@
       <button type="button" class="tab locked-only" role="tab" aria-selected="false" aria-controls="guidesView" data-view="guides">Training Guides <span class="sub"><i>Guías</i></span></button>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="positionsView" data-view="positions">Set Ups <span class="sub"><i>Configuración</i></span></button>
 
-      <!-- Launch mode (launch-mode.js): Home plus the team's essentials, in Tim's order (Oct 30 2026):
-           Home, Set Ups, Lists, Waste, Calendar, Schedule, Tasks, Forms, Manage. -->
-      <!-- One tap opens Zone Resets; the other lists are pills at the top of the page (launch-mode.js). -->
-      <button type="button" class="tab launch-only" role="tab" aria-selected="false" aria-controls="zoneresetView" data-view="zonereset" data-views="zonereset huddle timers foodsafety safecount prepboard hospitality">Lists <span class="sub"><i>Listas</i></span></button>
-      <!-- Waste logging, with the waste scoreboard as a pill at the top of the page (launch-mode.js). -->
-      <button type="button" class="tab launch-only" role="tab" aria-selected="false" aria-controls="wastelogView" data-view="wastelog" data-views="wastelog scoreboard">Waste <span class="sub"><i>Desperdicio</i></span></button>
-      <!-- Roles (roles.js; Tim, Oct 27 2026): a place for each Team Lead role. Team Leads and up only (rlSyncTab). -->
+      <!-- One row for everyone (Tim, Dec 8 2026: "Can you analyze every view and the entire website to try to
+           unify the navigation"): the bar's places, then the five categories as menus, then Manage. Each
+           menu is filled from the Hub's own list (bottom-nav.js CATS) with only what the person can open,
+           so the computer, the Hub and the bar always agree; a menu with nothing to open hides. -->
+      <div class="tab-group" data-cat="lists">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Lists <span class="chevron-mini">▾</span><span class="sub"><i>Listas</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="wastelogView" data-view="wastelog">Waste <span class="sub"><i>Desperdicio</i></span></button>
+      <div class="tab-group" data-cat="scoreboards">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Scoreboards <span class="chevron-mini">▾</span><span class="sub"><i>Tableros</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="talent">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Talent <span class="chevron-mini">▾</span><span class="sub"><i>Talento</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="plan">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Plan and order <span class="chevron-mini">▾</span><span class="sub"><i>Planear y pedir</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="culture">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Culture <span class="chevron-mini">▾</span><span class="sub"><i>Cultura</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <!-- Roles (roles.js) is off every tab for now (launch-mode.js ROLES_SHOWN); its tab stays for rlSyncTab. -->
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="rolesView" data-view="roles" style="display:none">Roles <span class="sub"><i>Roles</i></span></button>
-
-      <div class="tab-group full-only" data-group="oe">
-        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Lists <span class="chevron-mini">▾</span></button>
-        <div class="tab-dropdown" role="menu">
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="zoneresetView" data-view="zonereset">Zone Resets <span class="sub-inline">Reinicios</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="huddleView" data-view="huddle">Huddle <span class="sub-inline">Reunión</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="timersView" data-view="timers">Timers <span class="sub-inline">Temporizadores</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="foodsafetyView" data-view="foodsafety">Food Safety <span class="sub-inline">Seguridad Alimentaria</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="wastelogView" data-view="wastelog">Waste <span class="sub-inline">Desperdicio</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="safecountView" data-view="safecount">Safe Count <span class="sub-inline">Caja Fuerte</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="hospitalityView" data-view="hospitality">Hospitality Supplies <span class="sub-inline">Hospitalidad</span></button>
-          <!-- In the Lists menu while the Tools tab is off (launch-mode.js TOOLS_TAB_SHOWN). -->
-          <button type="button" class="tab-dropdown-item tools-moved" role="menuitem" aria-controls="prepboardView" data-view="prepboard">Prep Board <span class="sub-inline">Preparación</span></button>
-        </div>
-      </div>
-
-      <!-- Tools (Tim, Oct 23 2026): the pages that work the numbers for us: the
-           Prep Board, Know the Numbers, the Forecast and CEM Insights, as pills
-           at the top (launch-mode.js LAUNCH_TOOLS). On the simplified site the
-           Prep Board is a pill in Lists (Oct 28). -->
-      <button type="button" class="tab full-only" role="tab" aria-selected="false" aria-controls="prepboardView" data-view="prepboard" data-views="prepboard knownumbers forecast cem">Tools <span class="sub"><i>Herramientas</i></span></button>
-
-      <div class="tab-group full-only" data-group="experience">
-        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Experience <span class="chevron-mini">▾</span></button>
-        <div class="tab-dropdown" role="menu">
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="gxView" data-view="gx">Guest Obsession <span class="sub-inline">Experiencia</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="txView" data-view="tx">TX <span class="sub-inline">Talento</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="celebrateView" data-view="celebrate">Celebrate <span class="sub-inline">Celebrar</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="ourwhyView" data-view="ourwhy">Our Why <span class="sub-inline">Nuestro porqué</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="lxView" data-view="lx">LX <span class="sub-inline">Liderazgo</span></button>
-        </div>
-      </div>
-
-      <button type="button" class="tab full-only" role="tab" aria-selected="false" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub"><i>Tableros</i></span></button>
-      <!-- While the Tools tab is off (launch-mode.js TOOLS_TAB_SHOWN) Scoreboard is a menu that also holds Know the Numbers and the Forecast. -->
-      <div class="tab-group full-only tools-moved" data-group="numbers">
-        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Scoreboard <span class="chevron-mini">▾</span></button>
-        <div class="tab-dropdown" role="menu">
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="scoreboardView" data-view="scoreboard">Scoreboard <span class="sub-inline">Tableros</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="knownumbersView" data-view="knownumbers">Know the Numbers <span class="sub-inline">Números</span></button>
-          <button type="button" class="tab-dropdown-item" role="menuitem" aria-controls="forecastView" data-view="forecast">Forecast <span class="sub-inline">Pronóstico</span></button>
-        </div>
-      </div>
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">Calendar <span class="sub"><i>Calendario</i></span><span class="ps-tab-badge" id="weekTabBadge" hidden></span></button>
-      <!-- The team's shifts for the week (team-schedule.js; Tim, Oct 25 2026). The Schedule Builder (schedule-builder.js) is under it for those who build it. -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="scheduleView" data-view="schedule" data-views="builder">Schedule <span class="sub"><i>Horario</i></span></button>
-      <!-- PEAs (pea-board.js; Tim, Dec 1 2026; "PEA Scores" until Dec 4 2026): live from Levelset, Team Leads and up (hidden by body.sc-hidden). -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="peaView" data-view="pea">PEAs <span class="sub"><i>PEA</i></span></button>
-      <!-- Tasks: The Pass (pass_api.py, static/js/pass.js): tickets handed from a leader to one owner, said back, checked in, turned in and verified. The count is what's waiting on whoever is signed in. -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>
-      <!-- Forms (forms.js; Tim, Oct 21 2026): everyone fills them out; Submissions for directors, managers and the Admin Team. -->
-      <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="formsView" data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>
-      <!-- Profiles (Our Team until Dec 3 2026; profiles.js): the team's list and a profile for each, Team Leads and up (body.pf-lead, headcount.js hcSyncTab). Everyone else opens their own from the name menu. -->
-      <button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles <span class="sub"><i>Perfiles</i></span></button>
-      <!-- Talent (Tim, Dec 2 2026): the talent pages in one place (bottom-nav.js renderTalent); shows to whoever can open one of them (body.talent-off hides it). -->
-      <button type="button" class="tab talent-tab" role="tab" aria-selected="false" aria-controls="talentView" data-view="talent" data-views="newhires trials guides">Talent <span class="sub"><i>Talento</i></span></button>
-      <button type="button" class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView" data-view="directors">Directors <span class="sub"><i>Directores</i></span></button>
+      <!-- The counts the Hub and the menus show (bottom-nav.js BADGES): Directors' Week requests, Tasks. -->
+      <span class="tab-badges" hidden><span class="ps-tab-badge" id="weekTabBadge" hidden></span><span class="ps-tab-badge" id="tasksTabBadge" hidden></span></span>
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="manageView" data-view="manage">Manage <span class="sub"><i>Gestionar</i></span></button>
     </div>
   </div>
@@ -453,7 +418,6 @@
 
   <!-- Log Waste View -->
   <div class="view" id="wastelogView">
-    <nav class="launch-subnav launch-only" aria-label="Waste" data-launch-subnav></nav>
     <div class="foh-boh-toggle" id="logToggle">
       <button type="button" class="toggle-btn active" aria-pressed="true" data-section="foh">FOH <span class="sub"><i>Frente</i></span></button>
       <button type="button" class="toggle-btn" aria-pressed="false" data-section="boh">BOH <span class="sub"><i>Atrás</i></span></button>
@@ -487,6 +451,13 @@
       </div>
       <div class="tape" id="tape"></div>
     </div>
+    <!-- The page is for logging; its scoreboard lives in Scoreboards with every other board, one line
+         away and the same for everyone (Tim, Dec 8 2026; it was a pill for the team, nothing for directors). -->
+    <button type="button" class="waste-sb-link" data-sb-open="waste">
+      <span class="waste-sb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+      <span class="waste-sb-tx"><b data-es="Waste scoreboard">Waste scoreboard</b><small data-es="Day, week, month and trends, in Scoreboards">Day, week, month and trends, in Scoreboards</small></span>
+      <span class="waste-sb-go" aria-hidden="true">›</span>
+    </button>
   </div>
 
   <!-- New Hires: hours at each position in the first 60 days (trainee_hours.py, /api/newhires/hours, static/js/trainee-hours.js); filled when the view opens (navigation.js thActivate). -->
@@ -496,7 +467,6 @@
 
   <!-- Hospitality Supplies: the kits' monthly order and the leaders' asks (hospitality_api.py, static/js/hospitality.js; Tim, Dec 6 2026). Team Leads and up. -->
   <div class="view" id="hospitalityView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
     <div class="tr-page" id="hospitalityRoot"></div>
   </div>
 
@@ -527,19 +497,19 @@
 
   <!-- Huddle: the pre-huddle and post-huddle for each daypart and the store's focus (huddle_api.py, static/js/huddle.js), for Team Leads and up; filled when the view opens (navigation.js hdActivate). -->
   <div class="view" id="huddleView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
     <div class="knp-page hd-page" id="huddleRoot"></div>
   </div>
 
   <!-- Timers: the counter tablet's recurring task timers (timers_api.py, static/js/timers.js), filled when the view opens (navigation.js tmActivate). -->
   <div class="view" id="timersView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
     <div class="tm-root" id="timersRoot"></div>
   </div>
 
   <!-- Zone Reset & Walkthroughs View -->
   <div class="view" id="zoneresetView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
 
     <!-- Zone Resets (zone-page.js; Tim, Nov 23 2026): the day's five handoffs, then a
          handoff's zones, then a zone's list on a sheet (#zrZoneSheet). Nothing opens by itself. -->
@@ -570,14 +540,14 @@
 
   <!-- Food Safety Walkthrough View (replaces the Google Form — see food-safety.js, TIM-5) -->
   <div class="view" id="foodsafetyView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
     <div id="rpFoodSafetyFindings"></div>
     <div class="standup-card" id="foodSafetyRoot"></div>
   </div>
 
   <!-- Daily Safe Count View -->
   <div class="view" id="safecountView">
-    <nav class="launch-subnav launch-only" aria-label="Lists" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
     <div class="standup-card fohoe-card fohoe-green">
       <h3>Daily Safe Count <span class="sub"><i>Conteo Diario de Caja Fuerte</i></span></h3>
       <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Pick which count you're doing</p>
@@ -661,7 +631,7 @@
 
   <!-- Prep Board View -->
   <div class="view" id="prepboardView">
-    <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
+    <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
     <div class="standup-card">
       <div id="prepBoardRoot"></div>
     </div>
@@ -672,16 +642,20 @@
        the Waste tab): the other panels' tabs and the cards marked .sb-not-waste
        are hidden there (launch-mode.js, theme-cfa.css). -->
   <div class="view" id="scoreboardView">
-    <nav class="launch-subnav launch-only" aria-label="Waste" data-launch-subnav></nav>
     <!-- The 4DX scoreboard (Tim, Dec 4 2026: "Build the Scoreboard ... as mocked up"): This week (the
          Wildly Important Goal, six lead measures the hub keeps itself, the guest numbers), Quarter
          (the measures week by week, the business metrics and the hub's other cards) and Waste.
-         Guest Obsession's numbers open from the Guest card (scoreboard-week.js). -->
-    <div class="sbw-head sb-not-waste" id="sbHead"></div>
-    <nav class="sb-subtabs sb-not-waste">
-      <button type="button" class="sb-subtab-btn active" data-sb-subtab="week">This week</button>
-      <button type="button" class="sb-subtab-btn" data-sb-subtab="quarter">Quarter</button>
+         Scoreboards since Dec 9 2026: every board in one place (Tim, Dec 8: "Scoreboards should all be
+         moved and housed only in a scoreboards category"), each a tab: Guest (from This week's card
+         before) and Zones (the zone reset leaders, from Zone Resets) joined them. The team's site has
+         Waste and Zones (bottom-nav.js BOARDS). -->
+    <div class="sbw-head" id="sbHead"></div>
+    <nav class="sb-subtabs" aria-label="Scoreboards">
+      <button type="button" class="sb-subtab-btn active sb-not-waste" data-sb-subtab="week">This week</button>
+      <button type="button" class="sb-subtab-btn sb-not-waste" data-sb-subtab="quarter">Quarter</button>
       <button type="button" class="sb-subtab-btn" data-sb-subtab="waste">Waste</button>
+      <button type="button" class="sb-subtab-btn sb-not-waste" data-sb-subtab="gx">Guest</button>
+      <button type="button" class="sb-subtab-btn" data-sb-subtab="zones">Zones</button>
     </nav>
 
     <div class="sb-panel active sb-not-waste" id="sbPanelWeek"><div id="sbWeekRoot"></div></div>
@@ -787,8 +761,9 @@
 
     </div>
 
+    <div class="sb-panel" id="sbPanelZones"><div id="sbZonesRoot"></div></div>
+
     <div class="sb-panel" id="sbPanelGx">
-      <button type="button" class="sbw-back" data-sbw-back>‹ Scoreboard</button>
       <div style="margin-bottom:24px;">
         <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">Last updated: <span id="gxUpdateTime">Never</span></p>
       </div>
@@ -858,20 +833,17 @@
 
   <!-- Know the Numbers (kn-page.js): each daypart's productivity goal and what it takes, for Team Leads and up. In Tools. -->
   <div class="view" id="knownumbersView">
-    <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
     <div class="knp-page" id="knPageRoot"></div>
   </div>
 
   <!-- CEM Insights (cem-trends.js): the guest survey months, trends and what drives OSAT. In Tools. -->
   <div class="view" id="cemView">
-    <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
     <div class="standup-card">
       <div id="cemTrendsRoot"></div>
     </div>
   </div>
 
   <div class="view" id="forecastView">
-    <nav class="launch-subnav" aria-label="Tools" data-launch-subnav></nav>
     <div class="fc-head">
       <h2 class="sb-h2">Sales &amp; Labor Forecast <span class="fc-sub">Pronóstico de ventas y labor</span></h2>
       <p class="fc-lede">What to expect each day ahead, and the labor hours that fit, from this store's own history.</p>
@@ -982,7 +954,7 @@
         <section class="hub-grp"><h3 class="hub-h">Numbers</h3>
           <button type="button" class="mg-row" id="manageTab-forecast" data-manage-go="forecast" data-mg-ic="knownumbers"><span class="mg-lb">Know the Numbers</span><span class="mg-sub">Each day&rsquo;s actual sales and productivity</span></button>
           <button type="button" class="mg-row" id="manageTab-experience" data-manage-go="experience" data-mg-ic="gx"><span class="mg-lb">Guest Obsession, TX and LX</span><span class="mg-sub">The scoreboards&rsquo; typed figures and EOIs</span></button>
-          <button type="button" class="mg-row" id="manageTab-scoreboard" data-manage-go="scoreboard" data-mg-ic="scoreboard"><span class="mg-lb">Scoreboard</span><span class="mg-sub">Your own scoreboards and trackers</span></button>
+          <button type="button" class="mg-row" id="manageTab-scoreboard" data-manage-go="scoreboard" data-mg-ic="scoreboard"><span class="mg-lb">Scoreboards</span><span class="mg-sub">Your own scoreboards and trackers</span></button>
         </section>
       </nav>
       <div class="mg-pane" id="managePane">
@@ -1340,6 +1312,7 @@
 <script src="/static/js/team-extras.js" defer></script>
 <script src="/static/js/me-page.js" defer></script>
 <script src="/static/js/profiles.js" defer></script>
+<script src="/static/js/tenure.js" defer></script>
 <script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>
 <script src="/static/js/leaders.js" defer></script>

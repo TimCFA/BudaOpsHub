@@ -155,7 +155,7 @@ function zrDayHtml(nowMin){
     <div class="zr-list">${cards}</div>
     <div class="zr-wide">
       ${zrBoardHtml(list, leader)}
-      <div class="zr-side">${zrHistoryHtml()}${zrLeadersHtml(nowMin)}${leader ? zrRecentHtml() : ''}</div>
+      <div class="zr-side">${zrHistoryHtml()}${zrLeadersLinkHtml()}${leader ? zrRecentHtml() : ''}</div>
     </div>`;
 }
 
@@ -321,6 +321,26 @@ function zrLbMeLine(me, onBoard, rank){
   const gap = fifth ? Math.max(1, fifth.pct - me.pct) : 0;
   return gap ? `${gap}% more of your zones puts you in the top five.` : 'Every item you tick counts.';
 }
+// The leaders live in Scoreboards › Zones with every other board (Tim, Dec 8
+// 2026: "Scoreboards should all be moved and housed only in a scoreboards
+// category"); the day keeps one line to them, the same for everyone.
+function zrLeadersLinkHtml(){
+  return `<button type="button" class="zr-lb-link" data-zr-board><span><b>Zone reset leaders</b><small>Who finishes their zones · in Scoreboards</small></span><span class="zr-h-go">${ZR_ICON_GO}</span></button>`;
+}
+// Scoreboards › Zones (scoreboard-week.js tabs): the leaders, then for the
+// full site the quarter's weakest zones.
+function sbRenderZones(){
+  const root = document.getElementById('sbZonesRoot');
+  if(!root) return;
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const full = !(typeof launchIsOn === 'function' && launchIsOn()) && typeof sbwZonesHtml === 'function';
+  root.innerHTML = zrLeadersHtml(nowMin) + (full ? sbwZonesHtml() : '');
+}
+document.addEventListener('click', e => {
+  const lb = e.target.closest('#sbZonesRoot [data-zr-lb]');
+  if(lb){ zrLbPeriod = lb.dataset.zrLb === 'last' ? 'last' : 'week'; sbRenderZones(); return; }
+  if(e.target.closest('#zoneButtonRow [data-zr-board]') && typeof sbOpenBoard === 'function') sbOpenBoard('zones');
+});
 function zrLeadersHtml(nowMin){
   const leader = zrLeaderView();
   const rows = zrLeaderboard(zrLbPeriod, nowMin);

@@ -11,6 +11,8 @@ import re
 import subprocess
 import unittest
 
+from navcats import cat_of
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -57,9 +59,10 @@ def asked_phrases():
 
 class Wiring(unittest.TestCase):
     def test_tab_and_view(self):
-        tab = re.search(r'<button[^>]*class="tab"[^>]*aria-controls="tasksView" data-view="tasks">Tasks<span class="ps-tab-badge" id="tasksTabBadge" hidden></span> <span class="sub"><i>Tareas</i></span></button>', PAGE)
-        self.assertTrue(tab)
-        self.assertNotIn('full-only', tab.group(0))
+        # Under Plan and order on every site (Dec 8 2026); its count is kept where the Hub and the
+        # menus read it (bottom-nav.js BADGES).
+        self.assertEqual(cat_of('tasks'), 'plan')
+        self.assertIn('<span class="ps-tab-badge" id="tasksTabBadge" hidden></span>', PAGE)
         self.assertIn('<div class="view" id="tasksView"></div>', PAGE)
         self.assertIn('<link rel="stylesheet" href="/static/css/pass.css">', PAGE)
         self.assertLess(PAGE.index('/static/css/dark.css'), PAGE.index('/static/css/pass.css'))

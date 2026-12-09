@@ -10,6 +10,8 @@ import os
 import re
 import sys
 import unittest
+
+from navcats import cat_of, menu_on_computer
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -226,8 +228,7 @@ class Page(unittest.TestCase):
         self.assertIn('id="hospitalityView"', html)
         self.assertIn('/static/js/hospitality.js', html)
         self.assertIn('/static/css/hospitality.css', html)
-        self.assertIn('data-view="hospitality">Hospitality Supplies', html)                  # the computer's Lists menu
-        self.assertIn('safecount prepboard hospitality">Lists', html)
+        self.assertEqual(cat_of('hospitality'), 'plan')                                     # an order, not a shift list (Dec 8 2026)
         self.assertIn("hospitality: '/lists/hospitality'", read('static', 'js', 'page-links.js'))
         self.assertIn("'/lists/hospitality'", read('app.py'))
         nav = read('static', 'js', 'bottom-nav.js')
@@ -235,7 +236,7 @@ class Page(unittest.TestCase):
         self.assertIn("case 'hospitality': return lead();", nav)
         lm = read('static', 'js', 'launch-mode.js')
         self.assertIn("'hospitality'", re.search(r'const LAUNCH_VIEWS = \[[^\]]*\]', lm).group(0))
-        self.assertIn("{view: 'hospitality', label: 'Hospitality'", lm)
+        self.assertNotIn("{view: 'hospitality'", lm)          # not a Lists pill: it is in Plan and order (Dec 8 2026)
         navjs = read('static', 'js', 'navigation.js')
         self.assertIn("view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())", navjs)
         self.assertIn("view === 'hospitality' && typeof hsActivate", navjs)

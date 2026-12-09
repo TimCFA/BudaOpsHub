@@ -166,7 +166,9 @@ class ZonesThisQuarter(unittest.TestCase):
         d = board_app('director').test_client().get('/api/scoreboard').get_json()
         self.assertEqual(set(d['zoneBoard']), {'days', 'from', 'zones'})
         js = read('static', 'js', 'scoreboard-week.js')
-        self.assertIn('+ sbwZonesHtml();', js.split('function sbwRenderQuarter(){')[1].split('\n}')[0])
+        # Its own tab since Dec 8 2026 (Scoreboards → Zones, beside Zone reset leaders), not under Quarter.
+        self.assertNotIn('sbwZonesHtml()', js.split('function sbwRenderQuarter(){')[1].split('\n}')[0])
+        self.assertIn('sbwZonesHtml()', read('static', 'js', 'zone-page.js').split('function sbRenderZones(')[1].split('\n}')[0])
 
 
 class Api(unittest.TestCase):
@@ -205,22 +207,27 @@ class Api(unittest.TestCase):
 
 
 class Page(unittest.TestCase):
-    def test_three_tabs_and_the_team_keeps_waste_only(self):
+    def test_every_board_and_the_team_keeps_waste_and_zones(self):
+        # Every scoreboard in one place (Tim, Dec 8 2026: "Scoreboards should all be moved and housed
+        # only in a scoreboards category"); the simplified site keeps Waste and Zones.
         page = read('cfa-buda-ops-hub-complete.html')
-        tabs = re.findall(r'data-sb-subtab="(\w+)">([^<]+)<', page.split('<nav class="sb-subtabs sb-not-waste">')[1].split('</nav>')[0])
-        self.assertEqual(tabs, [('week', 'This week'), ('quarter', 'Quarter'), ('waste', 'Waste')])
+        nav_html = page.split('<nav class="sb-subtabs" aria-label="Scoreboards">')[1].split('</nav>')[0]
+        tabs = re.findall(r'class="([^"]+)" data-sb-subtab="(\w+)">([^<]+)<', nav_html)
+        self.assertEqual([(k, n) for c, k, n in tabs], [('week', 'This week'), ('quarter', 'Quarter'), ('waste', 'Waste'), ('gx', 'Guest'), ('zones', 'Zones')])
+        self.assertEqual([k for c, k, n in tabs if 'sb-not-waste' not in c], ['waste', 'zones'])
+        self.assertIn('id="sbZonesRoot"', page)
         for gone in ('sbPanelTx', 'sbPanelLx'):
             self.assertNotIn(f'id="{gone}"', page)
         # LX's business metrics moved to Quarter with their ids (lx-quarters.js, management-views.js).
         quarter = page.split('id="sbPanelQuarter"')[1].split('id="sbPanelWaste"')[0]
         for el in ('lxQuarterBar', 'metricsTable', 'lxUpdateTime', 'lxQuarterRoot', 'customScoreboardContainer'):
             self.assertIn(f'id="{el}"', quarter)
-        self.assertIn('<button type="button" class="sbw-back" data-sbw-back>', page.split('id="sbPanelGx"')[1][:200])
+        self.assertNotIn('data-sbw-back>', page.split('id="sbPanelGx"')[1][:200])   # a tab of its own now
         nav = read('static', 'js', 'navigation.js')
         self.assertIn("if(typeof sbwActivate === 'function') sbwActivate(opened);", nav)
-        self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');", nav)
+        self.assertIn("else if(!ok.includes(cur)) sbShowPanel(ok.includes('waste') ? 'waste' : ok[0]);", nav)
         js = read('static', 'js', 'scoreboard-week.js')
-        self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()) return;", js)
+        self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()){ sbwHead(); return; }", js)
         self.assertIn('fetch(`${API_BASE}/api/scoreboard`', js)
 
     def test_tx_has_no_connecteam_form_links(self):

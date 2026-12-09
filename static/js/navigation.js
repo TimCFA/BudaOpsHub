@@ -53,8 +53,17 @@ function activateView(view){
   if(view === 'foodsafety'){ renderFoodSafety(); rpRenderFoodSafetyFindings(); }
   if(view === 'prepboard') renderPrepBoard();
   if(view === 'scoreboard'){
-    // The simplified site has the Waste panel only (launch-mode.js).
-    if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');
+    // A board this device's site doesn't have (This week, Quarter and Guest
+    // are the full site's; bottom-nav.js BOARDS) gives way to Waste, and an
+    // address's #board opens that board (/scoreboards#zones).
+    {
+      const ok = typeof window.hubBoards === 'function' ? window.hubBoards() : ['week', 'quarter', 'waste', 'gx', 'zones'];
+      const want = opened && /^\/scoreboards?\/?$/.test(location.pathname) && location.hash.slice(1);
+      const on = document.querySelector('#scoreboardView .sb-panel.active');
+      const cur = on ? on.id.replace(/^sbPanel/, '').toLowerCase() : '';
+      if(want && ok.includes(want)) sbShowPanel(want);
+      else if(!ok.includes(cur)) sbShowPanel(ok.includes('waste') ? 'waste' : ok[0]);
+    }
     renderScoreboardView(); renderOperationalIntelligence(); renderCustomScoreboards();
     renderGXScoreboard(); renderTXScoreboard(); renderLXScoreboard();
     if(typeof sbwActivate === 'function') sbwActivate(opened);   // scoreboard-week.js: This week and Quarter
@@ -102,6 +111,10 @@ function sbShowPanel(key){
   panel.classList.add('active');
   // The Levelset scoreboard (TX) loads when its panel opens, not with every page.
   panel.querySelectorAll('iframe[data-src]').forEach(f => { if(!f.src) f.src = f.dataset.src; });
+  if(key === 'zones' && typeof sbRenderZones === 'function') sbRenderZones();   // zone-page.js: the leaders
+  // The board is in the address while Scoreboards shows (/scoreboards#waste).
+  const sb = document.getElementById('scoreboardView');
+  if(sb && sb.classList.contains('active') && window.history && history.replaceState && location.hash !== '#' + key) history.replaceState(history.state, '', location.pathname + location.search + '#' + key);
 }
 
 document.querySelector('.sb-subtabs').addEventListener('click', function(e){
@@ -131,7 +144,9 @@ document.querySelector('.tabs').addEventListener('click', (e)=>{
     closeAllTabDropdowns();
     clearActiveTabs();
     dropdownItem.closest('.tab-group').classList.add('active');
-    activateView(dropdownItem.dataset.view);
+    // Scoreboards' menu has a line a board (bottom-nav.js menus()).
+    if(dropdownItem.dataset.board && typeof sbOpenBoard === 'function') sbOpenBoard(dropdownItem.dataset.board);
+    else activateView(dropdownItem.dataset.view);
     return;
   }
 

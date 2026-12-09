@@ -1,7 +1,7 @@
-"""The tab line's order on the simplified site (Tim, Oct 30 2026): Home, Set
-Ups, Lists, Waste, Calendar, Schedule, Tasks, Forms, Manage. Profiles (Our Team until Dec 3 2026),
-Directors, Roles, PEA Scores (Team Leads and up; Dec 1 2026) and Talent (Dec 2) show only to
-the people they're for, and keep their places among these.
+"""The computer's tab row: the same for everyone since Dec 8 2026 (Tim: unify
+how every role reaches things). Home, Set Ups, Lists, Waste, then the
+Scoreboards, Talent, Plan and order and Culture menus, then Manage; each menu
+lists only what the person can open (bottom-nav.js menus()).
 
 Run: python3 -m unittest discover tests
 """
@@ -18,12 +18,14 @@ class TabOrder(unittest.TestCase):
             page = f.read()
         row = page[page.index('<div class="tabs" role="tablist">'):page.index('</div>\n  </div>', page.index('<div class="tabs" role="tablist">'))]
         tabs = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)', row)
-        shown = [name.strip() for cls, view, name in tabs
-                 if not re.search(r'full-only|hc-only|pf-only|manager-only|locked-only', cls or '') and view not in ('roles', 'pea', 'talent')]
-        self.assertEqual(shown, ['Home', 'Set Ups', 'Lists', 'Waste', 'Calendar', 'Schedule', 'Tasks', 'Forms', 'Manage'])
-        # PEA Scores sits after Schedule, for those who can open it.
-        views = [view for cls, view, name in tabs]
-        self.assertEqual(views.index('pea'), views.index('schedule') + 1)
+        # One row for everyone since Dec 8 2026 (Tim: "the bottom bar to be the same for all levels",
+        # every page reached the same way): the bar's places, the five categories as menus, Manage.
+        items = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)|<div class="tab-group" data-cat="(\w+)">', row)
+        shown = [(name.strip() or cat) for cls, view, name, cat in items
+                 if not re.search(r'locked-only', cls or '') and view != 'roles']
+        self.assertEqual(shown, ['Home', 'Set Ups', 'lists', 'Waste', 'scoreboards', 'talent', 'plan', 'culture', 'Manage'])
+        for gone in ('full-only', 'hc-only', 'pf-only', 'manager-only'):
+            self.assertNotIn(gone, ' '.join(c for c, *_ in items))
 
 
 if __name__ == '__main__':

@@ -38,7 +38,7 @@
 // carries Spanish (the glossary), as the Me page did.
 
 let pfList = null, pfListAt = 0, pfListLoading = false, pfListErr = '';
-let pfView = 'people';      // people | team (directors and the Admin Team)
+let pfView = 'people';      // people | tenure (tenure.js) | team (directors and the Admin Team)
 let pfFilter = 'all';
 let pfQuery = '';
 let pfOpen = '';            // the profile open ('' = the list)
@@ -193,7 +193,34 @@ function pfFromAddress(){
   if(typeof PL_PATHS !== 'undefined' && location.pathname.replace(/\/+$/, '') !== PL_PATHS.headcount) return;
   let h = '';
   try { h = decodeURIComponent(location.hash.slice(1)); } catch(e){ h = ''; }
+  if(h === PF_TENURE_HASH){ pfView = 'tenure'; pfOpen = ''; return; }
+  if(pfView === 'tenure') pfView = 'people';
   pfOpen = h;
+}
+// Tenure (tenure.js; Tim, Dec 9 2026): /talent/profiles#tenure, and the
+// Tenure row on Talent. Team Leads and up, the list's own rule.
+const PF_TENURE_HASH = 'tenure';
+function pfTenureShown(){ return pfMayList() && typeof tnHtml === 'function'; }
+function pfShowTenure(){
+  if(!pfTenureShown()) return;
+  pfOpen = ''; pfView = 'tenure';
+  const here = pfOnPage();
+  if(!here){
+    pfPending = true;
+    if(typeof launchShowTab === 'function') launchShowTab('headcount');
+    pfPending = false;
+  }
+  pfTenureAddress(here ? 'push' : 'replace');   // from Talent: one step back returns there
+  pfLoadList(false);
+  pfRender();
+  window.scrollTo(0, 0);
+}
+function pfTenureAddress(how){
+  if(!window.history || !history.pushState || !pfOnPage()) return;
+  if(typeof PL_PATHS !== 'undefined' && location.pathname.replace(/\/+$/, '') !== PL_PATHS.headcount) return;
+  const hash = pfView === 'tenure' ? '#' + PF_TENURE_HASH : '';
+  if(location.hash === hash) return;
+  history[how === 'push' ? 'pushState' : 'replaceState']({view: 'headcount'}, '', location.pathname + location.search + hash);
 }
 window.addEventListener('popstate', () => {
   if(!pfOnPage()) return;
@@ -606,7 +633,9 @@ function pfRender(){
     pfScrollToPart();
     return;
   }
-  const seg = pfFull() ? `<div class="pf-seg pf-views" role="group" aria-label="Show"><button type="button" class="${pfView === 'people' ? 'is-on' : ''}" aria-pressed="${pfView === 'people'}" data-pf-view="people">People</button><button type="button" class="${pfView === 'team' ? 'is-on' : ''}" aria-pressed="${pfView === 'team'}" data-pf-view="team">Team</button></div>` : '';
+  if(pfView === 'tenure' && !pfTenureShown()) pfView = 'people';
+  const views = [['people', 'People'], pfTenureShown() ? ['tenure', 'Tenure'] : null, pfFull() ? ['team', 'Team'] : null].filter(Boolean);
+  const seg = views.length > 1 ? `<div class="pf-seg pf-views" role="group" aria-label="Show">${views.map(([k, label]) => `<button type="button" class="${pfView === k ? 'is-on' : ''}" aria-pressed="${pfView === k}" data-pf-view="${k}">${label}</button>`).join('')}</div>` : '';
   const top = `<div class="pf-top"><h2 class="pf-title">Profiles</h2><p class="pf-sub">${pfFull() ? 'Everyone at Buda, and everything the hub knows about them' : 'Your Team Members and Trainers: where they are and how they’re growing'}</p></div>`;
   const teamForm = typeof hcForm !== 'undefined' && hcForm ? (typeof hcFormHtml === 'function' ? hcFormHtml() : '') : '';
   const importing = typeof hcImport !== 'undefined' && hcImport && typeof hcImportHtml === 'function' ? hcImportHtml() : '';
@@ -614,6 +643,11 @@ function pfRender(){
   if(pfView === 'team' && pfFull()){
     root.innerHTML = `<div class="pf-wrap">${top}${seg}${importing}${teamForm}${newProfile}${pfTeamHtml()}</div>`;
     if(teamForm && hcForm && !hcForm.id && typeof hcPickDraw === 'function') hcPickDraw();
+    return;
+  }
+  if(pfView === 'tenure'){
+    const body = pfList ? tnHtml(pfPeople(), {full: pfFull()}) : `<p class="pf-note">${pfListErr ? `${pfH(pfListErr)} <button type="button" class="ld-link" data-pf-retry>Try again</button>` : 'Loading…'}</p>`;
+    root.innerHTML = `<div class="pf-wrap tn-page">${top}${seg}${body}</div>`;
     return;
   }
   if(PF_WIDE.matches){
@@ -673,7 +707,14 @@ if(pfRoot){
     if(t.hasAttribute('data-pf-back')){ pfBack(); return; }
     if(t.hasAttribute('data-pf-retry')){ pfLoadList(true); return; }
     if(t.hasAttribute('data-pf-reload')){ if(pfOpen) pfLoadPerson(pfOpen); return; }
-    if(t.dataset.pfView){ pfView = t.dataset.pfView; if(pfView === 'team'){ pfOpen = ''; pfAddress('', 'replace'); if(typeof hcLoad === 'function') hcLoad(); } pfRender(); window.scrollTo(0, 0); return; }
+    if(t.dataset.pfView){
+      if(t.dataset.pfView === 'tenure'){ pfShowTenure(); return; }
+      const was = pfView;
+      pfView = t.dataset.pfView;
+      if(was === 'tenure'){ pfOpen = ''; pfTenureAddress('replace'); }
+      if(pfView === 'team'){ pfOpen = ''; pfAddress('', 'replace'); if(typeof hcLoad === 'function') hcLoad(); }
+      pfRender(); window.scrollTo(0, 0); return;
+    }
     if(t.dataset.pfFilter){ pfFilter = t.dataset.pfFilter; pfRender(); return; }
     if(t.dataset.pfTab){
       const [tab, part] = t.dataset.pfTab.split('-');

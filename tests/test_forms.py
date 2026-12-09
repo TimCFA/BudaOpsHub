@@ -15,6 +15,8 @@ import sys
 import time
 import unittest
 
+from navcats import cat_of, menu_on_computer
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import app as appmod  # noqa: E402
@@ -259,12 +261,12 @@ class InStep(unittest.TestCase):
 
     def test_page_wiring(self):
         page = read('cfa-buda-ops-hub-complete.html')
-        self.assertIn('data-view="forms">Forms <span class="sub"><i>Formularios</i></span></button>', page)
+        self.assertEqual(cat_of('forms'), 'plan')
         self.assertIn('<div class="view" id="formsView">', page)
         self.assertIn('data-manage-go="forms" data-mg-ic="forms"><span class="mg-lb">Forms</span>', page)
         self.assertIn('<script src="/static/forms/form-definitions.js" defer></script>\n<script src="/static/forms/forms-engine.js" defer></script>\n<script src="/static/js/forms.js" defer></script>', page)
-        # On the simplified site too (Tim, Oct 27 2026).
-        self.assertIn('class="tab" role="tab" aria-selected="false" aria-controls="formsView"', page)
+        # On the simplified site too (Tim, Oct 27 2026): the Plan and order menu is everyone's.
+        self.assertTrue(menu_on_computer('plan'))
         self.assertIn("'forms'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])
         self.assertIn("if(typeof fmSync === 'function') fmSync();", read('static', 'js', 'fohoe-and-safecount.js'))
         self.assertIn('.fm-page .of-root,.of-toast{--of-bg:var(--cfa-bg);', read('static', 'css', 'theme-cfa.css'))
