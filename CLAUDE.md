@@ -1319,7 +1319,9 @@ The PEAs tile on the card opens the PEA days on a sheet (Tim, Dec 6 2026:
 missed submitting a pea"; `thPeaSheetOpen`): a calendar from Day 1 through
 yesterday (green PEA, red none, grey not counted, pale not on; a tap on a
 day says what happened), each trainer with their shifts and how many have
-no PEA, and the days without one. The trainer is Set Ups' pairing
+no PEA, and the days without one. The tile stays the other tiles' shade
+when PEAs are missing (Tim, Dec 9 2026: "I don't like it being red if we
+miss a single submission"), green when every shift has one. The trainer is Set Ups' pairing
 (`trainPairs`: the day's pick, else the standing trainer when both worked
 that side that day; `day_trainers`), kept for good beside the hours under
 `training/trainers/<date>` because day picks go after two weeks; a day
