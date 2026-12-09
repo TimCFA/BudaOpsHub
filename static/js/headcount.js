@@ -613,22 +613,7 @@ function hcOffRowHtml(d){
     </div>`;
 }
 
-// Why people leave over the last year: the types, most first.
-function hcWhyHtml(s){
-  const since = hcAddDays(today, -365);
-  const year = s.logged.filter(d => hcWhen(d) >= since);
-  if(year.length < 2) return '';
-  const counts = {};
-  year.forEach(d => { counts[d.type] = (counts[d.type] || 0) + 1; });
-  const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const max = rows[0][1];
-  return `
-    <section class="hc-card">
-      <h3 class="hc-h">Why they leave <span>last 12 months</span></h3>
-      ${rows.map(([type, n]) => `
-        <div class="hc-why"><span class="hc-why-l">${escapeHtml(hcTypeLabel(type))}</span><span class="hc-why-bar"><i style="width:${(n / max * 100).toFixed(1)}%"></i></span><b>${n}</b></div>`).join('')}
-    </section>`;
-}
+// Why people leave: Turnover over time's card (turnover-trend.js, Dec 9 2026).
 
 function hcHistoryHtml(){
   const counts = (hcData.counts || []).slice(-10).reverse();
@@ -665,7 +650,7 @@ function hcTeamPageHtml(){
     ${hcLeavingHtml(s)}
     ${hcPinCardHtml()}
     ${hcDeparturesHtml(s)}
-    ${hcWhyHtml(s)}
+    ${empty || typeof ttHtml !== 'function' ? '' : ttHtml()}
     ${hcHistoryHtml()}`;
 }
 

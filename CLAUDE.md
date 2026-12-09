@@ -217,6 +217,24 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+## Turnover over time
+
+Profiles → Team, under Rotated off (Tim, Dec 9 2026: "a way to analyze not
+just the most recent turnover and retention stats"; he picked the hub's own
+record, by month, from the mock-up; `static/js/turnover-trend.js`, prefix
+`tt`, `static/css/turnover-trend.css`): the last 12 months' turnover (who
+left over the average team, since the first PIN report until there are 12
+months; against the 12 before once 24 are kept), quit and let go, the share
+of hires still here at day 90; left and joined as bars by month (12 months or
+All kept); a row a month with its %, a tap lists who left and joined; still
+here at 90 days by hire month (counted once all are past day 90); why they
+left and how many could be rehired (it replaced "Why they leave"). Read only
+from what `/api/team/headcount` already sends directors and the Admin Team
+(counts, departures, hires): nothing new is kept or uploaded. A departure
+still to come or marked a false alarm doesn't count; one waiting to be
+explained does. No Analytics Hub turnover report is read. English only.
+Tests: `tests/test_turnover_trend.py` (runs the page's logic in node).
+
 ## Page links
 
 Every page has its own address (Tim, Nov 23 2026): `/setups`,
