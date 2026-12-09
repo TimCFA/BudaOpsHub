@@ -242,10 +242,12 @@
     {key: 'week', label: 'This week', es: 'Esta semana', about: 'The goal and the six lead measures', full: true},
     {key: 'quarter', label: 'Quarter', es: 'Trimestre', about: 'Week by week, and business metrics', full: true},
     {key: 'waste', label: 'Waste', es: 'Desperdicio', about: 'Day, week, month, trends and streaks'},
+    {key: 'systems', label: 'Systems', es: 'Sistemas', about: 'Waste logged by its deadlines', lead: true},
     {key: 'gx', label: 'Guest', es: 'Huéspedes', about: 'OSAT, speed of service, DT rank', full: true},
     {key: 'zones', label: 'Zones', es: 'Zonas', about: 'Zone reset leaders, and the weak zones'}
   ];
-  const boardShown = b => !b.full || !(typeof launchIsOn === 'function' && launchIsOn());
+  // `lead`: Team Leads and up, on either site (Systems; systems.js syShown).
+  const boardShown = b => (!b.full || !(typeof launchIsOn === 'function' && launchIsOn())) && (!b.lead || (typeof siLeadOrUp === 'function' && siLeadOrUp()));
   window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
     const named = g.views.filter(v => PAGES[v]);

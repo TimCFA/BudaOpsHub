@@ -47,7 +47,7 @@ function activateView(view){
   document.getElementById(view+'View').classList.add('active');
   if(view === 'positions') renderPositionsTab();
   if(view === 'schedule') renderTeamSchedule();
-  if(view === 'wastelog'){ renderGrid(); renderTape(); }
+  if(view === 'wastelog'){ renderGrid(); renderTape(); if(typeof syLoadToday === 'function'){ syWasteLine(); syLoadToday(opened); } }
   if(view === 'zonereset'){ if(opened && typeof zrArrive === 'function') zrArrive(); renderZoneResetView(); renderWalkthroughsPage(); }   // zone-page.js: the cards rise in when the tab opens
   if(view === 'safecount') renderSafeCount();
   if(view === 'foodsafety'){ renderFoodSafety(); rpRenderFoodSafetyFindings(); }
@@ -57,6 +57,7 @@ function activateView(view){
     // are the full site's; bottom-nav.js BOARDS) gives way to Waste, and an
     // address's #board opens that board (/scoreboards#zones).
     {
+      if(typeof sySyncTab === 'function') sySyncTab();     // systems.js: Systems is Team Leads and up
       const ok = typeof window.hubBoards === 'function' ? window.hubBoards() : ['week', 'quarter', 'waste', 'gx', 'zones'];
       const want = opened && /^\/scoreboards?\/?$/.test(location.pathname) && location.hash.slice(1);
       const on = document.querySelector('#scoreboardView .sb-panel.active');
@@ -112,6 +113,7 @@ function sbShowPanel(key){
   // The Levelset scoreboard (TX) loads when its panel opens, not with every page.
   panel.querySelectorAll('iframe[data-src]').forEach(f => { if(!f.src) f.src = f.dataset.src; });
   if(key === 'zones' && typeof sbRenderZones === 'function') sbRenderZones();   // zone-page.js: the leaders
+  if(key === 'systems' && typeof syActivate === 'function') syActivate();       // systems.js
   // The board is in the address while Scoreboards shows (/scoreboards#waste).
   const sb = document.getElementById('scoreboardView');
   if(sb && sb.classList.contains('active') && window.history && history.replaceState && location.hash !== '#' + key) history.replaceState(history.state, '', location.pathname + location.search + '#' + key);

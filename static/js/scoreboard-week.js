@@ -238,7 +238,7 @@ function sbwHead(){
   const el = document.getElementById('sbHead');
   if(!el) return;
   const p = sbwPanel();
-  const sub = p === 'quarter' ? `Quarter · ${sbwData ? sbwData.quarter : 'week by week'}` : p === 'waste' ? 'Waste · today, the period and the trend' : p === 'gx' ? 'Guest: OSAT, speed and DT rank' : p === 'zones' ? 'Zones: who finishes them, and the weak ones' : sbwWeekLabel();
+  const sub = p === 'quarter' ? `Quarter · ${sbwData ? sbwData.quarter : 'week by week'}` : p === 'waste' ? 'Waste · today, the period and the trend' : p === 'gx' ? 'Guest: OSAT, speed and DT rank' : p === 'zones' ? 'Zones: who finishes them, and the weak ones' : p === 'systems' ? 'Systems: done by their deadlines' : sbwWeekLabel();
   el.innerHTML = `<div class="tr-head"><h1 class="tr-h1">Scoreboards</h1><span class="tr-sub">${sbwEsc(sub)}</span></div>`;
 }
 
@@ -320,7 +320,7 @@ function sbwActivate(opened){
 // Open one board (the computer's Scoreboards menu, a link from Waste or
 // Zone Resets, the address's #board). A board this device's site doesn't
 // have (This week, Quarter and Guest are the full site's) opens Waste.
-const SB_BOARDS = ['week', 'quarter', 'waste', 'gx', 'zones'];
+const SB_BOARDS = ['week', 'quarter', 'waste', 'systems', 'gx', 'zones'];
 function sbBoardsShown(){ return typeof window.hubBoards === 'function' ? window.hubBoards() : SB_BOARDS; }
 function sbOpenBoard(board){
   sbwChosen = true;

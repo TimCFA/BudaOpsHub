@@ -1,0 +1,60 @@
+/* ===== Systems (systems.js; Tim, Dec 9 2026) =====
+   Scoreboards → Systems in the hub's language, drawn with Trials' tr-
+   pieces: the navy banner, a white card per part, rows with a share bar,
+   the days as a grid of washed pills (good on time, warn late, bad missed,
+   a red ring for "due now"), and the Waste page's one line. Every colour is
+   a token, so dark follows. */
+.sy-nav{display:flex;align-items:center;gap:8px;margin:0 0 14px;}
+.sy-step{flex:none;width:46px;min-height:46px;border:1px solid var(--inset-line);border-radius:14px;background:var(--cfa-white);color:var(--text-primary);font:600 24px/1 var(--font-ui);cursor:pointer;}
+.sy-step:disabled{opacity:.35;cursor:default;}
+.sy-when{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--inset);font:700 17px/1.15 var(--font-display);color:var(--text-primary);text-align:center;}
+.tr-banner .sy-big{font-size:44px;line-height:1;}
+.sy-note{margin:0;font-size:14px;color:var(--text-secondary);line-height:1.45;}
+.sy-foot{margin:0;padding:8px 16px 14px;font-size:12.5px;color:var(--text-secondary);line-height:1.4;}
+.sy-sub{display:block;font-size:13px;color:var(--text-secondary);margin-top:2px;}
+.sy-sys{cursor:default;}
+.sy-sys b{font-size:15px;}
+.sy-pct{flex:none;font:700 24px/1 var(--font-display);color:var(--text-primary);font-variant-numeric:tabular-nums;}
+.sy-bar{display:block;height:6px;margin-top:8px;border-radius:4px;background:var(--inset-track);}
+.sy-bar i{display:block;height:100%;border-radius:4px;background:var(--good);}
+.sy-sys.is-warn .sy-bar i{background:var(--warn);}
+.sy-sys.is-bad .sy-bar i{background:var(--bad);}
+.sy-scroll{overflow-x:auto;padding:0 10px;}
+.sy-grid{width:100%;border-collapse:collapse;font-size:13px;}
+.sy-grid th{padding:4px 2px;font-size:11.5px;font-weight:600;color:var(--text-secondary);text-align:center;line-height:1.2;}
+.sy-grid tbody th{text-align:left;font-size:13px;color:var(--text-primary);white-space:nowrap;padding-left:6px;}
+.sy-grid td{padding:5px 2px;text-align:center;border-top:1px solid var(--border);}
+.sy-grid tbody th{border-top:1px solid var(--border);}
+.sy-grid tr.is-today th{color:var(--cfa-red);}
+.sy-d{display:inline-block;min-width:46px;padding:4px 6px;border-radius:8px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sy-d[data-sy-who]{cursor:pointer;}
+.sy-d.is-ok{background:var(--good-fill);color:var(--good-ink);}
+.sy-d.is-late{background:var(--warn-fill);color:var(--warn-ink);}
+.sy-d.is-miss{background:var(--bad-fill);color:var(--bad-ink);}
+.sy-d.is-wait{background:var(--inset);color:var(--text-secondary);font-weight:600;}
+.sy-d.is-now{background:var(--cfa-white);color:var(--cfa-red);box-shadow:inset 0 0 0 1.5px var(--cfa-red);}
+.sy-miss{cursor:default;}
+.sy-ini{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--inset);color:var(--cfa-navy);font-size:12px;font-weight:800;}
+.sy-miss.is-miss .sy-ini{background:var(--bad-fill);color:var(--bad-ink);}
+.sy-more summary{padding:10px 16px;font-size:14px;font-weight:600;color:var(--cfa-navy);cursor:pointer;}
+.sy-set .sy-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid var(--border);font-size:15px;}
+.sy-set .tr-eyebrow + .sy-f{border-top:0;}
+.sy-set .sy-f.is-col{flex-direction:column;align-items:flex-start;}
+.sy-set input[type=time]{min-height:42px;padding:6px 10px;border:1px solid var(--inset-line);border-radius:10px;background:var(--inset);color:var(--text-primary);font:600 16px var(--font-ui);}
+.sy-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.sy-chip{min-width:46px;min-height:38px;padding:0 8px;border:0;border-radius:10px;background:var(--inset);color:var(--text-secondary);font:600 13px var(--font-ui);cursor:pointer;}
+.sy-chip.is-on{background:var(--text-primary);color:#fff;}
+.sy-actions{display:flex;gap:10px;padding:0 16px 16px;}
+.sy-actions .tr-btn{flex:1;}
+
+/* The Waste page's one line: the next deadline for the side being logged. */
+.sy-line{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow);border-left:5px solid var(--cfa-navy);}
+.sy-line.is-bad{border-left-color:var(--cfa-red);}
+.sy-line.is-good{border-left-color:var(--good);}
+.sy-line.is-warn{border-left-color:var(--warn);}
+.sy-line-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.sy-line-t b{font-size:15px;color:var(--text-primary);}
+.sy-line-t > span{font-size:13px;color:var(--text-secondary);}
+.sy-line .es{display:block;font-weight:500;font-size:12px;color:var(--text-secondary);}
+.sy-none{flex:none;min-height:40px;padding:6px 12px;border:0;border-radius:10px;background:var(--inset);color:var(--cfa-navy);font:700 13px var(--font-ui);cursor:pointer;}
+.sy-none:disabled{opacity:.5;}

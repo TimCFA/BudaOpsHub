@@ -4169,6 +4169,20 @@ import roster_off_api
 
 roster_off_api.register(app, me=_pass_me, ref=lambda path: db.reference(path))
 
+# ===== SYSTEMS (Dec 9 2026) =====
+# Was each system done by its deadline (Tim: "for the sake of systems
+# completion tracking, to track waste logging"): waste logged by 2:00 PM and
+# by close, per side, from the waste log's own times (systems_api.py; the
+# board is Scoreboards → Systems, static/js/systems.js). Events (Nothing to
+# log, the deadlines) under systems/ in Firebase, one record each.
+import systems_api
+
+def _systems_waste_entries():
+    return ((_read_sections() or {}).get('waste') or {}).get('entries') or []
+
+systems_api.register(app, me=_pass_me, entries=_systems_waste_entries, ref=lambda path: db.reference(path),
+                     tz=levelset_sync.STORE_TZ)
+
 # ===== CELEBRATE (Dec 4 2026) =====
 # Birthdays and work anniversaries from Profiles, and shout-outs
 # (celebrate_api.py; the page is static/js/celebrate.js). The team sees the
