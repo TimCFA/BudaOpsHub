@@ -31,12 +31,11 @@ function tasksShown(){ return TASKS_SHOWN; }
 // The same for Roles, and the Tools tab on a computer (Tim, Dec 4 2026:
 // "lets hide roles as well. that will also be a future feature we come back
 // to but doesn't need its own tab. Same with tools"). Roles: no tab, no Hub
-// row; the page and /roles stay for Team Leads and up. Tools: no tab; its
-// pages move where the rest of the hub already keeps them, the Prep Board
-// into the Lists menu and Know the Numbers and the Forecast under a
-// Scoreboard menu (the Hub's Numbers group), so none of them is lost.
+// row; the page and /roles stay for Team Leads and up. The Tools tab is gone
+// for good since Dec 8 2026 (one row for everyone, bottom-nav.js CATS): the
+// Prep Board is under Lists, Know the Numbers under Scoreboards, the
+// Forecast under Plan and order.
 const ROLES_SHOWN = false;
-const TOOLS_TAB_SHOWN = false;
 // CEM Insights is off the site for now ("we can add it back on in the
 // future but we don't need that functionality at all right now"): no pill,
 // no Hub row, no link from Guest Obsession, and its address opens Home. The
@@ -46,7 +45,6 @@ const CEM_SHOWN = false;
 function offForNow(view){
   return (view === 'tasks' && !TASKS_SHOWN) || (view === 'roles' && !ROLES_SHOWN) || (view === 'cem' && !CEM_SHOWN);
 }
-document.body.classList.toggle('tools-off', !TOOLS_TAB_SHOWN);
 document.body.classList.toggle('cem-off', !CEM_SHOWN);
 // Off the simplified site (Tim, Oct 27 2026): a link to one opens Home.
 const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
@@ -60,44 +58,33 @@ const LAUNCH_LISTS = [
   {view: 'timers', label: 'Timers', sub: 'Temporizadores'},
   {view: 'foodsafety', label: 'Food Safety', sub: 'Seguridad'},
   {view: 'safecount', label: 'Safe Count', sub: 'Caja Fuerte'},
-  // Hospitality Supplies (hospitality.js; Tim, Dec 6 2026): Team Leads and up, like the Safe Count.
-  {view: 'hospitality', label: 'Hospitality', sub: 'Hospitalidad'},
-  // The simplified site only (launch: true); the full site has it in Tools.
-  {view: 'prepboard', label: 'Prep Board', sub: 'Preparación', launch: true},
-];
-// Tools (Tim, Oct 23 2026): the pages that work the numbers for us. The
-// Forecast and CEM Insights are for the full site (managers).
-const LAUNCH_TOOLS = [
+  // The Prep Board: a list for everyone since Dec 9 2026 (it was the full
+  // site's Tools). Hospitality Supplies moved to Plan and order then
+  // (bottom-nav.js CATS): it's the month's order, not a list for the shift.
   {view: 'prepboard', label: 'Prep Board', sub: 'Preparación'},
-  // Know the Numbers (kn-page.js): Team Leads and up, on the full site (Oct 27 2026).
-  {view: 'knownumbers', label: 'Know the Numbers', sub: 'Los números', leaders: true, full: true},
-  {view: 'forecast', label: 'Sales & Labor Forecast', sub: 'Pronóstico', full: true},
-  {view: 'cem', label: 'CEM Insights', sub: 'Encuestas', full: true},
 ];
-// The Waste tab: logging, and the waste scoreboard (Tim, Oct 18 2026). On
-// the scoreboard the team sees the Waste panel's waste cards only.
-const LAUNCH_WASTE = [
-  {view: 'wastelog', label: 'Log Waste', sub: 'Registrar'},
-  {view: 'scoreboard', label: 'Scoreboard', sub: 'Tablero'},
-];
-const LAUNCH_SUBNAVS = [LAUNCH_LISTS, LAUNCH_WASTE, LAUNCH_TOOLS];
+// One pill row, the same for everyone (Tim, Dec 8 2026: "different levels had
+// different ways of accessing certain things"). It was the simplified site's
+// only, with a Waste row (Log Waste / Scoreboard) and a Tools row (Prep Board,
+// Know the Numbers, the Forecast) for the full site; the Waste scoreboard
+// lives in Scoreboards now and Know the Numbers and the Forecast in their
+// categories (bottom-nav.js CATS), so Lists is the one row left.
+const LAUNCH_SUBNAVS = [LAUNCH_LISTS];
 let launchManager = false;
 
 // The pill row at the top of a list page, with the open one marked.
 function launchSubnavRender(view){
-  const group = LAUNCH_SUBNAVS.find(g => g.some(l => l.view === view && !(l.launch && !launchIsOn())));
+  const group = LAUNCH_SUBNAVS.find(g => g.some(l => l.view === view));
   if(!group) return;
   // Safe Count isn't for Team Members or Trainers.
   const hidden = l => (['safecount', 'hospitality'].includes(l.view) && typeof scHidden === 'function' && scHidden())
-    || (l.full && launchIsOn())
     || offForNow(l.view)
-    || (l.launch && !launchIsOn())
-    || (l.leaders && typeof knPageShown === 'function' && !knPageShown());
+    || (l.leaders && typeof scHidden === 'function' && scHidden());   // Huddle: Team Leads and up
   if(!group.some(l => l.view === view && !hidden(l))) return;
   const root = document.getElementById(view + 'View');
   const nav = root.querySelector('[data-launch-subnav]');
   if(!nav) return;
-  nav.setAttribute('aria-label', group === LAUNCH_LISTS ? 'Lists' : group === LAUNCH_WASTE ? 'Waste' : 'Tools');
+  nav.setAttribute('aria-label', 'Lists');
   const shown = group.filter(l => !hidden(l));
   // A device nobody signed in on: say where Huddle and Safe Count went, at
   // the bottom of the page, so the list itself comes first (Tim, Oct 28 2026).
@@ -110,7 +97,7 @@ function launchSubnavRender(view){
     root.appendChild(hint);
   }
   if(hint) hint.hidden = !showHint;
-  // One page in the group (the team's Tools): no pill row.
+  // One page in the group: no pill row.
   nav.hidden = shown.length < 2;
   nav.innerHTML = shown.map(l => {
     const on = l.view === view;

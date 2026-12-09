@@ -744,7 +744,7 @@ def _page_html():
 # address names. tests/test_page_links.py keeps the two lists the same.
 PAGE_PATHS = (
     '/setups', '/lists/zones', '/lists/huddle', '/lists/timers', '/lists/food-safety',
-    '/lists/safe-count', '/prep', '/waste', '/scoreboard', '/schedule', '/tasks',
+    '/lists/safe-count', '/prep', '/waste', '/scoreboards', '/schedule', '/tasks',
     '/calendar', '/forms', '/talent/profiles', '/roles', '/directors', '/numbers',
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
@@ -763,7 +763,10 @@ def serve_html():
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
-for _path in PAGE_PATHS:
+# Old addresses that still open their page (page-links.js PL_OLD_PATHS).
+OLD_PAGE_PATHS = ('/scoreboard',)
+
+for _path in PAGE_PATHS + OLD_PAGE_PATHS:
     app.add_url_rule(_path, 'page' + _path.replace('/', '_').replace('-', '_'), serve_html, strict_slashes=False)
 
 @app.after_request

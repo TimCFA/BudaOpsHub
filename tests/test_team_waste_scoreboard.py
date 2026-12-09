@@ -80,14 +80,20 @@ class WasteDaysRoute(unittest.TestCase):
 
 
 class PageWiring(unittest.TestCase):
-    def test_waste_tab_has_the_scoreboard_pill(self):
+    def test_waste_page_has_one_line_to_its_board(self):
+        # Tim, Dec 8 2026: a director reached the Waste scoreboard through Hub, a team member through
+        # Waste → Scoreboard. Now it lives in Scoreboards for everyone, and the Waste page has one line
+        # to it (the same for every role), not a pill row.
         launch = read('static', 'js', 'launch-mode.js')
         self.assertRegex(launch, r"const LAUNCH_VIEWS = \[[^\]]*'scoreboard'")
-        self.assertIn("{view: 'scoreboard', label: 'Scoreboard', sub: 'Tablero'}", launch)
-        self.assertIn("const LAUNCH_SUBNAVS = [LAUNCH_LISTS, LAUNCH_WASTE, LAUNCH_TOOLS];", launch)
+        self.assertNotIn('LAUNCH_WASTE', launch)
         page = read('cfa-buda-ops-hub-complete.html')
-        self.assertIn('data-view="wastelog" data-views="wastelog scoreboard"', page)
-        self.assertEqual(page.count('<nav class="launch-subnav launch-only" aria-label="Waste" data-launch-subnav></nav>'), 2)
+        self.assertNotIn('aria-label="Waste" data-launch-subnav', page)
+        self.assertIn('data-view="wastelog">Waste <span class="sub">', page)
+        log = page.split('id="wastelogView"')[1].split('<div class="view"')[0]
+        self.assertIn('<button type="button" class="waste-sb-link" data-sb-open="waste">', log)
+        self.assertIn('data-es="Waste scoreboard"', log)
+        self.assertIn("if(open){ sbOpenBoard(open.dataset.sbOpen); return; }", read('static', 'js', 'scoreboard-week.js'))
 
     def test_only_the_waste_cards_on_the_simplified_site(self):
         page = read('cfa-buda-ops-hub-complete.html')
@@ -105,14 +111,14 @@ class PageWiring(unittest.TestCase):
         # Dec 6 2026), drawn by waste-period.js under Waste by period.
         self.assertEqual(re.findall(r'class="standup-card">\s*<h3>([^<]+)</h3>', panel), [])
         self.assertIn('<div id="wastePeriodRoot"></div>\n\n    <div id="wastePatternsRoot"></div>\n\n    <div id="wasteDashRoot"></div>', panel)
-        self.assertIn('<nav class="sb-subtabs sb-not-waste">', page)
+        self.assertIn('<nav class="sb-subtabs" aria-label="Scoreboards">', page)
         wp = read('static', 'js', 'waste-period.js')
         self.assertIn("tile('Food safety', fs, inRow(fs), 'sb-not-waste'", wp)     # Under the limit stays for everyone
         self.assertNotIn('OE Walkthrough', panel)
         self.assertIn('<div id="customScoreboardContainer" class="sb-not-waste"></div>', page)
         self.assertIn('body.launch-mode .sb-not-waste{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
         nav = read('static', 'js', 'navigation.js')
-        self.assertIn("if(typeof launchIsOn === 'function' && launchIsOn()) sbShowPanel('waste');", nav)
+        self.assertIn("else if(!ok.includes(cur)) sbShowPanel(ok.includes('waste') ? 'waste' : ok[0]);", nav)
 
     def test_old_trend_cards_are_gone(self):
         oi = read('static', 'js', 'operational-intelligence.js')

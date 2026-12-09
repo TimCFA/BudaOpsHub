@@ -11,6 +11,8 @@ import os
 import re
 import sys
 import unittest
+
+from navcats import cat_of, menu_on_computer
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -635,7 +637,7 @@ class Page(unittest.TestCase):
             self.assertIn(line, bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="talentRoot"', html)
-        self.assertIn('data-view="talent" data-views="newhires trials guides"', html)
+        self.assertEqual([cat_of(v) for v in ('newhires', 'trials', 'guides')], ['talent'] * 3)
 
     def test_the_card_reads_top_to_bottom(self):
         # Tim, Dec 4 2026: "easy for the human eye to decipher quickly": who

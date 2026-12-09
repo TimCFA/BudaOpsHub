@@ -6,6 +6,8 @@ import os
 import subprocess
 import unittest
 
+from navcats import cat_of
+
 import app as appmod
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -262,8 +264,9 @@ class Brief(unittest.TestCase):
 
 class Page(unittest.TestCase):
     def test_tab_view_and_manage_card(self):
-        self.assertIn('data-view="directors"', PAGE)
-        self.assertIn('class="tab manager-only" role="tab" aria-selected="false" aria-controls="directorsView"', PAGE)
+        # Under Talent since Dec 8 2026, shown only to a manager session (bottom-nav.js can()).
+        self.assertEqual(cat_of('directors'), 'talent')
+        self.assertIn('id="directorsView"', PAGE)
         self.assertIn('id="teamListRoot"', PAGE)                 # the director team is edited in the team list (Oct 23 2026)
         self.assertLess(PAGE.index('/static/js/forecast.js'), PAGE.index('/static/js/directors.js'))
 

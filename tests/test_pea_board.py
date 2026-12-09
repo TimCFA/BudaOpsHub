@@ -11,6 +11,8 @@ import os
 import re
 import sys
 import unittest
+
+from navcats import cat_of, menu_on_computer
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -302,7 +304,7 @@ class Wiring(unittest.TestCase):
         js = read('static', 'js', 'pea-board.js')
         self.assertIn('<h2 class="psc-title">PEAs', js)
         self.assertNotIn('PEA Scores</h2>', js)
-        self.assertIn('data-view="pea">PEAs <span class="sub">', read('cfa-buda-ops-hub-complete.html'))
+        self.assertEqual(cat_of('pea'), 'talent')
         self.assertIn("pea: 'PEAs'", read('static', 'js', 'hub-health.js'))
         self.assertIn("peascores: 'PEAs'", read('static', 'js', 'right-now.js'))
         self.assertIn("'PEAs': 'Evaluaciones PEA',", read('static', 'js', 'spanish.js'))

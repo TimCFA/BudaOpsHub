@@ -10,6 +10,8 @@ import os
 import re
 import sys
 import unittest
+
+from navcats import cat_of, menu_on_computer
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -391,7 +393,7 @@ class Page(unittest.TestCase):
         self.assertIn('id="timersRoot"', html)
         self.assertIn('<script src="/static/js/timers.js" defer></script>', html)
         self.assertIn('/static/css/timers.css', html)
-        self.assertIn('data-views="zonereset huddle timers foodsafety safecount prepboard hospitality"', html)
+        self.assertEqual(cat_of('timers'), 'lists')
         self.assertIn("view === 'timers' && typeof tmActivate === 'function'", self.read('static', 'js', 'navigation.js'))
         lm = self.read('static', 'js', 'launch-mode.js')
         self.assertIn("{view: 'timers', label: 'Timers'", lm)

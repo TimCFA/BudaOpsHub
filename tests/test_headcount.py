@@ -13,6 +13,8 @@ import sys
 import types
 import unittest
 
+from navcats import cat_of, menu_on_computer
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
@@ -332,7 +334,7 @@ class HeadcountTest(unittest.TestCase):
         self.assertIn('<div class="view" id="headcountView">', page)
         # A tab of its own for those who can open it (Tim, Oct 21 2026: no clean way to the permit dates);
         # Profiles since Dec 3 2026, for Team Leads and up.
-        self.assertIn('<button type="button" class="tab pf-only" role="tab" aria-selected="false" aria-controls="headcountView" data-view="headcount">Profiles', page)
+        self.assertEqual(cat_of('headcount'), 'talent')                  # under Talent, for those can() lets in
         js = read('static', 'js', 'headcount.js')
         self.assertIn("document.body.classList.toggle('hc-allowed', ok);", js)
         # Loaded ahead when the tab shows; dropped at sign-out (Oct 22 2026).

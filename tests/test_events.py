@@ -6,6 +6,8 @@ import os
 import subprocess
 import unittest
 
+from navcats import cat_of, menu_on_computer
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER = os.path.join(ROOT, 'tests', 'events_runner.js')
 
@@ -162,7 +164,8 @@ class CalendarPage(unittest.TestCase):
         root = os.path.join(os.path.dirname(__file__), '..')
         read = lambda *p: open(os.path.join(root, *p), encoding='utf-8').read()
         page, nav, launch = read('cfa-buda-ops-hub-complete.html'), read('static', 'js', 'navigation.js'), read('static', 'js', 'launch-mode.js')
-        self.assertIn('<button type="button" class="tab" role="tab" aria-selected="false" aria-controls="calendarView" data-view="calendar">', page)
+        self.assertEqual(cat_of('calendar'), 'plan')                     # Plan and order, the same menu for everyone
+        self.assertTrue(menu_on_computer('plan'))
         self.assertNotIn("view === 'calendar' ||", nav)
         self.assertRegex(launch, r"const LAUNCH_VIEWS = \[[^\]]*'calendar'")
         self.assertNotIn("'calendarView', 'uniformsView'", launch)

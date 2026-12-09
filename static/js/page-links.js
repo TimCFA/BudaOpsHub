@@ -17,7 +17,7 @@ const PL_PATHS = {
   hospitality: '/lists/hospitality',
   prepboard: '/prep',
   wastelog: '/waste',
-  scoreboard: '/scoreboard',
+  scoreboard: '/scoreboards',
   schedule: '/schedule',
   builder: '/schedule/build',
   tasks: '/tasks',
@@ -42,11 +42,15 @@ const PL_PATHS = {
   manage: '/manage',
   hub: '/hub'
 };
+// Old addresses that still open their page (app.py OLD_PAGE_PATHS): the
+// Scoreboard became Scoreboards on Dec 9 2026, one place for every board.
+const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
 
 (function(){
   if(typeof activateView !== 'function' || !window.history || !history.pushState) return;
   const views = {};
   Object.keys(PL_PATHS).forEach(v => { views[PL_PATHS[v]] = v; });
+  Object.keys(PL_OLD_PATHS).forEach(p => { views[p] = PL_OLD_PATHS[p]; });
   const viewOf = path => views[String(path || '/').replace(/\/+$/, '') || '/'];
   const current = () => { const v = document.querySelector('.view.active'); return v ? v.id.replace(/View$/, '') : 'home'; };
 

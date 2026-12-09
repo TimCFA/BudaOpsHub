@@ -3928,14 +3928,8 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .tab-dropdown-item .tab-about{display:block;margin-top:2px;font-family:var(--font-ui);font-size:12px;font-weight:400;line-height:1.3;color:var(--text-secondary);white-space:normal;}
 .hub-none{margin:8px 2px;color:var(--text-secondary);}
 /* Talent (/talent; Tim, Dec 2 2026): the talent pages as full-width rows, each with what it's for. */
-body.talent-off .tab[data-view="talent"]{display:none !important;}
-body.tasks-off .tab[data-view="tasks"]{display:none !important;}   /* Tasks off every tab for now (TASKS_SHOWN, launch-mode.js) */
-/* The Tools tab is off for now (TOOLS_TAB_SHOWN, launch-mode.js): its pages
-   move into the Lists menu (Prep Board) and a Scoreboard menu (Know the
-   Numbers, Forecast), which show only while it's off. CEM is off the site. */
-body.tools-off .tab[data-views~="knownumbers"],
-body.tools-off .tab[data-view="scoreboard"]{display:none !important;}
-body:not(.tools-off) .tools-moved{display:none !important;}
+/* Tasks, Roles and CEM stay off every menu while their switches are off (launch-mode.js offForNow, bottom-nav.js can()):
+   the computer's menus are filled from the Hub's list, so there is no tab to hide (Dec 8 2026). */
 body.cem-off .gx-cem-link{display:none !important;}
 .talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
 .talent-list{display:grid;gap:8px;}
@@ -4377,3 +4371,24 @@ body.locked-out #hdrWaste{display:none !important;}
 .si-dev-form input{flex:1;min-width:180px;min-height:44px;padding:8px 12px;border:1px solid var(--inset-line, var(--border));border-radius:12px;background:var(--inset);font-family:var(--font-ui);font-size:16px;color:var(--text-primary);}
 .si-dev-form .btn{flex:none;}
 @media (max-width:520px){ .si-dev-form .si-dev-ic{display:none;} .si-dev-form .btn{width:100%;} }
+
+/* One way around (Tim, Dec 8 2026: "the bottom bar to be the same for all levels"; scoreboards "housed only
+   in a scoreboards category"). The computer's row is the same five categories for everyone (bottom-nav.js
+   CATS, menus()); a category with nothing this person can open hides. */
+.tabs .tab-group[hidden]{display:none !important;}
+.tabs .tab-group[data-cat] .tab-dropdown{min-width:280px;}
+.tab-badges[hidden]{display:none !important;}
+/* The Waste page's one line to its board, and Zone Resets' line to Zone reset leaders: rows like Hub's. */
+.waste-sb-link,.zr-lb-link{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);text-align:left;cursor:pointer;color:var(--text-primary);font-family:var(--font-ui);}
+.waste-sb-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--inset);color:var(--eyebrow);}
+.waste-sb-tx,.zr-lb-link>span:first-child{display:flex;flex-direction:column;flex:1;min-width:0;}
+.waste-sb-tx b,.zr-lb-link b{font-size:15px;font-weight:800;}
+.waste-sb-tx small,.zr-lb-link small{font-size:12.5px;color:var(--text-secondary);}
+.waste-sb-go{flex:none;font-size:22px;line-height:1;color:var(--text-tertiary);}
+.zr-lb-link .zr-h-go{display:inline-flex;}
+.waste-sb-link:active,.zr-lb-link:active{background:var(--inset-faint);}
+.waste-sb-link:focus-visible,.zr-lb-link:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px;}
+.tab-dropdown-item .bnav-badge{margin-left:6px;vertical-align:1px;}
+#sbZonesRoot .zr-lb{margin-top:0;}
+#sbZonesRoot>*+*{margin-top:14px;}
+.tabs .tab-group[data-cat] .tab-group-label .sub{display:block;margin-top:2px;font-weight:400;}

@@ -161,6 +161,8 @@ const ES = {
   'No one by that name free for this daypart': 'Nadie con ese nombre libre en este turno',
   'Add them with Add Team Member under the roster.': 'Agréguelo con Agregar miembro del equipo debajo del horario.',
   'Export': 'Exportar',
+  'Waste scoreboard': 'Tablero de desperdicio',
+  'Day, week, month and trends, in Scoreboards': 'Día, semana, mes y tendencias, en Tableros',
   'Export waste': 'Exportar desperdicio',
   'Last week': 'La semana pasada',
   'Last month': 'El mes pasado',
