@@ -237,8 +237,13 @@ the manager PIN and the Admin Team (`_turnover_access`; the build's pick,
 Tim may change it). Front or kitchen is not asked: it comes from the
 schedule. The next PIN report finds them by PIN; a report that spells them
 another way moves their profile to its spelling (`_profiles_follow_pins`).
-"No PIN for them? Save a profile only" is the old profile-only add. Tests:
-`tests/test_team_add.py`.
+"No PIN for them? Save a profile only" is the old profile-only add. It is
+also how a director is added (Tim, Dec 11 2026: "remove the add a director
+function, let's just have add team member"): Director is the last role, the
+PIN optional (it goes on the PIN list as a Team Member's, and the Directors
+list, which the page saves, makes it sign in as a director); Team and
+sign-in has no Add a director of its own, and the Google accounts card's
+button says Add Google account. Tests: `tests/test_team_add.py`.
 
 ## Turnover over time
 

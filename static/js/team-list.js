@@ -267,8 +267,7 @@ function renderTeamList(){
     </div>
     <ul class="tl-list">${list || '<li class="dir-empty">Nobody matches.</li>'}</ul>
     ${typeof hcAllowed === 'function' && hcAllowed() ? '<button type="button" class="tl-add" data-tl-add-member><i class="tl-av" aria-hidden="true">+</i><span>Add a team member</span></button>' : ''}
-    <button type="button" class="tl-add" data-tl-add-director><i class="tl-av" aria-hidden="true">+</i><span>Add a director</span></button>
-    <p class="tl-hint">Someone just hired: Add a team member puts them on with their clock-in PIN, no PIN report needed. The PIN report (Manage → Uploads) still brings in everyone at once; uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
+    <p class="tl-hint">Someone just hired, a director too: Add a team member puts them on, no PIN report needed. The PIN report (Manage → Uploads) still brings in everyone at once; uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN.</p>
     <p class="mv-saved" data-mv-saved>Saves as you go</p>`;
 }
 function tlRowFor(key){
@@ -385,16 +384,6 @@ document.addEventListener('click', e => {
     const r = tlRowFor(tlAsk.key), role = tlAsk.role;
     tlAsk = null;
     if(r) tlSetRole(r, role);
-    return;
-  }
-  if(t.closest('[data-tl-add-director]')){
-    dirEnsureOwn(); directors.push({name: '', title: 'Director'});
-    tlFilter = 'all'; tlSearch = ''; tlAsk = null;
-    tlOpen = `director:${directors.length - 1}`;
-    renderTeamList();
-    const inputs = document.querySelectorAll('#teamListRoot [data-tl-name]');
-    const blank = [...inputs].find(i => !i.value);
-    if(blank) blank.focus();
     return;
   }
   const rm = t.closest('[data-tl-remove]');

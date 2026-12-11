@@ -1998,10 +1998,17 @@ def team_add():
     today = _turnover_today()
     if len(name.split(' ')) < 2:
         return jsonify({'error': 'Their first and last name, the way the schedule spells it.'}), 400
-    if not TEAM_PIN_RE.match(pin):
+    # A director (Tim, Dec 11 2026: "remove the add a director function,
+    # let's just have add team member"): their own clock-in PIN is optional
+    # (they can sign in with Google or the director PIN). It goes on the PIN
+    # list as a Team Member's, the way the PIN report keeps one; the page
+    # puts their name on the Directors list, which makes it sign in as a
+    # director (`_pin_role`).
+    director = role == 'director'
+    if not (TEAM_PIN_RE.match(pin) or (director and not pin)):
         return jsonify({'error': 'A clock-in PIN is 6 digits.'}), 400
-    if role not in TEAM_ROLES:
-        return jsonify({'error': 'Pick Team Member, Trainer, Team Lead or Admin Team.'}), 400
+    if role not in TEAM_ROLES and not director:
+        return jsonify({'error': 'Pick Team Member, Trainer, Team Lead, Admin Team or Director.'}), 400
     for v in (hire, bday):
         if v and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', v):
             return jsonify({'error': 'Dates as year-month-day.'}), 400
@@ -2016,9 +2023,10 @@ def team_add():
     pins = db.reference(TEAM_PINS_PATH).get() or {}
     if any(isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name) for v in pins.values()):
         return jsonify({'error': f'{name} is already on the team. Open their profile to change their PIN or role.'}), 400
-    _, err = _put_team_pin(name, pin, role)
-    if err:
-        return jsonify({'error': err}), 400
+    if pin:
+        _, err = _put_team_pin(name, pin, 'member' if director else role)
+        if err:
+            return jsonify({'error': err}), 400
     # Their profile: what was typed over anything already kept for the name
     # (a profile saved before they had a PIN keeps its permit and notes).
     ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
@@ -2032,7 +2040,7 @@ def team_add():
     rec['at'] = int(time.time())
     ref.set(rec)
     _profiles_changed()
-    print(f"[TEAM] added: {ROLE_LABELS[role]}")
+    print(f"[TEAM] added: {'Director' if director else ROLE_LABELS[role]}")
     resp = jsonify(dict(_turnover_out(), success=True, added=name))
     resp.headers['Cache-Control'] = 'no-store'
     return resp

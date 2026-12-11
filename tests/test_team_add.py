@@ -63,7 +63,7 @@ class AddTeamMember(unittest.TestCase):
         self.upload(TEAM)
         self.assertEqual(self.add(name='Nova').status_code, 400)                     # a first name alone
         self.assertEqual(self.add(pin='12345').status_code, 400)                     # not 6 digits
-        self.assertEqual(self.add(role='director').status_code, 400)                 # directors aren't added here
+        self.assertEqual(self.add(role='operator').status_code, 400)                 # not a role here
         self.assertEqual(self.add(hireDate='2027-12-01').status_code, 400)           # too far ahead
         self.assertEqual(self.add(birthday='2099-01-01').status_code, 400)
         r = self.add(pin='123456')                                                   # Jordan's PIN
@@ -91,6 +91,19 @@ class AddTeamMember(unittest.TestCase):
         self.assertEqual(self.profile(new)['hireDate'], '2026-12-08')
         self.assertEqual(r.status_code, 200)
 
+    def test_a_director_needs_no_pin_and_one_given_signs_in_as_theirs(self):
+        # Tim, Dec 11 2026: "remove the add a director function, let's just
+        # have add team member".
+        self.upload(TEAM)
+        r = self.add(name='Dana Newdirector', pin='', role='director', hireDate='2026-12-01')
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual(self.profile('Dana Newdirector')['hireDate'], '2026-12-01')
+        self.assertFalse(any(v['name'] == 'Dana Newdirector' for v in store['secure/teamPins'].values()))
+        r = self.add(name='Lee Newdirector', pin='737373', role='director')
+        self.assertEqual(r.status_code, 200, r.get_json())
+        rec = [v for v in store['secure/teamPins'].values() if v['name'] == 'Lee Newdirector']
+        self.assertEqual([x['role'] for x in rec], ['member'])                     # the Directors list makes it a director's
+        self.assertEqual(self.add(name='Mo Member', pin='', role='member').status_code, 400)   # everyone else needs one
 
 class TheForm(unittest.TestCase):
     def test_where_it_is(self):
@@ -100,6 +113,10 @@ class TheForm(unittest.TestCase):
         tl = read('static', 'js', 'team-list.js')
         self.assertIn('data-tl-add-member', tl)
         self.assertIn('hcAllowed()', tl[tl.index('data-tl-add-member') - 200:tl.index('data-tl-add-member')])
+        self.assertNotIn('data-tl-add-director', tl)                                # one way to add someone
+        js = read('static', 'js', 'headcount.js')
+        self.assertIn("'admin', 'director']", js)
+        self.assertIn("directors.push({name: data.added, title: 'Director'})", js)
 
     def test_the_role_is_buttons_never_a_drop_down(self):
         js = read('static', 'js', 'headcount.js')

@@ -276,7 +276,13 @@ async function hcSavePin(name){
 // Team (hcAllowed), as Set PIN is. Front or kitchen isn't asked: the hub
 // reads it from the schedule, as it does for everyone.
 let hcAdd = null;         // {name, role, hireDate, birthday} while the form is open
-const HC_ADD_ROLES = ['member', 'trainer', 'lead', 'admin'];
+const HC_ADD_ROLES = ['member', 'trainer', 'lead', 'admin', 'director'];
+// A director is added here too (Tim, Dec 11 2026: "remove the add a director
+// function, let's just have add team member"): their name goes on the
+// Directors list (directors.js, saved with the page), their clock-in PIN is
+// optional (Google and the director PIN still sign them in).
+const hcAddDirOk = () => typeof dirEnsureOwn === 'function' && typeof saveState === 'function';
+const hcAddIsDir = a => !!a && a.role === 'director';
 
 function hcAddOpen(name){
   hcAdd = {name: name || '', pin: '', role: 'member', hireDate: today, birthday: ''};
@@ -301,12 +307,13 @@ function hcAddHtml(){
       <p class="hc-note">For someone just hired. They can sign in with their PIN as soon as you save, and show on Profiles, New Hires and Tenure right away.</p>
       <div class="field"><label for="hcaName">Name</label><input type="text" id="hcaName" maxlength="80" value="${escapeHtml(a.name)}" placeholder="First and last, as the schedule spells it" autocomplete="off" required></div>
       ${gaps.length ? `<div class="hc-add-gaps"><span class="hc-role-label">On the schedule with no PIN</span><div class="uo-choices">${gaps.map(n => `<button type="button" class="uo-choice${hcKey(n) === hcKey(a.name) ? ' is-on' : ''}" data-hc-add-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join('')}</div></div>` : ''}
-      <div class="field"><label for="hcaPin">6-digit clock-in PIN</label><input type="password" id="hcaPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" value="${escapeHtml(a.pin || '')}" required></div>
-      <div class="uo-q"><span class="hc-role-label">Role</span><div class="uo-choices">${HC_ADD_ROLES.map(r => `<button type="button" class="uo-choice${a.role === r ? ' is-on' : ''}" aria-pressed="${a.role === r}" data-hc-add-role="${r}">${HC_ROLE_LABELS[r]}</button>`).join('')}</div></div>
+      <div class="field"><label for="hcaPin">6-digit clock-in PIN${hcAddIsDir(a) ? ' <small>if they clock in</small>' : ''}</label><input type="password" id="hcaPin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" value="${escapeHtml(a.pin || '')}"${hcAddIsDir(a) ? '' : ' required'}></div>
+      <div class="uo-q"><span class="hc-role-label">Role</span><div class="uo-choices">${HC_ADD_ROLES.filter(r => r !== 'director' || hcAddDirOk()).map(r => `<button type="button" class="uo-choice${a.role === r ? ' is-on' : ''}" aria-pressed="${a.role === r}" data-hc-add-role="${r}">${HC_ROLE_LABELS[r]}</button>`).join('')}</div></div>
       <div class="hc-form-row">
         <div class="field"><label for="hcaHire">Hire date</label><input type="date" id="hcaHire" value="${escapeHtml(a.hireDate)}" max="${ahead}" required></div>
         <div class="field"><label for="hcaBday">Birthday <small>if you have it</small></label><input type="date" id="hcaBday" value="${escapeHtml(a.birthday)}" max="${today}"></div>
       </div>
+      ${hcAddIsDir(a) ? '<p class="hc-hint">A director signs in with Google, the director PIN, or their own clock-in PIN if you add it here.</p>' : ''}
       <p class="hc-hint">The PIN is saved scrambled and nobody can view it afterward, so tell them in person. It must be the PIN they clock in with, so the store’s next PIN report finds them.</p>
       <div class="hc-form-go">
         <button type="submit" class="btn btn-primary" ${hcBusy ? 'disabled' : ''}>Add to the team</button>
@@ -319,7 +326,9 @@ async function hcSaveAdd(){
   hcAddRead();
   const a = hcAdd, pin = a.pin || '';
   if(!a.name.trim()){ showToast('Who are you adding?'); return; }
-  if(!/^\d{6}$/.test(pin)){ showToast('A clock-in PIN is 6 digits.'); return; }
+  const dir = hcAddIsDir(a);
+  if(!(dir && !pin) && !/^\d{6}$/.test(pin)){ showToast('A clock-in PIN is 6 digits.'); return; }
+  if(dir && (typeof dirList === 'function' ? dirList() : []).some(d => d && d.name && hcKey(d.name) === hcKey(a.name))){ showToast(`${a.name.trim()} is already a director.`); return; }
   hcBusy = true;
   renderHeadcountView();
   try{
@@ -329,7 +338,13 @@ async function hcSaveAdd(){
     if(!res.ok){ showToast(data.error || 'Couldn’t add them. Try again.'); return; }
     hcData = data;
     hcAdd = null;
-    showToast(`${data.added} is on the team`);
+    if(dir){
+      dirEnsureOwn();
+      directors.push({name: data.added, title: 'Director'});
+      saveState();
+      if(typeof dirRerender === 'function') dirRerender();
+    }
+    showToast(`${data.added} is on the team${dir ? ' as a director' : ''}`);
     // Every list that offers people (Set Ups, Profiles, the team list) has them now.
     if(typeof tmPinNames !== 'undefined' && typeof teamNamesLoad === 'function'){ tmPinNames = null; teamNamesLoad(); }
     if(typeof pfLoadList === 'function') pfLoadList(true);
