@@ -638,7 +638,12 @@ starts with Most used (Tim: "a little more easy to see and more accessible
 for the team"): four tiles, Something's broken, We need supplies, Fix my
 time punch, Ask HR (`FM_QUICK` in forms.js; a tile's `preset` fills the
 form's first answer, the engine's `openForm(def, , , preset)`), hidden while
-searching. The Inbox lists open requests
+searching; over it, for someone signed in by name with a request still
+open, one line, "2 of yours are open" and where the newest stands, a tap to
+Mine (`fbMineLine`, Mine's own read). Forms is always one of Hub's go-tos
+for everyone who can open it (`GOTOS_PINNED`). Not on Home (Tim, Dec 12
+2026: "there is already too much clutter on the homepage. We have to be
+really intentional with what gets added to the homepage"). The Inbox lists open requests
 under their step with the next one a tap on each row (Start it, Waiting…,
 Back on it, Done); Waiting asks what on and takes a note. The Board
 (`/api/forms/board`, everyone signed in by name or the manager PIN) is

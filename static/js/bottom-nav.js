@@ -282,6 +282,10 @@
     locked: []
   };
   const GOTO_N = {director: 8, lead: 8, member: 4, kitchen: 4, locked: 0};
+  // Always among the go-tos, for every role that can open it (Tim, Dec 12
+  // 2026: Forms "a little more easy to see and more accessible for the team";
+  // he picked Hub's go-tos over a card on Home, which has too much already).
+  const GOTOS_PINNED = ['forms'];
   const VISITS_KEY = 'cfaBudaVisits';
   const HALF_LIFE = 14 * 864e5;   // a visit counts half as much two weeks on
   function visits(){
@@ -303,7 +307,9 @@
         .sort((a, b) => b[1] - a[1]).map(x => x[0]);
     }
     (GOTOS[who] || []).forEach(v => { if(!picks.includes(v) && ok(v)) picks.push(v); });
-    return picks.slice(0, n);
+    const out = picks.slice(0, n);
+    if(n) GOTOS_PINNED.forEach(v => { if(ok(v) && !out.includes(v)){ if(out.length >= n) out.pop(); out.push(v); } });
+    return out;
   }
   // Each group to the column with the fewest rows so far, in the groups'
   // order, so three columns come out about as long as each other (a group's

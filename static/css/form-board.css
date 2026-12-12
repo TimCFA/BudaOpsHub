@@ -52,3 +52,9 @@ button.fb-fold{width:calc(100% - 8px);border:0;background:none;padding:6px 0;fon
 .fb-ev-q{font-size:13.5px;margin-top:5px;background:var(--inset);border-radius:9px;padding:7px 9px;white-space:pre-wrap;overflow-wrap:anywhere}
 .fb-foot{font-size:12px;color:var(--text-secondary);margin-top:4px}
 @media (min-width:860px){.fb-page{max-width:720px}}
+
+/* Your open requests, one line over Send a form */
+.fb-line{width:100%;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border:0;border-radius:14px;background:var(--cfa-white,#fff);box-shadow:inset 4px 0 0 var(--cfa-red),var(--card-shadow);text-align:left;font-family:var(--font-ui);color:inherit;cursor:pointer}
+.fb-line .fb-tx{flex:1;min-width:0}
+.fb-line .fb-b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-line-go{flex:none;font-weight:700;font-size:13px;color:var(--cfa-navy)}

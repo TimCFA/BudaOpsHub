@@ -143,6 +143,19 @@ class Wiring(unittest.TestCase):
         eng = read('static/forms/forms-engine.js')
         self.assertIn('openForm(def, stageId, record, preset)', eng)
 
+    def test_open_requests_line_over_send(self):
+        js = read('static/js/form-board.js')
+        self.assertIn('function fbMineLineHtml(items)', js)
+        self.assertIn("if(!live.length) return '';", js)          # nothing when none are open
+        self.assertIn("await fbLoad('mine');", js)                # Mine's own read, no new one
+        self.assertIn('id="formsMineLine"', read('cfa-buda-ops-hub-complete.html'))
+        self.assertIn("fmMode === 'fill' && fmCanMine()", read('static/js/forms.js'))
+
+    def test_forms_always_a_go_to(self):
+        nav = read('static/js/bottom-nav.js')
+        self.assertIn("const GOTOS_PINNED = ['forms'];", nav)
+        self.assertIn('GOTOS_PINNED.forEach(v => { if(ok(v)', nav)
+
     def test_no_null_passed_to_append(self):
         # The DOM's own append() writes null as the word "null" (h() skips it,
         # append doesn't): every signed-in person saw "null" under Forms.

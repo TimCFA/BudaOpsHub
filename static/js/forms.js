@@ -108,6 +108,7 @@ async function renderForms(){
     </div>` : '';
   const board = document.getElementById('formsBoard');
   board.hidden = fmMode !== 'board' && fmMode !== 'mine';
+  if(typeof fbMineLine === 'function') fbMineLine(document.getElementById('formsMineLine'), fmMode === 'fill' && fmCanMine());
   if(!board.hidden){
     document.getElementById('formsFill').hidden = true;
     document.getElementById('formsInbox').hidden = true;
