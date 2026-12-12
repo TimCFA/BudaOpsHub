@@ -42,6 +42,14 @@ let tpPos = '';           // position whose criteria are open on the profile
 let tpNoteOpen = false;   // the add-a-note form is open
 let tpHide = {};          // note types hidden on the profile {id: true}
 let tpTag = '';           // tag the notes are filtered to ('iPOS:2')
+// Compare raters (Tim, Dec 11 2026: "analyze who completes how many PEAs ...
+// select and view specific people when analyzing specific raters"): on
+// Raters, a period and the raters picked, side by side.
+let tpCmp = false;        // the Compare screen is open
+let tpCmpPick = [];       // the raters picked, by name
+let tpCmpPeriod = 'month'; // 'week' | 'month' | 'quarter' | 'custom'
+let tpCmpFrom = '';       // custom range ('' = the first of this month / today)
+let tpCmpTo = '';
 
 // A Team Lead sees both boards too (Tim, Dec 4 2026: "Team Leads and up"),
 // read only: the ratings come from /api/pea/team (pea_mine.team_view) into
@@ -298,9 +306,11 @@ function tpQuarterSelect(){
 }
 function tpHeadSub(){
   const b = ldQuarterBounds(tpQuarterOn());
+  if(!tpOpen && tpCmp && tpTab === 'raters') return 'PEAs given, rater by rater';
   return tpOpen ? `${escapeHtml(b.label)} · ${escapeHtml(b.span)}` : `The team’s PEA development · ${escapeHtml(b.label)}`;
 }
 function tpActionsHtml(){
+  if(!tpOpen && tpCmp && tpTab === 'raters') return '<button type="button" class="btn btn-ghost dir-btn" data-tp-copy>Copy</button>';
   return tpOpen ? `<button type="button" class="btn btn-ghost dir-btn" data-tp-copy>Copy profile</button><button type="button" class="btn btn-ghost dir-btn" data-tp-pdf>PDF</button>`
     : `${tpQuarterSelect()}<button type="button" class="btn btn-ghost dir-btn" data-tp-copy>Copy board</button>`;
 }
@@ -319,7 +329,7 @@ function tpRatersHtml(){
   const R = tpRaters();
   const pct = Math.min(100, R.teamGoal ? R.byRaters / R.teamGoal * 100 : 0), mark = Math.min(100, R.frac * 100);
   return `
-    <section class="dir-card"><h3>Rater leaderboard</h3>
+    <section class="dir-card"><div class="ld-row"><h3>Rater leaderboard</h3><button type="button" class="btn btn-ghost dir-btn" data-tp-cmp-open>Compare raters</button></div>
       <p class="dir-note">Team Leads and Trainers on the PEAs they gave: a point per PEA, a point more the first time they rate each team member, and a point more the first time they rate each position. Goal ${R.goal} PEAs each a quarter (Manage → Levelset).</p>
       <div class="ld-team is-${R.teamStatus}">
         <div class="ld-team-head"><b>${R.byRaters}</b><span>PEAs by ${ldPlural(R.raters.length, 'rater')} · ${escapeHtml(R.quarter.label)}${R.byDirectors ? ` · plus ${R.byDirectors} by directors` : ''}</span>${R.raters.length ? ldStatusChip(R.teamStatus) : ''}</div>
@@ -329,6 +339,108 @@ function tpRatersHtml(){
       ${R.raters.length ? `<div class="tp-board">${R.raters.map(r => tpRaterRow(r, R)).join('')}</div>` : '<p class="dir-empty">No raters yet. Sync Levelset in Manage → Levelset, or list the leaders in Manage → Team list.</p>'}
       ${R.directors.length ? `<h4 class="ld-month">Directors</h4><div class="tp-board is-dir">${R.directors.map(r => tpRaterRow(r, R)).join('')}</div>` : ''}
     </section>`;
+}
+
+// ----- Compare raters -----
+const TP_CMP_PERIODS = [['week', 'This week'], ['month', 'This month'], ['quarter', 'This quarter'], ['custom', 'Custom']];
+// The period on screen: the store's week (Monday on), the month or the
+// quarter so far, or the dates picked (either way round).
+function tpCmpRange(){
+  if(tpCmpPeriod === 'week') return {from: peaWeekStart(today), to: today, label: 'This week'};
+  if(tpCmpPeriod === 'quarter'){ const b = ldQuarterBounds(ldQuarterNow()); return {from: b.from, to: today < b.to ? today : b.to, label: `This quarter (${b.label})`}; }
+  if(tpCmpPeriod === 'custom'){
+    let from = tpCmpFrom || today.slice(0, 8) + '01', to = tpCmpTo || today;
+    if(from > to) [from, to] = [to, from];
+    return {from, to, label: from === to ? ldDateY(from) : `${ldDate(from)} – ${ldDateY(to)}`};
+  }
+  return {from: today.slice(0, 8) + '01', to: today, label: 'This month'};
+}
+// What a set of PEAs one rater gave comes to: whom, how often, on what.
+// Someone no longer on the team still counts, folded into one line.
+function tpGiven(rows){
+  const people = new Map(), positions = new Map();
+  let gone = 0, sum = 0;
+  rows.forEach(r => {
+    sum += +r.overall || 0;
+    positions.set(r.position, (positions.get(r.position) || 0) + 1);
+    if(!tpListed(r.employee)){ gone++; return; }
+    const k = dirKey(r.employee), p = people.get(k) || {name: r.employee, n: 0, positions: new Map()};
+    p.n++; p.positions.set(r.position, (p.positions.get(r.position) || 0) + 1);
+    people.set(k, p);
+  });
+  const byN = (a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name));
+  return {count: rows.length, avg: rows.length ? sum / rows.length : null, gone,
+    people: [...people.values()].map(p => ({name: p.name, n: p.n, positions: [...p.positions].map(([name, n]) => ({name, n})).sort(byN)})).sort(byN),
+    positions: [...positions].map(([name, n]) => ({name, n})).sort(byN),
+    peopleN: new Set(rows.map(r => dirKey(r.employee))).size};
+}
+// Everyone who gave a PEA in the period (on the team today), most first,
+// plus anyone picked who gave none.
+function tpCmpData(){
+  const R = tpCmpRange(), strength = tpStrength();
+  const all = ldRatings();
+  const rows = all.filter(r => r.date >= R.from && r.date <= R.to && r.leader && dirKey(r.leader) !== dirKey(r.employee));
+  const by = new Map();
+  rows.forEach(r => { const k = dirKey(r.leader); if(!by.has(k)) by.set(k, {name: r.leader, rows: []}); by.get(k).rows.push(r); });
+  tpCmpPick.forEach(n => { const k = dirKey(n); if(!by.has(k)) by.set(k, {name: n, rows: []}); });
+  const picked = new Set(tpCmpPick.map(dirKey));
+  const raters = [...by.values()].filter(x => picked.has(dirKey(x.name)) || tpListed(x.name)).map(x => {
+    const mine = x.rows.slice().sort((a, b) => a.at.localeCompare(b.at));
+    return {name: x.name, role: tpRaterRole(x.name, strength), last: mine.length ? mine[mine.length - 1].date : '', picked: picked.has(dirKey(x.name)), ...tpGiven(mine)};
+  }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const counted = raters.reduce((s, r) => s + r.count, 0);
+  const first = all.reduce((m, r) => !m || r.date < m ? r.date : m, '');
+  return {...R, raters, total: counted, max: Math.max(1, ...raters.map(r => r.count)), first,
+    shown: tpCmpPick.map(n => raters.find(r => dirKey(r.name) === dirKey(n))).filter(Boolean)};
+}
+const tpPeople = n => `${n} ${n === 1 ? 'person' : 'people'}`;
+// Whom they rated and on what: shared by Compare and a rater's own page.
+function tpGivenHtml(G){
+  if(!G.count) return '<p class="dir-empty">No PEAs given in this period.</p>';
+  const who = G.people.map(p => `<li><button type="button" class="ld-link" data-tp-open="${escapeHtml(p.name)}">${escapeHtml(ldShort(p.name))}</button><span class="tp-given-pos">${escapeHtml(p.positions.map(x => x.n > 1 ? `${x.name} ×${x.n}` : x.name).join(', '))}</span><b>${p.n}</b></li>`).join('');
+  return `<h4 class="tp-given-h">Who they rated</h4>
+    <ul class="tp-given">${who}${G.gone ? `<li class="is-gone"><span>No longer on the team</span><span class="tp-given-pos"></span><b>${G.gone}</b></li>` : ''}</ul>
+    <h4 class="tp-given-h">Positions</h4>
+    <div class="tp-given-chips">${G.positions.map(x => `<span>${escapeHtml(x.name)} <b>${x.n}</b></span>`).join('')}</div>`;
+}
+function tpCmpHtml(){
+  const D = tpCmpData();
+  const chips = TP_CMP_PERIODS.map(([k, l]) => `<button type="button" class="ld-chip" data-tp-cmp-period="${k}" aria-pressed="${tpCmpPeriod === k ? 'true' : 'false'}">${l}</button>`).join('');
+  const custom = tpCmpPeriod === 'custom' ? `<div class="tp-cmp-dates"><label>From <input type="date" id="tpCmpFrom" value="${D.from}" ${D.first ? `min="${D.first}"` : ''} max="${today}"></label><label>To <input type="date" id="tpCmpTo" value="${D.to}" ${D.first ? `min="${D.first}"` : ''} max="${today}"></label></div>` : '';
+  const early = D.first && D.from < D.first ? ` The hub holds PEAs from ${escapeHtml(ldDateY(D.first))} on.` : '';
+  const row = r => `<button type="button" class="tp-cmp-row ${r.picked ? 'is-on' : ''}" data-tp-cmp-pick="${escapeHtml(r.name)}" aria-pressed="${r.picked ? 'true' : 'false'}">
+      <span class="tp-cmp-tick" aria-hidden="true"></span>
+      <span class="tp-cmp-name"><b>${escapeHtml(ldShort(r.name))}</b><span>${escapeHtml(r.role)}${r.count ? ` · ${tpPeople(r.peopleN)} · ${ldPlural(r.positions.length, 'position')}` : ''}</span></span>
+      <span class="tp-cmp-n"><b>${r.count}</b><span>PEA${r.count === 1 ? '' : 's'}</span></span>
+      <span class="tp-cmp-bar"><i style="width:${(r.count / D.max * 100).toFixed(1)}%"></i></span>
+    </button>`;
+  const card = r => `<section class="dir-card tp-cmp-card">
+      <div class="ld-row"><h3><button type="button" class="ld-link" data-tp-open="${escapeHtml(r.name)}">${escapeHtml(ldShort(r.name))}</button></h3><button type="button" class="dir-x" data-tp-cmp-pick="${escapeHtml(r.name)}" aria-label="Take ${escapeHtml(ldShort(r.name))} out">${typeof UO_X_ICON === 'string' ? UO_X_ICON : '×'}</button></div>
+      <p class="dir-sub">${escapeHtml(r.role)}${r.last ? ` · last PEA ${escapeHtml(ldDate(r.last))}` : ''}</p>
+      <div class="ld-stats">${[[r.count, 'PEAs'], [r.peopleN, 'People'], [r.positions.length, 'Positions'], [r.avg == null ? '—' : r.avg.toFixed(2), 'Avg given']].map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${l}</span></div>`).join('')}</div>
+      ${tpGivenHtml(r)}
+    </section>`;
+  return `
+    <button type="button" class="ld-back" data-tp-cmp-close>← Rater leaderboard</button>
+    <section class="dir-card tp-cmp"><div class="ld-row"><h3>Compare raters</h3>${tpCmpPick.length ? '<button type="button" class="ld-link" data-tp-cmp-clear>Clear picks</button>' : ''}</div>
+      <p class="dir-note">Pick a period, then tap raters to put them side by side. Self-ratings don’t count.</p>
+      <div class="ld-chips tp-cmp-periods" role="group" aria-label="Period">${chips}</div>${custom}
+      <p class="tp-cmp-sum"><b>${D.total}</b> PEA${D.total === 1 ? '' : 's'} by ${ldPlural(D.raters.filter(r => r.count).length, 'rater')} · ${escapeHtml(D.label)}${early}</p>
+      ${D.raters.length ? `<div class="tp-cmp-list">${D.raters.map(row).join('')}</div>` : '<p class="dir-empty">No PEAs given in this period.</p>'}
+    </section>
+    ${D.shown.length ? `<div class="tp-cmp-grid">${D.shown.map(card).join('')}</div>` : (D.raters.length ? '<p class="dir-note tp-cmp-hint">Tap a rater above to see whom they rated and on which positions.</p>' : '')}`;
+}
+function tpCmpText(){
+  const D = tpCmpData();
+  const out = [`PEAS GIVEN · ${D.label} (${ldDate(D.from)} – ${ldDate(D.to)})`, `${D.total} PEAs by ${ldPlural(D.raters.filter(r => r.count).length, 'rater')}`, ''];
+  D.raters.forEach(r => out.push(`${ldShort(r.name)} (${r.role}) — ${ldPlural(r.count, 'PEA')}, ${tpPeople(r.peopleN)}, ${ldPlural(r.positions.length, 'position')}${r.avg != null ? `, avg ${r.avg.toFixed(2)}` : ''}`));
+  D.shown.forEach(r => {
+    out.push(''); out.push(`${ldShort(r.name).toUpperCase()} · whom they rated`);
+    r.people.forEach(p => out.push(`${ldShort(p.name)}: ${p.n} (${p.positions.map(x => x.n > 1 ? `${x.name} ×${x.n}` : x.name).join(', ')})`));
+    if(r.gone) out.push(`No longer on the team: ${r.gone}`);
+    if(r.positions.length) out.push(`Positions: ${r.positions.map(x => `${x.name} ${x.n}`).join(', ')}`);
+  });
+  return out.join('\n');
 }
 
 function tpTeamRow(p){
@@ -384,7 +496,7 @@ function tpProfileHtml(){
   const tagOptions = P.positions.map(x => `<optgroup label="${escapeHtml(x.pos)}">${x.criteria.map(c => `<option value="${escapeHtml(`${x.pos}:${c.i}`)}">${escapeHtml(c.label)}</option>`).join('')}</optgroup>`).join('');
   const R = P.rater;
   return `
-    <button type="button" class="ld-back" data-tp-back>← ${tpTab === 'team' ? 'Team' : 'Raters'}</button>
+    <button type="button" class="ld-back" data-tp-back>← ${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>
     <section class="dir-card ld-profile">
       <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(tpWhoText({role: P.role, leader: P.leaderProfile, sides: P.sides}) || 'Team member')} · ${escapeHtml(b.label)}${cert ? ` · ${escapeHtml(cert)}` : ''}</p></div>${row && row.allGreen ? '<span class="ld-status is-done">All green</span>' : row && row.stale ? `<span class="ld-status is-behind">Due a PEA</span>` : ''}</div>
       ${stats.length ? `<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div>` : '<p class="dir-empty">No Levelset rating on this name yet.</p>'}
@@ -397,6 +509,7 @@ function tpProfileHtml(){
     ${R ? `<section class="dir-card"><h3>As a rater</h3>
       <div class="ld-score"><div class="ld-score-ring">${ldRing(R.count, R.goal, R.status, 96)}<p><b>${R.points} points</b>: ${ldPlural(R.count, 'PEA')}${R.bonus ? ` + ${R.bonus} for coverage (${R.people} ${R.people === 1 ? 'person' : 'people'}, ${ldPlural(R.positions, 'position')})` : ''}. ${escapeHtml(ldPaceText(R, P))}</p>${ldPips(R.count, R.goal)}</div>
         <div class="ld-score-weeks">${ldWeekBars(R, P)}<div class="ld-stats">${[[R.streak > 1 ? `${R.streak} weeks` : R.streak === 1 ? '1 week' : '—', 'Streak'], [R.best || '—', 'Best week'], [R.avg != null ? R.avg.toFixed(2) : '—', 'Avg given'], [R.rank ? `#${R.rank}` : '—', 'Rank']].map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div></div></div>
+      ${R.log.length ? `<div class="tp-given-box">${tpGivenHtml(tpGiven(R.log))}</div>` : ''}
       ${R.log.length ? `<details class="tp-log"><summary>${ldPlural(R.log.length, 'PEA')} given this quarter</summary><ul class="dir-list dir-list-sm">${R.log.slice().reverse().map(l => `<li><span>${escapeHtml(ldDate(l.date))} · <button type="button" class="ld-link" data-tp-open="${escapeHtml(l.employee)}">${escapeHtml(ldShort(l.employee))}</button> on ${escapeHtml(l.position)} (${l.overall})</span><span class="dir-muted">+${l.pts}${l.why.length ? ` · ${escapeHtml(l.why.join(', '))}` : ''}</span></li>`).join('')}</ul></details>` : ''}
     </section>` : ''}
     ${tpManager() ? `<section class="dir-card"><div class="ld-row"><h3>Notes</h3><button type="button" class="btn ${tpNoteOpen ? 'btn-ghost' : 'btn-primary'} dir-btn" data-tp-note-open>${tpNoteOpen ? 'Close' : 'Add a note'}</button></div>
@@ -607,14 +720,14 @@ document.addEventListener('click', async e => {
 
 function tpBodyHtml(){
   if(tpOpen){ const P = tpPerson(tpOpen); if(!P.positions.length && !P.notes.length && !P.rater) tpOpen = ''; }
-  return tpOpen ? tpProfileHtml() : tpBoardsHtml();
+  return tpOpen ? tpProfileHtml() : tpCmp && tpTab === 'raters' ? tpCmpHtml() : tpBoardsHtml();
 }
 // On the PEAs page its Team / Raters views pick the board, so the body is the
 // board alone (or the open profile).
 function tpPeopleHtml(){
   if(tpOpen){ const P = tpPerson(tpOpen); if(!P.positions.length && !P.notes.length && !P.rater) tpOpen = ''; }
   if(tpOpen) return tpProfileHtml();
-  return tpTab === 'team' ? tpTeamHtml() : tpRatersHtml();
+  return tpTab === 'team' ? tpTeamHtml() : tpCmp ? tpCmpHtml() : tpRatersHtml();
 }
 
 // ----- As text (copy / PDF) -----
@@ -666,6 +779,13 @@ document.addEventListener('click', e => {
   const open = t.closest('[data-tp-open]');
   if(open){ tpOpenProfile(open.dataset.tpOpen); return; }
   if(t.closest('[data-tp-back]')){ tpOpen = ''; tpRender(); return; }
+  if(t.closest('[data-tp-cmp-open]')){ tpCmp = true; tpRender(); window.scrollTo(0, 0); return; }
+  if(t.closest('[data-tp-cmp-close]')){ tpCmp = false; tpRender(); return; }
+  if(t.closest('[data-tp-cmp-clear]')){ tpCmpPick = []; tpRender(); return; }
+  const per = t.closest('[data-tp-cmp-period]');
+  if(per){ tpCmpPeriod = per.dataset.tpCmpPeriod; tpRender(); return; }
+  const pick = t.closest('[data-tp-cmp-pick]');
+  if(pick){ const n = pick.dataset.tpCmpPick, k = dirKey(n); tpCmpPick = tpCmpPick.some(x => dirKey(x) === k) ? tpCmpPick.filter(x => dirKey(x) !== k) : [...tpCmpPick, n]; tpRender(); return; }
   const tab = t.closest('[data-tp-tab]');
   if(tab){ tpTab = tab.dataset.tpTab; tpRender(); return; }
   const move = t.closest('[data-tp-move]');
@@ -690,10 +810,11 @@ document.addEventListener('click', e => {
     tpRender(); saveState(); return;
   }
   const copy = t.closest('[data-tp-copy]');
-  if(copy){ dirCopy(copy, tpUsing(() => tpOpen ? tpProfileText(tpOpen) : tpBoardText())); return; }
+  if(copy){ dirCopy(copy, tpUsing(() => tpOpen ? tpProfileText(tpOpen) : tpCmp && tpTab === 'raters' ? tpCmpText() : tpBoardText())); return; }
   if(t.closest('[data-tp-pdf]')){ dirPdf(tpUsing(() => tpProfileText(tpOpen)), `team-${dirKey(tpOpen).replace(/\s+/g, '-')}-${tpQuarterOn()}.pdf`); }
 });
 document.addEventListener('change', e => {
+  if(e.target && (e.target.id === 'tpCmpFrom' || e.target.id === 'tpCmpTo')){ if(e.target.id === 'tpCmpFrom') tpCmpFrom = e.target.value; else tpCmpTo = e.target.value; tpRender(); return; }
   if(e.target && e.target.id === 'tpQuarter'){ tpQuarter = e.target.value; if(typeof ldQuarter !== 'undefined') ldQuarter = e.target.value; tpRender(); }
 });
 document.addEventListener('input', e => {

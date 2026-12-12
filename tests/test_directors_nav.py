@@ -131,7 +131,7 @@ class Header(unittest.TestCase):
 class Profiles(unittest.TestCase):
     def test_back_to_people_and_no_nav_on_a_profile(self):
         self.assertIn('data-ld-back>← People</button>', read('static', 'js', 'leaders.js'))
-        self.assertIn("data-tp-back>← ${tpTab === 'team' ? 'Team' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
+        self.assertIn("data-tp-back>← ${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
         html = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('leaders'); ldOpen = 'Maya Torres'; " + RENDER + "return root.innerHTML; }")
         self.assertIn('← People', html)
         self.assertNotIn('class="uo-panes dir-nav"', html)

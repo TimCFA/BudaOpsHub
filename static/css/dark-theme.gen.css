@@ -187,6 +187,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .tp-stale{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .tp-row-growth.is-up{background:#273829;}
 :where(html[data-theme="dark"]) .ls-tagbox{background:var(--cfa-white,#1D1D1D);}
+:where(html[data-theme="dark"]) .tp-given-h{color:var(--eyebrow,var(--ink-navy));}
 :where(html[data-theme="dark"]) .ac-pin-warn{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .hh-tile b.is-bad{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .hh-days td.is-bad{color:var(--ink-red);}
