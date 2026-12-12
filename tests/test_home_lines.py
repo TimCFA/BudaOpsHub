@@ -334,7 +334,7 @@ class Banner(unittest.TestCase):
             case(self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner % 'true' + "]}); return rowsOf();"),
             case(self.SB % (16, 'good', 0.95, 'good') + "have('director', 'Tim Lane', {huddles: []}); return rowsOf();"),
             case(self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner % 'false' + "]}); return rowsOf();"))
-        self.assertEqual(behind['first'], ['This week’s lead measure · most behind', 'PEAs a day: 9', 'goal 15 · 5 days left · $9.8M of $12M by Dec 31', 'scoreboard'])
+        self.assertEqual(behind['first'], ['Scoreboard · furthest behind this week', 'PEAs a day: 9', 'goal 15 · 5 days left · $9.8M of $12M by Dec 31', 'scoreboard'])
         self.assertEqual(winning['first'], ['Winning this week', '3 of 3 on track', '$9.8M of $12M by Dec 31 · Go catch someone doing it right', 'scoreboard'])
         # A daypart running with no pre-huddle goes before the Scoreboard.
         self.assertEqual(huddle['first'], ['No pre-huddle · Dinner', 'Front', 'Dinner started at 5:00', 'huddle'])

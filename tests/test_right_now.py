@@ -337,16 +337,50 @@ class TheLook(unittest.TestCase):
 
     def test_escaped_and_wired(self):
         got = run({'op': """c => { const es = () => '', go = () => ''; const r = {n: '<i>', text: '<b>x</b>: <img src=x> · <u>d</u>', go: '', tone: '', note: '<s>n</s>'};
-                     return rnLineHtml(r, es, go) + rnTileHtml(r, es, go) + rnLineHtml({n: '', text: 'a', go: '', tone: '', who: '<a> <b>'}, es, go)
+                     return rnLineHtml(r, es, go) + rnBoxHtml(r, {rows: []}, es, go) + rnBoxHtml({n: '2', text: 'leaders on: <a>, <b>', go: '', tone: ''}, {rows: []}, es, go) + rnLineHtml({n: '', text: 'a', go: '', tone: '', who: '<a> <b>'}, es, go)
                        + rnHeroHtml({text: '<em>t</em>', k: '<k>', big: '<big>', sub: '<sub>'}, false, es, go) + rnHeroHtml({text: '<em>t</em>'}, false, es, go); }"""})[0]
         for bad in ('<i>', '<b>x', '<img', '<u>', '<s>', '<a>', '<k>', '<big>', '<sub>', '<em>'):
             self.assertNotIn(bad, got)
         js = read('static', 'js', 'right-now.js')
-        self.assertIn('<div class="rn-tiles">${tiles.map(r => rnTileHtml(r, es, go)).join(\'\')}</div>', js)
+        self.assertIn("floor: sec('floor', floorTitle, boxes(groups.floor)", js)
         self.assertIn("${card.first ? rnHeroHtml(card.first, boh, es, go) : ''}", js)
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('.rn-hero.is-bad{background:var(--cfa-red);', css)
         self.assertIn('.rn-hero.is-ok{background:#2E7D45;', css)
+
+    def test_a_box_says_what_it_is_before_its_number(self):
+        # Tim, Dec 12 2026: "I have to start reading the numbers to get context".
+        got = run({'op': """c => { const card = {rows: []}, box = (n, text, tone, go) => rnBoxOf({n, text, tone: tone || '', go: go || ''}, card);
+            return [box('16', 'FOH staffed for Lunch · 2 open spots', 'flag', 'spot:foh|Lunch|iPOS 1'), box('9', 'BOH staffed for Lunch', '', 'setups:boh|d|Lunch'),
+              box('2', 'FOH open spots for Lunch', 'bad', 'spot:foh|Lunch|x'), box('0', 'BOH open spots for Lunch', 'ok', 'setups:boh|d|Lunch'),
+              box('0/9', 'zones reset · Lunch → Mid at 1:00 · 3 with nobody', '', 'zone:Lunch to Mid'), box('7.5', 'PEAs a day this month · 83 given in 11 days open', '', 'pea'),
+              box('3d', 'hospitality order for January’s kits · due Tue, Dec 15', '', 'hospitality'), box('2', 'leaders on: Marcus, Ethan', '', ''),
+              box('5', 'something new: words · more', '', '')].map(b => [b.name, b.val, b.unit, b.detail, b.chip]); }"""})[0]
+        self.assertEqual(got[0], ['Front', '16', 'on', '', ['bad', '2 open spots']])
+        self.assertEqual(got[1], ['Kitchen', '9', 'on', '', ['ok', 'All spots filled']])
+        self.assertEqual(got[2], ['Front', '2', 'open spots', '', ['bad', 'Needs someone']])
+        self.assertEqual(got[3], ['Kitchen', '0', 'open spots', '', ['ok', 'All filled']])
+        self.assertEqual(got[4], ['Zone resets', '0', 'of 9 done', 'Lunch → Mid at 1:00', ['bad', '3 zones with nobody']])
+        self.assertEqual(got[5], ['PEAs a day', '7.5', 'this month', '83 given in 11 days open', None])
+        self.assertEqual(got[6], ['Hospitality order', '3', 'days left', 'For January’s kits · due Tue, Dec 15', None])
+        self.assertEqual(got[7][:3], ['Leaders on', '2', 'on the floor'])
+        self.assertEqual(got[8], ['Something new', '5', '', 'words · more', None])    # one nobody taught: still its name first
+        html = run({'op': "c => rnBoxHtml({n: '16', text: 'FOH staffed for Lunch · 2 open spots', tone: 'flag', go: 'spot:foh|Lunch|x'}, {rows: []}, () => '', g => g ? ' data-rn-go' : '')"})[0]
+        self.assertLess(html.index('rn-box-name'), html.index('rn-box-val'))
+        self.assertIn('<span class="rn-box-chip is-bad">2 open spots</span>', html)
+        self.assertIn('class="rn-box is-bad is-go"', html)
+
+    def test_breaks_share_a_box_and_the_banner_is_not_said_twice(self):
+        got = run({'op': """c => { const card = {rows: [], first: {go: 'scoreboard'}}, go = g => g ? ` data-rn-go="${g}"` : '';
+            const html = rnBoxesHtml([{n: '15', text: 'FOH AM breaks left (of 15) · next: Chloe 8:00', go: 'breaks:foh', tone: ''}, {n: '9', text: 'BOH AM breaks left (of 9) · next: Mateo 8:15', go: 'breaks:boh', tone: ''}], card, () => '', go);
+            return [html, rnBoxShown({n: '1/5', text: 'lead measures on track this week', go: 'scoreboard'}, card), rnBoxShown({n: '1/5', text: 'lead measures on track this week', go: 'scoreboard'}, {rows: [], first: {go: 'spot:foh'}})]; }"""})[0]
+        self.assertEqual(got[0].count('class="rn-box '), 1)
+        self.assertIn('<b>24</b>', got[0])
+        self.assertIn('data-rn-go="breaks:foh"', got[0])
+        self.assertIn('data-rn-go="breaks:boh"', got[0])
+        self.assertEqual(got[1:], [False, True])
+        js = read('static', 'js', 'right-now.js')
+        self.assertIn("const RN_BOX_GROUPS = [['floor', 'The floor'], ['people', 'Our people'], ['order', 'To order']];", js)
 
     def test_two_columns_on_a_tablet_and_motion_only_when_wanted(self):
         js = read('static', 'js', 'right-now.js')

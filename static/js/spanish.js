@@ -528,6 +528,7 @@ const ES = {
   'Done for today, shift ended at TIME': t => `Terminaste por hoy. Tu turno terminó a las ${t}. Gracias por hoy.`,
   'Timers': 'Temporizadores',
   'On the floor': 'En el piso',
+  'The floor': 'El piso', 'Our people': 'Nuestra gente', 'To order': 'Para pedir',
   'Tickets': 'Tickets',
   'On the calendar': 'En el calendario',
   'With you on your spot': 'Contigo en tu lugar',
