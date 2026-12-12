@@ -11,6 +11,10 @@ const FM_ENDPOINT = `${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/form
 // Buda only (Tim, Oct 23 2026): the forms don't ask which store, and the
 // submissions don't split by store.
 const FM_STORES = [{v: 'buda', l: 'Buda'}];
+// The shared board's tab (Tim, Dec 12 2026: "lets change \"board\" to \"All\" or
+// something that makes more sense"): it holds the team's repair and supply
+// requests, not every form, so "Team" beside "Mine". One word to change.
+const FM_BOARD_NAME = 'Team';
 let fmApp = null;            // the engine's form library, once mounted
 let fmInbox = null;          // the engine's inbox, once mounted
 let fmMode = '';             // 'board' | 'mine' | 'fill' | 'inbox' | 'uniforms' ('' until first drawn)
@@ -101,7 +105,7 @@ async function renderForms(){
   if(fmMode === 'mine' && !fmCanMine()) fmMode = fmCanBoard() ? 'board' : 'fill';
   if(fmFrom === 'inbox' && !fmCanInbox()) fmFrom = 'fill';
   const sw = document.getElementById('formsSwitch');
-  const tabs = [['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
+  const tabs = [['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanBoard() && ['board', FM_BOARD_NAME], fmCanMine() && ['mine', 'Mine'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
   sw.innerHTML = tabs.length > 1 ? `
     <div class="fm-switch" role="tablist" aria-label="Forms">
       ${tabs.map(([m, l]) => `<button type="button" role="tab" aria-selected="${fmMode === m}" class="${fmMode === m ? 'is-on' : ''}" data-fm-mode="${m}">${l}</button>`).join('')}

@@ -58,3 +58,12 @@ button.fb-fold{width:calc(100% - 8px);border:0;background:none;padding:6px 0;fon
 .fb-line .fb-tx{flex:1;min-width:0}
 .fb-line .fb-b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-line-go{flex:none;font-weight:700;font-size:13px;color:var(--cfa-navy)}
+
+/* A request opened on Mine: what was sent, then where it stands */
+.fb-side{flex:none;display:flex;align-items:center;gap:6px}
+.fb-chev{color:var(--text-secondary);transition:transform .15s}
+.fb-mine.is-open .fb-chev{transform:rotate(180deg)}
+.fb-mine-d .fb-ey{margin:6px 0 6px}
+.fb-ans{margin-bottom:10px}
+.fb-ans .of-answers{background:none;padding:0}
+.fb-empty.sm{padding:8px 0;background:none;box-shadow:none;font-size:13.5px}

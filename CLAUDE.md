@@ -135,7 +135,9 @@ says the same). Every page also has one line on what it is for (`about` in
 `PAGES`; Tim, Dec 6 2026, from Levelset's menu): under its name in Hub, on
 Talent and in the computer's menus, and Hub's search finds it; a new page
 needs one (tests/test_bottom_nav.py). Hub's pages are full-width rows on a
-phone, two across from 640px. A computer keeps the tab row at the top. It
+phone, two across from 640px. A computer keeps the tab row at the top, each
+tab as wide as its words and never narrower (`min-width:max-content`; Dec 12
+2026, equal shares ran Scoreboards, Leaderboards and Talent together). It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
 tablet on its side still gets the bar. The bar opens pages the one way the
 rest of the hub does (`launchShowTab`), so it and the top row never disagree. The bar stays clear of the browser's own
@@ -632,7 +634,8 @@ Sent, Seen (marked by itself the first time someone who reads the inbox
 opens it), Working on it, Waiting (on a vendor, a part, an approval, a
 director or something else: `waitingOn`, `WAITING_ON` the same in
 forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Send a
-form, Board, Mine and, for those who read submissions, Inbox; it opens on
+form, Team (the Board; Tim, Dec 12 2026: "change 'board' to 'All' or something
+that makes more sense", `FM_BOARD_NAME`), Mine and, for those who read submissions, Inbox; it opens on
 Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. Send a form
 starts with Most used (Tim: "a little more easy to see and more accessible
 for the team"): four tiles, Something's broken, We need supplies, Fix my
@@ -653,7 +656,13 @@ is being worked on and the counts, then Working on it, Waiting, New, and
 Done this week folded; the latest note and who moved it, never who sent
 it. Mine (`/api/forms/mine`, someone signed in by their own name) is
 everything they sent with every step and note; an anonymous report never,
-a sensitive form's steps without its notes. The reads are kept in memory
+a sensitive form's steps without its notes. A tap on one opens it in place (Tim, Dec 12
+2026: "click on the ticket and see the full details of it"): What you sent,
+its answers and photos drawn by the inbox's own read-only `answers`
+(`answersOnly` mounts no list), from `/api/forms/mine/<form>/<id>` and its
+files from `/api/forms/mine/file/...` (`own`: the sender's own, signed in by
+name, never an anonymous report; opening it never marks it Seen), then
+Where it stands. The Board (Team) keeps never naming who sent it. The reads are kept in memory
 `SUBS_KEEP` seconds and dropped on every write (Database downloads). A
 `vendor` on a ticket shows on both, kept for the approved-vendors work.
 `static/js/form-board.js`, `static/css/form-board.css`, prefix `fb`. English
