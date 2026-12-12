@@ -27,7 +27,7 @@ import huddle_api
 import timers_api
 
 KEEP_DAYS = 14                      # days of ticks and finished breaks kept in the saved sections
-TALLY_PATH = 'lists/tally'          # {date: {handoff: {lead, checked, total, zones: [[zone, ticked, items]], closers?: [[name, zones]]}}}
+TALLY_PATH = 'lists/tally'          # {date: {handoff: {lead, checked, total, zones: [[zone, ticked, items]], closers?: [[name, zones]], zoneClosers?: [[zone, [names]]]}}}
 _ISO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _ISO_END = re.compile(r'(\d{4}-\d{2}-\d{2})$')
 HANDOFF_TOTAL = sum(huddle_api.ZONE_ITEMS.values())
@@ -133,6 +133,27 @@ def closers(marks):
     return [[name, by[name]] for name in sorted(by, key=str.lower)]
 
 
+def zone_closers(marks):
+    """Who finished each zone in one handoff's marks (Leaderboards' zone
+    pros and utility player, Tim, Dec 11 2026): [[zone, [names]], ...] in the
+    page's order, only the finished zones. `closers` says how many zones;
+    this says which."""
+    marks = marks if isinstance(marks, dict) else {}
+    out = []
+    for zone, total in huddle_api.ZONE_ITEMS.items():
+        items = marks.get(zone)
+        if not isinstance(items, dict) or sum(1 for v in items.values() if v) < total:
+            continue
+        names = {}
+        for v in items.values():
+            who = str(v.get('initials') or '').strip() if isinstance(v, dict) else ''
+            if who:
+                names.setdefault(re.sub(r'\s+', ' ', who).lower(), re.sub(r'\s+', ' ', who))
+        if names:
+            out.append([zone, sorted(names.values(), key=str.lower)])
+    return out
+
+
 def tally_day(day, ticks, assignments, setup_history, kept=None):
     """{handoff: {lead, checked, total, zones, closers?}} for one day, or {}
     when there is nothing to say (no ticks and no Lead Captain on any
@@ -151,6 +172,9 @@ def tally_day(day, ticks, assignments, setup_history, kept=None):
             who = closers(ticks.get(handoff)) or (kept.get(handoff) or {}).get('closers')
             if who:
                 out[handoff]['closers'] = who
+            which = zone_closers(ticks.get(handoff)) or (kept.get(handoff) or {}).get('zoneClosers')
+            if which:
+                out[handoff]['zoneClosers'] = which
     return out
 
 

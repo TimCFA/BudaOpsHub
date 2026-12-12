@@ -4425,6 +4425,9 @@ body.locked-out #hdrWaste{display:none !important;}
    CATS, menus()); a category with nothing this person can open hides. */
 .tabs .tab-group[hidden]{display:none !important;}
 .tabs .tab-group[data-cat] .tab-dropdown{min-width:280px;}
+/* Seven categories since Leaderboards (Dec 11 2026): the row's eleven fit a laptop by their words, not a 100px floor each. */
+.tabs .tab,.tabs .tab-group{min-width:0;}
+.tabs .tab,.tabs .tab-group-label{padding-left:8px;padding-right:8px;}
 .tab-badges[hidden]{display:none !important;}
 /* The Waste page's one line to its board, and Zone Resets' line to Zone reset leaders: rows like Hub's. */
 .waste-sb-link,.zr-lb-link{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);text-align:left;cursor:pointer;color:var(--text-primary);font-family:var(--font-ui);}

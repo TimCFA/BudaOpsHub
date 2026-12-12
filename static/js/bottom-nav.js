@@ -14,8 +14,8 @@
 // One way to everything (Tim, Dec 8 2026: "different levels had different
 // ways of accessing certain things ... Scoreboards should all be moved and
 // housed only in a scoreboards category"): every other page sits in one of
-// six categories (CATS), named the same in Hub, in the computer's menus and
-// on the bar: Lists, Scoreboards, Talent, Plan, Requests, Culture. A page is
+// seven categories (CATS), named the same in Hub, in the computer's menus and
+// on the bar: Lists, Scoreboards, Leaderboards, Talent, Plan, Requests, Culture. A page is
 // in exactly one (tests/test_bottom_nav.py), and shows only to those who can
 // open it (can(), the rules activateView keeps), so a Team Member sees the
 // same places as a director, with fewer rows.
@@ -44,6 +44,7 @@
     badge: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
     talent: '<path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8M12 17v4"/>',
     newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
+    leaderboards: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
     celebrate: '<path d="M4 20h16"/><path d="M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 16c2 1.5 4-1.5 6 0s4 1.5 6 0 2-1.5 2 0"/><path d="M12 12V8"/>',
     ourwhy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     trials: '<path d="M4 21V4M4 4h11l-1.5 3.5L15 11H4"/><path d="M17 14l2 2 3-4"/>',
@@ -86,6 +87,7 @@
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
     ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why', about: "Vision, values and how we win"},
+    leaderboards: {label: 'Leaderboards', es: 'Clasificaciones', group: 'people', find: 'leaderboard leaders ranking rank top best zone resets zones finished shift wins shout-outs specialists pros streak trainers peas given timers huddles set ups ready waste logged food safety leader of the week', about: "Who's leading the way: team, trainers, leaders"},
     celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx', about: "Birthdays, anniversaries and shout-outs"},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off', about: "Trainer and Team Lead trials"},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
@@ -161,6 +163,7 @@
       case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
       case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
+      case 'leaderboards': return typeof lbShown === 'function' && lbShown();   // everyone signed in; the server sends each tier its own boards (leaderboards.js)
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
@@ -228,6 +231,9 @@
   const CATS = [
     {key: 'lists', label: 'Lists', es: 'Listas', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'prepboard']},
     {key: 'scoreboards', label: 'Scoreboards', es: 'Tableros', views: ['scoreboard', 'knownumbers', 'cem']},
+    // Leaderboards (Tim, Dec 11 2026: "a stand alone feature since leaderboards should be accessible to
+    // all"; he picked its own category over a page under Scoreboards): who is leading the way.
+    {key: 'leaderboards', label: 'Leaderboards', es: 'Clasificaciones', views: ['leaderboards']},
     {key: 'talent', label: 'Talent', es: 'Talento', views: ['guides', 'pea', 'headcount', 'newhires', 'trials', 'tx', 'directors']},
     // Plan and Requests were one, "Plan and order", until Tim split them
     // (Dec 9 2026: "Plan could house set ups, schedule, calendar, schedule
@@ -380,7 +386,7 @@
   }
 
   // ----- The computer's menus -----
-  // The six categories as menus in the top row, filled from CATS with what
+  // The seven categories as menus in the top row, filled from CATS with what
   // the person can open (one line each, with what it's for), Scoreboards a
   // line a board; a menu with nothing in it hides. Its name is CATS's too,
   // so a category renamed there is renamed on the computer.

@@ -31,6 +31,7 @@ const PL_PATHS = {
   trials: '/talent/trials',
   guides: '/talent/guides',
   celebrate: '/celebrate',
+  leaderboards: '/leaderboards',
   ourwhy: '/our-why',
   directors: '/directors',
   knownumbers: '/numbers',

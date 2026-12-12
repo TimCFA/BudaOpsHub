@@ -25,6 +25,8 @@ function activateView(view){
   if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
   // Celebrate: everyone signed in, never a signed-out device (celebrate.js).
   if(view === 'celebrate' && !(typeof celShown === 'function' && celShown())) view = 'home';
+  // Leaderboards: everyone signed in, never a signed-out device (leaderboards.js).
+  if(view === 'leaderboards' && !(typeof lbShown === 'function' && lbShown())) view = 'home';
   // Schedule Builder: directors, the manager PIN and the Admin Team (schedule-builder.js sdShown).
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
@@ -85,6 +87,7 @@ function activateView(view){
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
+  if(view === 'leaderboards' && typeof lbActivate === 'function') lbActivate();   // leaderboards.js
   if(view === 'hospitality' && typeof hsActivate === 'function') hsActivate();   // hospitality.js
   if(view === 'ourwhy' && typeof owActivate === 'function') owActivate();   // our-why.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
