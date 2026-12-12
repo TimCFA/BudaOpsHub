@@ -1114,6 +1114,30 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## Role areas
+
+A Team Lead's focus opens that role's area in full (Tim, Dec 11 2026: "I
+want Dominique Miller and Jacob Cantu to have special and full access to
+the talent page. And we would want to create something similar for each
+role"). The grant is the leader list itself (`leaderRoster`, the Focus
+chips in Manage → Team and sign-in; manager-only, so only directors, the
+Admin Team and the manager PIN change it): `ROLE_AREAS` in app.py and
+sign-in.js, one line a role (tests/test_role_areas.py keeps them the same).
+Server `_area_lead(area)`: a Team Lead signed in by name whose leader roles
+open it; page `siAreaLead(area)`, read from `siIdentity`, so View as shows
+theirs. Talent Leader opens Talent on the line Tim picked ("Development,
+not records"): New Hires in full, Change plan included (`_talent_access`,
+`hcTalentFull`); Profiles of everyone but directors and the Admin Team,
+with a Team Lead's Overview and Growth (`scope` 'talent' in
+team_extras.py), Tenure with it; Trials: start one and change its coach
+(`talent` in trials_api.py), never their own. Closed to them: birthdays and
+ages, permits, PTO, uniform credit, career goals, points, Levelset notes,
+PINs, adding or removing people, levels and the next-level steps (they
+drive certified pay), Turnover and departures, certifying, extending or
+removing a trial. Never widen `hcAllowed` or `_turnover_access` for an
+area: the Schedule Builder and the people records go by them. Tests:
+`tests/test_role_areas.py`.
+
 ## Tenure
 
 How long the team has been with us (Tim, Dec 9 2026: "who is within their

@@ -1857,7 +1857,7 @@ function rnGo(g){
   else if(what === 'hospitality'){ launchShowTab('hospitality'); window.scrollTo({top: 0}); }
   else if(what === 'newhires'){
     // Their hours at each position for those who can open the page; today's Set Ups otherwise.
-    if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
+    if(typeof hcTalentFull === 'function' && hcTalentFull()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
     else rnOpenSetups(rest === 'boh' ? 'boh' : 'foh', today, '');
   }
   else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)

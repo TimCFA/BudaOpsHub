@@ -1293,6 +1293,43 @@ def _leader_names():
         return []
     return [str(d.get('name')).strip() for d in names if isinstance(d, dict) and str(d.get('name') or '').strip()]
 
+# ===== ROLE AREAS (Tim, Dec 11 2026) =====
+# A Team Lead's focus on the leader list (leaderRoster, Manage → Team and
+# sign-in; only directors, the Admin Team and the manager PIN change it) opens
+# that role's area of the hub in full: "Dominique Miller and Jacob Cantu to
+# have special and full access to the talent page ... and we would want to
+# create something similar for each role but let's start with talent". A new
+# role's area is one line here and in ROLE_AREAS in sign-in.js (the tests
+# check the two match). Never through _turnover_access: the Schedule Builder
+# and the people records stay with directors and the Admin Team.
+ROLE_AREAS = {'Talent Leader': 'talent'}
+
+def _areas_of(name):
+    """The areas the leader list's roles open for this name."""
+    if not str(name or '').strip():
+        return set()
+    try:
+        sections = _read_sections()
+        roster = (sections.get('manager') or {}).get('leaderRoster') if sections else None
+    except Exception as e:
+        print(f'[AUTH] leader list not read: {type(e).__name__}')
+        roster = None
+    out = set()
+    for d in roster if isinstance(roster, list) else []:
+        if isinstance(d, dict) and _same_person(d.get('name'), name):
+            out |= {ROLE_AREAS[r] for r in (d.get('roles') or []) if isinstance(r, str) and r in ROLE_AREAS}
+    return out
+
+def _area_lead(area):
+    """A Team Lead signed in by name whose leader role opens this area."""
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'lead' and bool(user.get('name')) and area in _areas_of(user.get('name'))
+
+def _talent_access():
+    """New Hires in full: directors, the Admin Team, the manager PIN, and a
+    Talent Leader."""
+    return _turnover_access() or _area_lead('talent')
+
 def _team_role(rec):
     """A PIN list record's team role. Someone on the leader list is a Team
     Lead whatever the PIN list carries (Tim, Oct 27 2026: leads marked Team
@@ -2823,8 +2860,8 @@ def _new_hire_peas(pea):
 @app.route('/api/newhires/hours')
 def new_hire_hours():
     """Each new hire in their first 60 days: hours at each position so far."""
-    if not _turnover_access():
-        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
     if not _ensure_cache():
         return jsonify({'error': 'Not read, try again.'}), 503
     today = _turnover_today()
@@ -2862,8 +2899,8 @@ def new_hire_plan():
     """Set one new hire's own rotation (Tim, Dec 2 2026, the New Hire Journey
     page), or {reset: true} to go back to the default. Those who see the
     page set it."""
-    if not _turnover_access():
-        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
     body = request.get_json(silent=True) or {}
     name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
     key = trainee_hours.plan_key(name)
@@ -4064,7 +4101,9 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      orders_of=lambda name: [o for o in (((_read_sections() or {}).get('orders') or {}).get('uniformOrders') or [])
                                              if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)],
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
-                     leader=lambda: _badges_leader(), profiles_all=_profiles_all)
+                     leader=lambda: _badges_leader(), profiles_all=_profiles_all,
+                     # A Talent Leader (Dec 11 2026): everyone but directors and the Admin Team.
+                     talent=lambda: _area_lead('talent'))
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -4446,7 +4485,8 @@ def _trials_legacy():
     return sections.get('people') or {}
 
 trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
-                    today=_badges_today, numbers=_trials_numbers, people=_pass_people)
+                    today=_badges_today, numbers=_trials_numbers, people=_pass_people,
+                    talent=lambda: _area_lead('talent'))   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules

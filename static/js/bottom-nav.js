@@ -157,7 +157,7 @@
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
-      case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
+      case 'newhires': return typeof hcTalentFull === 'function' && hcTalentFull();   // directors, the Admin Team, a Talent Leader (headcount.js)
       case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
       case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
@@ -444,6 +444,7 @@
     const rows = TALENT.filter(talentShown);
     root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
+      ${typeof siAreaLead === 'function' && siAreaLead('talent') ? `<p class="talent-area"><b>Talent Leader.</b> New Hires, everyone's profiles and starting trials are open to you.</p>` : ''}
       ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }

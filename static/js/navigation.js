@@ -20,7 +20,7 @@ function activateView(view){
   // Talent: whoever can open one of its pages (bottom-nav.js can()).
   if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
-  if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  if(view === 'newhires' && !(typeof hcTalentFull === 'function' && hcTalentFull())) view = 'home';
   // Trials: Team Leads and up, and the person in one (trials.js trShown).
   if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
   // Celebrate: everyone signed in, never a signed-out device (celebrate.js).

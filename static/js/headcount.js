@@ -30,6 +30,12 @@ function hcAllowed(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return typeof acUser !== 'undefined' && !!acUser && acUser.role === 'admin';
 }
+// New Hires in full: the same people, and a Talent Leader (sign-in.js
+// siAreaLead; Tim, Dec 11 2026). Never widen hcAllowed for it: the Schedule
+// Builder and the people records go by hcAllowed.
+function hcTalentFull(){
+  return hcAllowed() || (typeof siAreaLead === 'function' && siAreaLead('talent'));
+}
 
 // The Our Team tab shows to those who can open it (Tim, Oct 21 2026: there
 // was no clean way to the permit dates).

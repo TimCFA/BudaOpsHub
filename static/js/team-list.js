@@ -141,8 +141,13 @@ function tlFocusHtml(r, key){
   const entry = tlLeaderFor(r.name);
   const on = entry && Array.isArray(entry.roles) ? entry.roles : [];
   const roles = typeof LD_ROLES !== 'undefined' ? LD_ROLES : [];
-  return `<div class="tl-part"><span class="tl-part-h">Focus</span><p class="tl-part-note">Their PEC role card: it shows on their leader card. Tap to turn one on or off.</p>
-    <div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${roles.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}</div></div>`;
+  // A focus with an area opens it in full (sign-in.js ROLE_AREAS; Tim, Dec 11 2026).
+  const areas = typeof ROLE_AREAS !== 'undefined' ? ROLE_AREAS : {};
+  const opens = on.filter(role => areas[role]).map(role => typeof ROLE_AREA_LABELS !== 'undefined' && ROLE_AREA_LABELS[areas[role]] || areas[role]);
+  const can = roles.filter(role => areas[role]);
+  return `<div class="tl-part"><span class="tl-part-h">Focus</span><p class="tl-part-note">Their PEC role card: it shows on their leader card. Tap to turn one on or off.${can.length ? ` ${escapeHtml(can.join(', '))} also opens ${can.length === 1 ? 'its area' : 'their areas'} of the hub in full.` : ''}</p>
+    <div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${roles.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}</div>
+    ${opens.length ? `<p class="tl-part-note tl-area">Opens ${escapeHtml(opens.join(' and '))} in full for them.</p>` : ''}</div>`;
 }
 
 function tlSubLine(r, shifts){
