@@ -37,6 +37,8 @@
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     builder: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
     roles: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M15 10h3M15 13h3"/>',
+    admin: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9.5 12.5h5M12 10v5"/>',
+    points: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><circle cx="16" cy="6" r="2"/>',
     directors: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     gx: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
     tx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
@@ -94,6 +96,11 @@
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off', about: "Trainer and Team Lead trials"},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
     pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression', about: "Live scores from Levelset, and trends"},
+    // Admin (Tim, Dec 12 2026: "we will probably just want to create an admin
+    // page for stuff like this"): the Admin Team's tools in one place, and
+    // Points, which moved here from Directors.
+    admin: {label: 'Admin', es: 'Administración', group: 'admin', find: 'admin team records orders aaliyah', about: "The Admin Team's tools in one place"},
+    points: {label: 'Points', es: 'Puntos', group: 'admin', find: 'accountability points aps attendance tardy call out no show write-up memo punch report', about: "Attendance points and the talks they call for"},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
     scoreboard: {label: 'Scoreboards', es: 'Tableros', group: 'numbers', find: 'scoreboard waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics guest osat speed zones zone reset leaders leaderboard', about: "Every scoreboard: waste, zones and more"},
     knownumbers: {label: 'Know the Numbers', es: 'Números', group: 'numbers', find: 'productivity sales tools', about: "Sales and productivity by daypart"},
@@ -149,6 +156,22 @@
     return v;
   }
 
+  // The Admin page's rows (renderAdmin, below).
+  const ADMIN = [
+    {key: 'points', group: 'People records', about: 'Attendance points and the conversations they call for',
+      count: () => typeof ptTodoList === 'function' && typeof ptCanSee === 'function' && ptCanSee() ? ptTodoList().length : 0},
+    {key: 'addmember', group: 'People records', label: 'Add a team member', icon: 'headcount', about: 'Name, PIN, role and hire date in one save',
+      shown: () => typeof hcAllowed === 'function' && hcAllowed() && typeof tlAddMember === 'function', open: () => tlAddMember()},
+    {key: 'pinreport', group: 'People records', label: 'Clock-in PIN report', icon: 'uploads', about: 'Who can sign in, from the store’s report',
+      shown: () => typeof acOwner !== 'undefined' && !!acOwner, open: () => { go('manage'); if(typeof manageShowTab === 'function') manageShowTab('uploads', 'replace'); }},
+    {key: 'forms', group: 'Requests and orders', label: 'Forms inbox', about: 'Requests waiting on a step',
+      shown: () => can('forms') && typeof fmCanInbox === 'function' && fmCanInbox(), open: () => { if(typeof fmMode !== 'undefined') fmMode = 'inbox'; go('forms'); }},
+    {key: 'hospitality', group: 'Requests and orders', label: 'Hospitality order', about: 'Next month’s kits, and what the leaders asked for',
+      shown: () => can('hospitality') && typeof hsShown === 'function' && hsShown(), open: () => go('hospitality')},
+    {key: 'vendors', group: 'Requests and orders', about: 'Who to call for what’s broken', shown: () => can('vendors'), open: () => go('vendors')},
+    {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate'), open: () => go('celebrate')}
+  ];
+  const adminShown = a => a.shown ? a.shown() : can(a.key);
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
     if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
@@ -170,6 +193,8 @@
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
+      case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
+      case 'admin': return ADMIN.some(adminShown);
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;
     }
@@ -245,7 +270,9 @@
     // lives here only: Hub, the computer's menus and Spanish read it.
     {key: 'plan', label: 'Plan', es: 'Planear', views: ['schedule', 'builder', 'calendar', 'forecast', 'roles']},
     {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
-    {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']}
+    {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']},
+    // Admin (Tim, Dec 12 2026): the Admin page, and Points, "an exclusively admin tool".
+    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
@@ -470,6 +497,31 @@
     if(t && t.open) t.open(); else if(t) go(t.key);
   });
 
+  // ----- Admin (/admin; Tim, Dec 12 2026: "we will probably just want to
+  // create an admin page for stuff like this and relocate it there") -----
+  // The Admin Team's tools in one place, the way Talent lists its own:
+  // Points is a page of its own (moved from Directors); the rest are pages or
+  // parts of pages that live elsewhere and open right where they are. Which
+  // rows belong here is Tim's to pick (the build's starting list).
+  function renderAdmin(){
+    const root = document.getElementById('adminRoot');
+    if(!root) return;
+    const rows = ADMIN.filter(adminShown), groups = [...new Set(rows.map(a => a.group))];
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Admin <span>Administración</span></h2></div>
+      <p class="talent-sub">Records and orders the Admin Team keeps.</p>
+      ${groups.length ? groups.map(g => `<h3 class="hub-h admin-h">${esc(g)}</h3><div class="talent-list">${rows.filter(a => a.group === g).map(a => {
+        const n = a.count ? a.count() : 0;
+        return `<button type="button" class="talent-row" data-admin="${a.key}"><span class="hub-ic">${svg(a.icon || a.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(a.label || PAGES[a.key].label)}</span><span class="talent-about">${esc(a.about || PAGES[a.key].about)}</span></span>${n ? `<span class="admin-count">${n}</span>` : '<span class="talent-go" aria-hidden="true">›</span>'}</button>`;
+      }).join('')}</div>`).join('') : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
+  }
+  window.renderAdmin = renderAdmin;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#adminRoot [data-admin]');
+    if(!b) return;
+    const a = ADMIN.find(x => x.key === b.dataset.admin);
+    if(a && a.open) a.open(); else if(a) go(a.key);
+  });
+
   // Every way a page opens goes through activateView (navigation.js, which
   // runs before this file): a tap, a link from Home, a sign-in. The bar
   // follows them all, and Hub draws when it opens.
@@ -482,6 +534,7 @@
       if(now === 'hub' && was !== 'hub') query = '';
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
+      if(now === 'admin') renderAdmin();
       if(now !== was) noteVisit(now);
       if(LISTS.includes(now)) try{ localStorage.setItem(LAST_LIST_KEY, now); }catch(e){ /* this visit only */ }
       if(now !== was){

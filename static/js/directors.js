@@ -42,16 +42,19 @@ function dirDefaultWeekOffset(){ return new Date(today + 'T00:00:00').getDay() =
 let dirWeekOffset = dirDefaultWeekOffset();   // 0 = this week, 1 = next
 let dirDayOpen = null;   // the day whose timeline shows under the week ('' = none open; null = today's, or the first day needing a look)
 let dirNeedsAll = false; // "This week needs you" past its first few lines
-// Four destinations, one level (Tim, Oct 19 2026): Brief, People (the
-// leaders, leaders.js), Report (leader-report.js) and Points (points.js).
+// Three destinations, one level (Tim, Oct 19 2026): Brief, People (the
+// leaders, leaders.js) and Report (leader-report.js). Points moved to Admin
+// (Tim, Dec 12 2026: "this will be an exclusively admin tool"; /admin/points,
+// points.js); an old link to it here opens it there.
 // People's Team and Raters boards (team-pea.js) moved to the PEAs page (Tim,
 // Dec 4 2026), for the same people; an old link to either opens them there.
 // The old 'leaders' view maps onto People so saved links keep working.
-let dirView = 'brief';      // 'brief' | 'people' | 'report' | 'points'
+let dirView = 'brief';      // 'brief' | 'people' | 'report'
 let dirPeople = 'leaders';  // People is the leaders alone now
-const DIR_VIEWS = ['brief', 'people', 'report', 'points'];
+const DIR_VIEWS = ['brief', 'people', 'report'];
 function dirSetView(v){
   if(v === 'leaders'){ dirView = 'people'; dirPeople = 'leaders'; return; }
+  if(v === 'points'){ dirView = 'brief'; if(typeof launchShowTab === 'function') setTimeout(() => launchShowTab('points'), 0); return; }
   if(v === 'team'){ dirToPeas(typeof tpTab !== 'undefined' && tpTab === 'team' ? 'team' : 'raters'); return; }
   dirView = DIR_VIEWS.includes(v) ? v : 'brief';
 }
@@ -285,7 +288,7 @@ const DIR_ICON_SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hid
 function dirNavHtml(){
   dirNormalizeView();
   const on = id => `class="uo-pane-btn ${dirView === id ? 'active' : ''}" role="tab" aria-selected="${dirView === id ? 'true' : 'false'}"`;
-  return `<div class="uo-panes dir-nav" role="tablist" aria-label="Directors"><button type="button" ${on('brief')} data-dir-view="brief">Brief</button>${typeof ldBodyHtml === 'function' ? `<button type="button" ${on('people')} data-dir-view="people">People</button>` : ''}${typeof lrBodyHtml === 'function' ? `<button type="button" ${on('report')} data-dir-view="report">Report</button>` : ''}${typeof ptBodyHtml === 'function' ? `<button type="button" ${on('points')} data-dir-view="points">Points</button>` : ''}</div>`;
+  return `<div class="uo-panes dir-nav" role="tablist" aria-label="Directors"><button type="button" ${on('brief')} data-dir-view="brief">Brief</button>${typeof ldBodyHtml === 'function' ? `<button type="button" ${on('people')} data-dir-view="people">People</button>` : ''}${typeof lrBodyHtml === 'function' ? `<button type="button" ${on('report')} data-dir-view="report">Report</button>` : ''}</div>`;
 }
 // Copy, PDF and the like sit behind one share icon; the menu closes on a tap
 // outside (see the document click handler below).
@@ -381,12 +384,7 @@ function dirRender(){
   const dates = dirWeek();
   const peopleOn = dirView === 'people' && typeof ldBodyHtml === 'function';
   const reportOn = dirView === 'report' && typeof lrBodyHtml === 'function';
-  const pointsOn = dirView === 'points' && typeof ptBodyHtml === 'function';
   const nav = dirNavHtml();
-  if(pointsOn){
-    root.innerHTML = `${dirHeadHtml('Points', ptHeadSub(), '', [])}${nav}${ptActionsHtml()}${ptBodyHtml()}`;
-    return;
-  }
   if(reportOn){
     const rep = {dates: getWeekDays(lrWeekOffset).map(d => d.date)};
     const sub = lrHeadHtml(rep).replace(/^<p class="dir-sub">/, '').replace(/<\/p>$/, '');

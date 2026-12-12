@@ -24,7 +24,8 @@ class TabOrder(unittest.TestCase):
         items = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)|<div class="tab-group" data-cat="(\w+)">', row)
         shown = [(name.strip() or cat) for cls, view, name, cat in items
                  if not re.search(r'locked-only', cls or '') and view != 'roles']
-        self.assertEqual(shown, ['Home', 'Set Ups', 'lists', 'Waste', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture', 'Manage'])
+        # Admin's menu after Culture (Tim, Dec 12 2026); it hides for anyone who can open none of it.
+        self.assertEqual(shown, ['Home', 'Set Ups', 'lists', 'Waste', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture', 'admin', 'Manage'])
         for gone in ('full-only', 'hc-only', 'pf-only', 'manager-only'):
             self.assertNotIn(gone, ' '.join(c for c, *_ in items))
 

@@ -95,9 +95,9 @@ never opened one starts on its Prep Board.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
-category"): every page is in one of seven categories with one name everywhere
+category"): every page is in one of eight categories with one name everywhere
 (`CATS` in bottom-nav.js: Lists, Scoreboards, Leaderboards, Talent, Plan,
-Requests, Culture; Leaderboards since Dec 11 2026), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
+Requests, Culture, Admin; Leaderboards since Dec 11 2026, Admin since Dec 12), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
 one, "Plan and order", until Tim split them (Dec 9 2026: "Plan could house
 set ups, schedule, calendar, schedule builder ... Order houses all of the
 forms, maybe we combine task delegation on this one"; he took "Requests"):
@@ -1068,9 +1068,43 @@ Nothing is kept: the picks and period live in memory; Copy copies the
 screen. Same ratings and same people as Raters (Team Leads read only).
 Tests: Compare in `tests/test_team_pea.py`.
 
+## Admin
+
+The Admin Team's tools in one place (Tim, Dec 12 2026: Points "will be an
+exclusively admin tool ... we will probably just want to create an admin
+page for stuff like this and relocate it there"; he approved the mock-up):
+`/admin`, the eighth category in `CATS` (`admin`: Admin and Points), drawn
+like Talent (`renderAdmin` in bottom-nav.js), rows from `ADMIN`, each shown
+by its own page's rule (Points with its To do count, Add a team member,
+the PIN report for the owner, the Forms inbox, Hospitality Supplies,
+Approved Vendors, Celebrate's Coming up). It shows only to someone who can
+open a row. A new admin tool is a row in `ADMIN`, not a Home card.
+
 ## Accountability Points
 
-Directors → Points (manager sessions; `points.js`, rules in
+Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
+2026, and an old link there opens it). The Admin Team by name and the
+owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
+(`ptCanSee`, "You can look. The Admin Team keeps Points."; the build's
+pick from the card Tim hasn't answered). Simpler (Tim: "i still feel like
+its complex and hard to use"): two tabs, To do (one row a person with their
+next step in words: a note to read, a call to make, a leader to put on a
+talk, a memo once the talk is done, the message) and Everyone (search,
+Left the team folded, How points work); a person's page is their steps in
+order, then History folded (remove, put back, the ladder, Download
+history) and Take points off; Add points by hand, Memos, Punch reports and
+Settings are links at the foot. The team's side (`points_api.py`,
+`static/js/my-points.js`, prefix `mpt`): "Your points" in the Me menu
+(`/api/me/points`: their own confirmed events this quarter, scored by the
+same engine, never a call still to make, a memo or anyone else's), each
+event with a quiet "Add a note" (Tim: "less defensive and combative ...
+a way to communicate something to the admin person"; no reason picker, the
+points never change by it), the Admin Team's reply under it; "Conversations
+you owe" for a leader put on a step, with "It's done". Notes, replies and
+"talk is done" are events under `points/notes/<id>`, never a saved-state
+section. The kitchen's carry Spanish. Tests: `tests/test_points_api.py`.
+
+Before Dec 12 2026, Directors → Points (manager sessions; `points.js`, rules in
 `points-engine.js`, the engine of Tim's "Buda Accountability Points"
 artifact, kept the same line for line: never add a rule there). Its look
 was redone on Dec 8 2026 (Tim: the tracker felt "low tech"; `points.css`,

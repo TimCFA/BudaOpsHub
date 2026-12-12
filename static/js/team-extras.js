@@ -1,6 +1,6 @@
 // ===== TEAM PROFILES, THE ADMIN SIDE (Ashley; Tim, Oct 28 2026) =====
 // On each person's profile in Our Team: their level in the restaurant, their
-// infraction points this quarter (from Directors → Points), their PTO (hours
+// infraction points this quarter (from Admin → Points), their PTO (hours
 // a year by level, from January 1, no carry-over: allowance, used, left, and
 // the days taken the Admin Team logged), and for directors the $500 a year
 // uniform credit (approved, waiting, left, and each request). At the top of
@@ -135,7 +135,7 @@ function apLevelHtml(p){
       </select>
       <small class="ap-sub">${p.level ? `Now: <b>${escapeHtml(apLevelLabel(p.level))}</b>. ` : 'No level yet. '}It sets their PTO hours.</small></div>`;
 }
-// Points from Directors → Points (points.js), this quarter.
+// Points from Admin → Points (points.js), this quarter.
 function apPointsHtml(name){
   if(typeof ptScored !== 'function' || typeof pointsRecords === 'undefined' || !pointsRecords) return '';
   let s = null;
@@ -146,7 +146,7 @@ function apPointsHtml(name){
   return `<div class="ap-block"><h4>Points this quarter</h4>
       <div class="ap-big"><b>${total}</b>${typeof ptLevelChip === 'function' ? ptLevelChip(total) : ''}</div>
       ${events.length ? `<ul class="ap-list">${events.map(e => `<li><span>${escapeHtml(apDay(e.date))}</span>${escapeHtml(label(e))}<b>${e.pts > 0 ? '+' : ''}${e.pts}</b></li>`).join('')}</ul>` : '<small class="ap-sub">Nothing this quarter.</small>'}
-      <small class="ap-sub">From Directors → Points.</small></div>`;
+      <small class="ap-sub">From Admin → Points.</small></div>`;
 }
 function apPtoHtml(p){
   const t = p.pto, year = apData.year;
