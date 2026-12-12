@@ -593,6 +593,35 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Approved vendors
+
+Which vendor to call for what's broken (Tim, Dec 11 2026: "We've had an
+issue with calling out the wrong vendors and paying way more than we should
+because of it"). First "no page, a suggestion on the ticket", then "we
+should have a page with our list of approved vendors ... We do still want
+to have the suggestion card on the form submission": both
+(`static/js/vendors.js`, prefix `av`, `static/css/vendors.css`,
+`vendors_api.py`). The page, `/vendors` under Requests ("Approved
+Vendors"): "What needs fixing?" searches the kinds of need by name, words
+and vendor (`avFind`), the kinds as rows under Kitchen equipment / The
+building / Everything else (`AV_GROUPS`), each saying who to call or "No
+approved vendor yet"; a tap opens one (`/vendors#<id>`, a step back undoes):
+Call first on a navy banner, what we pay, before you call, a tap to call,
+the backup, "Don't call for this" with why, and the words that suggest it.
+The card: a ticket in the Forms inbox from a form with `vendorHint` (the
+Repair or Supply Request, not its supplies) has "Approved vendor" under its
+answers, through the engine's `ticketExtra`: the kind of need from the
+ticket's own words (`avMatch`; "What is broken?" counts three times, whole
+words only), the same Call first, backup and Don't call. "Not this?" picks
+another kind, kept for that ticket (`pick`). Both edit the same list: a kind
+of need is changed, added or taken off on the page or the card. The starting
+kinds (`STARTING_NEEDS`) carry words and no vendor: never type in a vendor
+the store didn't give. Team Leads and up read the page; the keepers
+(`_turnover_access`: a director, the manager PIN, the Admin Team) change it
+and see the ticket card and picks. Events under `vendors/events/<id>` in
+Firebase, never a saved-state section. English only. Tests:
+`tests/test_vendors.py`.
+
 ## Feedback on Ops Hub
 
 One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just

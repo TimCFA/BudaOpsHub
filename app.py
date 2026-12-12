@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -4438,6 +4438,15 @@ import hospitality_api
 
 hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_access(), today=lambda: _badges_today(),
                          ref=lambda path: db.reference(path))
+
+# ===== APPROVED VENDORS (Dec 11 2026) =====
+# Which vendor to call for a kind of need, shown on a repair ticket in the
+# Forms inbox (vendors_api.py, static/js/vendors.js). Kept and read by the
+# inbox's readers (_turnover_access: a director, the manager PIN, the Admin
+# Team). Events under vendors/ in Firebase, never a saved-state section.
+import vendors_api
+
+vendors_api.register(app, me=lambda: _pass_me(), keeper=lambda: _turnover_access(), ref=lambda path: db.reference(path))
 
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has

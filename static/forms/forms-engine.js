@@ -1209,6 +1209,10 @@
           Promise.resolve(api.setStatus(sub.formId, sub.id, cur, note.value, by.value)).then(function () { toast('Saved'); list(); },
             function () { toast("Couldn't save. Try again."); save.disabled = false; save.textContent = 'Save'; });
         });
+        // Something the page adds under the answers (the approved vendor on a
+        // repair ticket: vendors.js through forms.js's ticketExtra).
+        var extra = typeof opts.ticketExtra === 'function' ? opts.ticketExtra(sub, def) : null;
+        if (extra) root.append(extra);
         if (api.attach) root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));
         root.append(h('div', { class: 'of-cat' }, 'Follow-up'),
           h('div', { class: 'of-field' }, seg, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,

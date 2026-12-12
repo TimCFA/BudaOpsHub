@@ -35,6 +35,8 @@ function activateView(view){
   if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
   // Hospitality Supplies: Team Leads and up, like the Safe Count (hospitality.js hsShown).
   if(view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())) view = 'home';
+  // Approved Vendors: Team Leads and up (vendors.js avShown).
+  if(view === 'vendors' && !(typeof avShown === 'function' && avShown())) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // Signed out with sign-in required: Home, Our Why, Training Guides and the
@@ -89,6 +91,7 @@ function activateView(view){
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
   if(view === 'leaderboards' && typeof lbActivate === 'function') lbActivate();   // leaderboards.js
   if(view === 'hospitality' && typeof hsActivate === 'function') hsActivate();   // hospitality.js
+  if(view === 'vendors' && typeof avActivate === 'function') avActivate();   // vendors.js
   if(view === 'ourwhy' && typeof owActivate === 'function') owActivate();   // our-why.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only

@@ -44,6 +44,7 @@
 <link rel="stylesheet" href="/static/css/celebrate.css">
 <link rel="stylesheet" href="/static/css/leaderboards.css">
 <link rel="stylesheet" href="/static/css/hospitality.css">
+<link rel="stylesheet" href="/static/css/vendors.css">
 <link rel="stylesheet" href="/static/css/points.css">
 <link rel="stylesheet" href="/static/css/our-why.css">
 <link rel="stylesheet" href="/static/css/scoreboard-week.css">
@@ -475,6 +476,11 @@
   <!-- New Hires: hours at each position in the first 60 days (trainee_hours.py, /api/newhires/hours, static/js/trainee-hours.js); filled when the view opens (navigation.js thActivate). -->
   <div class="view" id="newhiresView">
     <div class="th-page" id="newhiresRoot"></div>
+  </div>
+
+  <!-- Approved Vendors: who to call for what's broken (vendors_api.py, static/js/vendors.js; Tim, Dec 11 2026). Team Leads and up; the Admin Team keeps it. -->
+  <div class="view" id="vendorsView">
+    <div class="av-page" id="vendorsRoot"></div>
   </div>
 
   <!-- Hospitality Supplies: the kits' monthly order and the leaders' asks (hospitality_api.py, static/js/hospitality.js; Tim, Dec 6 2026). Team Leads and up. -->
@@ -1327,6 +1333,7 @@
 <script src="/static/forms/form-definitions.js" defer></script>
 <script src="/static/forms/forms-engine.js" defer></script>
 <script src="/static/js/forms.js" defer></script>
+<script src="/static/js/vendors.js" defer></script>
 <script src="/static/js/headcount.js" defer></script>
 <script src="/static/js/turnover-trend.js" defer></script>
 <script src="/static/js/team-extras.js" defer></script>

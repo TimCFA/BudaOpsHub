@@ -121,7 +121,8 @@ async function renderForms(){
     else fmApp.setLeader(fmIsLeader());
     fmFromHash();
   } else {
-    if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES});
+    if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES,
+      ticketExtra: (sub, def) => typeof avTicketCard === 'function' ? avTicketCard(sub, def) : null});
     else fmInbox.refresh();
   }
 }

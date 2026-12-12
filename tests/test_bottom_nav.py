@@ -252,7 +252,7 @@ class HubLayout(unittest.TestCase):
         # the orders and task delegation (Tasks stays switched off, launch-mode.js).
         g = self.groups()
         self.assertEqual(g['plan'], ['schedule', 'builder', 'calendar', 'forecast', 'roles'])
-        self.assertEqual(g['requests'], ['forms', 'hospitality', 'tasks'])
+        self.assertEqual(g['requests'], ['forms', 'vendors', 'hospitality', 'tasks'])
         self.assertIn("admin: 'requests'", self.js)   # a later admin page lands in Requests
         self.assertIn('const TASKS_SHOWN = false;', read('static', 'js', 'launch-mode.js'))
         # The computer's menu takes its name from CATS, so the name is one place.
