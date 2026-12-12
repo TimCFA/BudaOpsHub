@@ -118,7 +118,7 @@ function fbMineRow(it){
         <span class="fb-b">${fbEsc(sub)}</span>
         ${fbTrackHtml(it, open)}
       </span>
-      ${fbPill(it)}
+      <span class="fb-side">${fbPill(it)}<svg class="fb-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
     </button>
     ${open ? fbMineDetailHtml(it) : ''}
   </div>`;
@@ -126,6 +126,9 @@ function fbMineRow(it){
 function fbMineDetailHtml(it){
   const steps = (it.history || []).slice().reverse();
   return `<div class="fb-mine-d">
+    <div class="fb-ey">What you sent</div>
+    <div class="fb-ans" data-fb-ans="${fbEsc(it.id)}"><div class="fb-empty sm">Loading…</div></div>
+    <div class="fb-ey">Where it stands</div>
     ${it.vendor ? `<div class="fb-vendor-box">Vendor: <b>${fbEsc(it.vendor)}</b></div>` : ''}
     <div class="fb-tl">
       ${steps.map((x, i) => `<div class="fb-ev${i === 0 && it.status !== 'done' ? ' is-now' : ''}">
@@ -135,7 +138,7 @@ function fbMineDetailHtml(it){
       </div>`).join('')}
       <div class="fb-ev"><div class="fb-ev-w">Sent</div><div class="fb-ev-n">You · ${fbEsc(fbWhen(it.createdAt))}</div></div>
     </div>
-    ${it.onBoard ? '<div class="fb-foot">The team sees where this stands on the Board.</div>' : '<div class="fb-foot">Only you and whoever reads the inbox see this one.</div>'}
+    ${it.onBoard ? '<div class="fb-foot">The team sees where this stands on the All Tickets tab.</div>' : '<div class="fb-foot">Only you and whoever reads the inbox see this one.</div>'}
   </div>`;
 }
 function fbMineHtml(items){
@@ -152,11 +155,83 @@ async function fbRender(which, el, force){
     const items = fbData[which];
     if(!items){ el.innerHTML = fbErr[which] ? `<div class="fb-empty">${fbEsc(fbErr[which])}</div>` : '<div class="fb-empty">Loading…</div>'; return; }
     el.innerHTML = `<div class="fb-page">${which === 'board' ? fbBoardHtml(items) : fbMineHtml(items)}</div>`;
+    if(which === 'mine') fbFillAnswers(el);
   };
   draw();
   await fbLoad(which, force);
   if(!el.hidden) draw();
 }
+
+// A request opened on Mine shows everything that was sent (Tim, Dec 12 2026:
+// "click on the ticket and see the full details of it"): its answers and
+// photos, read once from /api/forms/mine/<form>/<id> (the sender's own only)
+// and drawn by the inbox's own read-only answers. Kept in memory.
+const fbFull = {};
+let fbAnsEngine = null;
+function fbAnswersEl(sub){
+  if(typeof OpsForms === 'undefined' || typeof fmDefs !== 'function') return null;
+  const enc = encodeURIComponent;
+  if(!fbAnsEngine) fbAnsEngine = OpsForms.mountInbox(document.createElement('div'), {endpoint: FM_ENDPOINT, definitions: fmDefs(),
+    stores: typeof FM_STORES !== 'undefined' ? FM_STORES : [], answersOnly: true,
+    fileUrl: (f, id, field, i) => `${FM_ENDPOINT}/mine/file/${enc(f)}/${enc(id)}/${enc(field)}/${i}`});
+  return fbAnsEngine.answers(sub);
+}
+function fbPutAnswers(box, got){
+  box.innerHTML = '';
+  if(got.err){ box.innerHTML = `<div class="fb-empty sm">${fbEsc(got.err)}</div>`; return; }
+  const el = fbAnswersEl(got.sub);
+  if(el && el.textContent.trim()) box.append(el);
+  else box.innerHTML = '<div class="fb-empty sm">No answers to show.</div>';
+}
+async function fbFillAnswers(root){
+  const box = root.querySelector('[data-fb-ans]');
+  if(!box) return;
+  const id = box.dataset.fbAns, it = (fbData.mine || []).find(x => x.id === id);
+  if(!it) return;
+  if(!fbFull[id]){
+    try{
+      const res = await fetch(`${FM_ENDPOINT}/mine/${encodeURIComponent(it.formId)}/${encodeURIComponent(id)}`, {credentials: 'same-origin', cache: 'no-store'});
+      const data = await res.json().catch(() => ({}));
+      fbFull[id] = res.ok ? {sub: data} : {err: data.error || "Couldn't load it. Try again."};
+    }catch(e){ return void (box.innerHTML = '<div class="fb-empty sm">Couldn\'t reach the hub. Check the signal and try again.</div>'); }
+  }
+  const now = root.querySelector(`[data-fb-ans="${CSS.escape(id)}"]`);
+  if(now) fbPutAnswers(now, fbFull[id]);
+}
+
+// One line over Send a form (Tim, Dec 12 2026: Forms "a little more easy to
+// see and more accessible for the team"): how many of yours are still open
+// and where the newest stands, a tap to Mine. Nothing when none are open.
+// The same read as Mine, so it costs nothing more.
+function fbMineLineHtml(items){
+  const live = (items || []).filter(it => it.status !== 'done');
+  if(!live.length) return '';
+  const it = live[0], n = live.length;
+  return `<button type="button" class="fb-line" data-fb-mine-line>
+    <span class="fb-tx">
+      <span class="fb-t">${n === 1 ? 'Your request is open' : `${n} of yours are open`}</span>
+      <span class="fb-b">${fbEsc(it.title)} · ${fbEsc(fbStatusText(it))}</span>
+    </span>
+    <span class="fb-line-go">Mine ›</span>
+  </button>`;
+}
+async function fbMineLine(el, show){
+  if(!el) return;
+  if(!show){ el.hidden = true; el.innerHTML = ''; return; }
+  const draw = () => { const h = fbMineLineHtml(fbData.mine); el.innerHTML = h; el.hidden = !h; };
+  draw();
+  await fbLoad('mine');
+  if(show) draw();
+}
+
+document.getElementById('formsMineLine').addEventListener('click', e => {
+  const b = e.target.closest('[data-fb-mine-line]');
+  if(!b || typeof renderForms !== 'function') return;
+  const live = (fbData.mine || []).filter(it => it.status !== 'done');
+  if(live.length === 1) fbOpen = live[0].id;
+  fmMode = 'mine';
+  renderForms();
+});
 
 document.getElementById('formsBoard').addEventListener('click', e => {
   if(e.target.closest('[data-fb-done]')){ fbShowDone = !fbShowDone; fbRender('board', e.currentTarget); return; }

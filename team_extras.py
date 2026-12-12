@@ -1,6 +1,6 @@
 """Team profiles, the admin side (Ashley's notes, Tim, Oct 28 2026): each
 person's level in the restaurant, their PTO, and directors' uniform credit.
-The infraction points are already the hub's (points.js, Directors → Points)
+The infraction points are already the hub's (points.js, Admin → Points)
 and are shown on the profile from there.
 
   Level    one of LEVELS, set by a director or the Admin Team; until someone

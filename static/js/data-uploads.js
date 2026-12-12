@@ -40,7 +40,7 @@ const DU_SOURCES = [
   },
   {
     key: 'punch', short: 'punch report', icon: '', name: 'Punch report (Actual vs. Scheduled)', freq: 'daily', accept: '.pdf', multiple: true,
-    how: 'The Actual vs. Scheduled PDF for yesterday, the same one Directors → Points reads. Drop it here or there; overlapping days are fine, anything already recorded is skipped.',
+    how: 'The Actual vs. Scheduled PDF for yesterday, the same one Admin → Points reads. Drop it here or there; overlapping days are fine, anything already recorded is skipped.',
     feeds: 'Accountability points · Know the Numbers actual productivity (hours clocked in each daypart) · weekly leader report'
   },
   {

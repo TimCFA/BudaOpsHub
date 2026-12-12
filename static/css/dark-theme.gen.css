@@ -192,10 +192,11 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .hh-tile b.is-bad{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .hh-days td.is-bad{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .rn-hero::after{border:18px solid rgba(41,41,41,0.07);}
+:where(html[data-theme="dark"]) .rn-hero small{background:rgba(29,29,29,0.18);}
 :where(html[data-theme="dark"]) .rn-hero .rn-bar{background:rgba(29,29,29,0.24);}
 :where(html[data-theme="dark"]) .rn-hero .rn-bar i{background:#1D1D1D;}
 :where(html[data-theme="dark"]) .rn-hero-go{background:rgba(29,29,29,0.2);}
-:where(html[data-theme="dark"]) .rn-sec-h{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .rn-sec-h svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .rn-sec-tix .rn-sec-h{color:#FFB545;}
 :where(html[data-theme="dark"]) .rn-pill.is-warn{background:#483D25;color:#FFC161;}
 :where(html[data-theme="dark"]) .rn-pill.is-ok{background:#253D2C;color:#7CDC9A;}
@@ -203,6 +204,10 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .rn-ic.is-ok{background:#253D2C;color:#7CDC9A;}
 :where(html[data-theme="dark"]) .rn-row.is-bad .rn-v{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .rn-row.is-go:hover .rn-go{color:var(--ink-red);}
+:where(html[data-theme="dark"]) .rn-box-name{color:var(--ink-navy);}
+@media (hover:hover){
+  :where(html[data-theme="dark"]) .rn-box.is-go:hover .rn-box-go,:where(html[data-theme="dark"]) .rn-box-part.is-go:hover .rn-box-part-go{color:var(--ink-navy);}
+}
 :where(html[data-theme="dark"]) .rn-sec-tix .rn-row.is-warn .rn-d{color:#FFC161;}
 :where(html[data-theme="dark"]) .rn-sec-tix .rn-row.is-bad .rn-d{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .rn-tile-n{color:var(--ink-navy);}

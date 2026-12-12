@@ -1,4 +1,4 @@
-// ===== POINTS: BRING IN THE OLD TRACKER (Directors → Points → Upload) =====
+// ===== POINTS: BRING IN THE OLD TRACKER (Admin → Points → Upload) =====
 // A one-time move from the Buda Accountability Points artifact into the hub
 // (Tim, Oct 13 2026). Its "Export all" workbook has these sheets:
 //   Totals        Team member, Quarter, Points QTD, ...   (checked, not stored)

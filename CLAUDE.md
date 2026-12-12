@@ -95,9 +95,9 @@ never opened one starts on its Prep Board.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
-category"): every page is in one of seven categories with one name everywhere
+category"): every page is in one of eight categories with one name everywhere
 (`CATS` in bottom-nav.js: Lists, Scoreboards, Leaderboards, Talent, Plan,
-Requests, Culture; Leaderboards since Dec 11 2026), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
+Requests, Culture, Admin; Leaderboards since Dec 11 2026, Admin since Dec 12), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
 one, "Plan and order", until Tim split them (Dec 9 2026: "Plan could house
 set ups, schedule, calendar, schedule builder ... Order houses all of the
 forms, maybe we combine task delegation on this one"; he took "Requests"):
@@ -135,7 +135,9 @@ says the same). Every page also has one line on what it is for (`about` in
 `PAGES`; Tim, Dec 6 2026, from Levelset's menu): under its name in Hub, on
 Talent and in the computer's menus, and Hub's search finds it; a new page
 needs one (tests/test_bottom_nav.py). Hub's pages are full-width rows on a
-phone, two across from 640px. A computer keeps the tab row at the top. It
+phone, two across from 640px. A computer keeps the tab row at the top, each
+tab as wide as its words and never narrower (`min-width:max-content`; Dec 12
+2026, equal shares ran Scoreboards, Leaderboards and Talent together). It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
 tablet on its side still gets the bar. The bar opens pages the one way the
 rest of the hub does (`launchShowTab`), so it and the top row never disagree. The bar stays clear of the browser's own
@@ -318,6 +320,21 @@ at the top of right-now.js and in `tests/test_right_now.py`; ask before
 undoing one. Home is drawn in the first seconds of a load
 (`tests/test_first_load.py`), so anything new waits for the late scripts or
 is measured first.
+
+Every box says what it is before its number (Tim, Dec 12 2026: "I have to
+start reading the numbers to get context as to what im looking at"; he
+picked the mock-up): a box opens with its icon and name ("Front", "Zone
+resets"), then the number with a word after it ("16 on", "0 of 9 done"),
+then where it stands in words on a tag ("2 open spots", "All spots
+filled") with that colour on its edge (`rnBoxOf`, `rnBoxHtml`, "Boxes that
+say what they are" in theme-cfa.css). A leader's boxes sit under plain
+headings on the page's ground (`RN_BOX_GROUPS`: The floor, Our people, To
+order); Front's and the Kitchen's breaks left share one box, each half its
+own tap; no lead measures box while the banner is the Scoreboard's; the
+banner's label is a tag. A new kind of count gets its name and words in
+`rnBoxOf`; one it doesn't know still shows its own words over its count.
+Only the look: rows, taps and Edit Home are as they were. Tests: TheLook in
+`tests/test_right_now.py`.
 
 What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
 like to be really intentional with the home page"; he answered a list of 21,
@@ -631,9 +648,20 @@ progress of each one"; Aaliyah, the Admin Team, moves them). The steps are
 Sent, Seen (marked by itself the first time someone who reads the inbox
 opens it), Working on it, Waiting (on a vendor, a part, an approval, a
 director or something else: `waitingOn`, `WAITING_ON` the same in
-forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Board,
-Mine, Send a form and, for those who read submissions, Inbox; it opens on
-the Board, the Admin Team's on the Inbox. The Inbox lists open requests
+forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Send a
+form, All Tickets (the Board; Tim, Dec 12 2026: "change 'board' to 'All' or something
+that makes more sense", then "Can we change \"Team\" to \"All Tickets\"", `FM_BOARD_NAME`), Mine and, for those who read submissions, Inbox; it opens on
+Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. Send a form
+starts with Most used (Tim: "a little more easy to see and more accessible
+for the team"): four tiles, Something's broken, We need supplies, Fix my
+time punch, Ask HR (`FM_QUICK` in forms.js; a tile's `preset` fills the
+form's first answer, the engine's `openForm(def, , , preset)`), hidden while
+searching; over it, for someone signed in by name with a request still
+open, one line, "2 of yours are open" and where the newest stands, a tap to
+Mine (`fbMineLine`, Mine's own read). Forms is always one of Hub's go-tos
+for everyone who can open it (`GOTOS_PINNED`). Not on Home (Tim, Dec 12
+2026: "there is already too much clutter on the homepage. We have to be
+really intentional with what gets added to the homepage"). The Inbox lists open requests
 under their step with the next one a tap on each row (Start it, Waiting…,
 Back on it, Done); Waiting asks what on and takes a note. The Board
 (`/api/forms/board`, everyone signed in by name or the manager PIN) is
@@ -643,7 +671,13 @@ is being worked on and the counts, then Working on it, Waiting, New, and
 Done this week folded; the latest note and who moved it, never who sent
 it. Mine (`/api/forms/mine`, someone signed in by their own name) is
 everything they sent with every step and note; an anonymous report never,
-a sensitive form's steps without its notes. The reads are kept in memory
+a sensitive form's steps without its notes. A tap on one opens it in place (Tim, Dec 12
+2026: "click on the ticket and see the full details of it"): What you sent,
+its answers and photos drawn by the inbox's own read-only `answers`
+(`answersOnly` mounts no list), from `/api/forms/mine/<form>/<id>` and its
+files from `/api/forms/mine/file/...` (`own`: the sender's own, signed in by
+name, never an anonymous report; opening it never marks it Seen), then
+Where it stands. The Board (All Tickets) keeps never naming who sent it. The reads are kept in memory
 `SUBS_KEEP` seconds and dropped on every write (Database downloads). A
 `vendor` on a ticket shows on both, kept for the approved-vendors work.
 `static/js/form-board.js`, `static/css/form-board.css`, prefix `fb`. English
@@ -1034,9 +1068,43 @@ Nothing is kept: the picks and period live in memory; Copy copies the
 screen. Same ratings and same people as Raters (Team Leads read only).
 Tests: Compare in `tests/test_team_pea.py`.
 
+## Admin
+
+The Admin Team's tools in one place (Tim, Dec 12 2026: Points "will be an
+exclusively admin tool ... we will probably just want to create an admin
+page for stuff like this and relocate it there"; he approved the mock-up):
+`/admin`, the eighth category in `CATS` (`admin`: Admin and Points), drawn
+like Talent (`renderAdmin` in bottom-nav.js), rows from `ADMIN`, each shown
+by its own page's rule (Points with its To do count, Add a team member,
+the PIN report for the owner, the Forms inbox, Hospitality Supplies,
+Approved Vendors, Celebrate's Coming up). It shows only to someone who can
+open a row. A new admin tool is a row in `ADMIN`, not a Home card.
+
 ## Accountability Points
 
-Directors → Points (manager sessions; `points.js`, rules in
+Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
+2026, and an old link there opens it). The Admin Team by name and the
+owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
+(`ptCanSee`, "You can look. The Admin Team keeps Points."; the build's
+pick from the card Tim hasn't answered). Simpler (Tim: "i still feel like
+its complex and hard to use"): two tabs, To do (one row a person with their
+next step in words: a note to read, a call to make, a leader to put on a
+talk, a memo once the talk is done, the message) and Everyone (search,
+Left the team folded, How points work); a person's page is their steps in
+order, then History folded (remove, put back, the ladder, Download
+history) and Take points off; Add points by hand, Memos, Punch reports and
+Settings are links at the foot. The team's side (`points_api.py`,
+`static/js/my-points.js`, prefix `mpt`): "Your points" in the Me menu
+(`/api/me/points`: their own confirmed events this quarter, scored by the
+same engine, never a call still to make, a memo or anyone else's), each
+event with a quiet "Add a note" (Tim: "less defensive and combative ...
+a way to communicate something to the admin person"; no reason picker, the
+points never change by it), the Admin Team's reply under it; "Conversations
+you owe" for a leader put on a step, with "It's done". Notes, replies and
+"talk is done" are events under `points/notes/<id>`, never a saved-state
+section. The kitchen's carry Spanish. Tests: `tests/test_points_api.py`.
+
+Before Dec 12 2026, Directors → Points (manager sessions; `points.js`, rules in
 `points-engine.js`, the engine of Tim's "Buda Accountability Points"
 artifact, kept the same line for line: never add a rule there). Its look
 was redone on Dec 8 2026 (Tim: the tracker felt "low tech"; `points.css`,
@@ -1427,7 +1495,17 @@ most every five minutes a period, nothing else stored. Colour (Tim, Dec 11
 2026: navy alone was "a little too one note"): each board wears its own
 accent (`LB_ACCENT`, the zones' identity colours, never red) on its chip,
 card edge, podium and bars, and each person an avatar colour of their own
-(`lbAvHtml`); medal colours stay on badges. English only. Tests:
+(`lbAvHtml`); medal colours stay on badges. Made simpler the next day
+(Tim, Dec 12 2026: "a little confusing and complex ... just 1 or 2 really
+important things for each tier ... its a bit hard to use"): each tab shows
+two boards (`SHOWN` in leaderboards.py: Team, zones finished and
+shout-outs; Trainers, PEAs completed and new hire PEA rate; Leaders, zone
+resets as Lead Captain and timers on time), one card each under the other
+(side by side from 960px), headed by its name and how it's counted; This
+week / This month; the tab opens on your own tier; a leader's "Show all".
+No board chips, list of boards, specialists or leader of the week on the
+page. Every other board is still worked out on the server; its id in
+`SHOWN` brings it back. English only. Tests:
 `tests/test_leaderboards.py`.
 
 ## Our Why

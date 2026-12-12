@@ -651,11 +651,7 @@ def register(app, client_ip):
         resp.headers['Cache-Control'] = 'no-store'
         return resp
 
-    @app.route('/api/forms/file/<form_id>/<sub_id>/<field>/<int:i>', methods=['GET'])
-    def forms_file(form_id, sub_id, field, i):
-        _, rec, err = readable(form_id, sub_id)
-        if err:
-            return err
+    def send_file(rec, sub_id, field, i):
         if not re.match(r'^[a-z0-9_]{1,80}$', field) or i >= int((rec.get('files') or {}).get(field) or 0):
             return jsonify({'error': 'Not found'}), 404
         f = db.reference(f'{FILES}/{sub_id}/{field}/{i}').get()
@@ -669,6 +665,53 @@ def register(app, client_ip):
         resp.headers['Cache-Control'] = 'private, no-store'
         resp.headers['X-Content-Type-Options'] = 'nosniff'
         return resp
+
+    @app.route('/api/forms/file/<form_id>/<sub_id>/<field>/<int:i>', methods=['GET'])
+    def forms_file(form_id, sub_id, field, i):
+        _, rec, err = readable(form_id, sub_id)
+        if err:
+            return err
+        return send_file(rec, sub_id, field, i)
+
+    # ----- one of your own, in full (Tim, Dec 12 2026: on Mine "i would like
+    # to be able to click on the ticket and see the full details of it") -----
+
+    def own(form_id, sub_id):
+        """A request the person signed in by name sent themselves, else an error.
+        Never an anonymous report (it keeps no name), never someone else's."""
+        name = ' '.join(str(_user().get('name') or '').lower().split())
+        if not name:
+            return None, None, (jsonify({'error': 'Sign in with your own name to see what you sent.'}), 401)
+        meta = _meta(form_id) if ID_RE.match(form_id) else None
+        if not meta or not SUB_ID_RE.match(sub_id):
+            return None, None, (jsonify({'error': 'Not found'}), 404)
+        rec = db.reference(f'{SUBS}/{form_id}/{sub_id}').get()
+        who = ' '.join(str(((rec or {}).get('signedIn') or {}).get('name') or '').lower().split()) if isinstance(rec, dict) else ''
+        if not isinstance(rec, dict) or rec.get('anonymous') or who != name:
+            return None, None, (jsonify({'error': 'Not found'}), 404)
+        return meta, rec, None
+
+    @app.route('/api/forms/mine/<form_id>/<sub_id>', methods=['GET'])
+    def forms_mine_one(form_id, sub_id):
+        meta, rec, err = own(form_id, sub_id)
+        if err:
+            return err
+        private = bool(meta.get('sensitive'))
+        hist = [{'status': x.get('status'), 'waitingOn': x.get('waitingOn') or '', 'by': _first(x.get('by')), 'at': x.get('at'),
+                 'note': '' if private else str(x.get('note') or '')}
+                for x in (rec.get('history') or []) if isinstance(x, dict)]
+        out = {k: rec.get(k) for k in ('id', 'formId', 'store', 'status', 'waitingOn', 'createdAt', 'submittedBy', 'values', 'files', 'fileKinds', 'stages')}
+        out.update(formId=form_id, history=hist, onBoard=form_id in BOARD_FORMS)
+        resp = jsonify(out)
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
+
+    @app.route('/api/forms/mine/file/<form_id>/<sub_id>/<field>/<int:i>', methods=['GET'])
+    def forms_mine_file(form_id, sub_id, field, i):
+        _, rec, err = own(form_id, sub_id)
+        if err:
+            return err
+        return send_file(rec, sub_id, field, i)
 
     # ----- files added to a ticket (kept for good) -----
 

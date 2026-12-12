@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -4447,6 +4447,42 @@ hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_a
 import vendors_api
 
 vendors_api.register(app, me=lambda: _pass_me(), keeper=lambda: _turnover_access(), ref=lambda path: db.reference(path))
+
+# ===== POINTS: THE ADMIN TEAM'S, AND EACH PERSON'S OWN (Dec 12 2026) =====
+# Tim: Points "will be an exclusively admin tool" (Admin → Points); directors
+# may look (his pick on the card was the build's recommendation, read only).
+# Each team member sees their own points and can add a note for the Admin
+# Team; a leader put on a conversation sees it and says when it's done
+# (points_api.py). The points stay in the private `points` section; notes
+# are events under points/notes in Firebase, never a saved-state section.
+import points_api
+
+def _points_keeper():
+    """The Admin Team signed in by name, or the owner's Google sign-in."""
+    if not session.get('manager'):
+        return False
+    if session.get('owner'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'admin' and bool(str(user.get('name') or '').strip())
+
+def _points_reader():
+    if _points_keeper():
+        return True
+    if not session.get('manager'):
+        return False
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'director' and bool(str(user.get('name') or '').strip())
+
+def _points_section():
+    try:
+        return (_read_sections() or {}).get('points') or {}
+    except Exception as e:
+        print(f'[POINTS] section not read: {type(e).__name__}')
+        return {}
+
+points_api.register(app, me=lambda: _pass_me(), seen_me=lambda: _seen_me(), keeper=_points_keeper, reader=_points_reader,
+                    points=lambda: _points_section(), ref=lambda path: db.reference(path))
 
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has

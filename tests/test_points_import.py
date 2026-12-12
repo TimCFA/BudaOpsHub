@@ -1,4 +1,4 @@
-"""Directors → Points → "Bring in the old tracker" (static/js/points-import.js):
+"""Admin → Points → "Bring in the old tracker" (static/js/points-import.js):
 the Accountability Points artifact's "Export all" workbook brought into the
 hub (Tim, Oct 13 2026). Checked against the hub's own scoring before anything
 is written; names in the export's "First Last" form match the punch reports'

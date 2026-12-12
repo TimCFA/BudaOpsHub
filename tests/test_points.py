@@ -1,4 +1,4 @@
-"""Directors → Points (TIM-70 phase 1): the punch report in, attendance
+"""Admin → Points (TIM-70 phase 1; Directors → Points until Dec 12 2026): the punch report in, attendance
 events out, a leader's call on the ones that need it, and the quarter's
 scoreboard. The scoring is the artifact's own engine (points-engine.js).
 
@@ -96,18 +96,20 @@ class Report(unittest.TestCase):
     def test_board_and_detail(self):
         got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf');
           pointsRecords['2026-Q4']['x-y'] = {tm: 'x-y', tmName: '<b>Evil</b>, Name', events: [{id: 'z', date: '2026-10-09', type: 'uniform', status: 'confirmed', detail: '<i>x</i>'}]};
-          const board = ptBoardHtml(); ptDetail = 'torres-maya'; const detail = ptBoardHtml(); ptPane = 'review'; const review = ptBodyHtml();
-          return {board, detail, review, actions: ptActionsHtml(), sub: ptHeadSub()}; }""")
+          ptPane = 'everyone'; const board = ptBoardHtml(); ptPane = 'todo'; const todo = ptBoardHtml();
+          ptDetail = 'torres-maya'; const detail = ptBoardHtml(); ptDetail = 'ruiz-ana'; const call = ptBoardHtml();
+          return {board, todo, detail, call, head: ptHeadHtml()}; }""")
         board = got['board']
         self.assertLess(board.index('Maya Torres'), board.index('Name &lt;b&gt;Evil&lt;/b&gt;'))
         self.assertNotIn('<b>Evil</b>', board)
-        self.assertIn('Team members tracked', board)
+        self.assertIn('Find someone', board)
+        self.assertIn('To do · 4', got['todo'])
+        self.assertIn('Decide 1 missed shift', got['todo'])
         self.assertIn('Late from break #2', got['detail'])
         self.assertIn('+5', got['detail'])
-        self.assertIn('No-call/no-show (+50)', got['review'])
-        self.assertIn('Review · 2', got['actions'])
-        self.assertIn('Q4 2026 · last report', got['sub'])
-
+        self.assertIn('To do, in order', got['call'])
+        self.assertIn('aria-label="No-call/no-show (+50)"', got['call'])
+        self.assertIn('‹ Admin', got['head'])
     def test_upload_preview(self):
         got = run("""c => { ptPending = Object.assign(ptPrepare(APS.parseReport(REPORT)), {file: 'Actual <x>.pdf'}); ptPane = 'upload'; return ptBodyHtml(); }""")
         self.assertIn('Add 4 events', got)
@@ -146,7 +148,7 @@ class Messages(unittest.TestCase):
                   ptScored()['torres-maya'].score.total, ev.status, ev.removedWhy, ev.removedBy, ev.removedPts]; }""")
         # A reason is needed; once removed it can't be removed again. The late
         # break is now the first punctuality event: 5 points.
-        self.assertEqual(got, [False, True, False, 5, 'removed', 'Clock was down', 'TL', 5])
+        self.assertEqual(got, [False, True, False, 5, 'removed', 'Clock was down', 'Paige Holloway', 5])
 
     def test_doctors_note(self):
         got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf');
@@ -162,27 +164,28 @@ class Messages(unittest.TestCase):
         self.assertEqual((got['got'], got['again']), (True, False))
 
     def test_messages_view(self):
-        got = run("""c => { setup(); pointsRecords['2026-Q4']['ruiz-ana'].tmName = 'Ruiz, <b>Ana</b>'; ptPane = 'messages'; return {html: ptBodyHtml(), panes: ptActionsHtml()}; }""")
+        got = run("""c => { setup(); pointsRecords['2026-Q4']['ruiz-ana'].tmName = 'Ruiz, <b>Ana</b>'; ptPane = 'todo';
+          const list = ptBoardHtml(); ptDetail = 'torres-maya'; return {list, html: ptBoardHtml()}; }""")
         self.assertIn('Copy message', got['html'])
         self.assertIn('/ 1000', got['html'])
-        self.assertNotIn('<b>Ana</b>', got['html'])
-        self.assertIn('Messages · 3', got['panes'])
-        self.assertIn('Tasks · 3', got['panes'])
-
+        self.assertIn('Send message', got['list'])
+        self.assertNotIn('<b>Ana</b>', got['list'])
+        self.assertIn('To do · 3', got['list'])
 
 @unittest.skipUnless(NODE, 'Node.js not installed')
 class TasksAndMemos(unittest.TestCase):
     def test_tasks_owed_and_assigned(self):
         got = run("""c => { setup(); const t0 = ptTasks().map(t => [t.tm, t.at, t.leader]);
-          ptAssign('ruiz-ana', 50, 'Kianna Ramos'); ptTaskFilter = '__none'; const html = ptTasksHtml();
-          return {t0, t1: ptTasks().map(t => [t.at, t.leader]), leaders: ptLeaders(), unassignedShown: html.includes('Leader conversation'), assignedHidden: !html.includes('Coaching conversation')}; }""")
+          const word0 = ptNextWord(ptStepsOf('ruiz-ana'));
+          ptAssign('ruiz-ana', 50, 'Kianna Ramos');
+          return {t0, t1: ptTasks().map(t => [t.at, t.leader]), leaders: ptLeaders(), word0, steps: ptStepsOf('ruiz-ana').map(x => x.kind)}; }""")
         # 50 points reaches 20, 30 and 50; most serious first.
         self.assertEqual(got['t0'], [['ruiz-ana', 50, ''], ['ruiz-ana', 30, ''], ['ruiz-ana', 20, '']])
         self.assertEqual(got['t1'], [[50, 'Kianna Ramos'], [30, ''], [20, '']])
         self.assertEqual(got['leaders'], ['Timothy Lane', 'Kianna Ramos'])
-        self.assertTrue(got['unassignedShown'])
-        self.assertTrue(got['assignedHidden'])
-
+        self.assertEqual(got['word0'], {'tone': 'is-amber', 'text': 'Write-up at 50: who has it?'})
+        # A person's steps go in order: the talks owed, then their message.
+        self.assertEqual(got['steps'][-1], 'message')
     def test_memo_closes_its_task(self):
         got = run("""c => { setup(); ptAssign('ruiz-ana', 20, 'Kianna Ramos'); ptOpenMemo('ruiz-ana', 20);
           const prefilled = Object.assign({}, ptMemoDraft.fields);
@@ -309,16 +312,17 @@ class AddPointsAndSettings(unittest.TestCase):
     def test_add_view(self):
         got = run("""c => { setup(); fohRoster = {'2026-10-12': [{name: 'Zed <Q>'}]}; bohRoster = {}; ptPane = 'add'; const html = ptBodyHtml();
           ptAddForm.find = 'zed'; const rows = ptAddWhoRows(); ptAddForm.find = ''; ptAddForm.name = 'Maya Torres';
-          return {html, rows, picked: ptAddHtml(), panes: ptActionsHtml()}; }""")
+          acUser = {name: 'Paige Holloway', role: 'admin'}; ptPane = 'todo'; const foot = ptBoardHtml(); acUser = null;
+          return {html, rows, picked: ptAddHtml(), foot}; }""")
         self.assertIn('What happened', got['html'])
+        self.assertIn('‹ Points', got['html'])
         self.assertIn('data-pt-add-type="ncns"><span>No-call/no-show</span><b>+50</b>', got['html'])
         self.assertIn('data-pt-add-type="pickup"><span>Picked up a shift</span><b>−10</b>', got['html'])
         self.assertIn('Zed &lt;Q&gt;', got['rows'])      # the schedule's names are found by typing
         self.assertIn('data-pt-add-go disabled', got['html'])   # nobody picked yet
         self.assertIn('Add +5 for Maya', got['picked'])
-        self.assertIn('Add points', got['panes'])
-        self.assertIn('Settings', got['panes'])
-
+        self.assertIn('Add points by hand', got['foot'])
+        self.assertIn('Settings', got['foot'])
 
 @unittest.skipUnless(NODE, 'Node.js not installed')
 class RemovingPoints(unittest.TestCase):
@@ -327,22 +331,22 @@ class RemovingPoints(unittest.TestCase):
     shared PIN or View as; every removal kept with who, when and why."""
 
     def test_who_may_remove(self):
+        # Points is the Admin Team's (Tim, Dec 12 2026): the owner and the
+        # Admin Team by name keep it; a director by name reads it.
         got = run("""c => { const out = [];
-          const as = (u, owner, va) => { acUser = u; acOwner = !!owner; vaActive = () => !!va; out.push(ptIsAdmin()); };
+          const as = (u, owner, va) => { acUser = u; acOwner = !!owner; vaActive = () => !!va; out.push([ptIsAdmin(), ptCanSee()]); };
           as(null); as({name: '', role: 'director'}); as({name: 'Timothy Lane', role: 'director'}); as({name: 'Paige Holloway', role: 'admin'});
-          as({name: 'Leo Park', role: 'lead'}); as(null, true); as({name: 'Timothy Lane', role: 'director'}, false, true);
+          as({name: 'Leo Park', role: 'lead'}); as(null, true); as({name: 'Paige Holloway', role: 'admin'}, false, true);
           return out; }""")
-        self.assertEqual(got, [False, False, True, True, False, True, False])
-
+        self.assertEqual(got, [[False, False], [False, False], [False, True], [True, True], [False, False], [True, True], [False, True]])
     def test_remove_buttons_only_for_admin(self):
         got = run("""c => { setup(); ptDetail = 'torres-maya';
-          acUser = null; const pin = ptBoardHtml();
-          acUser = {name: 'Timothy Lane', role: 'director'}; const dir = ptBoardHtml();
-          return {pin: [pin.includes('data-pt-remove'), pin.includes('data-pt-takeoff'), pin.includes('can remove points')],
-                  dir: [dir.includes('data-pt-remove'), dir.includes('data-pt-takeoff')]}; }""")
-        self.assertEqual(got['pin'], [False, False, True])
-        self.assertEqual(got['dir'], [True, True])
-
+          acUser = {name: 'Timothy Lane', role: 'director'}; const dir = ptBodyHtml();
+          acUser = {name: 'Paige Holloway', role: 'admin'}; const adm = ptBoardHtml(); acUser = null;
+          return {dir: [dir.includes('data-pt-remove'), dir.includes('data-pt-takeoff'), dir.includes('The Admin Team keeps Points')],
+                  adm: [adm.includes('data-pt-remove'), adm.includes('data-pt-takeoff')]}; }""")
+        self.assertEqual(got['dir'], [False, False, True])
+        self.assertEqual(got['adm'], [True, True])
     def test_put_back(self):
         got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
           const ev = pointsRecords['2026-Q4']['ruiz-ana'].events.find(e => e.type === 'ncns');
@@ -442,7 +446,7 @@ class LeftTheTeam(unittest.TestCase):
 
     def test_off_the_pin_list_leaves_the_board_and_inbox(self):
         got = run("""c => { setup(); const before = {msgs: ptMessageCards().map(x => x.tm).sort(), tasks: ptTasks().map(x => x.tm)};
-          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}];
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}]; ptPane = 'everyone';
           const board = ptBoardHtml(), after = {msgs: ptMessageCards().map(x => x.tm).sort(), tasks: ptTasks().map(x => x.tm), review: ptReviewItems().map(e => e.tm)};
           const kept = pointsRecords['2026-Q4']['cole-ben'].events.length;
           pointsTeam['cole-ben'] = {name: 'Cole, Ben', onTeam: true}; const back = !ptGone('cole-ben');
@@ -467,23 +471,20 @@ class LeftTheTeam(unittest.TestCase):
 
 class TheLook(unittest.TestCase):
     def test_board_rows_and_banner(self):
-        got = run("""c => { setup(); return ptBoardHtml(); }""")
-        self.assertIn('class="tr-ini"', got)
-        self.assertIn('acp-track', got)
-        self.assertIn('Find someone', got)
-        self.assertIn('Waiting on a leader', got)
-        self.assertIn('The ladder', got)
-
+        got = run("""c => { setup(); ptPane = 'everyone'; const ev = ptBoardHtml(); ptPane = 'todo'; return {ev, todo: ptBoardHtml()}; }""")
+        self.assertIn('class="tr-ini"', got['todo'])
+        self.assertIn('acp-next', got['todo'])
+        self.assertIn('data-pt-pane="everyone"', got['todo'])
+        self.assertIn('Find someone', got['ev'])
+        self.assertIn('How points work', got['ev'])
     def test_review_choices_as_rows(self):
-        got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf'); return ptReviewHtml(); }""")
+        got = run("""c => { ptCommit(ptPrepare(APS.parseReport(REPORT)), 'a.pdf'); ptDetail = 'ruiz-ana'; return ptBoardHtml(); }""")
         self.assertIn('Under 24 hrs, note promised<small>Drops to +10 with note</small>', got)
         self.assertIn('acp-choice', got)
-
     def test_leader_picker_is_rows_not_a_drop_down(self):
-        got = run("""c => { setup(); return ptTasksHtml(); }""")
+        got = run("""c => { setup(); acUser = {name: 'Paige Holloway', role: 'admin'}; ptDetail = 'ruiz-ana'; const h = ptBoardHtml(); acUser = null; return h; }""")
         self.assertIn('data-pt-pick=', got)
         self.assertNotIn('<select', got)
-
     def test_more_has_no_drop_downs_or_bare_dates(self):
         got = run("""c => { setup(); const out = [];
           ptOpenMemo('ruiz-ana', 75); out.push(ptMemoFormHtml()); ptMemoDraft = null;
@@ -506,16 +507,12 @@ class TheLook(unittest.TestCase):
           ptMemoDraft.fields.leader = 'Kianna Ramos'; return [ptMemoFormHtml().includes('aria-checked="true" class="acp-opt is-sel" data-pt-mf-pick="leader" data-v="Kianna Ramos"'), ptMemoDraft.fields.leader]; }""")
         self.assertEqual(got, [True, 'Kianna Ramos'])
 
-    def test_inbox_ten_at_a_time(self):
+    def test_to_do_is_one_row_a_person(self):
         got = run("""c => { setup(); const q = pointsRecords['2026-Q4'];
           for(let i = 0; i < 25; i++){ const tm = 'p' + i; q[tm] = {tm, tmName: 'Person, N' + i, events: [{id: tm + 'x', tm, date: '2026-10-05', type: 'uniform', status: 'confirmed'}]}; }
-          const n = ptMessageCards().length, a = ptMessagesHtml(); ptShown.messages += PT_PAGE; const b = ptMessagesHtml();
-          return [n, (a.match(/data-pt-msg=/g) || []).length, a.includes('data-pt-more="messages"'), (b.match(/data-pt-msg=/g) || []).length]; }""")
-        self.assertGreater(got[0], 20)
-        self.assertEqual(got[1], 10)
-        self.assertTrue(got[2])
-        self.assertEqual(got[3], 20)
-
+          const list = ptTodoList().map(x => x.tm); return [list.length, new Set(list).size]; }""")
+        self.assertEqual(got[0], got[1])
+        self.assertGreater(got[0], 25)
     def test_css_on_the_page(self):
         self.assertIn('/static/css/points.css', PAGE)
 

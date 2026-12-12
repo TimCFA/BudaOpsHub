@@ -2112,7 +2112,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-hero.is-bad{background:var(--cfa-red);box-shadow:0 8px 22px rgba(221,0,49,.28);}
 .rn-hero.is-ok{background:#2E7D45;box-shadow:0 8px 22px rgba(46,125,69,.26);}
 .rn-hero-b{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
-.rn-hero small{font-family:var(--font-ui);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85);}
+.rn-hero small{align-self:flex-start;margin-bottom:4px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-family:var(--font-ui);font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.3;color:#FFFFFF;}
 .rn-hero small .es{letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;}
 .rn-hero-big{font-family:var(--font-display);font-size:31px;font-weight:700;line-height:1.08;letter-spacing:-.01em;color:#FFFFFF;overflow-wrap:anywhere;}
 .rn-hero.is-text .rn-hero-big{font-size:23px;line-height:1.18;letter-spacing:0;}
@@ -2126,9 +2126,10 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* A compartment */
 .rn-sec{position:relative;margin-bottom:12px;padding:12px 14px 6px;border:1px solid var(--border);border-radius:18px;background:var(--cfa-white);}
-.rn-sec-h{display:flex;align-items:center;gap:7px;margin:0 0 4px;font-family:var(--font-ui);font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cfa-navy);}
-.rn-sec-h svg{flex:none;}
-.rn-sec-h .es{letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;color:var(--text-tertiary);}
+.rn-sec-h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.2;letter-spacing:0;color:var(--text-primary);}
+.rn-sec-h svg{flex:none;color:var(--cfa-navy);}
+.rn-sec-h .es{letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;font-size:14px;color:var(--text-tertiary);}
+.rn-sec-aside{margin-left:auto;font-family:var(--font-ui);font-size:12.5px;font-weight:600;color:var(--text-secondary);white-space:nowrap;}
 .rn-sec-tix .rn-sec-h{color:#B26B00;}
 
 /* A line: what it is, the words that matter, the detail */
@@ -2155,6 +2156,50 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-row.is-go:hover .rn-go{color:var(--cfa-red);}
 .rn-row.is-go:focus-visible,.rn-tile.is-go:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;border-radius:12px;}
 .rn:not(.rn-boh) .es{display:none;}
+
+/* ----- Boxes that say what they are (Tim, Dec 12 2026) -----
+   A heading on the page's ground names what a set of boxes is about; each
+   box opens with its icon and name, then the number with its word, then where
+   it stands in words on a tag, with the tag's colour on the box's edge.
+   "Your day" sits the same way: the heading over a white card of lines. */
+.rn-sec-day,.rn-sec-floor,.rn-sec-people,.rn-sec-order{margin-bottom:16px;padding:0;border:0;border-radius:0;background:transparent;}
+.rn-sec-day > .rn-sec-h,.rn-sec-floor > .rn-sec-h,.rn-sec-people > .rn-sec-h,.rn-sec-order > .rn-sec-h{margin:0 2px 8px;}
+.rn-sec-day .rn-list,.rn-sec-floor .rn-list,.rn-sec-people .rn-list,.rn-sec-order .rn-list{padding:2px 14px;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.rn-sec-floor .rn-boxes + .rn-list{margin-top:10px;}
+.rn-boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.rn-boxes > :last-child:nth-child(odd){grid-column:1 / -1;}
+.rn-box{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;padding:12px 13px 13px;border-left:4px solid transparent;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow);font-family:var(--font-ui);}
+.rn-box.is-bad{border-left-color:var(--bad);}
+.rn-box.is-warn{border-left-color:var(--warn);}
+.rn-box.is-ok{border-left-color:var(--good);}
+.rn-box-name{display:flex;align-items:center;gap:6px;max-width:100%;padding-right:16px;font-size:14px;font-weight:700;line-height:1.25;color:var(--cfa-navy);}
+.rn-box-name svg{flex:none;}
+.rn-box-val{margin-top:4px;font-family:var(--font-ui);line-height:1.1;}
+.rn-box-val b{font-family:var(--font-display);font-size:27px;font-weight:700;letter-spacing:-.01em;color:var(--text-primary);font-variant-numeric:tabular-nums;}
+.rn-box-val small{font-size:14px;font-weight:600;color:var(--text-secondary);}
+.rn-box-d{font-size:12.5px;font-weight:500;line-height:1.35;color:var(--text-secondary);}
+.rn-box .es-line{font-family:var(--font-display);font-style:italic;font-size:12px;color:var(--text-tertiary);}
+.rn-box .rn-bar{align-self:stretch;margin-top:6px;background:var(--inset-track);}
+.rn-box-chip{margin-top:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.35;}
+.rn-box-chip.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
+.rn-box-chip.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
+.rn-box-chip.is-ok{background:var(--good-fill);color:var(--good-ink);}
+.rn-box-go{position:absolute;top:11px;right:9px;display:inline-flex;color:var(--text-tertiary);opacity:.75;}
+.rn-box-go svg{width:15px;height:15px;}
+.rn-box-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;}
+.rn-box-who i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--cfa-navy);color:#FFFFFF;font-size:11px;font-style:normal;font-weight:800;}
+.rn-box-who small{flex-basis:100%;font-size:12.5px;color:var(--text-secondary);}
+.rn-box-parts{display:flex;flex-wrap:wrap;gap:6px;align-self:stretch;margin-top:6px;}
+.rn-box-part{position:relative;flex:1 1 130px;display:flex;flex-direction:column;padding:7px 26px 7px 10px;border-radius:12px;background:var(--inset);font-size:13.5px;}
+.rn-box-part b{font-weight:700;color:var(--text-primary);}
+.rn-box-part small{font-size:12px;color:var(--text-secondary);}
+.rn-box-part.is-bad{background:var(--bad-fill);}
+.rn-box-part-go{position:absolute;top:50%;right:6px;display:inline-flex;transform:translateY(-50%);color:var(--text-tertiary);}
+.rn-box-part-go svg{width:14px;height:14px;}
+.rn-box.is-go:focus-visible,.rn-box-part.is-go:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+@media (hover:hover){
+  .rn-box.is-go:hover .rn-box-go,.rn-box-part.is-go:hover .rn-box-part-go{color:var(--cfa-navy);opacity:1;}
+}
 
 /* A count out of a total */
 .rn-bar{display:block;height:6px;margin-top:7px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
@@ -4431,6 +4476,10 @@ body.locked-out #hdrWaste{display:none !important;}
 /* Seven categories since Leaderboards (Dec 11 2026): the row's eleven fit a laptop by their words, not a 100px floor each. */
 .tabs .tab,.tabs .tab-group{min-width:0;}
 .tabs .tab,.tabs .tab-group-label{padding-left:8px;padding-right:8px;}
+/* Each as wide as its words, never narrower (Dec 12 2026, Tim's print of /forms: equal shares let
+   "Scoreboards", "Leaderboards" and "Talent" run into each other); tighter under 1100px. */
+.tabs .tab,.tabs .tab-group{flex:1 1 auto;min-width:max-content;}
+@media (max-width:1100px){.tabs{gap:0;}.tabs .tab,.tabs .tab-group-label{padding-left:5px;padding-right:5px;}}
 .tab-badges[hidden]{display:none !important;}
 /* The Waste page's one line to its board, and Zone Resets' line to Zone reset leaders: rows like Hub's. */
 .waste-sb-link,.zr-lb-link{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border:0;border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);text-align:left;cursor:pointer;color:var(--text-primary);font-family:var(--font-ui);}

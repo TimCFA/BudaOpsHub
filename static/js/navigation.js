@@ -10,6 +10,9 @@ function activateView(view){
   // CEM Insights is off the site for now (launch-mode.js CEM_SHOWN).
   if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';
   if(view === 'directors' && typeof launchManager !== 'undefined' && !launchManager) view = 'home';
+  // Points: the Admin Team and the owner, directors to look (points.js ptCanSee); Admin: whoever can open one of its rows.
+  if(view === 'points' && !(typeof ptCanSee === 'function' && ptCanSee())) view = 'home';
+  if(view === 'admin' && typeof window.bnavCan === 'function' && !window.bnavCan('admin')) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).
@@ -96,6 +99,7 @@ function activateView(view){
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only
   if(view === 'directors' && typeof renderDirectorsView === 'function') renderDirectorsView();
+  if(view === 'points' && typeof ptActivate === 'function') ptActivate();   // points.js
   if(view === 'headcount'){   // Profiles (profiles.js); Our Team's data for directors and the Admin Team (team-extras.js: levels, PTO, uniform credit)
     if(typeof pfActivate === 'function') pfActivate(); else renderHeadcountView();
     if(hcAllowed()){ hcLoad(true); if(typeof apLoad === 'function') apLoad(); }
