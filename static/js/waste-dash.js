@@ -30,7 +30,7 @@ function wdFixOptions(en){
 function wdFixHtml(en){
   return `<div class="wd-fix" data-wd-fix-row="${escapeHtml(String(en.id || en.ts))}">
     <label>Should have been <select data-wd-fix-prod>${wdFixOptions(en)}</select></label>
-    <label>Quantity <input type="number" min="1" step="1" inputmode="numeric" data-wd-fix-qty value="${escapeHtml(en.qty)}"></label>
+    <label>Quantity <input type="number" min="0" step="any" inputmode="decimal" data-wd-fix-qty value="${escapeHtml(en.qty)}"></label>
     <div class="wd-fix-go"><button type="button" class="btn btn-primary" data-wd-fix-save>Save the correction</button><button type="button" class="btn btn-ghost" data-wd-fix-cancel>Cancel</button></div>
   </div>`;
 }
@@ -206,7 +206,7 @@ function wdExport(){
       const row = e.target.closest('[data-wd-fix-row]');
       const en = entries.find(x => String(x.id || x.ts) === row.dataset.wdFixRow);
       const p = (products || []).find(x => x.id === row.querySelector('[data-wd-fix-prod]').value);
-      const qty = Math.floor(Number(row.querySelector('[data-wd-fix-qty]').value));
+      const typed = Number(row.querySelector('[data-wd-fix-qty]').value), qty = p && wasteByWeight(p) ? wasteRound(typed) : Math.floor(typed);   // a weight keeps hundredths
       if(!en) return;
       if(!p){ showToast('Pick the item it should have been'); return; }
       if(!(qty > 0)){ showToast('Enter the quantity'); return; }

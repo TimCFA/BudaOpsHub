@@ -645,6 +645,19 @@ before (said plainly when those aren't kept); its trend is a bar a day up to
 31 days, a bar a week past that, and a tap on a bar opens that day or week.
 Tests: `tests/test_waste_period.py`.
 
+## Waste by weight
+
+A waste item can be counted by weight (Tim, Dec 11 2026: "add weight as a
+unit option so I can just add it in opshub directly"; nugget waste by the
+pound, which month-end converted by hand). Manage → Waste offers lb and oz
+as units beside pc, portion and the rest (`WASTE_WEIGHT_UNITS`); its cost
+is then per pound or ounce. On the logger a weight item (`wasteByWeight`)
+opens the count sheet on a tap, never adds one per tap and has no minus:
+the weight is typed to the hundredth (`wasteRound`), the steppers move a
+quarter, the quick buttons +0.5 / +1 / +5. Entries keep the same shape
+(`qty` is the weight), so every report reads them as before. Tests:
+WasteByWeightTest in `tests/test_waste_catalog.py`.
+
 ## Systems
 
 Was each system done by its deadline (Tim, Dec 9 2026: "for the sake of

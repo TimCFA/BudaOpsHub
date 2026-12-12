@@ -31,6 +31,9 @@ const out = vm.runInContext(`({
   catOrder: WASTE_CAT_ORDER,
   valid: ['#abcdef', '#ABCDEF', 'red', '#abc', 'url(x)', '#abcdeg'].map(wasteValidColor),
   textOn: [wasteTextOn('#ffffff'), wasteTextOn('#000000')],
+  weight: ['lb', 'LB', 'lbs', 'pound', 'oz', ' oz ', 'pc', 'box', '', 'portion'].map(u => wasteByWeight({unit: u})),
+  rounded: [wasteRound(0.1 + 0.2), wasteRound('1.256'), wasteRound(null), wasteRound(2)],
+  weightUnits: WASTE_WEIGHT_UNITS,
   standIn: (products = [{id: 'filet', name: 'Filet', cat: 'Proteins', unit: 'pc', cost: 1}],
             [wasteItemFor({prodId: 'boh5'}).id, wasteItemFor({prodId: 'boh13', name: 'Sauce Container', unit: 'each', unitCost: 0.5}).name])
 })`, ctx);
@@ -155,3 +158,38 @@ class WasteCatalogTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+@unittest.skipUnless(NODE, 'Node.js not installed')
+class WasteByWeightTest(unittest.TestCase):
+    """Tim, Dec 11 2026: weight as a unit option (nuggets by the pound)."""
+
+    @classmethod
+    def setUpClass(cls):
+        done = subprocess.run([NODE, '-e', RUNNER, os.path.join(ROOT, 'static', 'js', 'waste-catalog.js')],
+                              capture_output=True, text=True, check=True)
+        cls.data = json.loads(done.stdout)
+
+    def read(self, *parts):
+        with open(os.path.join(ROOT, *parts), encoding='utf-8') as f:
+            return f.read()
+
+    def test_weight_units_known(self):
+        self.assertEqual(self.data['weight'], [True, True, True, True, True, True, False, False, False, False])
+        self.assertEqual(self.data['rounded'], [0.3, 1.26, 0, 2])
+
+    def test_manage_offers_weight_units(self):
+        js = self.read('static', 'js', 'manage-and-import.js')
+        lst = re.search(r'<datalist id="wiUnitList">(.*?)</datalist>', js).group(1)
+        for u in self.data['weightUnits']:
+            self.assertIn(f'<option value="{u}">', lst)
+
+    def test_weight_is_typed_not_tapped(self):
+        js = self.read('static', 'js', 'waste-log.js')
+        self.assertIn("if(wasteByWeight(item)){ wasteCountModal(item.id); return; }", js)
+        self.assertIn("${weight ? '' : `<button type=\"button\" class=\"wt-minus\"".replace('\\"', '"'), js)
+        self.assertIn("input.step = weight ? '0.01' : '1';", js)
+        self.assertIn('wasteRound(e.qty + qty)', js)
+        dash = self.read('static', 'js', 'waste-dash.js')
+        self.assertIn('wasteByWeight(p) ? wasteRound(typed) : Math.floor(typed)', dash)
+

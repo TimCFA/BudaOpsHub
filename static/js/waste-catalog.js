@@ -294,6 +294,15 @@ const WASTE_ITEM_FIX_8 = {
   '12-count-grilled-nugget': {unit: ['pc', 'box']}
 };
 
+// Weight (Tim, Dec 11 2026: "add weight as a unit option so I can just add it
+// in opshub directly"; nugget waste by the pound, which month-end converted by
+// hand). An item whose unit is a weight (lb or oz, set in Manage -> Waste) is
+// logged as a weight on the count sheet, to the hundredth, never a tap per
+// piece. Cost per unit is then the cost per pound (or ounce).
+const WASTE_WEIGHT_UNITS = ['lb', 'oz'];
+function wasteByWeight(p){ return /^(lbs?|pounds?|oz|ounces?)$/i.test(String((p && p.unit) || '').trim()); }
+function wasteRound(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+
 const WASTE_CATALOG_IDS = new Set(WASTE_CATALOG_ROWS.map(r => wasteCatalogId(r[0])));
 
 // A fresh copy of the built-in list (the saved list starts from it).
