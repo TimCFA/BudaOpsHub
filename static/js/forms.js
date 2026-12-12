@@ -13,8 +13,9 @@ const FM_ENDPOINT = `${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/form
 const FM_STORES = [{v: 'buda', l: 'Buda'}];
 // The shared board's tab (Tim, Dec 12 2026: "lets change \"board\" to \"All\" or
 // something that makes more sense"): it holds the team's repair and supply
-// requests, not every form, so "Team" beside "Mine". One word to change.
-const FM_BOARD_NAME = 'Team';
+// requests, not every form; Tim then picked "All Tickets" (Dec 12 2026: "Can we
+// change \"Team\" to \"All Tickets\"").
+const FM_BOARD_NAME = 'All Tickets';
 let fmApp = null;            // the engine's form library, once mounted
 let fmInbox = null;          // the engine's inbox, once mounted
 let fmMode = '';             // 'board' | 'mine' | 'fill' | 'inbox' | 'uniforms' ('' until first drawn)

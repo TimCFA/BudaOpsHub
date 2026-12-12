@@ -998,7 +998,7 @@
     });
     return h('div', { class: 'of-wait' },
       h('div', { class: 'of-wait-t' }, 'Waiting on…'), chips, note,
-      h('div', { class: 'of-wait-n' }, onBoard ? 'The person who sent it and the team see this on the Team tab.' : 'The person who sent it sees this note.'),
+      h('div', { class: 'of-wait-n' }, onBoard ? 'The person who sent it and the team see this on the All Tickets tab.' : 'The person who sent it sees this note.'),
       h('div', { class: 'of-move' }, onCancel ? h('button', { type: 'button', class: 'of-move-b', onclick: onCancel }, 'Cancel') : null, save));
   }
 
@@ -1089,7 +1089,7 @@
                 h('span', { class: 'of-card-t' }, def.title, def.sensitive ? h('span', { class: 'of-lock', title: 'Sensitive' }, icon('lock', 13)) : null),
                 h('span', { class: 'of-card-b' }, line || '—'),
                 it.status === 'waiting' ? h('span', { class: 'of-card-b of-wait-l' }, waitingText(it.waitingOn)) : null,
-                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt), it.onBoard ? 'On the Team tab' : ''].filter(Boolean).join(' · '),
+                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt), it.onBoard ? 'On All Tickets' : ''].filter(Boolean).join(' · '),
                   it.attachCount ? h('span', { class: 'of-clipn', title: it.attachCount + (it.attachCount === 1 ? ' file attached' : ' files attached') }, icon('clip', 12), String(it.attachCount)) : null)),
               h('span', { class: 'of-status s-' + (it.status || 'new') }, statusLabel(it.status))));
             var steps = nextSteps(it, box);
@@ -1311,7 +1311,7 @@
         if (extra) root.append(extra);
         if (api.attach) root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));
         root.append(h('div', { class: 'of-cat' }, 'Follow-up'),
-          sub.onBoard ? h('div', { class: 'of-wait-n' }, 'A repair or supply request: the team sees its step and your latest note on the Team tab.') : '',
+          sub.onBoard ? h('div', { class: 'of-wait-n' }, 'A repair or supply request: the team sees its step and your latest note on the All Tickets tab.') : '',
           h('div', { class: 'of-field' }, seg, waitCh, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,
             history.length ? h('div', { class: 'of-hist-box' }, history) : null),
           h('div', { class: 'of-bar' }, save));

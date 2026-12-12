@@ -634,8 +634,8 @@ Sent, Seen (marked by itself the first time someone who reads the inbox
 opens it), Working on it, Waiting (on a vendor, a part, an approval, a
 director or something else: `waitingOn`, `WAITING_ON` the same in
 forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Send a
-form, Team (the Board; Tim, Dec 12 2026: "change 'board' to 'All' or something
-that makes more sense", `FM_BOARD_NAME`), Mine and, for those who read submissions, Inbox; it opens on
+form, All Tickets (the Board; Tim, Dec 12 2026: "change 'board' to 'All' or something
+that makes more sense", then "Can we change \"Team\" to \"All Tickets\"", `FM_BOARD_NAME`), Mine and, for those who read submissions, Inbox; it opens on
 Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. Send a form
 starts with Most used (Tim: "a little more easy to see and more accessible
 for the team"): four tiles, Something's broken, We need supplies, Fix my
@@ -662,7 +662,7 @@ its answers and photos drawn by the inbox's own read-only `answers`
 (`answersOnly` mounts no list), from `/api/forms/mine/<form>/<id>` and its
 files from `/api/forms/mine/file/...` (`own`: the sender's own, signed in by
 name, never an anonymous report; opening it never marks it Seen), then
-Where it stands. The Board (Team) keeps never naming who sent it. The reads are kept in memory
+Where it stands. The Board (All Tickets) keeps never naming who sent it. The reads are kept in memory
 `SUBS_KEEP` seconds and dropped on every write (Database downloads). A
 `vendor` on a ticket shows on both, kept for the approved-vendors work.
 `static/js/form-board.js`, `static/css/form-board.css`, prefix `fb`. English

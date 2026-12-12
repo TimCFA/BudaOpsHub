@@ -138,7 +138,7 @@ function fbMineDetailHtml(it){
       </div>`).join('')}
       <div class="fb-ev"><div class="fb-ev-w">Sent</div><div class="fb-ev-n">You · ${fbEsc(fbWhen(it.createdAt))}</div></div>
     </div>
-    ${it.onBoard ? '<div class="fb-foot">The team sees where this stands on the Team tab.</div>' : '<div class="fb-foot">Only you and whoever reads the inbox see this one.</div>'}
+    ${it.onBoard ? '<div class="fb-foot">The team sees where this stands on the All Tickets tab.</div>' : '<div class="fb-foot">Only you and whoever reads the inbox see this one.</div>'}
   </div>`;
 }
 function fbMineHtml(items){

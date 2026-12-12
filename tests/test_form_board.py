@@ -134,7 +134,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('<script src="/static/js/forms.js" defer></script>\n<script src="/static/js/form-board.js" defer></script>', page)
         self.assertIn('<link rel="stylesheet" href="/static/css/form-board.css">', page)
         self.assertIn('id="formsBoard"', page)
-        for tab in ("['board', FM_BOARD_NAME]", "const FM_BOARD_NAME = 'Team';", "['mine', 'Mine']", "'Send a form'", "['inbox', 'Inbox']"):
+        for tab in ("['board', FM_BOARD_NAME]", "const FM_BOARD_NAME = 'All Tickets';", "['mine', 'Mine']", "'Send a form'", "['inbox', 'Inbox']"):
             self.assertIn(tab, forms)
         self.assertIn('${FM_ENDPOINT}/${which}', board)
         # Send a form comes first and is where Forms opens (Tim, Dec 12 2026).
