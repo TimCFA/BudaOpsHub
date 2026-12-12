@@ -91,22 +91,24 @@ async function renderForms(){
   const root = document.getElementById('formsRoot');
   if(!root || typeof OpsForms === 'undefined') return;
   if(!fmCustomLoaded) await fmLoadCustom();
-  // Forms opens on the Board for anyone who can see it (Tim, Dec 11 2026),
-  // and on the Inbox for the Admin Team, who move the requests along.
-  if(!fmMode) fmMode = typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' && fmCanInbox() ? 'inbox' : fmCanBoard() ? 'board' : 'fill';
+  // Forms opens on Send a form (Tim, Dec 12 2026: "make it so that the
+  // first one that pops up is send form instead of board"); the Admin Team's
+  // opens on the Inbox, where they move the requests along.
+  if(!fmMode) fmMode = typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' && fmCanInbox() ? 'inbox' : 'fill';
   if(fmMode === 'uniforms' && !fmUniformsShown()) fmMode = 'fill';
   if(fmMode === 'inbox' && !fmCanInbox()) fmMode = 'fill';
   if(fmMode === 'board' && !fmCanBoard()) fmMode = 'fill';
   if(fmMode === 'mine' && !fmCanMine()) fmMode = fmCanBoard() ? 'board' : 'fill';
   if(fmFrom === 'inbox' && !fmCanInbox()) fmFrom = 'fill';
   const sw = document.getElementById('formsSwitch');
-  const tabs = [fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], ['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
+  const tabs = [['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
   sw.innerHTML = tabs.length > 1 ? `
     <div class="fm-switch" role="tablist" aria-label="Forms">
       ${tabs.map(([m, l]) => `<button type="button" role="tab" aria-selected="${fmMode === m}" class="${fmMode === m ? 'is-on' : ''}" data-fm-mode="${m}">${l}</button>`).join('')}
     </div>` : '';
   const board = document.getElementById('formsBoard');
   board.hidden = fmMode !== 'board' && fmMode !== 'mine';
+  if(typeof fbMineLine === 'function') fbMineLine(document.getElementById('formsMineLine'), fmMode === 'fill' && fmCanMine());
   if(!board.hidden){
     document.getElementById('formsFill').hidden = true;
     document.getElementById('formsInbox').hidden = true;
@@ -136,7 +138,7 @@ async function renderForms(){
     if(!fmApp){
       fmUniformsIn = `${fmUniformsShown()}|${fmCreditShown()}`;
       fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES,
-        signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn});
+        signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn, quick: FM_QUICK});
     }
     else fmApp.setLeader(fmIsLeader());
     fmFromHash();
@@ -146,6 +148,16 @@ async function renderForms(){
     else fmInbox.refresh();
   }
 }
+
+// Most used (Tim, Dec 12 2026: "make it a little more easy to see and more
+// accessible for the team"): four big tiles over Send a form's list, each
+// opening its form already pointed at the need.
+const FM_QUICK = [
+  {id: 'repair_request', preset: {kind: 'repair'}, icon: 'wrench', l: "Something's broken", l_es: 'Algo está roto', sub: 'Repair request', sub_es: 'Reparación'},
+  {id: 'repair_request', preset: {kind: 'supplies'}, icon: 'box', l: 'We need supplies', l_es: 'Necesitamos suministros', sub: 'Supply request', sub_es: 'Suministros'},
+  {id: 'time_punch', icon: 'clock', l: 'Fix my time punch', l_es: 'Corregir mi marcación', sub: 'Time Punch Adjustment', sub_es: 'Ajuste de marcación'},
+  {id: 'ask_hr', icon: 'chat', l: 'Ask HR', l_es: 'Preguntar a RR. HH.', sub: 'Payroll, time off, benefits', sub_es: 'Nómina, días libres, beneficios'}
+];
 
 // Sending a form takes a sign-in (Tim, Dec 7 2026: "Form completion should
 // require someone to be signed in"), a name or the manager PIN; the server

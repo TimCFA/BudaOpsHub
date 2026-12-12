@@ -158,6 +158,40 @@ async function fbRender(which, el, force){
   if(!el.hidden) draw();
 }
 
+// One line over Send a form (Tim, Dec 12 2026: Forms "a little more easy to
+// see and more accessible for the team"): how many of yours are still open
+// and where the newest stands, a tap to Mine. Nothing when none are open.
+// The same read as Mine, so it costs nothing more.
+function fbMineLineHtml(items){
+  const live = (items || []).filter(it => it.status !== 'done');
+  if(!live.length) return '';
+  const it = live[0], n = live.length;
+  return `<button type="button" class="fb-line" data-fb-mine-line>
+    <span class="fb-tx">
+      <span class="fb-t">${n === 1 ? 'Your request is open' : `${n} of yours are open`}</span>
+      <span class="fb-b">${fbEsc(it.title)} · ${fbEsc(fbStatusText(it))}</span>
+    </span>
+    <span class="fb-line-go">Mine ›</span>
+  </button>`;
+}
+async function fbMineLine(el, show){
+  if(!el) return;
+  if(!show){ el.hidden = true; el.innerHTML = ''; return; }
+  const draw = () => { const h = fbMineLineHtml(fbData.mine); el.innerHTML = h; el.hidden = !h; };
+  draw();
+  await fbLoad('mine');
+  if(show) draw();
+}
+
+document.getElementById('formsMineLine').addEventListener('click', e => {
+  const b = e.target.closest('[data-fb-mine-line]');
+  if(!b || typeof renderForms !== 'function') return;
+  const live = (fbData.mine || []).filter(it => it.status !== 'done');
+  if(live.length === 1) fbOpen = live[0].id;
+  fmMode = 'mine';
+  renderForms();
+});
+
 document.getElementById('formsBoard').addEventListener('click', e => {
   if(e.target.closest('[data-fb-done]')){ fbShowDone = !fbShowDone; fbRender('board', e.currentTarget); return; }
   const o = e.target.closest('[data-fb-open]');

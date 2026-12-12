@@ -117,6 +117,9 @@ class Wiring(unittest.TestCase):
         for tab in ("['board', 'Board']", "['mine', 'Mine']", "'Send a form'", "['inbox', 'Inbox']"):
             self.assertIn(tab, forms)
         self.assertIn('${FM_ENDPOINT}/${which}', board)
+        # Send a form comes first and is where Forms opens (Tim, Dec 12 2026).
+        self.assertIn("const tabs = [['fill',", forms)
+        self.assertIn("? 'inbox' : 'fill';", forms)
         self.assertEqual(forms_api.BOARD_FORMS, ('repair_request',))
 
     def test_one_tap_in_the_inbox(self):
@@ -127,6 +130,50 @@ class Wiring(unittest.TestCase):
         for k in forms_api.WAITING_ON:
             self.assertIn(f"{{ v: '{k}'", eng)
             self.assertIn(f"{k}:", board_js())
+
+    def test_quick_tiles_name_real_forms(self):
+        import re
+        js = read('static/js/forms.js')
+        defs = read('static/forms/form-definitions.js')
+        ids = re.findall(r"\{id: '([a-z_]+)'", js.split('const FM_QUICK')[1].split('];')[0])
+        self.assertEqual(len(ids), 4)
+        for i in ids:
+            self.assertIn("id: '%s'" % i, defs.replace('id:"', "id: '").replace("id:'", "id: '"))
+        self.assertIn('quick: FM_QUICK', js)
+        eng = read('static/forms/forms-engine.js')
+        self.assertIn('openForm(def, stageId, record, preset)', eng)
+
+    def test_open_requests_line_over_send(self):
+        js = read('static/js/form-board.js')
+        self.assertIn('function fbMineLineHtml(items)', js)
+        self.assertIn("if(!live.length) return '';", js)          # nothing when none are open
+        self.assertIn("await fbLoad('mine');", js)                # Mine's own read, no new one
+        self.assertIn('id="formsMineLine"', read('cfa-buda-ops-hub-complete.html'))
+        self.assertIn("fmMode === 'fill' && fmCanMine()", read('static/js/forms.js'))
+
+    def test_forms_always_a_go_to(self):
+        nav = read('static/js/bottom-nav.js')
+        self.assertIn("const GOTOS_PINNED = ['forms'];", nav)
+        self.assertIn('GOTOS_PINNED.forEach(v => { if(ok(v)', nav)
+
+    def test_no_null_passed_to_append(self):
+        # The DOM's own append() writes null as the word "null" (h() skips it,
+        # append doesn't): every signed-in person saw "null" under Forms.
+        import re
+        eng = read('static', 'forms', 'forms-engine.js')
+        found = []
+        for m in re.finditer(r'\.append\(', eng):
+            i, depth = m.end(), 1
+            while depth and i < len(eng):
+                depth += {'(': 1, ')': -1}.get(eng[i], 0)
+                i += 1
+            top = eng[m.end():i - 1]
+            prev = None
+            while prev != top:
+                prev, top = top, re.sub(r'\([^()]*\)', '', top)
+            if re.search(r'\bnull\b', top):
+                found.append(eng.count('\n', 0, m.start()) + 1)
+        self.assertEqual(found, [])
 
     def test_colours_are_tokens(self):
         css = read('static', 'css', 'form-board.css')
