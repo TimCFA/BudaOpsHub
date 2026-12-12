@@ -4290,6 +4290,15 @@ import hospitality_api
 hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_access(), today=lambda: _badges_today(),
                          ref=lambda path: db.reference(path))
 
+# ===== APPROVED VENDORS (Dec 11 2026) =====
+# Which vendor to call for a kind of need, shown on a repair ticket in the
+# Forms inbox (vendors_api.py, static/js/vendors.js). Kept and read by the
+# inbox's readers (_turnover_access: a director, the manager PIN, the Admin
+# Team). Events under vendors/ in Firebase, never a saved-state section.
+import vendors_api
+
+vendors_api.register(app, me=lambda: _pass_me(), keeper=lambda: _turnover_access(), ref=lambda path: db.reference(path))
+
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has
 # the rules): the list tally, Levelset PEAs, the Pass, Timers, Huddle and the

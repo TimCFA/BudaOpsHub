@@ -1,0 +1,39 @@
+/* Approved vendors on a ticket in the Forms inbox (static/js/vendors.js,
+   vendors_api.py; Tim, Dec 11 2026). Inside the forms engine's .of-root, so
+   its --of-* colours (set by theme-cfa.css) carry over; status colours are
+   the theme's tokens (green "call first", red "don't call"). */
+.av-card{background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius,14px);padding:14px;box-shadow:var(--card-shadow,none);transition:opacity .15s}
+.av-card.busy{opacity:.55;pointer-events:none}
+.av-quiet{color:var(--of-muted);font-size:.92rem}
+.av-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.av-need{font-family:var(--font-display);font-weight:700;font-size:1.15rem;line-height:1.2}
+.av-why{color:var(--of-muted);font-size:.85rem;margin-top:2px}
+.av-link{background:none;border:0;padding:4px 0;font:inherit;font-size:.88rem;font-weight:600;color:var(--cfa-navy);cursor:pointer;white-space:nowrap}
+.av-link.bad{color:var(--bad-ink)}
+.av-pill{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--inset);color:var(--eyebrow)}
+.av-pill.good{background:var(--good-fill);color:var(--good-ink)}
+.av-first{border:2px solid var(--good-line);border-radius:12px;padding:12px}
+.av-name{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:6px 0 2px}
+.av-name.sm{font-size:1rem;margin:4px 0 0}
+.av-kv{font-size:.9rem;color:var(--of-muted);line-height:1.4;margin-top:4px}
+.av-kv b{color:var(--of-text);font-weight:600}
+.av-call{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;background:var(--cfa-red);color:#fff;border-radius:12px;padding:12px;font-weight:700;text-decoration:none;font-size:1rem}
+.av-call.quiet{background:none;color:var(--cfa-navy);border:1.5px solid var(--of-line);margin-top:10px;padding:10px 12px;font-size:.95rem}
+.av-backup{padding:12px 2px 2px;margin-top:10px;border-top:1px solid var(--of-line)}
+.av-none{background:var(--inset);border-radius:12px;padding:12px;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.av-avoid{background:var(--bad-fill);border-radius:12px;padding:10px 12px;margin-top:12px;color:var(--bad-ink);font-size:.9rem;line-height:1.4}
+.av-avoid-t{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.av-avoid-r + .av-avoid-r{margin-top:4px}
+.av-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:.8rem;color:var(--of-muted);flex-wrap:wrap}
+.av-chips{margin-top:10px}
+.av-add{border-style:dashed}
+.av-err{color:var(--bad-ink);font-size:.88rem;margin-top:8px}
+.av-f{display:block;margin-top:10px}
+.av-f>span{display:block;font-size:.78rem;font-weight:600;color:var(--of-muted);margin:0 2px 4px}
+.av-card .av-in{border:1px solid var(--of-line);background:var(--of-card2);padding:10px 12px}
+.av-eb{border:1px solid var(--of-line);border-radius:12px;padding:4px 12px 12px;margin-top:14px}
+.av-eb.bad{border-color:var(--bad-line)}
+.av-eb-t{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);margin-top:10px}
+.av-eb.bad .av-eb-t{color:var(--bad-ink)}
+.av-avoid-in + .av-avoid-in{border-top:1px dashed var(--of-line);margin-top:10px}
+.av-save{width:100%;margin-top:14px}

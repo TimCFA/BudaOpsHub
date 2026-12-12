@@ -562,7 +562,28 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
-## Feedback on Ops Hub
+## Approved vendors
+
+Which vendor to call for what's broken (Tim, Dec 11 2026: "We've had an
+issue with calling out the wrong vendors and paying way more than we should
+because of it"; then "we likely don't need an entire page dedicated to it
+... it should just show up as a suggestion for the admin employee who is
+picking up the ticket to resolve it"). No page: a ticket in the Forms inbox
+from a form with `vendorHint` (the Repair or Supply Request, not its
+supplies) has an "Approved vendor" card under its answers
+(`static/js/vendors.js`, prefix `av`, `static/css/vendors.css`, through the
+engine's `ticketExtra`): the kind of need, from the ticket's own words
+(`avMatch`; "What is broken?" counts three times, whole words only), Call
+first (what we pay, before you call, a tap to call), the backup, and "Don't
+call for this" with why. "Not this?" picks another kind, kept for that
+ticket (`pick`); the same card edits a kind of need, adds one or takes one
+off. The starting kinds of need (`STARTING_NEEDS`) carry words and no
+vendor: never type in a vendor the store didn't give. Read and kept by the
+inbox's readers only (`_turnover_access`: a director, the manager PIN, the
+Admin Team). Events under `vendors/events/<id>` in Firebase, never a
+saved-state section (`vendors_api.py`). English only. Tests:
+`tests/test_vendors.py`.
+
 
 One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just
 make it one of the forms? I don't want to add a completely unique
