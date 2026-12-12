@@ -605,7 +605,7 @@ const ES = {
   'Banner': 'Aviso',
   'Automatic': 'Automático',
   'The most important thing for you right now': 'Lo más importante para ti ahora',
-  'Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.': 'Lo que te necesite de inmediato sigue ocupando el aviso, y una opción sin nada que decir hoy vuelve a Automático.',
+  'Something urgent on the floor, in red, still comes first, and a pick with nothing to say today goes back to Automatic.': 'Algo urgente en el piso, en rojo, sigue primero, y una opción sin nada que decir hoy vuelve a Automático.',
   'Reset to default': 'Volver a lo original',
   'Your spots': 'Tus lugares',
   'Who’s leading the shift': 'Quién lidera el turno',

@@ -244,7 +244,7 @@ function heBannerHtml(s){
     ${s.bannerOpen ? `<div class="he-banner-opts" role="radiogroup" aria-label="What the banner shows">
       ${opt('', `The most important thing for you right now${heEs('The most important thing for you right now')}`)}
       ${picks.map(id => opt(id, '')).join('')}
-      <p class="he-banner-note">Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.${heEs('Anything that needs you right away still takes the banner, and a pick with nothing to say today goes back to Automatic.')}</p>
+      <p class="he-banner-note">Something urgent on the floor, in red, still comes first, and a pick with nothing to say today goes back to Automatic.${heEs('Something urgent on the floor, in red, still comes first, and a pick with nothing to say today goes back to Automatic.')}</p>
     </div>` : ''}
   </div>`;
 }
