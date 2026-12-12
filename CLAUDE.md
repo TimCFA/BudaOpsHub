@@ -344,7 +344,10 @@ to match aesthetic, having a similar banner that has the most important
 piece of information to that team member present"; he approved the
 mock-up). Each shows the first of its list that is true. A director: no
 leader on a side's floor, a side `RN_SHORT_FLOOR` (3) or more spots short
-now, a daypart running with no pre-huddle, then the Scoreboard's lead
+now, a daypart running with no pre-huddle (its first hour only,
+`HL_HUDDLE_LATE_MIN`; a director's own banner pick goes over it, `soft`:
+Tim, Dec 11 2026, his pick never showed past Dinner's missed one at 9:35
+PM), then the Scoreboard's lead
 measure furthest behind this week with the $12M goal under it (navy), or
 "Winning this week" (green) (`rnDirectorHead`, `hlScoreHead`); one or two
 open spots stay on the Staffed tile. A Team Lead: their own pre-huddle once

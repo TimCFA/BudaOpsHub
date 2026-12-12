@@ -339,6 +339,24 @@ class Banner(unittest.TestCase):
         # A daypart running with no pre-huddle goes before the Scoreboard.
         self.assertEqual(huddle['first'], ['No pre-huddle · Dinner', 'Front', 'Dinner started at 5:00', 'huddle'])
 
+    def test_a_missed_pre_huddle_leaves_the_banner_after_its_first_hour(self):
+        """Tim's Home, Dec 11 2026 at 9:35 PM, still led with Dinner's missed
+        pre-huddle (started at 5:00), over the banner he had picked."""
+        dinner = "{side: 'foh', name: 'Dinner', start: %s, end: %s, preOpens: 0, pre: false, post: false}" % (self.MS % '17:00', self.MS % '22:00')
+        body = self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner + "]}); return rowsOf();"
+        early, late = run(case(body, at='2026-10-19T17:50:00-05:00'), case(body, at='2026-10-19T21:35:00-05:00'))
+        self.assertEqual(early['first'][0], 'No pre-huddle · Dinner')
+        self.assertEqual(late['first'][3], 'scoreboard')
+
+    def test_a_directors_pick_goes_over_a_missed_pre_huddle(self):
+        dinner = "{side: 'foh', name: 'Dinner', start: %s, end: %s, preOpens: 0, pre: false, post: false}" % (self.MS % '17:00', self.MS % '22:00')
+        got = run(case(self.SB % (9, 'bad', 0.8, 'mid') + "have('director', 'Tim Lane', {huddles: [" + dinner + "]});"
+                       " const v = rnViewer(), card = rnCardFor(v, rnDay()); const was = card.first.k;"
+                       " rnApplyBanner(card, v, 'huddles'); return [was, card.first.k, card.first.tone];"))[0]
+        self.assertEqual(got[0], 'No pre-huddle · Dinner')
+        self.assertNotEqual(got[1], got[0])
+        self.assertNotEqual(got[2], 'bad')
+
     def test_a_team_leads_own_pre_huddle_comes_first(self):
         hud = "[{side: 'foh', name: 'Dinner', start: %s, end: %s, preOpens: %s, pre: %%s, post: false}]" % (self.MS % '17:00', self.MS % '20:00', self.MS % '16:30')
         opens, late, written = run(

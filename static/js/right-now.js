@@ -1429,7 +1429,11 @@ function rnApplyBanner(card, v, pick){
   const layout = rnLayoutOf(v);
   if(!pick || !card.first || card.sideSwitch || !(RN_BANNER_PICKS[layout] || []).includes(pick)) return card;
   const f = card.first;
-  if(f.tone === 'bad' || f.until || f.kind === 'break' || f.kind === 'zone') return card;     // what needs them first
+  // What needs them first. A red banner that is someone else's to do (a
+  // director's missed pre-huddle, `soft`) gives way to their pick (Tim, Dec
+  // 11 2026: "When I try to select other banner options it still only shows
+  // pre-huddle").
+  if((f.tone === 'bad' && !f.soft) || f.until || f.kind === 'break' || f.kind === 'zone') return card;
   const r = card.rows.find(x => rnItemOf(x, card) === pick);
   if(!r) return card;
   const p = rnParts(r.text), big = (r.n && !/^\d+\/\d+$/.test(r.n) ? r.n + ' ' : '') + rnCap(p.value);
