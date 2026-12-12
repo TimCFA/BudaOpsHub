@@ -8,7 +8,9 @@ hub. The page draws every form from static/forms/form-definitions.js
   POST /<form>/<id>/stage/<stage>        finish a staged visit (check out)
   GET  /submissions?formId&status&store  the inbox
   GET  /submission/<form>/<id>           one submission
-  POST /submission/<form>/<id>/status    new / in progress / done, with a note
+  POST /submission/<form>/<id>/status    working on it / waiting (on what) / done, with a note
+  GET  /board                            the team's board: where each repair or supply request stands
+  GET  /mine                             everything the person asking sent, and where it stands
   GET  /file/<form>/<id>/<field>/<i>     a photo, file or signature
   POST /submission/<form>/<id>/attach    add a file to the ticket (multipart)
   GET  /attachment/<form>/<id>/<att>     one of the ticket's files
@@ -37,6 +39,22 @@ SHA-256 before the ticket says it has them; the ticket keeps a line per file
 (name, kind, size, who, when, the hash) under its own attachments. Opening one
 goes through the same check as reading the ticket, so a sensitive form's
 files stay with directors.
+
+Where each request stands, for the team (Tim, Dec 11 2026: "make it plainly
+obvious which items have been moved to in-progress, done ... this platform is
+meant to create visibility from our team to know what tasks she is working on
+and the progress of each one"; Aaliyah, the Admin Team, moves them). The
+steps are Sent (new), Seen (marked by itself the first time someone who reads
+the inbox opens it), Working on it, Waiting (on a vendor, a part, an
+approval, a director or something else, said in `waitingOn`) and Done. The
+Board shows the forms in BOARD_FORMS to everyone signed in by name or the
+manager PIN (Tim: "Only repair or supply requests should go on the shared
+board for now"): what it is, where, the step, the last note and who moved it,
+never who sent it. Mine shows a person everything they sent under their own
+sign-in, steps and notes, except an anonymous report (it has no name) and a
+sensitive form's notes (the steps only). The inbox's reads are kept in memory
+SUBS_KEEP seconds and dropped on every write here, so the Board and Mine
+don't download every submission on each look.
 """
 import base64
 import hashlib
@@ -57,7 +75,15 @@ FILES = ROOT + '/files'        # forms/files/<id>/<field>/<i> = {t: mime, d: bas
 CUSTOM = ROOT + '/custom'      # forms/custom/<form> = an added form's definition
 
 STORES = ('buda', 'west_buda')
-STATUSES = ('new', 'in_progress', 'done')
+STATUSES = ('new', 'seen', 'in_progress', 'waiting', 'done')
+MOVES = ('in_progress', 'waiting', 'done')      # what a reader sets; Seen marks itself, Sent is the start
+ACTIVE = ('new', 'seen', 'in_progress', 'waiting')
+WAITING_ON = {'vendor': 'a vendor', 'part': 'a part', 'approval': 'an approval', 'director': 'a director', 'other': 'something else'}
+BOARD_FORMS = ('repair_request',)
+BOARD_DONE_DAYS = 7            # Done stays on the board a week
+SUBS_KEEP = 60                 # seconds the inbox's read is kept for the Board and Mine
+AREA_NAMES = {'kitchen': 'Kitchen', 'front': 'Front counter', 'drive_thru': 'Drive-thru', 'dining': 'Dining room',
+              'restroom': 'Restrooms', 'outside': 'Outside / parking', 'office': 'Office', 'other': 'Other'}
 LEADER_ROLES = ('lead', 'admin', 'director')
 ID_RE = re.compile(r'^[a-z][a-z0-9_]{0,47}$')
 SUB_ID_RE = re.compile(r'^[0-9a-f]{8,24}$')
@@ -96,6 +122,19 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'forms_meta.j
     BUILT_IN = json.load(_f)
 
 _submits = defaultdict(list)
+_subs_kept = {'at': 0, 'data': None}
+
+
+def _all_subs():
+    """Every submission, kept SUBS_KEEP seconds (dropped on every write here)."""
+    if _subs_kept['data'] is None or time.time() - _subs_kept['at'] > SUBS_KEEP:
+        raw = db.reference(SUBS).get() or {}
+        _subs_kept.update(at=time.time(), data=raw if isinstance(raw, dict) else {})
+    return _subs_kept['data']
+
+
+def _changed():
+    _subs_kept.update(at=0, data=None)
 
 
 # ----- who is asking -----
@@ -139,7 +178,7 @@ def waiting_count(who=None):
     for form_id, recs in (allforms.items() if isinstance(allforms, dict) else []):
         meta = _meta(form_id)
         if meta and _can_read(meta, form_id, who) and isinstance(recs, dict):
-            n += sum(1 for r in recs.values() if isinstance(r, dict) and r.get('status') == 'new')
+            n += sum(1 for r in recs.values() if isinstance(r, dict) and r.get('status') in ('new', 'seen'))
     return n
 
 
@@ -335,6 +374,85 @@ def _summary(record, meta):
     return {k: vals.get(k) for k in meta.get('open_summary', []) if k in vals}
 
 
+def _first(name):
+    return str(name or '').strip().split(' ')[0] if name else ''
+
+
+def _title(form_id, rec, meta=None):
+    """What a request is, in a line: a repair's "What is broken?", a supply
+    request's items, else the form's own title."""
+    vals = rec.get('values') or {}
+    if form_id == 'repair_request':
+        if vals.get('kind') == 'supplies':
+            items = [str((r or {}).get('item') or '').strip() for r in (vals.get('items') or []) if isinstance(r, dict)]
+            items = [i for i in items if i]
+            if not items:
+                return 'Supplies'
+            return 'Supplies: ' + ', '.join(items[:2]) + (f' +{len(items) - 2} more' if len(items) > 2 else '')
+        return str(vals.get('what') or 'Repair').strip()[:80]
+    return (meta or {}).get('title') or form_id.replace('_', ' ').capitalize()
+
+
+def _step(rec):
+    """The latest word on a request: its status, what it waits on, the last note, who and when."""
+    hist = [x for x in (rec.get('history') or []) if isinstance(x, dict)]
+    last = hist[-1] if hist else {}
+    note = next((x.get('note') for x in reversed(hist) if x.get('note')), '')
+    return {'status': rec.get('status') or 'new', 'waitingOn': rec.get('waitingOn') or '',
+            'note': note, 'by': _first(last.get('by')), 'at': last.get('at') or rec.get('createdAt')}
+
+
+def board_items(now_ms=None):
+    """The team's board: every request on a BOARD_FORMS form still open, and
+    those done in the last BOARD_DONE_DAYS days. Never who sent it."""
+    now_ms = now_ms or int(time.time() * 1000)
+    out = []
+    for form_id in BOARD_FORMS:
+        recs = _all_subs().get(form_id)
+        for r in (recs.values() if isinstance(recs, dict) else []):
+            if not isinstance(r, dict) or r.get('status') not in STATUSES:
+                continue
+            step = _step(r)
+            if r['status'] == 'done' and now_ms - (step['at'] or 0) > BOARD_DONE_DAYS * 86400000:
+                continue
+            vals = r.get('values') or {}
+            out.append(dict(step, id=r.get('id'), formId=form_id, title=_title(form_id, r),
+                            kind='supplies' if vals.get('kind') == 'supplies' else 'repair',
+                            area=AREA_NAMES.get(vals.get('area'), ''), urgency=vals.get('urgency') or '',
+                            vendor=r.get('vendor') or '', createdAt=r.get('createdAt')))
+    out.sort(key=lambda x: x.get('at') or 0, reverse=True)
+    return out
+
+
+def mine_items(name):
+    """Everything this person sent under their own sign-in, newest first."""
+    key = ' '.join(str(name or '').lower().split())
+    if not key:
+        return []
+    out = []
+    for form_id, recs in _all_subs().items():
+        meta = _meta(form_id) if ID_RE.match(str(form_id)) else None
+        if not meta or not isinstance(recs, dict):
+            continue
+        for r in recs.values():
+            if not isinstance(r, dict) or r.get('anonymous') or r.get('status') not in STATUSES:
+                continue
+            who = ' '.join(str((r.get('signedIn') or {}).get('name') or '').lower().split())
+            if who != key:
+                continue
+            private = bool(meta.get('sensitive'))
+            hist = [{'status': x.get('status'), 'waitingOn': x.get('waitingOn') or '', 'by': _first(x.get('by')), 'at': x.get('at'),
+                     'note': '' if private else str(x.get('note') or '')}
+                    for x in (r.get('history') or []) if isinstance(x, dict)]
+            step = _step(r)
+            if private:
+                step['note'] = ''
+            out.append(dict(step, id=r.get('id'), formId=form_id, title=_title(form_id, r, meta), history=hist,
+                            onBoard=form_id in BOARD_FORMS, vendor=r.get('vendor') or '', createdAt=r.get('createdAt')))
+    out.sort(key=lambda x: x.get('createdAt') or 0, reverse=True)
+    return out[:100]
+
+
 def register(app, client_ip):
     """Add the /api/forms routes to the app."""
 
@@ -384,6 +502,7 @@ def register(app, client_ip):
         if not anonymous and u.get('name'):
             record['signedIn'] = {'name': u.get('name'), 'role': u.get('role')}
         db.reference(f'{SUBS}/{form_id}/{sub_id}').set(record)
+        _changed()
         print(f'[FORMS] {form_id} {sub_id}{" (anonymous)" if anonymous else ""}')
         return jsonify({'success': True, 'id': sub_id})
 
@@ -428,6 +547,7 @@ def register(app, client_ip):
         # Only what this step changes: a file attached to the visit meanwhile stays.
         ref.update({'stages': stages, 'files': dict(rec.get('files') or {}, **counts),
                     'fileKinds': dict(rec.get('fileKinds') or {}, **kinds), 'status': 'new'})
+        _changed()
         return jsonify({'success': True, 'id': sub_id})
 
     @app.route('/api/forms/submissions', methods=['GET'])
@@ -446,11 +566,14 @@ def register(app, client_ip):
             for r in recs.values():
                 if not isinstance(r, dict):
                     continue
-                if want_status and r.get('status') != want_status:
+                if want_status == 'active' and r.get('status') not in ACTIVE:
+                    continue
+                if want_status and want_status != 'active' and r.get('status') != want_status:
                     continue
                 if want_store and r.get('store') != want_store:
                     continue
-                item = {k: r.get(k) for k in ('id', 'formId', 'store', 'status', 'createdAt', 'submittedBy', 'anonymous', 'values')}
+                item = {k: r.get(k) for k in ('id', 'formId', 'store', 'status', 'createdAt', 'submittedBy', 'anonymous', 'values', 'waitingOn')}
+                item['onBoard'] = form_id in BOARD_FORMS
                 atts = r.get('attachments') if isinstance(r.get('attachments'), dict) else {}
                 item['attachCount'] = sum(1 for a in atts.values() if isinstance(a, dict) and not a.get('removed'))
                 items.append(item)
@@ -475,7 +598,15 @@ def register(app, client_ip):
         _, rec, err = readable(form_id, sub_id)
         if err:
             return err
-        rec = dict(rec, attachments=_attach_public(rec.get('attachments')),
+        if rec.get('status') == 'new':
+            # Seen marks itself the first time someone who reads the inbox opens it.
+            seen = {'status': 'seen', 'note': '', 'by': _user().get('name') or ('A director' if session.get('director') else 'A manager'),
+                    'at': int(time.time() * 1000)}
+            history = list(rec.get('history') or [])[-49:] + [seen]
+            db.reference(f'{SUBS}/{form_id}/{sub_id}').update({'status': 'seen', 'history': history})
+            _changed()
+            rec = dict(rec, status='seen', history=history)
+        rec = dict(rec, onBoard=form_id in BOARD_FORMS, attachments=_attach_public(rec.get('attachments')),
                    canRemoveFiles=bool(session.get('manager') and session.get('director')))
         resp = jsonify(rec)
         resp.headers['Cache-Control'] = 'no-store'
@@ -488,13 +619,37 @@ def register(app, client_ip):
             return err
         p = request.get_json(silent=True) or {}
         status = p.get('status')
-        if status not in STATUSES:
+        if status not in MOVES:
             return jsonify({'error': 'Pick a status'}), 400
+        waiting_on = p.get('waitingOn') if status == 'waiting' else None
+        if status == 'waiting' and waiting_on not in WAITING_ON:
+            return jsonify({'error': 'Say what it is waiting on'}), 400
         by = _name(p.get('by')) or _user().get('name') or ''
         history = list(rec.get('history') or [])[-49:]
-        history.append({'status': status, 'note': str(p.get('note') or '')[:1000], 'by': by, 'at': int(time.time() * 1000)})
-        db.reference(f'{SUBS}/{form_id}/{sub_id}').update({'status': status, 'history': history})
+        step = {'status': status, 'note': str(p.get('note') or '')[:1000], 'by': by, 'at': int(time.time() * 1000)}
+        if waiting_on:
+            step['waitingOn'] = waiting_on
+        history.append(step)
+        db.reference(f'{SUBS}/{form_id}/{sub_id}').update({'status': status, 'history': history, 'waitingOn': waiting_on})
+        _changed()
         return jsonify({'success': True})
+
+    @app.route('/api/forms/board', methods=['GET'])
+    def forms_board():
+        if not (session.get('manager') or _user().get('name')):
+            return jsonify({'error': 'Sign in to see the board.'}), 401
+        resp = jsonify({'items': board_items(), 'waitingOn': WAITING_ON, 'doneDays': BOARD_DONE_DAYS})
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
+
+    @app.route('/api/forms/mine', methods=['GET'])
+    def forms_mine():
+        name = _user().get('name')
+        if not name:
+            return jsonify({'error': 'Sign in with your own name to see what you sent.'}), 401
+        resp = jsonify({'items': mine_items(name), 'waitingOn': WAITING_ON})
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
 
     @app.route('/api/forms/file/<form_id>/<sub_id>/<field>/<int:i>', methods=['GET'])
     def forms_file(form_id, sub_id, field, i):
