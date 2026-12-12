@@ -943,6 +943,22 @@ only: no notes (teamNotes and Levelset's notes stay with directors). Team has
 Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
+Compare raters (Tim, Dec 11 2026: "analyze who completes how many PEAs ...
+select and view specific people when analyzing specific raters"; he took the
+suggestion as written): a button on the Rater leaderboard opens a screen of
+its own (`tpCmp`, `tpCmpHtml` in team-pea.js, "Compare raters" in
+theme-cfa.css). This week (Monday on) / This month / This quarter / Custom
+(From and To, the device's date picker, either way round), then every rater
+on the team who gave a PEA in it, most first, as rows to tick; each one
+ticked gets a card side by side (two or three across from 760px): PEAs,
+people, positions, average given, then whom they rated (`tpGiven`: each
+person, how many and on which positions, a tap opens them; people who have
+left fold into one line, still counted) and their positions. A rater's own
+page carries the same breakdown for the quarter. Self-ratings never count.
+Nothing is kept: the picks and period live in memory; Copy copies the
+screen. Same ratings and same people as Raters (Team Leads read only).
+Tests: Compare in `tests/test_team_pea.py`.
+
 ## Accountability Points
 
 Directors → Points (manager sessions; `points.js`, rules in

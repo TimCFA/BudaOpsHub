@@ -215,5 +215,50 @@ class Rendering(unittest.TestCase):
         self.assertIn('RATINGS THIS QUARTER (4)\nOct 12 · iPOS by Timothy Lane: 3 (3, 3, 3, 3, 3)', got)
 
 
+class Compare(unittest.TestCase):
+    """Compare raters (Tim, Dec 11 2026): pick a period and raters, see
+    whom each rated and on what. Today is Mon Oct 12 2026."""
+
+    def test_the_period_lists_raters_most_first_and_skips_self_ratings(self):
+        got = run("c => { " + QUARTER + " tpCmpPeriod = 'quarter'; const D = tpCmpData(); return [D.from, D.to, D.total, D.raters.map(r => [r.name, r.count, r.peopleN, r.positions.length])]; }")
+        self.assertEqual(got, ['2026-10-01', '2026-10-12', 5, [['Maya Torres', 3, 2, 2], ['Jordan Reyes', 1, 1, 1], ['Timothy Lane', 1, 1, 1]]])
+
+    def test_week_month_and_custom_ranges(self):
+        got = run("c => { " + QUARTER + " const out = []; tpCmpPeriod = 'week'; let D = tpCmpData(); out.push([D.from, D.total]);"
+                  " tpCmpPeriod = 'month'; D = tpCmpData(); out.push([D.from, D.total]);"
+                  " tpCmpPeriod = 'custom'; tpCmpFrom = '2026-10-07'; tpCmpTo = '2026-09-01'; D = tpCmpData(); out.push([D.from, D.to, D.total, D.first]); return out; }")
+        self.assertEqual(got, [['2026-10-12', 1], ['2026-10-01', 5], ['2026-09-01', '2026-10-07', 8, '2026-09-10']])
+
+    def test_a_picked_rater_shows_whom_they_rated_and_on_what(self):
+        got = run("c => { " + QUARTER + " tpCmpPeriod = 'quarter'; tpCmpPick = ['maya torres']; const D = tpCmpData(); const r = D.shown[0];"
+                  " return [D.shown.length, r.people.map(p => [p.name, p.n, p.positions.map(x => x.name + ':' + x.n)]), r.positions.map(x => x.name + ':' + x.n), r.avg.toFixed(2)]; }")
+        self.assertEqual(got, [1, [['Noah Bennett', 2, ['Bagging:1', 'iPOS:1']], ['Ava Morales', 1, ['Bagging:1']]], ['Bagging:2', 'iPOS:1'], '2.67'])
+
+    def test_a_picked_rater_with_none_in_the_period_still_shows(self):
+        got = run("c => { " + QUARTER + " tpCmpPeriod = 'week'; tpCmpPick = ['Maya Torres']; const D = tpCmpData(); return [D.shown.map(r => [r.name, r.count]), tpCmpHtml().includes('No PEAs given in this period.')]; }")
+        self.assertEqual(got, [[['Maya Torres', 0]], True])
+
+    def test_people_who_left_fold_into_one_line(self):
+        got = run("c => { " + QUARTER + " peaListed = n => n !== 'Ava Morales'; tpCmpPeriod = 'quarter'; tpCmpPick = ['Maya Torres']; const r = tpCmpData().shown[0]; return [r.people.map(p => p.name), r.gone, r.count]; }")
+        self.assertEqual(got, [['Noah Bennett'], 1, 3])
+
+    def test_screen_opens_from_raters_and_renders_escaped(self):
+        got = run("c => { " + QUARTER + " setRatings([pea('2026-10-05', '<b>Kai', 'Noah Bennett', 'iPOS', 3)]);"
+                  " const a = tpBodyHtml(); tpCmp = true; tpCmpPeriod = 'quarter'; tpCmpPick = ['<b>Kai']; const b = tpBodyHtml(); const p = tpPeopleHtml();"
+                  " tpTab = 'team'; const t = tpPeopleHtml(); return [a.includes('data-tp-cmp-open'), b.includes('Compare raters'), b.includes('Who they rated'), b.includes('&lt;b&gt;Kai'), b.includes('<b>Kai'), p.includes('tp-cmp-grid'), t.includes('Team scoreboard'), tpActionsHtml().includes('Quarter')]; }")
+        self.assertEqual(got, [True, True, True, True, False, True, True, True])
+
+    def test_the_copy_lists_the_period_and_each_picked_rater(self):
+        got = run("c => { " + QUARTER + " tpCmpPeriod = 'quarter'; tpCmpPick = ['Maya Torres']; return tpCmpText(); }")
+        self.assertIn('PEAS GIVEN · This quarter (Q4 2026) (Oct 1 – Oct 12)', got)
+        self.assertIn('Maya Torres (Team Lead) — 3 PEAs, 2 people, 2 positions, avg 2.67', got)
+        self.assertIn('MAYA TORRES · whom they rated\nNoah Bennett: 2 (Bagging, iPOS)', got)
+
+    def test_a_rater_profile_groups_their_peas_by_person_and_position(self):
+        got = run("c => { " + QUARTER + " tpOpen = 'Maya Torres'; return tpProfileHtml(); }")
+        self.assertIn('Who they rated', got)
+        self.assertIn('Bagging <b>2</b>', got)
+
+
 if __name__ == '__main__':
     unittest.main()
