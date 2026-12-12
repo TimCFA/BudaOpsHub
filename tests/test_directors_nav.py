@@ -1,5 +1,5 @@
 """The Directors tab as one frame (Tim, Oct 19 2026): four destinations one
-level deep (Brief · People · Report · Points), one header pattern (title and
+level deep (Brief · People · Report; Points moved to Admin Dec 12 2026), one header pattern (title and
 the week or quarter picker on one line, Copy / PDF / "Bring notes in" behind
 a single share icon), Points' eight sub-panes folded into Board · Inbox ·
 More, and every profile a full page with a "← People" back button.
@@ -42,8 +42,10 @@ QUARTER = """
 class Destinations(unittest.TestCase):
     def test_four_destinations_one_level(self):
         js = read('static', 'js', 'directors.js')
-        for v in ('brief', 'people', 'report', 'points'):
+        for v in ('brief', 'people', 'report'):
             self.assertIn(f'data-dir-view="{v}"', js)
+        # Points moved to Admin (Tim, Dec 12 2026: "an exclusively admin tool").
+        self.assertNotIn('data-dir-view="points"', js)
         self.assertNotIn('data-dir-view="leaders"', js)
         self.assertNotIn('data-dir-view="team"', js)
         html = run(TEAM_RUNNER, "c => { " + QUARTER + RENDER + "return root.innerHTML; }")
@@ -65,7 +67,8 @@ class Destinations(unittest.TestCase):
             dirView = 'nonsense'; dirNormalizeView(); out.push(dirView);
             dirSetView('points'); out.push(dirView);
             return [out, opened]; }""")
-        self.assertEqual(got[0], [['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], [True, 'people'], 'brief', 'points'])
+        # An old link to Directors → Points stays on the Brief and opens Admin → Points.
+        self.assertEqual(got[0], [['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], ['people', 'leaders'], [True, 'people'], 'brief', 'brief'])
         self.assertEqual(got[1], [['team', ''], ['raters', ''], ['team', '']])
         self.assertNotIn('dirShowsTeam', read('static', 'js', 'directors.js'))
 
@@ -154,38 +157,22 @@ class Profiles(unittest.TestCase):
 
 
 class Points(unittest.TestCase):
-    def test_three_panes(self):
-        got = run(POINTS_RUNNER, """c => { setup(); const out = {};
-            ptPane = 'board'; out.board = ptActionsHtml();
-            ptPane = 'review'; out.inbox = ptActionsHtml(); out.inboxBody = ptBodyHtml();
-            ptPane = 'settings'; out.more = ptActionsHtml(); ptPane = 'board'; out.again = ptActionsHtml();
-            return out; }""")
-        for pane in ('board', 'inbox', 'more'):
-            html = got[pane]
-            self.assertEqual(html.count('data-pt-pane='), 3 + (4 if pane == 'more' else 0), pane)
-            self.assertIn('>Board</button>', html)
-            self.assertIn('>More</button>', html)
-        chips = [int(n or 0) for n in re.findall(r'data-pt-jump="\w+" aria-pressed="\w+">\w+(?: · (\d+))?</button>', got['inbox'])]
-        self.assertEqual(len(chips), 3)
-        self.assertIn(f'data-pt-pane="review">Inbox · {sum(chips)}</button>', got['board'])   # review + messages + tasks
-        self.assertNotIn('data-pt-jump', got['board'])
-        self.assertIn('data-pt-jump="review" aria-pressed="true">Review</button>', got['inbox'])     # both items were resolved in setup
-        self.assertIn('data-pt-jump="messages" aria-pressed="false">Messages · 3</button>', got['inbox'])
-        self.assertIn('data-pt-jump="tasks" aria-pressed="false">Tasks · 3</button>', got['inbox'])
-        self.assertIn('<div id="ptSecReview">', got['inboxBody'])
-        self.assertIn('<div id="ptSecMessages">', got['inboxBody'])
-        self.assertIn('<div id="ptSecTasks">', got['inboxBody'])
-        self.assertIn('data-pt-pane="settings" aria-pressed="true">Settings</button>', got['more'])
-        self.assertIn('data-pt-pane="memos" aria-pressed="false">Memos</button>', got['more'])
-        self.assertIn('>Add points</button>', got['more'])
-        self.assertIn('>Upload</button>', got['more'])
-        self.assertIn('data-pt-pane="settings">More</button>', got['again'])        # More reopens where it was left
+    """Points left the Directors tab for Admin (Tim, Dec 12 2026): To do and
+    Everyone, the rest as links at the foot."""
 
-    def test_jump_scrolls_to_the_section(self):
-        js = read('static', 'js', 'points.js')
-        self.assertIn("const jump = t.closest('[data-pt-jump]');", js)
-        self.assertIn("document.getElementById('ptSec' + ptPane.charAt(0).toUpperCase() + ptPane.slice(1))", js)
+    def test_two_tabs_and_the_foot(self):
+        got = run(POINTS_RUNNER, """c => { setup(); ptPane = 'todo'; const todo = ptBoardHtml(); ptPane = 'everyone'; return {todo, ev: ptBoardHtml()}; }""")
+        for html in got.values():
+            self.assertEqual(html.count('class="acp-seg-b'), 2)
+            for pane in ('add', 'memos', 'upload', 'settings'):
+                self.assertIn(f'data-pt-pane="{pane}"', html)
+        self.assertIn('aria-selected="true">To do · 3</button>', got['todo'])
+        self.assertIn('aria-selected="true">Everyone</button>', got['ev'])
 
+    def test_not_on_directors(self):
+        js = read('static', 'js', 'directors.js')
+        self.assertNotIn('ptRender', js.split('function dirSetView')[0])
+        self.assertIn("launchShowTab('points')", js)
 
 if __name__ == '__main__':
     unittest.main()

@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="/static/css/vendors.css">
 <link rel="stylesheet" href="/static/css/form-board.css">
 <link rel="stylesheet" href="/static/css/points.css">
+<link rel="stylesheet" href="/static/css/my-points.css">
 <link rel="stylesheet" href="/static/css/our-why.css">
 <link rel="stylesheet" href="/static/css/scoreboard-week.css">
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
@@ -121,6 +122,10 @@
       </div>
       <div class="tab-group" data-cat="culture">
         <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Culture <span class="chevron-mini">▾</span><span class="sub"><i>Cultura</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="admin">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Admin <span class="chevron-mini">▾</span><span class="sub"><i>Administración</i></span></button>
         <div class="tab-dropdown" role="menu"></div>
       </div>
       <!-- Roles (roles.js) is off every tab for now (launch-mode.js ROLES_SHOWN); its tab stays for rlSyncTab. -->
@@ -945,6 +950,12 @@
   <!-- Talent: every talent page the person can open (bottom-nav.js renderTalent). -->
   <div class="view" id="talentView"><div id="talentRoot" class="hub talent"></div></div>
 
+  <!-- Admin (bottom-nav.js renderAdmin; Tim, Dec 12 2026): the Admin Team's tools in one place. -->
+  <div class="view" id="adminView"><div id="adminRoot" class="hub talent"></div></div>
+
+  <!-- Points (points.js; Admin → Points since Dec 12 2026, Directors → Points before): the Admin Team's, directors to look. -->
+  <div class="view" id="pointsView"><div class="acp-wrap" id="pointsRoot"></div></div>
+
   <div class="view" id="manageView">
     <div id="pinGate" class="pin-gate">
       <div style="font-size:14px;margin-bottom:20px;font-weight:600;">Enter PIN to manage <span style="display:block;font-size:12px;font-style:italic;color:var(--text-secondary);font-weight:400;">Ingrese PIN</span></div>
@@ -1343,6 +1354,7 @@
 <script src="/static/js/team-extras.js" defer></script>
 <script src="/static/js/me-page.js" defer></script>
 <script src="/static/js/profiles.js" defer></script>
+<script src="/static/js/my-points.js" defer></script>
 <script src="/static/js/tenure.js" defer></script>
 <script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>

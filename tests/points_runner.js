@@ -1,4 +1,4 @@
-// Runs Directors → Points (static/js/points-engine.js + points.js) on cases
+// Runs Admin → Points (static/js/points-engine.js + points.js) on cases
 // from tests/test_points.py: reads {cases: [{op}]} on stdin. A punch report
 // is built as pdf.js text items in the Actual vs. Scheduled layout.
 const fs = require('fs');
@@ -11,6 +11,9 @@ const ctx = {console, today: '2026-10-12', document: {addEventListener(){}, quer
   leaderListed: n => /aurora/i.test(n)};
 vm.createContext(ctx);
 vm.runInContext('let pointsRecords = {}, pointsUploads = [], pointsSettings = {}, pointsTeam = {}, pointsMemos = {};', ctx);
+// Points is the Admin Team's (Dec 12 2026): cases run as the Admin Team
+// signed in by name unless they say otherwise.
+vm.runInContext("var acUser = {name: 'Paige Holloway', role: 'admin'}, acOwner = false; var vaActive = () => false;", ctx);
 vm.runInContext("let leaderRoster = [{name: 'Kianna Ramos'}]; function dirList(){ return [{name: 'Timothy Lane'}, {name: 'Kianna Ramos'}]; }", ctx);
 vm.runInContext(js('points-engine.js'), ctx);
 vm.runInContext(js('points.js'), ctx);

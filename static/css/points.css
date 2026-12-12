@@ -1,4 +1,4 @@
-/* Directors → Points (points.js; Tim, Dec 8 2026: the tracker felt "low
+/* Admin → Points (points.js; Directors → Points until Dec 12 2026; Tim, Dec 8 2026: the tracker felt "low
    tech"). Home's language, drawn with Trials' tr- pieces (trials.css): a
    banner with the one thing that matters, white cards, rows that lead with
    initials, each person's place on the ladder as a track, the events as a
@@ -255,3 +255,57 @@ html[data-theme="dark"] #directorsRoot .acp-step.is-high,html[data-theme="dark"]
 .acp-left-note{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--off-fill);}
 .acp-left-note b{display:block;font-size:15px;}
 .acp-left > summary .tr-eyebrow{justify-content:flex-start;gap:8px;}
+
+/* Simpler (Tim, Dec 12 2026: "i still feel like its complex and hard to
+   use"; the mock-up he approved): a head, To do and Everyone, a row a person
+   with the one thing next, a person's steps in order, links at the foot. */
+.acp-wrap{padding:16px 16px 28px;}
+.acp-top{padding:2px 2px 6px;}
+.acp-top .tr-crumb{margin-bottom:4px;}
+.acp-h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.1;color:var(--text-primary);}
+.acp-sub{margin:3px 0 0;font-size:14px;color:var(--text-secondary);}
+.acp-ro{margin:10px 2px 0;font-size:14px;color:var(--text-secondary);}
+.acp-strip{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:1.5px dashed var(--inset-line);border-radius:16px;background:var(--cfa-white);color:var(--text-primary);font:inherit;text-align:left;cursor:pointer;}
+.acp-strip b{display:block;color:var(--cfa-navy);font-size:15px;}
+.acp-strip-ic{flex:none;display:inline-flex;color:var(--cfa-navy);}
+.acp-chev{flex:none;color:var(--text-tertiary);font-size:22px;line-height:1;}
+.acp-seg{display:flex;gap:3px;margin-top:14px;padding:3px;border-radius:13px;background:var(--inset-strong);}
+.acp-seg-b{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:600 15px var(--font-ui);cursor:pointer;}
+.acp-seg-b.is-on{background:var(--cfa-white);color:var(--text-primary);box-shadow:var(--card-shadow);}
+.acp-list{padding:4px 0;}
+.acp-list .acp-find{padding-bottom:6px;}
+.acp-next{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:9px;font-size:13px;font-weight:700;line-height:1.3;}
+.acp-next.is-red{background:var(--bad-fill);color:var(--bad-ink);}
+.acp-next.is-amber{background:var(--warn-fill);color:var(--warn-ink);}
+.acp-next.is-navy{background:var(--inset);color:var(--cfa-navy);}
+.acp-clear{display:flex;flex-direction:column;gap:3px;padding:16px;}
+.acp-clear b{font-size:16px;}
+.acp-foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:16px;}
+.acp-foot-links button{min-height:40px;border:0;background:none;color:var(--cfa-navy);font:600 14px var(--font-ui);cursor:pointer;}
+.acp-how summary,.acp-history summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;}
+.acp-how summary::-webkit-details-marker,.acp-history summary::-webkit-details-marker{display:none;}
+.acp-how[open] .acp-path,.acp-history .acp-path{padding:0 16px 14px;}
+.acp-history summary b{display:block;font-size:16px;}
+.acp-history[open] summary .acp-chev{transform:rotate(90deg);}
+.acp-takeoff-row{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border:0;text-align:left;font:inherit;color:var(--text-primary);cursor:pointer;}
+.acp-takeoff-row b{display:block;font-size:16px;}
+.acp-takeoff-row:disabled{opacity:.5;cursor:default;}
+.acp-stps{list-style:none;margin:0;padding:0;}
+.acp-stp{display:flex;gap:12px;padding:14px 16px;border-top:1px solid var(--border);}
+.acp-stp:first-child{border-top:0;}
+.acp-stp-n{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--inset);color:var(--cfa-navy);font-weight:700;font-size:14px;}
+.acp-stp.is-now .acp-stp-n{background:var(--cfa-red);color:#fff;}
+.acp-stp.is-later{opacity:.55;}
+.acp-stp-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;line-height:1.3;}
+.acp-stp-t .acp-lang{margin-left:auto;}
+.acp-stp .tr-meta{display:block;margin-top:2px;}
+.acp-stp .acp-choices{margin-top:10px;}
+.acp-stp .acp-msg-text{margin-top:10px;}
+.acp-stp.is-talked .acp-stp-n{background:var(--good);color:#fff;}
+.acp-owed-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;}
+.acp-quote{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--inset-faint);font-size:15px;line-height:1.4;white-space:pre-wrap;}
+.acp-reply{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font:400 15px/1.4 var(--font-ui);resize:vertical;}
+
+/* Admin (bottom-nav.js renderAdmin): Talent's rows under small headers. */
+.admin-h{margin:18px 2px 8px;}
+.admin-count{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:var(--cfa-red);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;}

@@ -1,4 +1,4 @@
-// Runs Directors → Points → "Bring in the old tracker" (static/js/points-import.js,
+// Runs Admin → Points → "Bring in the old tracker" (static/js/points-import.js,
 // on points-engine.js + points.js) on cases from tests/test_points_import.py:
 // reads {cases: [{op}]} on stdin. Workbooks are given as the sheets SheetJS
 // would read: {sheet name: [row objects]}. Names are made up.

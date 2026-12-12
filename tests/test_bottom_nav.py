@@ -242,7 +242,8 @@ class HubLayout(unittest.TestCase):
         g = self.groups()
         # One name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly");
         # Plan and order split into Plan and Requests (Tim, Dec 9 2026); Leaderboards its own (Dec 11 2026).
-        self.assertEqual(list(g), ['lists', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture'])
+        # Admin last (Tim, Dec 12 2026: "create an admin page for stuff like this"), only for those who can open it.
+        self.assertEqual(list(g), ['lists', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture', 'admin'])
         for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'", "label: 'Leaderboards', es: 'Clasificaciones'"):
             self.assertIn(label, self.js)
         self.assertNotIn("label: 'Plan and order'", self.js)

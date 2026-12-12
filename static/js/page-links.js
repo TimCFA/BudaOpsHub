@@ -35,6 +35,8 @@ const PL_PATHS = {
   leaderboards: '/leaderboards',
   ourwhy: '/our-why',
   directors: '/directors',
+  admin: '/admin',
+  points: '/admin/points',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',
   cem: '/numbers/cem',

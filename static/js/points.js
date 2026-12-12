@@ -1,6 +1,7 @@
 // ===== ACCOUNTABILITY POINTS (TIM-70, phase 1) =====
 // Tim's "Buda Accountability Points" artifact, brought into the hub as a
-// view in Directors (behind the PIN): the daily punch report in, attendance
+// page of its own, Admin → Points (/admin/points; Directors → Points until
+// Dec 12 2026, when Tim made it "an exclusively admin tool"): the daily punch report in, attendance
 // events out, a leader's call on the ones that need it, and the quarter's
 // scoreboard with each team member's ladder step.
 //
@@ -52,22 +53,12 @@ const PT_REVIEW_CHOICES = {
   extended: [['extended', 'Covered the team (−10)'], ['dismiss', 'Didn’t cover the team (0)']]
 };
 
-let ptPane = 'board';     // 'board' | 'review' | 'messages' | 'tasks' | 'memos' | 'upload' | 'add' | 'settings'
-// Three panes on screen (Tim, Oct 19 2026): Board, Inbox (review, messages
-// and tasks stacked, with counts) and More (memos, upload, add points,
-// settings). ptPane keeps the finer value so each section's code is as it was.
-const PT_GROUPS = {board: ['board'], inbox: ['review', 'messages', 'tasks'], more: ['memos', 'upload', 'add', 'settings']};
-function ptGroupOf(pane){ return Object.keys(PT_GROUPS).find(g => PT_GROUPS[g].includes(pane)) || 'board'; }
-let ptMoreLast = 'memos';  // the More section last opened
+let ptPane = 'todo';      // 'todo' | 'everyone' | 'memos' | 'upload' | 'add' | 'settings'
 let ptDetail = '';        // the team member open on the scoreboard ('' = the list)
 let ptPending = null;     // a read report waiting to be added
 let ptSearch = '';
 let ptShowZero = false;
-let ptTaskFilter = '';    // '' everyone's | '__none' unassigned | a leader's name
 let ptMemoSearch = '';
-const PT_PAGE = 10;        // Inbox cards drawn at a time (Tim's Inbox read 291, Dec 8 2026)
-const ptShown = {review: PT_PAGE, messages: PT_PAGE};
-function ptMoreBtn(kind, n){ const left = n - ptShown[kind]; return left > 0 ? `<button type="button" class="tr-btn is-quiet acp-more" data-pt-more="${kind}">Show ${Math.min(PT_PAGE, left)} more <span class="tr-count">${left} left</span></button>` : ''; }
 let ptMemoDraft = null;   // the memo open in the form: {id, tm, at, existing, fields}
 const ptMsgEdits = {};    // tm → a message being edited before it's sent
 
@@ -286,17 +277,6 @@ function ptHeadSub(){
   return `${ptQ() === 'TEST' ? 'TEST RUN' : escapeHtml(ptQLabel(ptQ()))} · ${ups.length ? `last report ${escapeHtml(ptDay(ups[0].runDate))}` : 'no reports yet'}`;
 }
 
-function ptActionsHtml(){
-  const sc = ptScored(), n = ptReviewItems().length, m = ptMessageCards(sc).length, t = ptTasks(sc).length;
-  const g = ptGroupOf(ptPane);
-  if(g === 'more') ptMoreLast = ptPane;
-  const b = (id, pane, label, k) => `<button type="button" class="uo-pane-btn ${g === id ? 'active' : ''}" data-pt-pane="${pane}">${label}${k ? ` · ${k}` : ''}</button>`;
-  const chip = (attr, id, label, k) => `<button type="button" class="ld-chip" ${attr}="${id}" aria-pressed="${ptPane === id ? 'true' : 'false'}">${label}${k ? ` · ${k}` : ''}</button>`;
-  const sub = g === 'inbox' ? `<div class="ld-chips pt-sub" aria-label="Inbox">${chip('data-pt-jump', 'review', 'Review', n)}${chip('data-pt-jump', 'messages', 'Messages', m)}${chip('data-pt-jump', 'tasks', 'Tasks', t)}</div>`
-    : g === 'more' ? `<div class="ld-chips pt-sub" role="tablist" aria-label="More">${chip('data-pt-pane', 'memos', 'Memos')}${chip('data-pt-pane', 'upload', 'Upload')}${chip('data-pt-pane', 'add', 'Add points')}${chip('data-pt-pane', 'settings', 'Settings')}</div>` : '';
-  return `<div class="acp-nav"><div class="uo-panes dir-sub pt-panes" role="tablist" aria-label="Points">${b('board', 'board', 'Board')}${b('inbox', 'review', 'Inbox', n + m + t)}${b('more', ptMoreLast, 'More')}</div>${sub}</div>`;
-}
-
 function ptUploadHtml(){
   const ups = pointsUploads.filter(u => u.quarter === ptQ()).slice(0, 8);
   const p = ptPending;
@@ -357,95 +337,213 @@ const ptPts = p => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}`;
 const ptLow = t => String(t || '').toLowerCase().replace(/\bpip\b/g, 'PIP').replace(/\bhr\b/g, 'HR');
 const ptWhenAt = iso => iso ? ptDay(String(iso).slice(0, 10)) : '';
 
-function ptReviewHtml(){
-  const items = ptReviewItems();
-  if(!items.length) return `<section class="tr-card"><h3 class="tr-eyebrow">Needs a leader’s call</h3><p class="acp-empty">Nothing waiting on a decision.</p></section>`;
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Needs a leader’s call <span class="tr-count">${items.length}</span></h3>
-    <p class="acp-intro">Nothing here counts until you pick what happened. An extended shift only earns −10 if it was to cover the team.</p>
-    ${items.slice(0, ptShown.review).map(e => `
-      <div class="acp-call">
-        <div class="acp-call-who"><span class="tr-ini">${escapeHtml(ptIni(e.tmName))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(APS.displayName(e.tmName))}</b><span class="tr-meta">${escapeHtml(ptDay(e.date))} · ${escapeHtml(e.detail || '')}</span></span></div>
-        <div class="acp-choices">${(PT_REVIEW_CHOICES[e.type] || []).map(([as, label]) => {
-          const m = /^(.*?)\s*\(([^)]*)\)$/.exec(label), what = m ? m[1] : label, inner = m ? m[2].split(/,\s*/) : [''], pts = inner[0], sub = inner.slice(1).join(', ');
-          const tone = as === 'dismiss' ? 'is-quiet' : /^[−-]/.test(pts) ? 'is-credit' : pts === '0' ? 'is-quiet' : 'is-pts';
-          return `<button type="button" class="acp-choice ${tone}" data-pt-resolve="${escapeHtml(as)}" data-pt-tm="${escapeHtml(e.tm)}" data-pt-id="${escapeHtml(e.id)}" aria-label="${escapeHtml(label)}"><span>${escapeHtml(what)}${sub ? `<small>${escapeHtml(sub.charAt(0).toUpperCase() + sub.slice(1))}</small>` : ''}</span>${pts ? `<b>${escapeHtml(pts)}</b>` : ''}</button>`;
-        }).join('')}</div>
-      </div>`).join('')}
-  </section>${ptMoreBtn('review', items.length)}`;
+// ----- The page (Tim, Dec 12 2026: "i still feel like its complex and
+// hard to use"; he approved the mock-up: "perfect") -----
+// Admin → Points (/admin/points). Eight screens became two tabs: To do, a
+// row a person with the one thing to do next, and Everyone. A person's page
+// walks their steps in order: a note they left, the calls to make, the
+// conversation owed, the message to send. Memos, Add points by hand and
+// Settings are links at the foot; the punch report is one strip at the top
+// once a week has gone by. Only the drawing changed: every rule is the
+// engine's (APS) and every record is where it was.
+
+function ptReviewOf(tm){ return ptReviewItems().filter(e => e.tm === tm); }
+const PT_CALL_WORD = {absence: 'missed shift', unscheduled: 'extra shift', extended: 'long shift'};
+const ptFirst = name => APS.displayName(String(name || '')).split(/\s+/)[0] || '';
+const ptShortDay = iso => iso ? new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+
+// The notes a team member left (points_api.py), and each step a leader said
+// is done: read from the server when the page opens.
+let ptNoteState = {notes: [], talked: [], keeper: false, loaded: false};
+let ptNotesAsked = 0;
+function ptLoadNotes(force){
+  if(typeof fetch !== 'function' || !ptCanSee()) return;
+  if(!force && Date.now() - ptNotesAsked < 30000) return;
+  ptNotesAsked = Date.now();
+  const base = typeof API_BASE === 'string' ? API_BASE : '';
+  fetch(`${base}/api/points/notes`, {credentials: 'include', cache: 'no-store'})
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if(d && Array.isArray(d.notes)){ ptNoteState = Object.assign({}, d, {loaded: true}); ptRender(); } })
+    .catch(() => {});
+}
+function ptPostNote(type, data, done){
+  const base = typeof API_BASE === 'string' ? API_BASE : '';
+  const cid = 'pt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return fetch(`${base}/api/points/notes`, {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type, cid, data})})
+    .then(r => r.json().catch(() => ({})).then(d => { if(!r.ok) throw new Error(d.error || 'Couldn’t save that. Try again.'); return d; }))
+    .then(d => { if(done) done(); ptLoadNotes(true); return d; })
+    .catch(err => { showToast(err.message || 'Couldn’t save that. Try again.'); });
+}
+function ptNotesOf(tm){ return (ptNoteState.notes || []).filter(n => n.tm === tm && n.quarter === ptQ() && !n.seen); }
+function ptTalked(tm, at){ return (ptNoteState.talked || []).find(t => t.tm === tm && Number(t.at) === at && t.quarter === ptQ()) || null; }
+const ptReplyDrafts = {};
+
+// Everything waiting on the Admin Team for one person, in the order to do it.
+function ptStepsOf(tm, sc){
+  sc = sc || ptScored();
+  const s = sc[tm];
+  const out = [];
+  ptNotesOf(tm).forEach(n => out.push({kind: 'note', note: n}));
+  ptReviewOf(tm).forEach(e => out.push({kind: 'call', e}));
+  if(s) ptTasks(sc).filter(t => t.tm === tm).sort((a, b) => a.at - b.at).forEach(t => out.push({kind: 'owed', t, talked: ptTalked(tm, t.at)}));
+  const msg = s ? ptMessageCards(sc).find(c => c.tm === tm) : null;
+  if(msg) out.push({kind: 'message', c: msg});
+  return out;
+}
+// The one thing next, in a few words: the chip on a To do row.
+function ptNextWord(steps){
+  const calls = steps.filter(x => x.kind === 'call'), note = steps.find(x => x.kind === 'note');
+  if(note) return {tone: 'is-navy', text: `Left a note about ${ptShortDay(note.note.date)}`};
+  if(calls.length){
+    const kinds = [...new Set(calls.map(x => PT_CALL_WORD[x.e.type] || 'call'))];
+    return {tone: 'is-red', text: calls.length === 1 ? `Decide 1 ${kinds[0]}` : kinds.length === 1 ? `Decide ${calls.length} ${kinds[0]}s` : `Decide ${calls.length} calls`};
+  }
+  const owed = steps.filter(x => x.kind === 'owed'), done = owed.find(x => x.talked);
+  if(done) return {tone: 'is-amber', text: `${ptFirst(done.talked.by) || 'The leader'} had the talk · write the memo`};
+  if(owed.length){
+    const t = owed[owed.length - 1].t, step = APS.LADDER.find(l => l.at === t.at);
+    const what = step ? step.short : 'Conversation';
+    return {tone: 'is-amber', text: t.leader ? `${what} · ${ptFirst(t.leader)} on it` : `${what} at ${t.at}: who has it?`};
+  }
+  if(steps.some(x => x.kind === 'message')) return {tone: 'is-navy', text: 'Send message'};
+  return null;
 }
 
-const ptCount = (evs, types) => evs.filter(e => types.includes(e.type)).length;
+function ptHeadHtml(){
+  const ups = pointsUploads.filter(u => u.quarter === ptQ());
+  const last = ups[0] && ups[0].runDate, since = last ? Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5) : null;
+  const due = ptIsAdmin() && ptPane === 'todo' && !ptDetail && (since === null || since >= 7);
+  return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
+      <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
+    ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
+    ${ptIsAdmin() ? '' : `<p class="acp-ro">${typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : 'You can look. The Admin Team keeps Points.'}</p>`}`;
+}
 
-function ptBoardHtml(){
-  const sc = ptScored();
-  ptTeamNames();   // asks for the PIN list once; the page draws again when it comes
-  if(ptDetail && sc[ptDetail]) return ptDetailHtml(ptDetail, sc[ptDetail]);
-  const everyone = Object.keys(sc).map(tm => ({tm, name: APS.displayName(sc[tm].rec.tmName), ...sc[tm]}));
+function ptTabsHtml(n){
+  const b = (id, label) => `<button type="button" class="acp-seg-b ${ptPane === id ? 'is-on' : ''}" data-pt-pane="${id}" role="tab" aria-selected="${ptPane === id}">${label}</button>`;
+  return `<div class="acp-seg" role="tablist" aria-label="Points">${b('todo', `To do${n ? ` · ${n}` : ''}`)}${b('everyone', 'Everyone')}</div>`;
+}
+
+function ptRowHtml(r, chip){
+  return `<button type="button" class="tr-row acp-row" data-pt-open="${escapeHtml(r.tm)}">
+      <span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
+      <span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b>${chip ? `<span class="acp-next ${chip.tone}">${escapeHtml(chip.text)}</span>` : ''}</span>
+      <b class="acp-total ${ptTone(r.total)}">${r.total}</b></button>`;
+}
+
+// To do: everyone with something waiting, a note or a call first.
+function ptTodoList(sc){
+  sc = sc || ptScored();
+  const recs = ptQuarterRecords();
+  const tms = new Set(Object.keys(sc).filter(tm => !ptGone(tm)));
+  ptReviewItems().forEach(e => tms.add(e.tm));
+  (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm]) tms.add(n.tm); });
+  return [...tms].map(tm => {
+    const steps = ptStepsOf(tm, sc);
+    if(!steps.length) return null;
+    const rec = (sc[tm] && sc[tm].rec) || recs[tm] || {};
+    return {tm, name: APS.displayName(rec.tmName || tm), total: sc[tm] ? sc[tm].score.total : 0, steps, first: steps.some(x => x.kind === 'note' || x.kind === 'call') ? 0 : 1};
+  }).filter(Boolean).sort((a, b) => a.first - b.first || b.total - a.total || a.name.localeCompare(b.name));
+}
+function ptTodoHtml(list){
+  if(!list.length) return `<section class="tr-card acp-clear"><b>All caught up</b><span class="tr-meta">No calls, notes, messages or conversations waiting.</span></section>`;
+  return `<section class="tr-card acp-list">${list.map(r => ptRowHtml(r, ptNextWord(r.steps))).join('')}</section>`;
+}
+
+function ptEveryoneHtml(sc){
+  const everyone = Object.keys(sc).map(tm => ({tm, name: APS.displayName(sc[tm].rec.tmName), total: sc[tm].score.total, s: sc[tm]}));
   const all = everyone.filter(r => !ptGone(r.tm)), left = everyone.filter(r => ptGone(r.tm)).sort((a, b) => a.name.localeCompare(b.name));
   const q = ptSearch.trim().toLowerCase();
-  const rows = all.filter(r => (ptShowZero || r.score.total > 0 || r.score.events.length) && (!q || r.name.toLowerCase().includes(q)))
-    .sort((a, b) => b.score.total - a.score.total || a.name.localeCompare(b.name));
-  const tracked = all.length, hot = all.filter(s => s.score.total >= 20).length;
-  const calls = ptReviewItems().length, owed = ptTasks(sc).length, msgs = ptMessageCards(sc).length;
-  const waiting = calls + owed;
-  const parts = [calls && `${calls} call${calls === 1 ? '' : 's'} to make`, owed && `${owed} conversation${owed === 1 ? '' : 's'} owed`, msgs && `${msgs} message${msgs === 1 ? '' : 's'} to send`].filter(Boolean);
-  const banner = waiting
-    ? `<button type="button" class="tr-banner is-bad acp-banner" data-pt-pane="review"><span class="tr-banner-k">Waiting on a leader</span><span class="tr-banner-big">${waiting} to close out</span><span class="tr-banner-sub">${escapeHtml(parts.join(' · '))}</span></button>`
-    : `<div class="tr-banner ${tracked ? 'is-navy' : 'is-ok'} acp-banner"><span class="tr-banner-k">${escapeHtml(ptQLabel(ptQ()))}</span><span class="tr-banner-big">${tracked ? 'All caught up' : 'A clean start'}</span><span class="tr-banner-sub">${msgs ? `${msgs} message${msgs === 1 ? '' : 's'} to send` : tracked ? 'No calls to make and no conversations owed.' : 'Add a punch report under More → Upload to begin.'}</span></div>`;
-  const row = r => {
-    const s = r.score, miss = ptCount(s.events, ['ncns', 'callout_lt24', 'callout_24', 'callout_doc']), up = ptCount(s.events, ['pickup', 'cover', 'aboveb', 'extended']);
-    const facts = [s.punctCount && `${s.punctCount} late`, miss && `${miss} missed`, up && `${up} credit${up === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'No events';
-    return `<button type="button" class="tr-row acp-row" data-pt-open="${escapeHtml(r.tm)}">
-      <span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
-      <span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b>
-        <span class="tr-meta">${ptStepWord(s.total) ? `<b class="acp-step ${ptTone(s.total)}">${escapeHtml(ptStepWord(s.total))}</b> · ` : ''}${escapeHtml(facts)}</span>${ptTrackHtml(s.total)}</span>
-      <b class="acp-total ${ptTone(s.total)}">${s.total}</b></button>`;
-  };
-  return `${banner}
-    <div class="tr-tiles is-3 acp-tiles">
-      <div class="tr-tile"><b>${tracked}</b><span class="tr-tile-l">Team members tracked</span></div>
-      <div class="tr-tile ${hot ? 'is-low' : ''}"><b>${hot}</b><span class="tr-tile-l">At 20 or more</span></div>
-      <div class="tr-tile"><b>${calls}</b><span class="tr-tile-l">Waiting on a call</span></div>
-    </div>
-    <section class="tr-card">
+  const rows = all.filter(r => (ptShowZero || r.total > 0 || r.s.score.events.length) && (!q || r.name.toLowerCase().includes(q)))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const word = r => { const w = ptStepWord(r.total); return w ? {tone: r.total >= 50 ? 'is-red' : r.total >= 20 ? 'is-amber' : 'is-navy', text: w} : null; };
+  return `<section class="tr-card acp-list">
       <div class="acp-find"><input type="search" placeholder="Find someone" value="${escapeHtml(ptSearch)}" data-pt-search aria-label="Find someone"></div>
-      <h3 class="tr-eyebrow">This quarter <span class="tr-count">highest first</span></h3>
-      ${rows.length ? rows.map(row).join('') : `<p class="acp-empty">${tracked ? 'No one matches.' : 'No points recorded yet this quarter.'}</p>`}
+      ${rows.length ? rows.map(r => ptRowHtml(r, word(r))).join('') : `<p class="acp-empty">${all.length ? 'No one matches.' : 'No points recorded yet this quarter.'}</p>`}
       <label class="acp-zero"><input type="checkbox" data-pt-zero ${ptShowZero ? 'checked' : ''}> Show everyone at 0</label>
     </section>
-    ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept; nothing of theirs waits in the Inbox.</span></summary>
-      ${left.map(r => `<button type="button" class="tr-row acp-row is-left" data-pt-open="${escapeHtml(r.tm)}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b><span class="tr-meta">${r.score.events.length} event${r.score.events.length === 1 ? '' : 's'} this quarter</span></span><b class="acp-total is-clear">${r.score.total}</b></button>`).join('')}</details>` : ''}
-    ${ptLadderHtml(null)}`;
+    ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept; nothing of theirs waits in To do.</span></summary>
+      ${left.map(r => `<button type="button" class="tr-row acp-row is-left" data-pt-open="${escapeHtml(r.tm)}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b><span class="tr-meta">${r.s.score.events.length} event${r.s.score.events.length === 1 ? '' : 's'} this quarter</span></span><b class="acp-total is-clear">${r.total}</b></button>`).join('')}</details>` : ''}
+    <details class="tr-card acp-how"><summary><span class="tr-eyebrow">How points work</span></summary>${ptLadderHtml(null)}</details>`;
 }
 
 // The ladder as a path: each step, and where this person stands on it.
 function ptLadderHtml(s){
   const total = s ? s.score.total : -1, acks = s ? (s.rec.acks || {}) : {};
   const steps = [{at: 5, short: 'Message', label: 'A message with the quarter’s total (5 and 10)'}].concat(APS.LADDER.filter(l => l.at >= 20));
-  return `<section class="tr-card"><h3 class="tr-eyebrow">The ladder</h3><ol class="acp-path">${steps.map(l => {
+  return `<ol class="acp-path">${steps.map(l => {
     const reached = s && total >= l.at, closed = s && acks[l.at];
     const state = !s ? '' : closed ? 'is-closed' : reached ? (l.at >= 20 ? 'is-owed' : 'is-done') : '';
     const note = !s ? '' : closed ? `Closed ${escapeHtml(ptWhenAt(closed.at))}${closed.leader ? ` · ${escapeHtml(closed.leader)}` : ''}${total < l.at ? ' · before points came off' : ''}`
-      : reached ? (l.at >= 20 ? 'Owed · Inbox' : 'Reached') : '';
+      : reached ? (l.at >= 20 ? 'Owed' : 'Reached') : '';
     return `<li class="${state}"><span class="acp-path-n">${l.at}</span><span class="tr-grow"><b>${escapeHtml(l.at === 5 ? 'Message' : l.label)}</b>${note ? `<span class="tr-meta">${note}</span>` : ''}</span></li>`;
-  }).join('')}</ol></section>`;
+  }).join('')}</ol>`;
 }
 
-function ptDetailHtml(tm, s){
-  const total = s.score.total, lv = APS.ladderLevel(total), nx = APS.nextStep(total), admin = ptIsAdmin();
-  const all = (s.rec.events || []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const scoredById = Object.fromEntries(s.score.events.map(e => [e.id, e]));
-  const name = APS.displayName(s.rec.tmName);
+function ptChoicesHtml(e){
+  return `<div class="acp-choices">${(PT_REVIEW_CHOICES[e.type] || []).map(([as, label]) => {
+    const m = /^(.*?)\s*\(([^)]*)\)$/.exec(label), what = m ? m[1] : label, inner = m ? m[2].split(/,\s*/) : [''], pts = inner[0], sub = inner.slice(1).join(', ');
+    const tone = as === 'dismiss' ? 'is-quiet' : /^[−-]/.test(pts) ? 'is-credit' : pts === '0' ? 'is-quiet' : 'is-pts';
+    return `<button type="button" class="acp-choice ${tone}" data-pt-resolve="${escapeHtml(as)}" data-pt-tm="${escapeHtml(e.tm)}" data-pt-id="${escapeHtml(e.id)}" aria-label="${escapeHtml(label)}"><span>${escapeHtml(what)}${sub ? `<small>${escapeHtml(sub.charAt(0).toUpperCase() + sub.slice(1))}</small>` : ''}</span>${pts ? `<b>${escapeHtml(pts)}</b>` : ''}</button>`;
+  }).join('')}</div>`;
+}
+
+// One step on a person's page. `n` its number; `now` the first one open.
+function ptStepHtml(x, n, now, name){
+  const admin = ptIsAdmin(), first = ptFirst(name);
+  const head = (title, sub, cls) => `<li class="acp-stp ${cls || ''} ${now ? 'is-now' : ''}"><span class="acp-stp-n">${n}</span><div class="tr-grow"><b class="acp-stp-t">${title}</b>${sub ? `<span class="tr-meta">${sub}</span>` : ''}`;
+  if(x.kind === 'note'){
+    const m = x.note, d = ptReplyDrafts[m.id] || '';
+    return `${head(`${escapeHtml(first)}’s note about ${escapeHtml(m.label || 'an event')} · ${escapeHtml(ptShortDay(m.date))}`, `Left ${escapeHtml(ptWhenAt(new Date(m.at).toISOString()))}`)}
+      <p class="acp-quote">“${escapeHtml(m.text)}”</p>
+      ${admin ? `<textarea class="acp-reply" rows="2" maxlength="600" data-pt-reply-text="${escapeHtml(m.id)}" placeholder="Reply to ${escapeHtml(first)} (they see it with their points)">${escapeHtml(d)}</textarea>
+        <div class="acp-two"><button type="button" class="tr-btn" data-pt-reply="${escapeHtml(m.id)}">Send reply</button><button type="button" class="tr-btn is-quiet" data-pt-seen="${escapeHtml(m.id)}">Read, no reply</button></div>` : ''}</div></li>`;
+  }
+  if(x.kind === 'call'){
+    const e = x.e;
+    return `${head(`${escapeHtml(PT_CALL_WORD[e.type] ? PT_CALL_WORD[e.type].charAt(0).toUpperCase() + PT_CALL_WORD[e.type].slice(1) : 'A call')} on ${escapeHtml(ptShortDay(e.date))}: what happened?`, escapeHtml(e.detail || ''))}
+      ${admin ? ptChoicesHtml(e) : '<span class="tr-meta">Waiting on the Admin Team’s call.</span>'}</div></li>`;
+  }
+  if(x.kind === 'owed'){
+    const t = x.t, step = APS.LADDER.find(l => l.at === t.at), done = x.talked;
+    const sub = done ? `${escapeHtml(done.by || 'The leader')} said the talk is done, ${escapeHtml(ptWhenAt(new Date(done.when).toISOString()))}. Write the memo to close it.`
+      : 'Reached this quarter. The memo, once it’s written, closes it.';
+    return `${head(`${escapeHtml(step ? step.short : 'Conversation')} at ${t.at}`, sub, done ? 'is-talked' : '')}
+      ${admin ? `<div class="acp-owed-acts"><button type="button" class="acp-who-b ${t.leader ? '' : 'is-none'}" data-pt-pick="${escapeHtml(t.tm)}" data-pt-at="${t.at}">${t.leader ? `<span class="acp-mini-ini">${escapeHtml(ptIni(t.leader))}</span>${escapeHtml(t.leader)}` : 'Put a leader on it'}</button>
+        <button type="button" class="acp-memo-b" data-pt-memo="${escapeHtml(t.tm)}" data-pt-at="${t.at}">Write memo</button></div>`
+        : `<span class="tr-meta">${t.leader ? `${escapeHtml(t.leader)} has it.` : 'No leader on it yet.'}</span>`}</div></li>`;
+  }
+  // The message: after the calls, so it says what was decided.
+  const c = x.c, wait = !now && x.wait;
+  if(wait || !admin) return `${head(`Send ${escapeHtml(first)}’s message`, wait ? 'After the calls above, so it says what you decided.' : 'Waiting on the Admin Team.', 'is-later')}</div></li>`;
+  const text = ptMsgEdits[c.tm] !== undefined ? ptMsgEdits[c.tm] : c.text;
+  const lang = (v, label) => `<button type="button" class="acp-lang-b ${c.lang === v ? 'is-on' : ''}" ${c.lang === v ? 'aria-pressed="true"' : `aria-pressed="false" data-pt-lang="${escapeHtml(c.tm)}" data-pt-to="${v}"`}>${label}</button>`;
+  return `${head(`Send ${escapeHtml(first)}’s message <span class="acp-lang" role="group" aria-label="Language">${lang('en', 'EN')}${lang('es', 'ES')}</span>`, 'Written for you. Copy it into Connecteam, then tap Sent.')}
+      <textarea class="acp-msg-text" rows="6" data-pt-msg="${escapeHtml(c.tm)}" aria-label="Message to ${escapeHtml(c.name)}">${escapeHtml(text)}</textarea>
+      <span class="acp-count ${text.length > PT_MSG_LIMIT ? 'is-over' : ''}" data-pt-count="${escapeHtml(c.tm)}">${text.length} / ${PT_MSG_LIMIT}</span>
+      <div class="acp-two"><button type="button" class="tr-btn" data-pt-copy="${escapeHtml(c.tm)}">Copy message</button>
+        <button type="button" class="tr-btn is-quiet" data-pt-sent="${escapeHtml(c.tm)}" data-pt-ids="${escapeHtml(c.ids.join(','))}">Sent</button></div></div></li>`;
+}
+
+function ptPersonHtml(tm, s){
+  const rec = s ? s.rec : (ptQuarterRecords()[tm] || {tmName: tm, events: []});
+  const total = s ? s.score.total : 0, lv = APS.ladderLevel(total), nx = APS.nextStep(total), admin = ptIsAdmin();
+  const name = APS.displayName(rec.tmName);
   const tone = total >= 50 ? 'is-bad' : total >= 20 ? 'is-warn' : total > 0 ? 'is-navy' : 'is-ok';
+  const steps = ptStepsOf(tm);
+  const callsOpen = steps.some(x => x.kind === 'call');
+  steps.forEach(x => { if(x.kind === 'message') x.wait = callsOpen; });
+  const scoredById = Object.fromEntries(s ? s.score.events.map(e => [e.id, e]) : []);
+  const all = (rec.events || []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.createdAt || '').localeCompare(a.createdAt || ''));
   const ev = e => {
     const se = scoredById[e.id], removed = e.status === 'removed', review = e.status === 'review', dismissed = e.status === 'dismissed';
-    const pts = review ? '<span class="tr-pill is-quiet">Review</span>' : dismissed || removed ? `<span class="acp-ev-pts is-off">${removed && e.removedPts ? ptPts(e.removedPts) : '—'}</span>`
+    const pts = review ? '<span class="tr-pill is-quiet">Call</span>' : dismissed || removed ? `<span class="acp-ev-pts is-off">${removed && e.removedPts ? ptPts(e.removedPts) : '—'}</span>`
       : `<span class="acp-ev-pts ${se && se.pts < 0 ? 'is-credit' : ''}">${se ? ptPts(se.pts) : ''}<small>${se ? `${se.running} after` : ''}</small></span>`;
     const d = new Date(e.date + 'T12:00:00');
     const meta = [e.detail && e.detail !== ptLabel(e) ? e.detail : '', e.why && !removed ? `“${e.why}”` : '', e.note ? `Note: ${e.note}` : '', e.messagedAt ? `messaged ${ptWhenAt(e.messagedAt)}` : '',
       e.source === 'manual' && e.by ? `logged by ${e.by}` : ''].filter(Boolean).join(' · ');
     const acts = [
-      e.notePending ? `<button type="button" class="acp-link" data-pt-note="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Doctor’s note came in</button>` : '',
+      admin && e.notePending ? `<button type="button" class="acp-link" data-pt-note="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Doctor’s note came in</button>` : '',
       admin && !removed && !review && !dismissed ? `<button type="button" class="acp-link is-bad" data-pt-remove="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Remove</button>` : '',
       admin && removed ? `<button type="button" class="acp-link" data-pt-restore="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Put back</button>` : ''].join('');
     return `<li class="acp-ev ${removed ? 'is-removed' : ''} ${se && se.pts < 0 ? 'is-credit' : ''}">
@@ -454,37 +552,59 @@ function ptDetailHtml(tm, s){
         ${removed ? `<span class="acp-removed">Removed${e.removedBy ? ` by ${escapeHtml(e.removedBy)}` : ''}${e.removedAt ? `, ${escapeHtml(ptWhenAt(e.removedAt))}` : ''}${e.removedWhy ? `: “${escapeHtml(e.removedWhy)}”` : ''}</span>` : ''}
         ${acts ? `<span class="acp-acts">${acts}</span>` : ''}</span>${pts}</li>`;
   };
-  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-back>‹ Board</button>
-      <div class="tr-who"><span class="tr-ini is-navy is-lg">${escapeHtml(ptIni(name))}</span><div><h3 class="tr-h1 is-name">${escapeHtml(name)}</h3><span class="tr-sub">${escapeHtml(ptQLabel(ptQ()))} · ${s.score.events.length} event${s.score.events.length === 1 ? '' : 's'} counted</span></div></div></div>
+  const counted = s ? s.score.events.length : 0;
+  return `<button type="button" class="tr-crumb" data-pt-back>‹ ${ptFrom === 'everyone' ? 'Everyone' : 'To do'}</button>
     <div class="tr-banner ${tone} acp-banner">
-      <span class="tr-banner-k">Quarter to date</span>
-      <span class="tr-banner-big acp-big">${total} <small>points</small></span>
-      <span class="tr-banner-sub">${lv && lv.at >= 20 ? `Reached ${escapeHtml(ptLow(lv.short))}. ` : ''}${nx ? `Next step at ${nx.at}: ${escapeHtml(ptLow(nx.short))}, ${nx.at - total} away.` : 'At the top of the ladder.'}</span>
-      ${ptTrackHtml(total).replace('acp-track', 'acp-track is-on-banner')}
+      <span class="tr-banner-k">${escapeHtml(name)} · ${escapeHtml(ptQLabel(ptQ()))}</span>
+      <span class="tr-banner-big acp-big">${total} <small>point${total === 1 ? '' : 's'}</small></span>
+      <span class="tr-banner-sub">${lv && lv.at >= 20 ? `Reached ${escapeHtml(ptLow(lv.short))}. ` : ''}${nx ? `Next step at ${nx.at}, ${nx.at - total} away.` : 'At the top of the ladder.'}</span>
     </div>
-    <div class="tr-tiles is-3 acp-tiles">
-      <div class="tr-tile"><b>${s.score.punctCount}</b><span class="tr-tile-l">Late in or from break</span></div>
-      <div class="tr-tile"><b>${ptCount(s.score.events, ['ncns', 'callout_lt24', 'callout_24', 'callout_doc'])}</b><span class="tr-tile-l">Shifts missed</span></div>
-      <div class="tr-tile"><b>${ptCount(s.score.events, ['pickup', 'cover', 'aboveb', 'extended', 'adjust'])}</b><span class="tr-tile-l">Credits</span></div>
-    </div>
-    ${ptGone(tm) ? `<div class="acp-left-note"><span class="tr-grow"><b>Left the team</b><span class="tr-meta">Not on the clock-in PIN list, so nothing of theirs is in the Inbox. Their record stays.</span></span><button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="1">Still on the team</button></div>`
-      : (pointsTeam[tm] || {}).onTeam === true ? `<div class="acp-left-note"><span class="tr-grow"><span class="tr-meta">Kept on the board by hand.</span></span><button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="">Go by the PIN list</button></div>` : ''}
-    ${admin ? `<button type="button" class="tr-btn is-quiet acp-takeoff" data-pt-takeoff="${escapeHtml(tm)}" ${total > 0 ? '' : 'disabled'}>Take points off</button>`
-      : `<p class="acp-intro acp-admin-note">${typeof vaActive === 'function' && vaActive() ? 'View as: removing points is off.' : 'Directors and the Admin Team, signed in by name, can remove points.'}</p>`}
-    <section class="tr-card"><h3 class="tr-eyebrow">Events <span class="tr-count">newest first</span></h3><ol class="acp-evs">${all.map(ev).join('')}</ol></section>
-    ${ptLadderHtml(s)}
-    <div class="tr-quiet-actions"><button type="button" class="tr-link" data-pt-history="${escapeHtml(tm)}">Download history</button></div>`;
+    ${steps.length ? `<section class="tr-card"><h3 class="tr-eyebrow">To do, in order</h3><ol class="acp-stps">${steps.map((x, i) => ptStepHtml(x, i + 1, i === 0, rec.tmName)).join('')}</ol></section>`
+      : '<section class="tr-card acp-clear"><b>Nothing waiting</b><span class="tr-meta">No calls, notes, messages or conversations for them.</span></section>'}
+    ${ptGone(tm) ? `<div class="acp-left-note"><span class="tr-grow"><b>Left the team</b><span class="tr-meta">Not on the clock-in PIN list, so nothing of theirs is in To do. Their record stays.</span></span>${admin ? `<button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="1">Still on the team</button>` : ''}</div>`
+      : (pointsTeam[tm] || {}).onTeam === true ? `<div class="acp-left-note"><span class="tr-grow"><span class="tr-meta">Kept on the board by hand.</span></span>${admin ? `<button type="button" class="acp-link" data-pt-onteam="${escapeHtml(tm)}" data-pt-to="">Go by the PIN list</button>` : ''}</div>` : ''}
+    <details class="tr-card acp-history"><summary><span class="tr-grow"><b>History</b><span class="tr-meta">${all.length} event${all.length === 1 ? '' : 's'} this quarter, ${counted} counted${admin ? ' · remove or put back here' : ''}</span></span><span class="acp-chev" aria-hidden="true">›</span></summary>
+      <ol class="acp-evs">${all.map(ev).join('')}</ol>
+      <h3 class="tr-eyebrow acp-pad">Their ladder</h3>${ptLadderHtml(s || {rec, score: {total: 0}})}
+      <div class="tr-quiet-actions"><button type="button" class="tr-link" data-pt-history="${escapeHtml(tm)}">Download history</button></div></details>
+    ${admin ? `<button type="button" class="tr-card acp-takeoff-row" data-pt-takeoff="${escapeHtml(tm)}" ${total > 0 ? '' : 'disabled'}><span class="tr-grow"><b>Take points off</b><span class="tr-meta">With a reason, kept on the record</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}`;
 }
 
+let ptFrom = 'todo';   // the tab a person's page goes back to
+
+// The whole page. ptBoardHtml is To do, Everyone or a person.
+function ptBoardHtml(){
+  const sc = ptScored();
+  ptTeamNames();   // asks for the PIN list once; the page draws again when it comes
+  if(ptDetail && (sc[ptDetail] || ptQuarterRecords()[ptDetail])) return ptPersonHtml(ptDetail, sc[ptDetail]);
+  const todo = ptTodoList(sc);
+  return `${ptTabsHtml(todo.length)}${ptPane === 'everyone' ? ptEveryoneHtml(sc) : ptTodoHtml(todo)}
+    <nav class="acp-foot-links" aria-label="More">${ptIsAdmin() ? '<button type="button" data-pt-pane="add">Add points by hand</button>' : ''}<button type="button" data-pt-pane="memos">Memos</button>${ptIsAdmin() ? '<button type="button" data-pt-pane="upload">Punch reports</button><button type="button" data-pt-pane="settings">Settings</button>' : ''}</nav>`;
+}
+
+const PT_SUB_TITLES = {memos: 'Memos', upload: 'Punch reports', add: 'Add points by hand', settings: 'Settings'};
 function ptBodyHtml(){
   if(typeof APS === 'undefined') return '<p class="dir-empty">The points engine didn’t load. Reload the page.</p>';
   const banner = ptSettings().testMode ? `<p class="pt-test-banner" role="status"><b>Test run.</b> Nothing here counts. End it in Settings to wipe it and go live.</p>` : '';
+  if(!['todo', 'everyone', 'memos'].includes(ptPane) && !ptIsAdmin()) ptPane = 'todo';
   let body;
-  if(ptGroupOf(ptPane) === 'inbox') body = `<div id="ptSecReview">${ptReviewHtml()}</div><div id="ptSecMessages">${ptMessagesHtml()}</div><div id="ptSecTasks">${ptTasksHtml()}</div>`;
-  else body = ptPane === 'upload' ? ptUploadHtml() : ptPane === 'memos' ? (ptMemoDraft ? ptMemoFormHtml() : ptMemosHtml())
-    : ptPane === 'add' ? ptAddHtml() : ptPane === 'settings' ? ptSettingsHtml() : ptBoardHtml();
+  if(ptPane === 'memos' && ptMemoDraft) body = ptMemoFormHtml();
+  else if(PT_SUB_TITLES[ptPane]){
+    const inner = ptPane === 'upload' ? ptUploadHtml() : ptPane === 'memos' ? (ptMemoDraft ? ptMemoFormHtml() : ptMemosHtml())
+      : ptPane === 'add' ? ptAddHtml() : ptSettingsHtml();
+    body = `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-pane="todo">‹ Points</button><h2 class="acp-h1">${PT_SUB_TITLES[ptPane]}</h2></div>${inner}`;
+  } else body = `${ptHeadHtml()}${ptBoardHtml()}`;
   return `<div class="acp-page">${banner}${body}</div>`;
 }
+
+function ptRender(){
+  const root = typeof document.getElementById === 'function' ? document.getElementById('pointsRoot') : null;
+  if(!root) return;
+  if(!ptCanSee()){ root.innerHTML = '<div class="acp-page"><p class="acp-empty">Points is for the Admin Team.</p></div>'; return; }
+  root.innerHTML = ptBodyHtml();
+}
+// Admin → Points opens (navigation.js).
+function ptActivate(){ ptLoadNotes(); ptRender(); }
 
 // ----- Removing points (Tim, Dec 8 2026: "an ability to remove points if
 // you have admin permissions") -----
@@ -496,7 +616,18 @@ function ptIsAdmin(){
   if(typeof vaActive === 'function' && vaActive()) return false;
   if(typeof acOwner !== 'undefined' && acOwner) return true;
   const u = typeof acUser !== 'undefined' ? acUser : null;
-  return !!(u && u.name && (u.role === 'director' || u.role === 'admin'));
+  return !!(u && u.name && u.role === 'admin');
+}
+// Who can open Admin → Points: the Admin Team and the owner, and directors
+// signed in by name to look (Tim, Dec 12 2026: "this will be an exclusively
+// admin tool"; directors read only was the build's recommendation). Never
+// the shared manager PIN. Under View as, a director looking as the Admin
+// Team sees it read only.
+function ptCanSee(){
+  if(ptIsAdmin()) return true;
+  const u = typeof acUser !== 'undefined' ? acUser : null;
+  if(!u || !u.name) return false;
+  return u.role === 'director' || (u.role === 'admin' && typeof vaActive === 'function' && vaActive());
 }
 function ptWho(){ const u = typeof acUser !== 'undefined' ? acUser : null; return (u && u.name) || (typeof getInitials === 'function' ? getInitials() : ''); }
 
@@ -590,7 +721,7 @@ function ptDrawSheet(){
 function ptEffectHtml(f, messaged){
   if(!f) return '';
   const lines = [`Their total goes from <b>${f.before}</b> to <b>${f.after}</b>.`];
-  f.gone.forEach(l => lines.push(`The ${l.at} step (${escapeHtml(ptLow(l.short))}) is no longer owed and leaves the Inbox.`));
+  f.gone.forEach(l => lines.push(`The ${l.at} step (${escapeHtml(ptLow(l.short))}) is no longer owed and leaves To do.`));
   f.kept.forEach(l => lines.push(`The ${l.at} step was already closed; its memo stays on file.`));
   if(messaged === true) lines.push('They were already told about this, so their next message says it came off.');
   else if(messaged === false) lines.push('It comes out of the message waiting for them.');
@@ -625,7 +756,7 @@ function ptSheetHtml(){
   }
   const opts = [5, 10, 20], n = s.other ? Number(s.n) || 0 : s.n;
   return `<span class="tr-small">${escapeHtml(name)} · ${sc.score.total} points</span><h2 class="tr-sheet-title" id="ptSheetTitle">Take points off</h2>
-    <p class="tr-quiet">For a correction or an exception. Each rule’s own credits (a pick-up, covering a shift) are under More → Add points.</p>
+    <p class="tr-quiet">For a correction or an exception. Each rule’s own credits (a pick-up, covering a shift) are under Add points by hand.</p>
     <div class="tr-grade acp-amounts" role="radiogroup" aria-label="How many points">${opts.map(v => `<button type="button" role="radio" aria-checked="${!s.other && s.n === v}" class="tr-grade-b g3 ${!s.other && s.n === v ? 'is-sel' : ''}" data-pt-amount="${v}"><b>−${v}</b></button>`).join('')}</div>
     <label class="tr-field"><span class="tr-eyebrow">Or another number</span><input type="number" min="1" max="200" inputmode="numeric" value="${s.other ? escapeHtml(s.n) : ''}" data-pt-sheet="other" placeholder="e.g. 15"></label>
     ${n > 0 ? ptEffectHtml(ptEffect(s.tm, {n}), null) : ''}
@@ -648,7 +779,7 @@ function ptSheetGo(){
     saveState(); showToast('Points taken off');
   }
   ptCloseSheet();
-  renderDirectorsView();
+  ptRender();
 }
 
 // ----- Phase 2: messages -----
@@ -764,6 +895,8 @@ function ptMemosThisQuarter(){
 }
 
 // Opens the memo form for a step: a new one from a task, or one on file.
+let ptMemoBack = null;   // where the memo form goes back to: a person's page, or Memos
+function ptMemoDone(){ ptMemoDraft = null; if(ptMemoBack){ ptPane = ptMemoBack.pane; ptDetail = ptMemoBack.detail; ptMemoBack = null; } }
 function ptOpenMemo(tm, at, existingId){
   const s = ptScored()[tm];
   const m = existingId ? pointsMemos[existingId] : null;
@@ -774,7 +907,8 @@ function ptOpenMemo(tm, at, existingId){
     fields: {date: (m && m.date) || today, leader: m ? m.leader : (a && a.leader) || '', followUp: (m && m.followUp) || '',
              susStart: (m && m.susStart) || '', susEnd: (m && m.susEnd) || '', notes: (m && m.notes) || '', plan: m ? m.plan : t.plan, ack: (m && m.ack) || ''},
     error: ''};
-  ptPane = 'memos';
+  ptMemoBack = ptPane === 'memos' ? null : {pane: ptPane, detail: ptDetail};
+  ptPane = 'memos'; ptDetail = '';
   return true;
 }
 
@@ -859,54 +993,6 @@ function ptEventRowHtml(tm, e, opts){
     <span class="acp-ev-pts ${e.pts < 0 ? 'is-credit' : ''}">${ptPts(e.pts)}</span></li>`;
 }
 
-function ptMessagesHtml(){
-  const cards = ptMessageCards();
-  if(!cards.length) return '<section class="tr-card"><h3 class="tr-eyebrow">Messages to send</h3><p class="acp-empty">Everyone is caught up. New messages appear here after a report is added or a call is made.</p></section>';
-  return `<section class="tr-card acp-msgs-head"><h3 class="tr-eyebrow">Messages to send <span class="tr-count">${cards.length}</span></h3>
-    <p class="acp-intro">One message a team member, covering everything since their last. Edit it if you like, copy it into Connecteam, then mark it sent.</p></section>
-    ${cards.slice(0, ptShown.messages).map(c => {
-      const text = ptMsgEdits[c.tm] !== undefined ? ptMsgEdits[c.tm] : c.text;
-      const lang = (v, label) => `<button type="button" class="acp-lang-b ${c.lang === v ? 'is-on' : ''}" ${c.lang === v ? 'aria-pressed="true"' : `aria-pressed="false" data-pt-lang="${escapeHtml(c.tm)}" data-pt-to="${v}"`}>${label}</button>`;
-      return `<section class="tr-card acp-msg">
-        <div class="acp-msg-who"><span class="tr-ini">${escapeHtml(ptIni(c.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(c.name)}</b>
-          <span class="tr-meta">${ptStepWord(c.total) ? `<b class="acp-step ${ptTone(c.total)}">${escapeHtml(ptStepWord(c.total))}</b> · ` : ''}${c.total} this quarter</span></span>
-          <span class="acp-lang" role="group" aria-label="Language">${lang('en', 'EN')}${lang('es', 'ES')}</span></div>
-        <ol class="acp-evs acp-msg-evs">${c.events.map(e => ptEventRowHtml(c.tm, e, {remove: true})).join('')}</ol>
-        <div class="acp-msg-body"><textarea class="acp-msg-text" rows="8" data-pt-msg="${escapeHtml(c.tm)}" aria-label="Message to ${escapeHtml(c.name)}">${escapeHtml(text)}</textarea>
-          <span class="acp-count ${text.length > PT_MSG_LIMIT ? 'is-over' : ''}" data-pt-count="${escapeHtml(c.tm)}">${text.length} / ${PT_MSG_LIMIT}</span>
-          <div class="acp-two"><button type="button" class="tr-btn" data-pt-copy="${escapeHtml(c.tm)}">Copy message</button>
-            <button type="button" class="tr-btn is-quiet" data-pt-sent="${escapeHtml(c.tm)}" data-pt-ids="${escapeHtml(c.ids.join(','))}">Mark sent</button></div></div>
-      </section>`;
-    }).join('')}${ptMoreBtn('messages', cards.length)}`;
-}
-
-function ptTasksHtml(){
-  const leaders = ptLeaders(), items = ptTasks();
-  const shown = items.filter(i => !ptTaskFilter || (ptTaskFilter === '__none' ? !i.leader : i.leader === ptTaskFilter));
-  const me = typeof acUser !== 'undefined' && acUser && acUser.name && leaders.find(n => n.toLowerCase() === acUser.name.toLowerCase());
-  const chip = (v, label) => `<button type="button" class="ld-chip" data-pt-task-chip="${escapeHtml(v)}" aria-pressed="${ptTaskFilter === v ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
-  // One block a person, their open steps under them, lowest first.
-  const people = [];
-  shown.slice().sort((a, b) => b.total - a.total || a.name.localeCompare(b.name) || a.at - b.at).forEach(i => {
-    let p = people.find(x => x.tm === i.tm);
-    if(!p){ p = {tm: i.tm, name: i.name, total: i.total, steps: []}; people.push(p); }
-    p.steps.push(i);
-  });
-  people.forEach(p => p.steps.sort((a, b) => a.at - b.at));
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Conversations and write-ups owed <span class="tr-count">${items.length}</span></h3>
-    <p class="acp-intro">Each step someone has reached that no leader has closed. Put a leader on it; writing the memo after the conversation closes it.</p>
-    <div class="ld-chips acp-chips" aria-label="Show">${chip('', 'Everyone’s')}${chip('__none', 'Nobody on it')}${me ? chip(me, 'Mine') : ''}${ptTaskFilter && ptTaskFilter !== '__none' && ptTaskFilter !== me ? chip(ptTaskFilter, ptTaskFilter) : ''}</div>
-    ${people.length ? people.map(p => `
-      <div class="acp-owed">
-        <div class="acp-call-who"><span class="tr-ini">${escapeHtml(ptIni(p.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(p.name)}</b><span class="tr-meta"><b class="acp-step ${ptTone(p.total)}">${p.total} points</b> · ${p.steps.length} step${p.steps.length === 1 ? '' : 's'} open</span></span></div>
-        ${p.steps.map((i, n) => `<div class="acp-step-row"><span class="acp-path-n ${i.at >= 50 ? 'is-high' : 'is-mid'}">${i.at}</span>
-          <span class="tr-grow"><b>${escapeHtml(i.label)}</b><button type="button" class="acp-who-b ${i.leader ? '' : 'is-none'}" data-pt-pick="${escapeHtml(i.tm)}" data-pt-at="${i.at}">${i.leader ? `<span class="acp-mini-ini">${escapeHtml(ptIni(i.leader))}</span>${escapeHtml(i.leader)}` : 'Put a leader on it'}</button></span>
-          <button type="button" class="acp-memo-b ${n ? 'is-quiet' : ''}" data-pt-memo="${escapeHtml(i.tm)}" data-pt-at="${i.at}">Write memo</button></div>`).join('')}
-      </div>`).join('')
-      : `<p class="acp-empty">${items.length ? 'Nothing matches that filter.' : 'Nothing owed right now.'}</p>`}
-  </section>`;
-}
-
 function ptMemosHtml(){
   const list = ptMemosThisQuarter(), q = ptMemoSearch.toLowerCase();
   const shown = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
@@ -923,7 +1009,7 @@ function ptMemosHtml(){
         <span class="acp-chev" aria-hidden="true">›</span></button>
         <button type="button" class="acp-link acp-dl" data-pt-memo-dl="${escapeHtml(m.id)}">Download for HR</button></div>`;
     }).join('')
-      : `<p class="acp-empty">${list.length ? 'No memos match that name.' : `No memos yet this quarter.${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in the Inbox.` : ''}`}</p>`}
+      : `<p class="acp-empty">${list.length ? 'No memos match that name.' : `No memos yet this quarter.${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in To do.` : ''}`}</p>`}
     ${!list.length && owed ? '<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-jump="tasks">See what’s owed</button></div>' : ''}
   </section>`;
 }
@@ -951,7 +1037,7 @@ function ptMemoFormHtml(){
   const total = m ? m.total : s ? s.score.total : 0;
   const leaders = [...new Set([...ptLeaders(), ...(f.leader ? [f.leader] : [])])];
   const tone = d.at >= 50 ? 'is-bad' : 'is-warn';
-  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>‹ Memos</button></div>
+  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>‹ ${ptMemoBack ? 'Back' : 'Memos'}</button></div>
   <div class="tr-banner ${tone} acp-banner"><span class="tr-banner-k">Step ${escapeHtml(d.at)} · ${d.existing ? 'Memo on file' : 'New memo'}</span>
     <span class="tr-banner-big acp-memo-title">${escapeHtml(t.title)}</span>
     <span class="tr-banner-sub">${escapeHtml(name)} · ${total} points this quarter · ${PT_STORE.name}</span></div>
@@ -1174,24 +1260,30 @@ function ptSettingsHtml(){
 }
 
 // ----- Events -----
-function ptStatus(text){ const el = document.querySelector('#directorsRoot [data-pt-status]'); if(el) el.textContent = text; }
+function ptStatus(text){ const el = document.querySelector('#pointsRoot [data-pt-status]'); if(el) el.textContent = text; }
 
 document.addEventListener('click', e => {
   const t = e.target && e.target.closest ? e.target : null;
-  if(!t || !t.closest('#directorsRoot')) return;
+  if(!t || !t.closest('#pointsRoot')) return;
+  if(t.closest('[data-pt-admin]')){ if(typeof launchShowTab === 'function') launchShowTab('admin'); return; }
   const jump = t.closest('[data-pt-jump]');
-  if(jump){
-    ptPane = jump.dataset.ptJump; renderDirectorsView();
-    const sec = document.getElementById && document.getElementById('ptSec' + ptPane.charAt(0).toUpperCase() + ptPane.slice(1));
-    if(sec && sec.scrollIntoView) sec.scrollIntoView({block: 'start', behavior: 'smooth'});
+  if(jump){ ptPane = 'todo'; ptDetail = ''; ptMemoDraft = null; ptRender(); window.scrollTo(0, 0); return; }
+  const pane = t.closest('[data-pt-pane]');
+  if(pane){ ptPane = pane.dataset.ptPane; ptDetail = ''; ptMemoDraft = null; ptConfirm = ''; ptAddForm.out = ''; ptRender(); window.scrollTo(0, 0); return; }
+  const open = t.closest('[data-pt-open]');
+  if(open){ ptFrom = ptPane === 'everyone' ? 'everyone' : 'todo'; ptDetail = open.dataset.ptOpen; ptRender(); window.scrollTo(0, 0); return; }
+  const reply = t.closest('[data-pt-reply]');
+  if(reply && ptIsAdmin()){
+    const id = reply.dataset.ptReply, text = String(ptReplyDrafts[id] || '').trim();
+    if(text.length < 2){ showToast('Write a reply, or mark it read'); return; }
+    reply.disabled = true;
+    ptPostNote('reply', {note: id, text}, () => { delete ptReplyDrafts[id]; showToast('Reply sent. They see it with their points.'); });
     return;
   }
-  const pane = t.closest('[data-pt-pane]');
-  if(pane){ ptPane = pane.dataset.ptPane; ptDetail = ''; ptMemoDraft = null; ptConfirm = ''; ptAddForm.out = ''; renderDirectorsView(); window.scrollTo(0, 0); return; }
-  const open = t.closest('[data-pt-open]');
-  if(open){ ptDetail = open.dataset.ptOpen; renderDirectorsView(); window.scrollTo(0, 0); return; }
-  if(t.closest('[data-pt-back]')){ ptDetail = ''; renderDirectorsView(); return; }
-  if(t.closest('[data-pt-cancel]')){ ptPending = null; renderDirectorsView(); return; }
+  const seenB = t.closest('[data-pt-seen]');
+  if(seenB && ptIsAdmin()){ seenB.disabled = true; ptPostNote('seen', {note: seenB.dataset.ptSeen}, () => showToast('Marked read')); return; }
+  if(t.closest('[data-pt-back]')){ ptDetail = ''; ptRender(); return; }
+  if(t.closest('[data-pt-cancel]')){ ptPending = null; ptRender(); return; }
   if(t.closest('[data-pt-commit]')){
     if(!ptPending) return;
     const n = ptCommit(ptPending, ptPending.file);
@@ -1199,15 +1291,15 @@ document.addEventListener('click', e => {
     ptPending = null;
     saveState();
     showToast(`Added ${n} event${n === 1 ? '' : 's'}`);
-    ptPane = review ? 'review' : 'board';
-    renderDirectorsView();
+    ptPane = 'todo';
+    ptRender();
     return;
   }
   const lang = t.closest('[data-pt-lang]');
-  if(lang){ ptSetLang(lang.dataset.ptLang, lang.dataset.ptTo); saveState(); renderDirectorsView(); return; }
+  if(lang){ ptSetLang(lang.dataset.ptLang, lang.dataset.ptTo); saveState(); ptRender(); return; }
   const copy = t.closest('[data-pt-copy]');
   if(copy){
-    const ta = document.querySelector(`#directorsRoot [data-pt-msg="${CSS.escape(copy.dataset.ptCopy)}"]`);
+    const ta = document.querySelector(`#pointsRoot [data-pt-msg="${CSS.escape(copy.dataset.ptCopy)}"]`);
     if(!ta) return;
     const done = ok => showToast(ok ? 'Copied' : 'Select the text and copy it');
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), () => { ta.select(); done(false); });
@@ -1216,9 +1308,9 @@ document.addEventListener('click', e => {
   }
   const sent = t.closest('[data-pt-sent]');
   if(sent){
-    const tm = sent.dataset.ptSent, ta = document.querySelector(`#directorsRoot [data-pt-msg="${CSS.escape(tm)}"]`);
+    const tm = sent.dataset.ptSent, ta = document.querySelector(`#pointsRoot [data-pt-msg="${CSS.escape(tm)}"]`);
     if(ptMarkSent(tm, sent.dataset.ptIds.split(','), ta ? ta.value : '')){ saveState(); showToast('Marked sent'); }
-    renderDirectorsView();
+    ptRender();
     return;
   }
   const rm = t.closest('[data-pt-remove]');
@@ -1226,11 +1318,9 @@ document.addEventListener('click', e => {
   const back = t.closest('[data-pt-restore]');
   if(back){
     if(ptIsAdmin() && ptRestoreEvent(back.dataset.ptTm, back.dataset.ptRestore)){ saveState(); showToast('Put back. It counts again.'); }
-    renderDirectorsView();
+    ptRender();
     return;
   }
-  const tchip = t.closest('[data-pt-task-chip]');
-  if(tchip){ ptTaskFilter = tchip.dataset.ptTaskChip; renderDirectorsView(); return; }
   const pick = t.closest('[data-pt-pick]');
   if(pick){ ptSheet = {kind: 'assign', tm: pick.dataset.ptPick, at: +pick.dataset.ptAt, find: ''}; ptDrawSheet(); return; }
   const off = t.closest('[data-pt-takeoff]');
@@ -1238,7 +1328,7 @@ document.addEventListener('click', e => {
   const note = t.closest('[data-pt-note]');
   if(note){
     if(ptNoteReceived(note.dataset.ptTm, note.dataset.ptNote)){ saveState(); showToast('Dropped to +10. A thank-you message is waiting.'); }
-    renderDirectorsView();
+    ptRender();
     return;
   }
   const hist = t.closest('[data-pt-history]');
@@ -1248,90 +1338,89 @@ document.addEventListener('click', e => {
     return;
   }
   const memoNew = t.closest('[data-pt-memo]');
-  if(memoNew){ if(ptOpenMemo(memoNew.dataset.ptMemo, +memoNew.dataset.ptAt)){ renderDirectorsView(); window.scrollTo(0, 0); } return; }
+  if(memoNew){ if(ptOpenMemo(memoNew.dataset.ptMemo, +memoNew.dataset.ptAt)){ ptRender(); window.scrollTo(0, 0); } return; }
   const memoEdit = t.closest('[data-pt-memo-edit]');
-  if(memoEdit){ const m = pointsMemos[memoEdit.dataset.ptMemoEdit]; if(m && ptOpenMemo(m.tm, m.at, memoEdit.dataset.ptMemoEdit)){ renderDirectorsView(); window.scrollTo(0, 0); } return; }
+  if(memoEdit){ const m = pointsMemos[memoEdit.dataset.ptMemoEdit]; if(m && ptOpenMemo(m.tm, m.at, memoEdit.dataset.ptMemoEdit)){ ptRender(); window.scrollTo(0, 0); } return; }
   const memoDl = t.closest('[data-pt-memo-dl]');
   if(memoDl){ const m = pointsMemos[memoDl.dataset.ptMemoDl]; if(m) ptDownload(ptMemoDoc(m), `${ptFile(APS.displayName(m.tmName))}_${ptFile(m.title)}_${m.date || today}.html`); return; }
-  if(t.closest('[data-pt-memo-cancel]')){ ptMemoDraft = null; renderDirectorsView(); return; }
+  if(t.closest('[data-pt-memo-cancel]')){ ptMemoDone(); ptRender(); return; }
   if(t.closest('[data-pt-memo-save]')){
     const wasNew = ptMemoDraft && !ptMemoDraft.existing;
     const err = ptSaveMemo();
-    if(err){ ptMemoDraft.error = err; renderDirectorsView(); return; }
+    if(err){ ptMemoDraft.error = err; ptRender(); return; }
     saveState();
-    showToast(wasNew ? 'Memo saved. Task closed.' : 'Memo saved');
-    renderDirectorsView();
+    showToast(wasNew ? 'Memo saved. Step closed.' : 'Memo saved');
+    ptMemoDone(); ptRender();
     return;
   }
   if(t.closest('[data-pt-add-go]')){
     const f = ptAddForm, err = ptAddPoints(f.name, f.date, f.type, f.note);
     if(err){ f.out = err; f.ok = false; }
-    else { saveState(); f.out = `Added ${APS.TYPES[f.type].label} for ${APS.displayName(ptReportName(f.name))}. A message is waiting in Messages.`; f.ok = true; f.note = ''; showToast('Added'); }
-    renderDirectorsView();
+    else { saveState(); f.out = `Added ${APS.TYPES[f.type].label} for ${APS.displayName(ptReportName(f.name))}. Their message is waiting on their page under To do.`; f.ok = true; f.note = ''; showToast('Added'); }
+    ptRender();
     return;
   }
   if(t.closest('[data-pt-rules-save]')){
     const f = {};
-    document.querySelectorAll('#directorsRoot [data-pt-rule]').forEach(el => { f[el.dataset.ptRule] = el.value; });
-    ptSaveRules(f); saveState(); showToast('Rules saved'); renderDirectorsView();
+    document.querySelectorAll('#pointsRoot [data-pt-rule]').forEach(el => { f[el.dataset.ptRule] = el.value; });
+    ptSaveRules(f); saveState(); showToast('Rules saved'); ptRender();
     return;
   }
   if(t.closest('[data-pt-test]')){
     if(ptSettings().testMode){ ptConfirm = 'test'; }
     else { ptStartTest(); saveState(); showToast('Test run started'); ptPane = 'upload'; }
-    renderDirectorsView();
+    ptRender();
     return;
   }
-  if(t.closest('[data-pt-test-end]')){ ptEndTest(); ptConfirm = ''; ptDetail = ''; saveState(); showToast('Test cleared. You are live.'); renderDirectorsView(); return; }
-  if(t.closest('[data-pt-close]')){ ptConfirm = 'close'; renderDirectorsView(); return; }
-  if(t.closest('[data-pt-close-go]')){ if(ptCloseQuarter()){ saveState(); showToast('Quarter closed'); } ptConfirm = ''; renderDirectorsView(); return; }
-  if(t.closest('[data-pt-confirm-cancel]')){ ptConfirm = ''; renderDirectorsView(); return; }
+  if(t.closest('[data-pt-test-end]')){ ptEndTest(); ptConfirm = ''; ptDetail = ''; saveState(); showToast('Test cleared. You are live.'); ptRender(); return; }
+  if(t.closest('[data-pt-close]')){ ptConfirm = 'close'; ptRender(); return; }
+  if(t.closest('[data-pt-close-go]')){ if(ptCloseQuarter()){ saveState(); showToast('Quarter closed'); } ptConfirm = ''; ptRender(); return; }
+  if(t.closest('[data-pt-confirm-cancel]')){ ptConfirm = ''; ptRender(); return; }
   const onTeam = t.closest('[data-pt-onteam]');
-  if(onTeam){ const tm = onTeam.dataset.ptOnteam; const cur = Object.assign({}, pointsTeam[tm] || {}); if(onTeam.dataset.ptTo) cur.onTeam = true; else delete cur.onTeam; if(!cur.name) cur.name = (ptQuarterRecords()[tm] || {}).tmName || tm; pointsTeam[tm] = cur; saveState(); showToast(onTeam.dataset.ptTo ? 'Back on the board' : 'Going by the PIN list'); renderDirectorsView(); return; }
-  const more = t.closest('[data-pt-more]');
-  if(more){ ptShown[more.dataset.ptMore] += PT_PAGE; renderDirectorsView(); return; }
+  if(onTeam){ const tm = onTeam.dataset.ptOnteam; const cur = Object.assign({}, pointsTeam[tm] || {}); if(onTeam.dataset.ptTo) cur.onTeam = true; else delete cur.onTeam; if(!cur.name) cur.name = (ptQuarterRecords()[tm] || {}).tmName || tm; pointsTeam[tm] = cur; saveState(); showToast(onTeam.dataset.ptTo ? 'Back on the board' : 'Going by the PIN list'); ptRender(); return; }
   const mfPick = t.closest('[data-pt-mf-pick]');
-  if(mfPick && ptMemoDraft){ ptMemoDraft.fields[mfPick.dataset.ptMfPick] = mfPick.dataset.v; ptMemoDraft.error = ''; renderDirectorsView(); return; }
+  if(mfPick && ptMemoDraft){ ptMemoDraft.fields[mfPick.dataset.ptMfPick] = mfPick.dataset.v; ptMemoDraft.error = ''; ptRender(); return; }
   const dateX = t.closest('[data-pt-date-clear]');
   if(dateX){
     const key = dateX.dataset.ptDateClear;
     if(dateX.dataset.ptDateAttr === 'data-pt-mf'){ if(ptMemoDraft) ptMemoDraft.fields[key] = ''; }
     else ptAddForm[key] = '';
-    renderDirectorsView();
+    ptRender();
     return;
   }
   // A computer's date box opens its calendar on a click anywhere on it; a touch screen does that by itself.
   if(t.matches('.acp-date input[type=date]') && typeof t.showPicker === 'function' && !(window.matchMedia && matchMedia('(pointer:coarse)').matches)){ try{ t.showPicker(); }catch(err){} return; }
   const who = t.closest('[data-pt-add-who]');
-  if(who){ Object.assign(ptAddForm, {name: who.dataset.ptAddWho, find: '', out: ''}); renderDirectorsView(); return; }
+  if(who){ Object.assign(ptAddForm, {name: who.dataset.ptAddWho, find: '', out: ''}); ptRender(); return; }
   const day = t.closest('[data-pt-add-day]');
-  if(day){ Object.assign(ptAddForm, {date: day.dataset.ptAddDay, out: ''}); renderDirectorsView(); return; }
+  if(day){ Object.assign(ptAddForm, {date: day.dataset.ptAddDay, out: ''}); ptRender(); return; }
   const ty = t.closest('[data-pt-add-type]');
-  if(ty){ Object.assign(ptAddForm, {type: ty.dataset.ptAddType, out: ''}); renderDirectorsView(); return; }
+  if(ty){ Object.assign(ptAddForm, {type: ty.dataset.ptAddType, out: ''}); ptRender(); return; }
   const tl = t.closest('[data-pt-team-lang]');
-  if(tl){ ptSetLang(tl.dataset.ptTeamLang, tl.dataset.ptTo); saveState(); showToast('Saved'); renderDirectorsView(); return; }
+  if(tl){ ptSetLang(tl.dataset.ptTeamLang, tl.dataset.ptTo); saveState(); showToast('Saved'); ptRender(); return; }
   const res = t.closest('[data-pt-resolve]');
   if(res){
     if(ptResolve(res.dataset.ptTm, res.dataset.ptId, res.dataset.ptResolve)){
       saveState();
       showToast(res.dataset.ptResolve === 'dismiss' ? 'Dismissed' : 'Recorded');
     }
-    renderDirectorsView();
+    ptRender();
   }
 });
 
 document.addEventListener('keydown', e => {
-  const row = e.target && e.target.closest && e.target.closest('#directorsRoot [data-pt-open]');
-  if(row && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); ptDetail = row.dataset.ptOpen; renderDirectorsView(); }
+  const row = e.target && e.target.closest && e.target.closest('#pointsRoot [data-pt-open]');
+  if(row && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); ptDetail = row.dataset.ptOpen; ptRender(); }
 });
 
 document.addEventListener('input', e => {
   const t = e.target;
-  if(!t || !t.closest || !t.closest('#directorsRoot')) return;
+  if(!t || !t.closest || !t.closest('#pointsRoot')) return;
+  if(t.matches('[data-pt-reply-text]')){ ptReplyDrafts[t.dataset.ptReplyText] = t.value; return; }
   if(t.matches('[data-pt-msg]')){
     const tm = t.dataset.ptMsg;
     ptMsgEdits[tm] = t.value;
-    const c = document.querySelector(`#directorsRoot [data-pt-count="${CSS.escape(tm)}"]`);
+    const c = document.querySelector(`#pointsRoot [data-pt-count="${CSS.escape(tm)}"]`);
     if(c){ c.textContent = `${t.value.length} / ${PT_MSG_LIMIT}`; c.classList.toggle('is-over', t.value.length > PT_MSG_LIMIT); }
     return;
   }
@@ -1339,36 +1428,36 @@ document.addEventListener('input', e => {
   if(t.matches('[data-pt-add]')){ ptAddForm[t.dataset.ptAdd] = t.value; return; }
   if(t.matches('[data-pt-add-find]')){
     ptAddForm.find = t.value;   // the list under the box redraws, never the box
-    const list = document.querySelector('#directorsRoot [data-pt-add-list]');
+    const list = document.querySelector('#pointsRoot [data-pt-add-list]');
     if(list) list.innerHTML = ptAddWhoRows();
     return;
   }
   if(t.matches('[data-pt-memo-search]')){
     ptMemoSearch = t.value;
     const pos = t.selectionStart;
-    renderDirectorsView();
-    const again = document.querySelector('#directorsRoot [data-pt-memo-search]');
+    ptRender();
+    const again = document.querySelector('#pointsRoot [data-pt-memo-search]');
     if(again){ again.focus(); try{ again.setSelectionRange(pos, pos); }catch(err){} }
     return;
   }
   if(t.matches('[data-pt-search]')){
     ptSearch = t.value;
     const pos = t.selectionStart;
-    renderDirectorsView();
-    const again = document.querySelector('#directorsRoot [data-pt-search]');
+    ptRender();
+    const again = document.querySelector('#pointsRoot [data-pt-search]');
     if(again){ again.focus(); try{ again.setSelectionRange(pos, pos); }catch(err){} }
   }
 });
 
 document.addEventListener('change', async e => {
   const t = e.target;
-  if(!t || !t.closest || !t.closest('#directorsRoot')) return;
-  if(t.matches('[data-pt-zero]')){ ptShowZero = t.checked; renderDirectorsView(); return; }
+  if(!t || !t.closest || !t.closest('#pointsRoot')) return;
+  if(t.matches('[data-pt-zero]')){ ptShowZero = t.checked; ptRender(); return; }
   // A date picked: kept, then drawn again so the words say the new day.
   if(t.matches('.acp-date input[type=date]')){
     if(t.matches('[data-pt-mf]') && ptMemoDraft) ptMemoDraft.fields[t.dataset.ptMf] = t.value;
     else if(t.matches('[data-pt-add]')) ptAddForm[t.dataset.ptAdd] = t.value;
-    renderDirectorsView();
+    ptRender();
     return;
   }
   if(t.matches('[data-pt-add]')){ ptAddForm[t.dataset.ptAdd] = t.value; return; }
@@ -1377,13 +1466,12 @@ document.addEventListener('change', async e => {
     if(what === 'lang') ptSetLang(tm, t.value);
     else if(what === 'active') ptSetTeam(tm, {active: t.checked});
     else ptSetTeam(tm, {excluded: !t.checked});
-    saveState(); showToast('Saved'); renderDirectorsView();
+    saveState(); showToast('Saved'); ptRender();
     return;
   }
-  if(t.matches('[data-pt-task-filter]')){ ptTaskFilter = t.value; renderDirectorsView(); return; }
   if(t.matches('[data-pt-assign]')){
     if(ptAssign(t.dataset.ptAssign, +t.dataset.ptAt, t.value)){ saveState(); showToast(t.value ? `Assigned to ${t.value}` : 'Unassigned'); }
-    renderDirectorsView();
+    ptRender();
     return;
   }
   if(t.matches('[data-pt-mf]') && ptMemoDraft){ if(t.type !== 'radio' || t.checked) ptMemoDraft.fields[t.dataset.ptMf] = t.value; return; }
@@ -1397,14 +1485,14 @@ document.addEventListener('change', async e => {
     // Its hours go to Know the Numbers' actual productivity either way (kn-actuals.js).
     if(typeof kaRecordLabor === 'function'){ kaRecordLabor(parsed); kaFill(); saveState(); }
     ptPending = Object.assign(ptPrepare(parsed), {file: file.name});
-    renderDirectorsView();
+    ptRender();
   }catch(err){
     console.warn('Punch report:', err);
     ptStatus('Couldn’t read that PDF. Try downloading the report again.');
   }
 });
 
-// The sheet lives on the page's body, outside Directors.
+// The sheet lives on the page's body, outside Points.
 document.addEventListener('click', e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#pointsModal') || !ptSheet) return;
@@ -1413,7 +1501,7 @@ document.addEventListener('click', e => {
   if(to && ptSheet.kind === 'assign'){
     const who = to.dataset.ptPickTo;
     if(ptAssign(ptSheet.tm, ptSheet.at, who)){ saveState(); showToast(who ? `${who} has it` : 'Nobody on it now'); }
-    ptCloseSheet(); renderDirectorsView(); return;
+    ptCloseSheet(); ptRender(); return;
   }
   const amt = t.closest('[data-pt-amount]');
   if(amt){ Object.assign(ptSheet, {n: +amt.dataset.ptAmount, other: false, err: ''}); ptDrawSheet(); return; }

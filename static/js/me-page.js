@@ -28,6 +28,7 @@ function mpOpenMine(){
   if(!mpMyName()){ if(typeof siOpen === 'function') siOpen(); return; }
   mpShown = true;
   if(typeof apMineLoad === 'function') apMineLoad();   // the level, if this device hasn't it yet (team-extras.js)
+  if(typeof mptLoad === 'function') mptLoad();         // your points and conversations you owe (my-points.js)
   mpDraw();
 }
 function mpClose(){
@@ -120,7 +121,7 @@ function mpDraw(){
   const level = typeof apMine !== 'undefined' && apMine && apMine.name && apMine.levelLabel ? apMine.levelLabel : '';
   const sub = [level, roleLabel].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ');
   const editHome = typeof heOpen === 'function' && typeof heMe === 'function' && heMe();
-  const row = (attr, label) => `<button type="button" class="mp-go" ${attr}><span>${mpH(label)}${mpEs(label)}</span>${MP_ICON_GO}</button>`;
+  const row = (attr, label, n) => `<button type="button" class="mp-go" ${attr}><span>${mpH(label)}${mpEs(label)}</span>${n !== undefined ? `<span class="mp-go-n">${mpH(n)}</span>` : ''}${MP_ICON_GO}</button>`;
   layer.innerHTML = `<div class="mp-scrim" data-mp-close></div>
     <div class="mp-sheet mp-menu${boh ? ' is-boh' : ''}" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
       <div class="mp-head">
@@ -130,6 +131,7 @@ function mpDraw(){
       <div class="mp-goes">
         ${row('data-mp-profile', 'My profile')}
         ${editHome ? row('data-mp-home', 'Edit Home') : ''}
+        ${typeof mptMenuRows === 'function' ? mptMenuRows(row) : ''}
       </div>
       <div class="mp-foot"><button type="button" class="btn btn-ghost" data-mp-signout>Sign out${mpEs('Sign out')}</button></div>
     </div>`;
@@ -142,5 +144,7 @@ function mpClick(e){
   if(t.closest('[data-mp-profile]')){ mpClose(); if(typeof pfOpenMine === 'function') pfOpenMine(); return; }
   if(t.closest('[data-mp-signout]')){ mpClose(); if(typeof acSignOut === 'function') acSignOut(); return; }
   if(t.closest('[data-mp-home]')){ mpClose(); heOpen(); return; }
+  const pts = t.closest('[data-mpt-open]');
+  if(pts){ mpClose(); if(typeof mptOpen === 'function') mptOpen(pts.dataset.mptOpen); return; }
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && mpShown) mpClose(); });
