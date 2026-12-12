@@ -935,9 +935,9 @@ class WhatsMine(unittest.TestCase):
         pg = read('static', 'js', 'position-guides.js')
         for pos in ['iPOS', 'Bagging', 'Drinks 1/3', 'Drinks 2', 'OMD', 'Host', 'Runner', 'Breader', 'Primary', 'Secondary', 'Machines', 'Fries', 'Prep']:
             self.assertIn(f"'{pos}': ", pg)
-        # Never an alarm: Not Yet is grey, not red.
+        # The tier's dot: green, yellow, red (Tim, Dec 11 2026).
         css = read('static', 'css', 'theme-cfa.css')
-        self.assertIn('.rn-pea-chip i{width:8px;height:8px;border-radius:50%;background:var(--off);}', css)
+        self.assertIn('.rn-pea-chip.is-crushing i{background:var(--good);} .rn-pea-chip.is-rise i{background:var(--warn-bright);} .rn-pea-chip.is-notyet i{background:var(--bad);}', css)
 
     def test_only_team_members_and_trainers_ask(self):
         js = read('static', 'js', 'right-now.js')

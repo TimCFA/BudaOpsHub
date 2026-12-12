@@ -2179,8 +2179,8 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* A team member's own PEA (Tim, Dec 11 2026): every position as a small chip,
    best first, wrapping under one label; a chip opens that position's card
-   and Training Guide. The dot is the tier, a ladder and never an alarm:
-   green, blue, grey. */
+   and Training Guide. The dot is the tier in Levelset's colours (Tim, Dec 11
+   2026): green Crushing It, yellow On the Rise, red Not Yet. */
 .rn-pea-row{display:block;padding:10px 6px 12px;}
 .rn-pea-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .rn-pea-all{display:inline-flex;align-items:center;gap:2px;min-height:32px;margin:-6px -4px -6px 0;padding:0 4px;border:0;background:none;font:700 12.5px var(--font-ui);color:var(--cfa-red);cursor:pointer;}
@@ -2190,7 +2190,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-pea-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .rn-pea-chip b{grid-column:1 / -1;font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.1;color:var(--text-primary);font-variant-numeric:tabular-nums;}
 .rn-pea-chip i{width:8px;height:8px;border-radius:50%;background:var(--off);}
-.rn-pea-chip.is-crushing i{background:var(--good);} .rn-pea-chip.is-rise i{background:var(--info-bright);}
+.rn-pea-chip.is-crushing i{background:var(--good);} .rn-pea-chip.is-rise i{background:var(--warn-bright);} .rn-pea-chip.is-notyet i{background:var(--bad);}
 .rn-pea-chip:active{transform:scale(.97);}
 .rn-pea-row .es{display:block;margin-top:4px;}
 

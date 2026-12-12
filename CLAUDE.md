@@ -309,7 +309,8 @@ of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
 schedule). Team Members and Trainers: "Your PEA" is every
 position they're rated on as a small chip, best first, its score and a dot
-for its tier (green, blue, grey: a ladder, never red), and a tap on one opens
+for its tier (green Crushing It, yellow On the Rise, red Not Yet; Tim's
+pick), and a tap on one opens
 that position's card and Training Guide; "All scores" opens their profile
 (`rnPeaRow`, `rnPeaChipsHtml`, `peaguide:`; Tim, Dec 11 2026: "mainly
 communicate all their PEA scores like how we had previously" without the

@@ -476,8 +476,8 @@ function rnTicketRows(day){
 // that). A chip opens that position's card and Training Guide ("click on one
 // and navigate to the PEC and training guide"); a position with no guide
 // (Team Lead, the new hires' week) opens all their scores, as does "All".
-// The tiers are a ladder, never an alarm: green Crushing It, blue On the
-// Rise, grey Not Yet (a new hire's first scores are meant to be low). The
+// The dot is the tier: green Crushing It, yellow On the Rise, red Not Yet
+// (Tim, Dec 11 2026: "On the rise should be yellow and not yet should be red"). The
 // line's text is still the best position, for the banner and Edit Home.
 function rnPeaRow(boh){
   const pea = rnMine.pea;
