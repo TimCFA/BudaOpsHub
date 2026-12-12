@@ -400,7 +400,7 @@ function wasteItemModal(id){
     <div class="wi-swatches"><button type="button" class="wi-sw wi-sw-auto ${wiColor ? '' : 'is-on'}" data-wi-color="">Auto</button>${swatches}</div>
     <label class="wi-check"><input type="checkbox" id="wiActive" ${it.active !== false ? 'checked' : ''}> Show on the Waste tracker</label>
     <datalist id="wiCatList">${wasteCategories().map(c => `<option value="${escapeHtml(c)}">`).join('')}</datalist>
-    <datalist id="wiUnitList"><option value="pc"><option value="portion"><option value="bun"><option value="cup"><option value="quart"><option value="each"></datalist>
+    <datalist id="wiUnitList"><option value="pc"><option value="portion"><option value="bun"><option value="cup"><option value="quart"><option value="each"><option value="lb"><option value="oz"></datalist>
     <div class="wi-btns">
       ${id ? `<button type="button" class="wi-danger" data-wi-delete>${wasteItemUsed(id) ? 'Hide' : 'Delete'}</button>` : ''}
       <span class="wi-grow"></span>
