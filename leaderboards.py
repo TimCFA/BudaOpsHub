@@ -73,6 +73,11 @@ TABS = ('team', 'trainers', 'leaders')
 # Which tabs each tier sees (Tim, Dec 11 2026).
 TABS_FOR = {'member': ('team',), 'trainer': ('team', 'trainers'),
             'lead': TABS, 'director': TABS, 'manager': TABS, 'admin': TABS}
+# The boards each tab shows (Tim, Dec 12 2026: "simply what items are
+# tracked at the moment to just 1 or 2 really important things for each
+# tier for the time being"). Every other board is still worked out and kept
+# in build(); add its id here to bring it back.
+SHOWN = {'team': ('zones', 'shouts'), 'trainers': ('peas', 'rate'), 'leaders': ('zonelc', 'timers')}
 _ISO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 # The team's zones: Final Check is the Lead Captain's.
 TEAM_ZONES = [z for z in huddle_api.ZONE_ITEMS if z != 'Final Check']
@@ -664,15 +669,9 @@ def view_for(built, role, me_name):
     full = tier in LEADS_UP
     cut = (lambda b: b) if full else (lambda b: _cut(b, me_name))
     out = {'period': built['period'], 'from': built['from'], 'to': built['to'], 'tabs': list(tabs), 'full': full}
-    if 'team' in tabs:
-        sp = built['specialists']
-        out['team'] = [cut(b) for b in built['team']]
-        out['specialists'] = {'pros': sp['pros'], 'utility': cut(sp['utility']), 'streaks': cut(sp['streaks'])}
-    if 'trainers' in tabs:
-        out['trainers'] = [cut(b) for b in built['trainers']]
-    if 'leaders' in tabs:
-        out['leaders'] = built['leaders']
-        out['leaderOfWeek'] = built['leaderOfWeek']
+    for tab in tabs:
+        boards = {b['id']: b for b in built[tab]}
+        out[tab] = [(b if tab == 'leaders' else cut(b)) for b in (boards.get(i) for i in SHOWN[tab]) if b]
     return out
 
 

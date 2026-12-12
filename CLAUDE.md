@@ -1427,7 +1427,17 @@ most every five minutes a period, nothing else stored. Colour (Tim, Dec 11
 2026: navy alone was "a little too one note"): each board wears its own
 accent (`LB_ACCENT`, the zones' identity colours, never red) on its chip,
 card edge, podium and bars, and each person an avatar colour of their own
-(`lbAvHtml`); medal colours stay on badges. English only. Tests:
+(`lbAvHtml`); medal colours stay on badges. Made simpler the next day
+(Tim, Dec 12 2026: "a little confusing and complex ... just 1 or 2 really
+important things for each tier ... its a bit hard to use"): each tab shows
+two boards (`SHOWN` in leaderboards.py: Team, zones finished and
+shout-outs; Trainers, PEAs completed and new hire PEA rate; Leaders, zone
+resets as Lead Captain and timers on time), one card each under the other
+(side by side from 960px), headed by its name and how it's counted; This
+week / This month; the tab opens on your own tier; a leader's "Show all".
+No board chips, list of boards, specialists or leader of the week on the
+page. Every other board is still worked out on the server; its id in
+`SHOWN` brings it back. English only. Tests:
 `tests/test_leaderboards.py`.
 
 ## Our Why
