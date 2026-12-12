@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality',
+    '/schedule/build', '/lists/hospitality', '/vendors',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.

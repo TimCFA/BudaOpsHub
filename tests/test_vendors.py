@@ -103,15 +103,24 @@ class Api(unittest.TestCase):
     def send(self, typ, data, cid=''):
         return self.c.post('/api/vendors/events', json={'type': typ, 'cid': cid, 'data': data})
 
-    def test_only_the_inbox_readers_see_or_keep_it(self):
-        for who in [(None, None), ('Ava Brooks', 'member'), ('Maya Chen', 'trainer'), ('Luis Ortega', 'lead')]:
+    def test_team_leads_read_the_list_and_only_the_keepers_change_it(self):
+        for who in [(None, None), ('Ava Brooks', 'member'), ('Maya Chen', 'trainer')]:
             self.as_(*who)
             self.assertIn(self.c.get('/api/vendors').status_code, (401, 403), who)
             self.assertIn(self.send('drop', {'id': 'ice'}).status_code, (401, 403), who)
         self.as_('Aliyah Test', 'admin')
-        self.assertEqual(self.c.get('/api/vendors').status_code, 200)
+        self.assertEqual(self.send('pick', {'ticket': 'repair_request/0123abcd', 'need': 'ice'}).status_code, 200)
+        d = self.c.get('/api/vendors').get_json()
+        self.assertTrue(d['keeper'])
+        self.assertIn('repair_request/0123abcd', d['picks'])
+        self.as_('Luis Ortega', 'lead')
+        d = self.c.get('/api/vendors').get_json()
+        self.assertFalse(d['keeper'])
+        self.assertEqual(d['picks'], {})                     # the tickets stay with the inbox's readers
+        self.assertIn('Ice machine', [n['name'] for n in d['needs']])
+        self.assertEqual(self.send('drop', {'id': 'ice'}).status_code, 403)
         self.as_(manager=True)
-        self.assertEqual(self.c.get('/api/vendors').status_code, 200)
+        self.assertTrue(self.c.get('/api/vendors').get_json()['keeper'])
 
     def test_the_admin_team_adds_a_vendor_and_picks_for_a_ticket(self):
         self.as_('Aliyah Test', 'admin')
@@ -139,7 +148,7 @@ class Matching(unittest.TestCase):
     def test_the_ticket_words_find_the_kind_of_need(self):
         needs = json.dumps(V.fold([])['needs'])
         got = self.run_js(f"""
-const {{avMatch, avWants}} = require('./static/js/vendors.js'); const N = {needs};
+const {{avMatch, avWants, avFind}} = require('./static/js/vendors.js'); const N = {needs};
 const m = (v) => {{ const r = avMatch(N, v, ['what']); return r ? r.need.id : null; }};
 console.log(JSON.stringify([
   m({{what: 'Walk-in cooler', details: 'Not cold, 48 degrees'}}),
@@ -151,9 +160,11 @@ console.log(JSON.stringify([
   m({{what: 'AC', details: ''}}),
   avWants({{vendorHint: {{skipIf: {{field: 'kind', eq: 'supplies'}}}}}}, {{kind: 'supplies'}}),
   avWants({{vendorHint: {{skipIf: {{field: 'kind', eq: 'supplies'}}}}}}, {{kind: 'repair'}}),
-  avWants({{}}, {{}})
+  avWants({{}}, {{}}),
+  avFind(N, 'ice').map(n => n.id),
+  avFind(N, 'walk in').map(n => n.id)
 ]));""")
-        self.assertEqual(got, ['cold', 'fryers', 'doors', 'ice', 'plumbing', None, 'hvac', False, True, False])
+        self.assertEqual(got, ['cold', 'fryers', 'doors', 'ice', 'plumbing', None, 'hvac', False, True, False, ['ice'], ['cold']])
 
 
 class Wiring(unittest.TestCase):
@@ -166,9 +177,23 @@ class Wiring(unittest.TestCase):
         self.assertIn('/static/js/vendors.js', page)
         self.assertIn('/static/css/vendors.css', page)
 
-    def test_no_page_of_its_own(self):
-        # Tim: "we likely don't need an entire page dedicated to it".
-        self.assertNotIn('vendors', read('static', 'js', 'page-links.js'))
+    def test_its_page_under_requests(self):
+        # Tim, Dec 11 2026: "Honestly we should have a page with our list of approved vendors".
+        from navcats import cat_of
+        self.assertEqual(cat_of('vendors'), 'requests')
+        self.assertIn("vendors: '/vendors'", read('static', 'js', 'page-links.js'))
+        self.assertIn("'/vendors'", read('app.py'))
+        self.assertIn('id="vendorsView"', read('cfa-buda-ops-hub-complete.html'))
+        nav = read('static', 'js', 'bottom-nav.js')
+        self.assertIn("vendors: {label: 'Approved Vendors'", nav)
+        self.assertIn("case 'vendors': return lead();", nav)
+        navjs = read('static', 'js', 'navigation.js')
+        self.assertIn("view === 'vendors' && !(typeof avShown === 'function' && avShown())", navjs)
+        self.assertIn("view === 'vendors' && typeof avActivate === 'function'", navjs)
+
+    def test_the_starting_list_is_grouped(self):
+        self.assertEqual({n['group'] for n in V.fold([])['needs']}, {'kitchen', 'building', 'other'})
+        self.assertEqual(V.clean_need({'name': 'Signs', 'group': 'nope'}, set())['group'], 'other')
 
 
 if __name__ == '__main__':

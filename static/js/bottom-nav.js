@@ -32,6 +32,7 @@
     timers: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
     huddle: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     hospitality: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
+    vendors: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     safecount: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1"/>',
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     builder: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
@@ -75,6 +76,7 @@
     foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe', about: "Temps and the food safety walkthrough"},
     safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money', about: "Count the safe and order change"},
     hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin', about: "The kits' monthly order and leaders' asks"},
+    vendors: {label: 'Approved Vendors', es: 'Proveedores', group: 'admin', find: 'vendor vendors repair maintenance broken fix call contractor service technician plumber hvac ac fryer ice machine walk-in cooler proveedor', about: "Who to call for what's broken, and what it costs"},
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools', about: "What to prep now, from sales"},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
@@ -153,6 +155,7 @@
     switch(view){
       case 'huddle': case 'safecount': return lead();
       case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
+      case 'vendors': return lead();   // Team Leads and up read it; the Admin Team keeps it (vendors.js avShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
@@ -235,7 +238,7 @@
     // delegation on this one"; he took "Requests" for its name). A name
     // lives here only: Hub, the computer's menus and Spanish read it.
     {key: 'plan', label: 'Plan', es: 'Planear', views: ['schedule', 'builder', 'calendar', 'forecast', 'roles']},
-    {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'hospitality', 'tasks']},
+    {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
