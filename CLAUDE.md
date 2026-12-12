@@ -321,6 +321,21 @@ undoing one. Home is drawn in the first seconds of a load
 (`tests/test_first_load.py`), so anything new waits for the late scripts or
 is measured first.
 
+Every box says what it is before its number (Tim, Dec 12 2026: "I have to
+start reading the numbers to get context as to what im looking at"; he
+picked the mock-up): a box opens with its icon and name ("Front", "Zone
+resets"), then the number with a word after it ("16 on", "0 of 9 done"),
+then where it stands in words on a tag ("2 open spots", "All spots
+filled") with that colour on its edge (`rnBoxOf`, `rnBoxHtml`, "Boxes that
+say what they are" in theme-cfa.css). A leader's boxes sit under plain
+headings on the page's ground (`RN_BOX_GROUPS`: The floor, Our people, To
+order); Front's and the Kitchen's breaks left share one box, each half its
+own tap; no lead measures box while the banner is the Scoreboard's; the
+banner's label is a tag. A new kind of count gets its name and words in
+`rnBoxOf`; one it doesn't know still shows its own words over its count.
+Only the look: rows, taps and Edit Home are as they were. Tests: TheLook in
+`tests/test_right_now.py`.
+
 What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
 like to be really intentional with the home page"; he answered a list of 21,
 kept in project memory, `home-tiers`). What the phone can't work out comes

@@ -1649,22 +1649,38 @@ function renderRightNow(){
   const es = t => boh && t ? esSpan(t, true) : '';
   const esIn = t => boh && t ? esSpan(t, false) : '';
   const go = g => g ? ` data-rn-go="${escapeHtml(g)}" role="button" tabindex="0"` : '';
-  const groups = {day: [], floor: [], tix: [], cal: [], cta: [], more: []};
-  card.rows.forEach(r => groups[rnGroupOf(r, card)].push(r));
-  // The floor's counts are tiles; a line with no count reads as a line.
-  const tiles = groups.floor.filter(r => r.n !== ''), floorLines = groups.floor.filter(r => r.n === '');
-  const sec = (key, title, body) => body ? `<section class="rn-sec rn-sec-${key}"><h3 class="rn-sec-h">${RN_SEC_ICONS[key] || ''}<span>${escapeHtml(title)}${esText(title) === title ? '' : esIn(esText(title))}</span></h3>${body}</section>` : '';
+  const groups = {day: [], floor: [], people: [], order: [], tix: [], cal: [], cta: [], more: []};
+  // A leader's boxes go under headings by what they are about (RN_BOX_GROUPS);
+  // a shared device's, a locked phone's and the Admin Team's keep one heading.
+  const split = !card.floorTitle && !card.sideSwitch && !card.kicker && !card.locked;
+  card.rows.forEach(r => {
+    let g = rnGroupOf(r, card);
+    if(g === 'floor' && !rnBoxShown(r, card)) return;
+    if(g === 'floor' && split) g = r.n !== '' ? RN_BOX_GROUP_OF[rnItemOf(r, card)] || 'floor' : RN_FLOOR_LINES.includes(rnItemOf(r, card)) ? 'floor' : 'day';
+    groups[g].push(r);
+  });
+  // The counts are boxes that say what they are; a line with no count reads as a line.
+  const boxes = list => rnBoxesHtml(list.filter(r => r.n !== ''), card, es, go);
+  const sec = (key, title, body, aside) => body ? `<section class="rn-sec rn-sec-${key}"><h3 class="rn-sec-h">${RN_SEC_ICONS[key] || ''}<span>${escapeHtml(title)}${esText(title) === title ? '' : esIn(esText(title))}</span>${aside ? `<small class="rn-sec-aside">${escapeHtml(aside)}</small>` : ''}</h3>${body}</section>` : '';
   const lines = list => list.length ? `<div class="rn-list">${list.map(r => rnLineHtml(r, es, go)).join('')}</div>` : '';
+  const head = Object.fromEntries(RN_BOX_GROUPS);
+  const floorTitle = card.floorTitle || (card.sideSwitch ? 'Today' : card.kicker ? 'Set Ups' : head.floor);
+  const nowAside = split && dp && day.now >= day.opensAt ? `${rnShort(dp.name)}, now` : '';
   // Two columns on a tablet or a computer: what's theirs to do, then what's around it.
   const parts = {
     day: sec('day', 'Your day', lines(groups.day)),
-    floor: sec('floor', card.floorTitle || (card.sideSwitch ? 'Today' : card.kicker ? 'Set Ups' : 'On the floor'), (tiles.length ? `<div class="rn-tiles">${tiles.map(r => rnTileHtml(r, es, go)).join('')}</div>` : '') + lines(floorLines)),
+    floor: sec('floor', floorTitle, boxes(groups.floor) + lines(groups.floor.filter(r => r.n === '')), nowAside),
+    people: sec('people', head.people, boxes(groups.people)),
+    order: sec('order', head.order, boxes(groups.order)),
     tix: sec('tix', 'Tickets', lines(groups.tix)),
     cal: sec('cal', 'On the calendar', lines(groups.cal)),
   };
   // Someone's own order (rnApplyPrefs): the sections go by their first
   // line's place, the first of them in the left column.
-  let flow = ['day', 'floor', 'tix', 'cal'], lead = 2;
+  // A leader's own day (their shift, Lead Captain, huddle) comes first; with
+  // none of it, the floor does, and their other lines follow the boxes.
+  const floorFirst = split && !groups.day.some(r => r.mine);
+  let flow = floorFirst ? ['floor', 'people', 'order', 'day', 'tix', 'cal'] : ['day', 'floor', 'people', 'order', 'tix', 'cal'], lead = floorFirst ? 1 : 2;
   if(card.order){
     const place = k => Math.min(...groups[k].map(r => { const n = card.order.indexOf(rnItemOf(r, card)); return n < 0 ? 999 : n; }), 999);
     flow = flow.filter(k => parts[k]).sort((a, b) => place(a) - place(b));
@@ -1710,11 +1726,13 @@ function renderRightNow(){
 const rnSvg = (d, size, weight) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const RN_SEC_ICONS = {
   day: rnSvg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 15, 2.2),
-  floor: rnSvg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>', 15, 2.2),
+  floor: rnSvg('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.2c1.8.6 3 2.2 3.5 4.8"/>', 17, 2.2),
   tix: rnSvg('<path d="M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.6a1.9 1.9 0 0 0 0 3.8v1.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.6a1.9 1.9 0 0 0 0-3.8z"/><path d="M14 7v10" stroke-dasharray="2 2.5"/>', 15, 2.2),
   cal: rnSvg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', 15, 2.2),
   new: rnSvg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>', 15, 2.2),
   pea: rnSvg('<path d="M5 20V11M12 20V4M19 20v-6"/>', 15, 2.4),
+  people: rnSvg('<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5C4.5 10.5 7.5 13 12 13zM12 11c0-3.2 2.4-5.5 7-5.5 0 3.2-2.4 5.5-7 5.5z"/>', 17, 2.2),
+  order: rnSvg('<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>', 17, 2.2),
 };
 // A line with no count leads with what kind of line it is.
 const RN_ICONS = {
@@ -1813,15 +1831,150 @@ function rnLineHtml(r, es, go){
           ${r.go ? `<span class="rn-go">${RN_ICON_GO}</span>` : ''}
         </div>`;
 }
-function rnTileHtml(r, es, go){
-  const p = rnParts(r.text), bar = rnBarOf(r);
-  const detail = p.kicker ? p.value + (p.detail ? ' · ' + p.detail : '') : p.detail;
-  return `<div class="rn-tile${r.tone ? ' is-' + r.tone : ''}${r.go ? ' is-go' : ''}"${go(r.go)}>
-          <b class="rn-tile-n">${escapeHtml(r.n)}</b>
-          <span class="rn-tile-l">${escapeHtml(rnCap(p.kicker || p.value))}</span>
-          ${detail ? `<small class="rn-tile-d">${escapeHtml(detail)}</small>` : ''}${es(r.es)}${bar === null ? '' : rnBarHtml(bar, r.tone)}
-          ${r.go ? `<span class="rn-tile-go">${RN_ICON_GO}</span>` : ''}
+// ----- Boxes that say what they are (Tim, Dec 12 2026) -----
+// "I have to start reading the numbers to get context as to what I'm looking
+// at": a box on Home opens with its icon and its name, then the number with a
+// word after it ("16 on", "0 of 9 done"), then the detail, then where it
+// stands in words on a tag ("2 open spots", "All spots filled") with a
+// coloured edge, so the colour never has to be read off a number. A leader's
+// boxes sit under plain headings by what they are about (RN_BOX_GROUPS): the
+// floor now, our people, what to order. Front and Kitchen breaks share one
+// box, and the lead measures box goes while the banner is the Scoreboard's.
+// Only the look: the rows, their taps and Edit Home are as they were.
+const RN_BOX_ICONS = {
+  front: rnSvg('<path d="M4 10h16v9H4zM3 10l2-5h14l2 5"/><path d="M10 19v-5h4v5"/>', 16, 2.2),
+  kitchen: rnSvg('<path d="M6 13h12v7H6zM4.5 13h15"/><path d="M8 13a4 4 0 0 1 8 0"/><path d="M12 6v3"/>', 16, 2.2),
+  zone: rnSvg('<path d="M4 7h10M4 12h10M4 17h6"/><path d="M15.5 16l2.2 2.2L21 14"/>', 16, 2.2),
+  breaks: rnSvg('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5v2.5M12.5 3.5v2.5"/>', 16, 2.2),
+  leaders: rnSvg('<path d="M12 3.5l8.5 6-8.5 6-8.5-6z"/><path d="M6.5 13.5v4.5c3.5 2.5 7.5 2.5 11 0v-4.5"/>', 16, 2.2),
+  pea: rnSvg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>', 16, 2.2),
+  sprout: rnSvg('<path d="M12 21v-8"/><path d="M12 13c0-4-3-6.5-7.5-6.5C4.5 10.5 7.5 13 12 13zM12 11c0-3.2 2.4-5.5 7-5.5 0 3.2-2.4 5.5-7 5.5z"/>', 16, 2.2),
+  box: rnSvg('<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>', 16, 2.2),
+  trophy: rnSvg('<path d="M8 20h8M12 16v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/>', 16, 2.2),
+  people: rnSvg('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.2c1.8.6 3 2.2 3.5 4.8"/>', 16, 2.2),
+  check: rnSvg('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 12.5l2.7 2.7L16 10"/>', 16, 2.2),
+  huddle: rnSvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 16, 2.2),
+  timer: rnSvg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', 16, 2.2),
+  heart: rnSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', 16, 2.2),
+  dot: rnSvg('<circle cx="12" cy="12" r="3.5"/>', 16, 2.2),
+};
+// The headings a leader's boxes sit under, in this order, and which box goes where.
+const RN_BOX_GROUPS = [['floor', 'The floor'], ['people', 'Our people'], ['order', 'To order']];
+const RN_BOX_GROUP_OF = {peascores: 'people', newhires: 'people', coming: 'people', hospitality: 'order'};
+// A leader's line with no count stays with the floor only when it is about
+// the floor; the rest (their schedule, a new badge) go with their own day.
+const RN_FLOOR_LINES = ['leading', 'openspots', 'unplaced', 'zone', 'breaks', 'leaders', 'later'];
+const RN_SIDE_WORD = {FOH: 'Front', BOH: 'Kitchen'};
+const rnPlural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many || one + 's'}`;
+
+// What a box says, from the row the card made: {icon, name, val, unit, detail,
+// chip: [tone, words], who: [names]}. A row nobody has taught it yet still
+// reads name first: its own words over its count.
+function rnBoxOf(r, card){
+  const k = rnItemOf(r, card), t = r.text || '', p = rnParts(t), n = String(r.n);
+  const frac = /^(\d+)\/(\d+)$/.exec(n);
+  const sideM = /^(FOH|BOH)\b/.exec(t), side = sideM ? RN_SIDE_WORD[sideM[1]] : '';
+  const box = {icon: 'dot', name: rnCap(p.kicker || p.value), val: frac ? frac[1] : n, unit: frac ? `of ${frac[2]}` : '',
+    detail: p.kicker ? [p.value, p.detail].filter(Boolean).join(' · ') : p.detail, chip: null};
+  const after = s => (s.split(' · ').slice(1).join(' · '));
+  if(k === 'openspots' && / staffed for /.test(t)){
+    const open = /(\d+) open spots?/.exec(t);
+    Object.assign(box, {icon: side === 'Kitchen' ? 'kitchen' : 'front', name: side || box.name, unit: 'on', detail: '',
+      chip: open ? [r.tone === 'flag' ? 'bad' : r.tone || 'bad', rnPlural(open[1], 'open spot')] : ['ok', 'All spots filled']});
+  } else if(k === 'openspots' && / open spots? for /.test(t)){
+    Object.assign(box, {icon: side === 'Kitchen' ? 'kitchen' : 'front', name: side || 'Open spots', unit: Number(n) === 1 ? 'open spot' : 'open spots', detail: '',
+      chip: Number(n) ? ['bad', 'Needs someone'] : ['ok', 'All filled']});
+  } else if(k === 'openspots' && / Set Ups filled /.test(t)){
+    const left = frac ? frac[2] - frac[1] : 0;
+    Object.assign(box, {icon: side === 'Kitchen' ? 'kitchen' : 'front', name: `${side} Set Ups`, unit: frac ? `of ${frac[2]} filled` : 'filled', detail: '',
+      chip: left > 0 ? ['warn', `${left} to fill`] : ['ok', 'All filled']});
+  } else if(k === 'zone'){
+    const nobody = /(\d+) with nobody/.exec(t);
+    Object.assign(box, {icon: 'zone', name: 'Zone resets', unit: frac ? `of ${frac[2]} done` : 'done',
+      detail: after(t).split(' · ').filter(x => !/ with nobody$/.test(x)).join(' · '),
+      chip: nobody ? ['bad', `${rnPlural(nobody[1], 'zone')} with nobody`] : frac && frac[1] === frac[2] ? ['ok', 'All done'] : null});
+  } else if(k === 'breaks' && / due: /.test(t)){
+    Object.assign(box, {icon: 'breaks', name: 'Breaks due', unit: '', detail: p.value});
+  } else if(k === 'peascores'){
+    Object.assign(box, {icon: 'pea', name: 'PEAs a day', unit: 'this month', detail: after(t)});
+  } else if(k === 'newhires'){
+    Object.assign(box, {icon: 'sprout', name: 'New hires on today', unit: '', detail: p.value});
+  } else if(k === 'hospitality'){
+    const days = /^(\d+)d$/.exec(n);
+    const order = /^hospitality order (for .+)$/.exec(t.split(' · ')[0]);
+    Object.assign(box, {icon: 'box', name: order ? 'Hospitality order' : /^your /.test(t) ? 'Your hospitality ask' : 'Hospitality asks',
+      val: days ? days[1] : n, unit: days ? (days[1] === '1' ? 'day left' : 'days left') : '',
+      detail: order ? [rnCap(order[1]), after(t)].filter(Boolean).join(' · ') : p.kicker ? p.value : ''});
+  } else if(k === 'scoreboard'){
+    Object.assign(box, {icon: 'trophy', name: 'Lead measures', unit: frac ? `of ${frac[2]} on track` : 'on track', detail: after(t)});
+  } else if(k === 'leaders'){
+    const names = (p.detail ? '' : p.value).split(', ').filter(x => x && !/^leaders?/.test(x));
+    Object.assign(box, {icon: 'leaders', name: 'Leaders on', unit: 'on the floor', detail: '', who: names});
+    if(!Number(n)) Object.assign(box, {unit: '', chip: ['bad', 'No leader on']});
+  } else if(k === 'unplaced'){
+    Object.assign(box, {icon: 'people', name: 'No spot yet', unit: 'on the clock', detail: p.value});
+  } else if(k === 'later'){
+    Object.assign(box, {icon: 'people', name: 'Open later today', unit: Number(n) === 1 ? 'spot' : 'spots', detail: p.value});
+  } else if(k === 'foodsafety'){
+    Object.assign(box, {icon: 'check', name: 'Food Safety walkthrough', unit: frac ? `of ${frac[2]} done` : 'done', detail: ''});
+  } else if(k === 'huddles'){
+    Object.assign(box, {icon: 'huddle', name: 'Huddles today', unit: frac ? `of ${frac[2]} set` : 'set', detail: after(t)});
+  } else if(k === 'coming'){
+    Object.assign(box, {icon: 'heart', name: 'Celebrations this week', unit: '', detail: p.value});
+  } else if(k === 'roster'){
+    Object.assign(box, {icon: 'people', name: 'On the schedule today', unit: 'people', detail: ''});
+  } else if(/break/.test(t)){
+    Object.assign(box, {icon: 'breaks'});
+  } else if(/^timers?:|timer/i.test(r.go || '') || /timer/i.test(t)){
+    Object.assign(box, {icon: 'timer'});
+  }
+  if(!box.chip && (r.tone === 'ok')) box.edge = 'ok';
+  return box;
+}
+// Front's and the Kitchen's breaks left, side by side in one box; each half
+// still opens its own side's roster.
+function rnBreaksBoxHtml(rows, es, go){
+  const parts = rows.map(r => {
+    const m = /^(FOH|BOH)\b[^·]*?\(of (\d+)\)/.exec(r.text || ''), next = /next: (.+)$/.exec(r.text || '');
+    const side = m ? RN_SIDE_WORD[m[1]] : rnCap(rnParts(r.text).value);
+    return `<span class="rn-box-part${r.tone ? ' is-' + r.tone : ''}${r.go ? ' is-go' : ''}"${go(r.go)}><b>${escapeHtml(side)} ${escapeHtml(String(r.n))}</b>${next ? `<small>next: ${escapeHtml(next[1])}</small>` : ''}${r.go ? `<span class="rn-box-part-go">${RN_ICON_GO}</span>` : ''}</span>`;
+  }).join('');
+  const total = rows.reduce((s, r) => s + (Number(r.n) || 0), 0), pm = rows.some(r => / PM break/.test(r.text));
+  const bad = rows.some(r => r.tone === 'bad') ? ' is-bad' : '';
+  return `<div class="rn-box rn-box-breaks${bad}">
+          <span class="rn-box-name">${RN_BOX_ICONS.breaks}<span>${pm ? 'PM breaks left' : 'Breaks left'}</span></span>
+          <span class="rn-box-val"><b>${total}</b></span>
+          <span class="rn-box-parts">${parts}</span>${rows.map(r => es(r.es)).join('')}
         </div>`;
+}
+function rnBoxHtml(r, card, es, go){
+  const b = rnBoxOf(r, card), tone = b.chip ? b.chip[0] : r.tone === 'flag' ? 'bad' : r.tone || b.edge || '';
+  const bar = rnBarOf(r);
+  const who = b.who && b.who.length ? `<span class="rn-box-who">${b.who.slice(0, 4).map(w => `<i title="${escapeHtml(w)}">${escapeHtml(rnInitials(w))}</i>`).join('')}<small>${escapeHtml(b.who.join(', '))}</small></span>` : '';
+  return `<div class="rn-box${tone ? ' is-' + tone : ''}${r.go ? ' is-go' : ''}"${go(r.go)}>
+          <span class="rn-box-name">${RN_BOX_ICONS[b.icon] || RN_BOX_ICONS.dot}<span>${escapeHtml(b.name)}</span></span>
+          <span class="rn-box-val"><b>${escapeHtml(b.val)}</b>${b.unit ? ` <small>${escapeHtml(b.unit)}</small>` : ''}</span>
+          ${b.detail ? `<small class="rn-box-d">${escapeHtml(rnCap(b.detail))}</small>` : ''}${who}${es(r.es)}${bar === null || b.chip ? '' : rnBarHtml(bar, r.tone)}
+          ${b.chip ? `<span class="rn-box-chip is-${b.chip[0]}">${escapeHtml(b.chip[1])}</span>` : ''}
+          ${r.go ? `<span class="rn-box-go">${RN_ICON_GO}</span>` : ''}
+        </div>`;
+}
+// A run of boxes: the two sides' breaks left become one box where it stood.
+function rnBoxesHtml(rows, card, es, go){
+  const isLeft = r => rnItemOf(r, card) === 'breaks' && / breaks? left /.test(r.text || '');
+  const left = rows.filter(isLeft);
+  let done = false;
+  const html = rows.map(r => {
+    if(!isLeft(r) || left.length < 2) return rnBoxHtml(r, card, es, go);
+    if(done) return '';
+    done = true;
+    return rnBreaksBoxHtml(left, es, go);
+  }).join('');
+  return html ? `<div class="rn-boxes">${html}</div>` : '';
+}
+// The banner already says how the lead measures stand: no box for it too.
+function rnBoxShown(r, card){
+  return !(rnItemOf(r, card) === 'scoreboard' && card.first && card.first.go === 'scoreboard');
 }
 
 // Taps: open the screen that fixes it.

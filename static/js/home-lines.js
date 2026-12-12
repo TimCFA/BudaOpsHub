@@ -276,7 +276,7 @@ function hlScoreHead(){
   // Selling days left in the store's week, today included.
   const left = cur.to && typeof sbwSellingDays === 'function' ? sbwSellingDays(rnAddDays(today, -1), cur.to) : 0;
   const head = rnHead({text: `${name} is the lead measure furthest behind this week: ${val}, ${goal}.`, go: 'scoreboard', kind: 'score'},
-    'This week’s lead measure · most behind', `${name}: ${val}`,
+    'Scoreboard · furthest behind this week', `${name}: ${val}`,
     [goal, left ? `${left} day${left === 1 ? '' : 's'} left` : '', wig].filter(Boolean).join(' · '), '');
   head.bar = Math.max(0, Math.min(1, behind.m.value / behind.goal));
   return head;
