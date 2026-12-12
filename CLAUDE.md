@@ -307,8 +307,13 @@ View as). Everyone by name: what is
 being celebrated about them today (birthday, work anniversary, a shout-out
 of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
-schedule). Team Members and Trainers: "Your PEA" is one line, their best
-position, that opens all their scores (`rnPeaRow`; it was a grid). A new
+schedule). Team Members and Trainers: "Your PEA" is every
+position they're rated on as a small chip, best first, its score and a dot
+for its tier (green, blue, grey: a ladder, never red), and a tap on one opens
+that position's card and Training Guide; "All scores" opens their profile
+(`rnPeaRow`, `rnPeaChipsHtml`, `peaguide:`; Tim, Dec 11 2026: "mainly
+communicate all their PEA scores like how we had previously" without the
+grid's room; it was one line of the best position from Dec 6). A new
 hire: today's position opens its Training Guide, and this week's position
 on their plan. A Trainer: who they're training today, "Today's PEA" for each
 (never "owed": Tim found it "judicial and negative"), their PEA completion

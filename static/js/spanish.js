@@ -571,7 +571,7 @@ const ES = {
   // Home's lines of Dec 6 2026 (right-now.js, home-lines.js).
   'Not on the schedule, no shift yet': 'No estás en el horario. Tu próximo turno aún no está en el horario.',
   'Enjoy your day off, next shift DAY TIME': (day, time) => `Disfruta tu día libre. Tu próximo turno: ${day}, ${time}.`,
-  'Your PEA, N positions': n => `Tu PEA: tu mejor posición${n > 1 ? ` · ${n} posiciones calificadas, míralas todas` : ''}`,
+  'Your PEA, tap a position': 'Tu PEA · toca una posición para ver su tarjeta y su guía',
   'Happy birthday, NAME': who => `¡Feliz cumpleaños, ${who}!`,
   'Happy work anniversary, N years': n => `¡Feliz aniversario de trabajo! ${n} año${n === 1 ? '' : 's'} con nosotros hoy`,
   'Shout-out from NAME': who => `Reconocimiento de ${who || 'un líder'}`,

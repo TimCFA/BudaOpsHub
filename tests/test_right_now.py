@@ -910,15 +910,34 @@ class WhatsMine(unittest.TestCase):
             const card = rnCardFor(rnViewer(), rnDay());
             const row = card.rows.find(r => r.go === 'mypea');
             const es = rnPeaRow(true).es;
+            const html = rnLineHtml(row, t => t ? '<es>' + t + '</es>' : '', g => '');
             rnMine.pea = null;
-            return [row.text, row.es, rnItemOf(row, card), es, typeof rnPeaHtml, rnCardFor(rnViewer(), rnDay()).rows.some(r => r.go === 'mypea')]; }"""})[0]
+            return [row.text, row.es, rnItemOf(row, card), es, typeof rnPeaHtml, rnCardFor(rnViewer(), rnDay()).rows.some(r => r.go === 'mypea'),
+                    row.chips.map(c => [c.position, c.avg, c.tier, c.go]), html]; }"""})[0]
         # One line, their best position, a tap to all of them (Tim, Dec 6 2026; it was a grid of every position).
         self.assertEqual(got[0], 'Your PEA: iPOS 2.80 · Crushing It · 2 positions rated, see them all')
         self.assertEqual(got[1], '')                             # FOH stays English
         self.assertEqual(got[2], 'pea')
-        self.assertIn('2 posiciones', got[3])                    # the kitchen's side carries Spanish
+        self.assertIn('toca una posición', got[3])               # the kitchen's side carries Spanish
         self.assertEqual(got[4], 'undefined')
         self.assertFalse(got[5])                                 # no scores yet: no line
+        # Every score as a chip, best first, a tap to its card and guide (Tim, Dec 11 2026).
+        self.assertEqual(got[6], [['iPOS', '2.80', 'crushing', 'peaguide:iPOS'], ['Drinks 1/3', '1.50', 'notyet', 'peaguide:Drinks 1/3']])
+        self.assertIn('data-rn-go="peaguide:Drinks 1/3"', got[7])
+        self.assertIn('data-rn-go="mypea"', got[7])              # All scores
+        self.assertIn('Your PEA · 2 positions', got[7])
+
+    def test_pea_chip_opens_its_guide(self):
+        js = read('static', 'js', 'right-now.js')
+        self.assertIn("else if(what === 'peaguide') rnOpenPeaGuide(rest);", js)
+        self.assertIn("Object.assign({Trainer: 'trainer'}, PG_OF_POSITION)", js)
+        # Every Levelset floor position has a guide to open.
+        pg = read('static', 'js', 'position-guides.js')
+        for pos in ['iPOS', 'Bagging', 'Drinks 1/3', 'Drinks 2', 'OMD', 'Host', 'Runner', 'Breader', 'Primary', 'Secondary', 'Machines', 'Fries', 'Prep']:
+            self.assertIn(f"'{pos}': ", pg)
+        # Never an alarm: Not Yet is grey, not red.
+        css = read('static', 'css', 'theme-cfa.css')
+        self.assertIn('.rn-pea-chip i{width:8px;height:8px;border-radius:50%;background:var(--off);}', css)
 
     def test_only_team_members_and_trainers_ask(self):
         js = read('static', 'js', 'right-now.js')
