@@ -26,6 +26,21 @@ function lbInitials(name){
 }
 function lbName(name){ return typeof suDisplayName === 'function' ? suDisplayName(name) : String(name || '').split(' ')[0]; }
 function lbSame(a, b){ return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+// Colour (Tim, Dec 11 2026: "a little too one note ... more engaging and
+// diverse"): each board wears its own accent and each person their own
+// avatar colour, both from the identity colours (the zones'), never red
+// ("needs someone") and never the medal colours (badges').
+const LB_ACCENT = {zones: 'drinks', wins: 'bagging', shouts: 'host', specialists: 'omd', utility: 'omd', streak: 'secondary',
+  peas: 'drinks', rate: 'omd', rated: 'host',
+  timers: 'bagging', zonelc: 'drinks', peashifts: 'host', given: 'omd', huddles: 'ipos', priorities: 'secondary',
+  waste: 'drinks', setups: 'host', food: 'omd', shoutsgiven: 'bagging', transition: 'raw'};
+const LB_AV = ['ipos', 'drinks', 'omd', 'host', 'bagging', 'secondary'];
+function lbAcc(id){ return `--lb-acc:var(--zone-${LB_ACCENT[id] || 'ipos'})`; }
+function lbAvHtml(name, cls){
+  let h = 0;
+  for(const c of String(name || '').toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<span class="lb-av${cls ? ' ' + cls : ''}" style="background:var(--zone-${LB_AV[h % LB_AV.length]})">${lbEsc(lbInitials(name))}</span>`;
+}
 function lbValue(b, r){ return b.unit === 'pct' ? `${r.value}%` : String(r.value); }
 
 const LB_ICON = {
@@ -82,7 +97,7 @@ function lbPodiumHtml(b, me){
   return `<div class="lb-podium">${order.map(r => {
     const place = b.rows.indexOf(r) + 1;
     return `<div class="lb-pod is-${place}${lbSame(r.name, me) ? ' is-me' : ''}">
-        <span class="lb-av">${lbEsc(lbInitials(r.name))}</span>
+        ${lbAvHtml(r.name)}
         <span class="lb-pod-name">${lbEsc(lbSame(r.name, me) ? 'You' : lbName(r.name))}</span>
         <b class="lb-pod-v">${lbEsc(lbValue(b, r))}</b>
         <span class="lb-stand">${r.rank}</span>
@@ -95,7 +110,7 @@ function lbRowHtml(b, r, me, extra){
   const mine = lbSame(r.name, me);
   return `<li class="lb-row${mine ? ' is-me' : ''}">
       <span class="lb-rank">${r.rank}</span>
-      <span class="lb-av">${lbEsc(lbInitials(r.name))}</span>
+      ${lbAvHtml(r.name)}
       <span class="lb-who"><b>${lbEsc(mine ? 'You' : lbName(r.name))}</b>${r.note || extra ? `<small>${lbEsc(extra || r.note)}</small>` : ''}</span>
       <span class="lb-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * r.value / max)))}%"></i></span>
       <b class="lb-v">${lbEsc(lbValue(b, r))}</b>
@@ -115,7 +130,7 @@ function lbBoardHtml(b, me, opts){
   }
   const empty = !rows.length ? `<p class="lb-empty">${lbEsc(opts.empty || 'Nobody’s on this board yet. It fills in as the work gets done.')}</p>` : '';
   return `${opts.title ? `<h3 class="tr-eyebrow">${lbEsc(opts.title)}</h3>` : ''}
-    <div class="lb-board">
+    <div class="lb-board" style="${lbAcc(b.id)}">
       ${podium}
       ${rest.length ? `<ol class="lb-list">${rest.map(r => lbRowHtml(b, r, me)).join('')}</ol>` : ''}
       ${mine}
@@ -132,25 +147,25 @@ function lbPeriodHtml(){
 function lbChipsHtml(tab, boards, extra){
   const chips = boards.map(b => [b.id, b.title]).concat(extra || []);
   return `<div class="lb-chips" role="group" aria-label="Boards">${chips.map(([id, title]) =>
-    `<button type="button" class="lb-chip${lbPick[tab] === id ? ' is-on' : ''}" data-lb-board="${id}" aria-pressed="${lbPick[tab] === id}">${lbEsc(title)}</button>`).join('')}</div>`;
+    `<button type="button" class="lb-chip${lbPick[tab] === id ? ' is-on' : ''}" style="${lbAcc(id)}" data-lb-board="${id}" aria-pressed="${lbPick[tab] === id}">${lbEsc(title)}</button>`).join('')}</div>`;
 }
 
 // ----- Team -----
 function lbSpecialistsHtml(sp, me){
   if(!sp) return '';
   const pros = (sp.pros || []).map(p => `<li class="lb-pro">
-      <span class="lb-av">${lbEsc(lbInitials(p.name))}</span>
+      ${lbAvHtml(p.name)}
       <span class="lb-who"><b>${lbEsc(p.zone)} pro · ${lbEsc(lbSame(p.name, me) ? 'You' : lbName(p.name))}</b><small>${p.value} finished${p.next && p.next.length ? ` · then ${lbEsc(p.next.map(x => `${lbName(x.name)} ${x.value}`).join(', '))}` : ''}</small></span>
     </li>`).join('');
   const util = sp.utility;
   if(util && util.me && util.me.missing && util.me.missing.length) util.me.note = `Try ${util.me.missing.slice(0, 2).join(' or ')} next`;
-  return `<section class="tr-card">
+  return `<section class="tr-card lb-card" style="${lbAcc('specialists')}">
       <h3 class="tr-eyebrow">Zone pros</h3>
       ${pros ? `<ol class="lb-list lb-pros">${pros}</ol>` : `<p class="lb-empty">Each zone's pro shows once someone has finished it.</p>`}
       <p class="lb-how">Who finished each zone the most.</p>
     </section>
-    <section class="tr-card">${lbBoardHtml(util, me, {title: 'Utility player', empty: 'Finish a zone to get on the board.'})}</section>
-    <section class="tr-card">${lbBoardHtml(sp.streaks, me, {title: 'On a streak', empty: 'Finish a zone two shifts in a row to start a streak.'})}</section>`;
+    <section class="tr-card lb-card" style="${lbAcc('utility')}">${lbBoardHtml(util, me, {title: 'Utility player', empty: 'Finish a zone to get on the board.'})}</section>
+    <section class="tr-card lb-card" style="${lbAcc('streak')}">${lbBoardHtml(sp.streaks, me, {title: 'On a streak', empty: 'Finish a zone two shifts in a row to start a streak.'})}</section>`;
 }
 
 function lbTeamHtml(d){
@@ -159,13 +174,13 @@ function lbTeamHtml(d){
   const chips = lbChipsHtml('team', boards, [['specialists', 'Specialists']]);
   if(pick === 'specialists') return chips + lbSpecialistsHtml(d.specialists, d.me);
   const b = boards.find(x => x.id === pick) || boards[0];
-  return chips + `<section class="tr-card">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
+  return chips + `<section class="tr-card lb-card" style="${lbAcc((b || {}).id)}">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
 }
 
 function lbTrainersHtml(d){
   const boards = d.trainers || [];
   const b = boards.find(x => x.id === lbPick.trainers) || boards[0];
-  return lbChipsHtml('trainers', boards) + `<section class="tr-card">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
+  return lbChipsHtml('trainers', boards) + `<section class="tr-card lb-card" style="${lbAcc((b || {}).id)}">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
 }
 
 // ----- Leaders: one list of boards, a tap opens one -----
@@ -174,7 +189,7 @@ function lbLeadersHtml(d){
   const open = boards.find(x => x.id === lbPick.leaders);
   if(open){
     return `<button type="button" class="tr-crumb lb-back" data-lb-board="">${lbSvg('back', 16)} All leader boards</button>
-      <section class="tr-card">${lbBoardHtml(open, d.me, {title: open.title})}</section>`;
+      <section class="tr-card lb-card" style="${lbAcc(open.id)}">${lbBoardHtml(open, d.me, {title: open.title})}</section>`;
   }
   const lw = d.leaderOfWeek;
   const banner = lw ? `<div class="tr-banner is-navy lb-banner">
@@ -185,14 +200,14 @@ function lbLeadersHtml(d){
   const rows = boards.map(b => {
     const top = b.rows[0];
     const mine = b.rows.find(r => lbSame(r.name, d.me));
-    return `<button type="button" class="lb-tile" data-lb-board="${b.id}">
+    return `<button type="button" class="lb-tile" style="${lbAcc(b.id)}" data-lb-board="${b.id}">
         <span class="lb-ic">${lbSvg(b.id)}</span>
         <span class="lb-who"><b>${lbEsc(b.title)}</b><small>${top ? `${lbEsc(lbSame(top.name, d.me) ? 'You' : lbName(top.name))} ${lbEsc(lbValue(b, top))}${top.note ? ` · ${lbEsc(top.note)}` : ''}` : 'Nobody on it yet'}</small></span>
         <span class="lb-you">${mine ? `you<b>#${mine.rank}</b>` : ''}</span>
         ${lbSvg('chev', 16)}
       </button>`;
   }).join('');
-  const transition = `<div class="lb-tile is-later">
+  const transition = `<div class="lb-tile is-later" style="${lbAcc('transition')}">
       <span class="lb-ic">${lbSvg('transition')}</span>
       <span class="lb-who"><b>Leader Transition List</b><small>Comes back with the list</small></span>
     </div>`;

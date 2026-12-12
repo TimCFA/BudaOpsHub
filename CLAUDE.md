@@ -1283,8 +1283,11 @@ Ups (`lbSuCheck`, POST `/api/leaderboards/setups`), one record a side and
 half under `leaderboards/setups/<date>`, never a saved-state section;
 credit to whoever filled the most spots; a half whose schedule wasn't in by
 its deadline doesn't count; a call-in after doesn't undo it. Worked out at
-most every five minutes a period, nothing else stored. The podium is navy
-(medal colours stay on badges). English only. Tests:
+most every five minutes a period, nothing else stored. Colour (Tim, Dec 11
+2026: navy alone was "a little too one note"): each board wears its own
+accent (`LB_ACCENT`, the zones' identity colours, never red) on its chip,
+card edge, podium and bars, and each person an avatar colour of their own
+(`lbAvHtml`); medal colours stay on badges. English only. Tests:
 `tests/test_leaderboards.py`.
 
 ## Our Why

@@ -409,7 +409,7 @@ def trainer_boards(src, team, first, last):
                 if got and got.get('shifts'):
                     rate[p['name']] = (got['done'], got['shifts'])
     note = lambda name, n, d: (f'New hire shifts with a PEA: {rate[name][0]} of {rate[name][1]}' if name in rate else
-                               f'{len(rated.get(name, ()))} people rated')
+                               (lambda k: f'{k} {"person" if k == 1 else "people"} rated')(len(rated.get(name, ()))))
     return [
         _board('peas', 'PEAs completed', 'Every PEA you gave in Levelset, any position, any person. Self-ratings never count.',
                'count', given, TRAINER_ROLES, team, note),
