@@ -359,7 +359,7 @@ class HomeLine(unittest.TestCase):
         self.assertIn("if(/^newhires(:|$)/.test(g)) return 'newhires';", rn)
         self.assertIn("newhires: 'New hires on today'", rn)
         self.assertIn("'New hires on today': 'Nuevos hoy'", js('spanish.js'))
-        self.assertIn("if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires');", rn)
+        self.assertIn("if(typeof hcTalentFull === 'function' && hcTalentFull()){ launchShowTab('newhires');", rn)
 
 
 # ----- The training plan on Set Ups (Tim, Dec 3 2026) -----

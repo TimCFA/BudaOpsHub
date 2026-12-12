@@ -404,7 +404,7 @@ function trPersonHtml(t, own){
     ${trWeeksHtml(t)}
     ${trSitdownsHtml(t)}
     ${trDecisionHtml(t)}
-    ${owner ? `<div class="tr-quiet-actions">${t.decision ? '' : `<button type="button" class="tr-link" data-tr-coach>Change coach</button>`}<button type="button" class="tr-link is-bad" data-tr-remove>Started by mistake? Take it off</button></div>` : ''}`;
+    ${owner || (may.coach && !t.decision) ? `<div class="tr-quiet-actions">${t.decision ? '' : `<button type="button" class="tr-link" data-tr-coach>Change coach</button>`}${owner ? '<button type="button" class="tr-link is-bad" data-tr-remove>Started by mistake? Take it off</button>' : ''}</div>` : ''}`;
 }
 
 // ----- the page -----

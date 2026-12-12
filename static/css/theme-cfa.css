@@ -3980,6 +3980,9 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    the computer's menus are filled from the Hub's list, so there is no tab to hide (Dec 8 2026). */
 body.cem-off .gx-cem-link{display:none !important;}
 .talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
+.talent-area{margin:0 2px 14px;padding:10px 14px;border-radius:14px;background:var(--inset);color:var(--eyebrow);font-size:14px;line-height:1.35;}
+.talent-area b{font-weight:700;}
+.tl-area{color:var(--eyebrow);font-weight:600;}
 .talent-list{display:grid;gap:8px;}
 .talent-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .talent-row:active{transform:scale(.99);}
