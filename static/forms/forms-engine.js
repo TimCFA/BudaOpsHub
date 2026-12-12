@@ -282,7 +282,7 @@
       input.addEventListener('input', function () { query = input.value; draw(); });
       root.append(
         h('div', { class: 'of-top' }, h('h2', { class: 'of-h1' }, t('forms')), langBtn()),
-        signedIn() ? null : h('div', { class: 'of-signin' },
+        signedIn() ? '' : h('div', { class: 'of-signin' },
           h('div', { class: 'of-signin-tx' }, h('strong', null, t('signInT')), h('span', null, t('signInS'))),
           h('button', { type: 'button', class: 'of-signin-b', onclick: function () { askSignIn(null); } }, t('signInB'))),
         h('label', { class: 'of-search' }, icon('search', 18), input),
@@ -408,8 +408,8 @@
         var good = !warn && f.okIf && val != null && f.okIf(val, ctx.values);
         el.className = 'of-calc' + (warn ? ' warn' : good ? ' good' : '');
         el.append(h('strong', null, calcText(f, val)),
-          warn && f.warnText ? h('span', null, L(f, 'warnText')) : null,
-          good && f.okText ? h('span', null, L(f, 'okText')) : null);
+          warn && f.warnText ? h('span', null, L(f, 'warnText')) : '',
+          good && f.okText ? h('span', null, L(f, 'okText')) : '');
       });
       flat(ctx.fields).forEach(function (f) { if (f.id && ctx.els[f.id]) ctx.els[f.id].hidden = !isVisible(f); });
     }
@@ -1291,7 +1291,7 @@
         if (extra) root.append(extra);
         if (api.attach) root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));
         root.append(h('div', { class: 'of-cat' }, 'Follow-up'),
-          sub.onBoard ? h('div', { class: 'of-wait-n' }, 'A repair or supply request: the team sees its step and your latest note on the Board.') : null,
+          sub.onBoard ? h('div', { class: 'of-wait-n' }, 'A repair or supply request: the team sees its step and your latest note on the Board.') : '',
           h('div', { class: 'of-field' }, seg, waitCh, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,
             history.length ? h('div', { class: 'of-hist-box' }, history) : null),
           h('div', { class: 'of-bar' }, save));

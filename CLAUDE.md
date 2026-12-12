@@ -631,9 +631,9 @@ progress of each one"; Aaliyah, the Admin Team, moves them). The steps are
 Sent, Seen (marked by itself the first time someone who reads the inbox
 opens it), Working on it, Waiting (on a vendor, a part, an approval, a
 director or something else: `waitingOn`, `WAITING_ON` the same in
-forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Board,
-Mine, Send a form and, for those who read submissions, Inbox; it opens on
-the Board, the Admin Team's on the Inbox. The Inbox lists open requests
+forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Send a
+form, Board, Mine and, for those who read submissions, Inbox; it opens on
+Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. The Inbox lists open requests
 under their step with the next one a tap on each row (Start it, Waiting…,
 Back on it, Done); Waiting asks what on and takes a note. The Board
 (`/api/forms/board`, everyone signed in by name or the manager PIN) is

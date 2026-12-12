@@ -91,16 +91,17 @@ async function renderForms(){
   const root = document.getElementById('formsRoot');
   if(!root || typeof OpsForms === 'undefined') return;
   if(!fmCustomLoaded) await fmLoadCustom();
-  // Forms opens on the Board for anyone who can see it (Tim, Dec 11 2026),
-  // and on the Inbox for the Admin Team, who move the requests along.
-  if(!fmMode) fmMode = typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' && fmCanInbox() ? 'inbox' : fmCanBoard() ? 'board' : 'fill';
+  // Forms opens on Send a form (Tim, Dec 12 2026: "make it so that the
+  // first one that pops up is send form instead of board"); the Admin Team's
+  // opens on the Inbox, where they move the requests along.
+  if(!fmMode) fmMode = typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' && fmCanInbox() ? 'inbox' : 'fill';
   if(fmMode === 'uniforms' && !fmUniformsShown()) fmMode = 'fill';
   if(fmMode === 'inbox' && !fmCanInbox()) fmMode = 'fill';
   if(fmMode === 'board' && !fmCanBoard()) fmMode = 'fill';
   if(fmMode === 'mine' && !fmCanMine()) fmMode = fmCanBoard() ? 'board' : 'fill';
   if(fmFrom === 'inbox' && !fmCanInbox()) fmFrom = 'fill';
   const sw = document.getElementById('formsSwitch');
-  const tabs = [fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], ['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
+  const tabs = [['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
   sw.innerHTML = tabs.length > 1 ? `
     <div class="fm-switch" role="tablist" aria-label="Forms">
       ${tabs.map(([m, l]) => `<button type="button" role="tab" aria-selected="${fmMode === m}" class="${fmMode === m ? 'is-on' : ''}" data-fm-mode="${m}">${l}</button>`).join('')}

@@ -117,6 +117,9 @@ class Wiring(unittest.TestCase):
         for tab in ("['board', 'Board']", "['mine', 'Mine']", "'Send a form'", "['inbox', 'Inbox']"):
             self.assertIn(tab, forms)
         self.assertIn('${FM_ENDPOINT}/${which}', board)
+        # Send a form comes first and is where Forms opens (Tim, Dec 12 2026).
+        self.assertIn("const tabs = [['fill',", forms)
+        self.assertIn("? 'inbox' : 'fill';", forms)
         self.assertEqual(forms_api.BOARD_FORMS, ('repair_request',))
 
     def test_one_tap_in_the_inbox(self):
@@ -127,6 +130,25 @@ class Wiring(unittest.TestCase):
         for k in forms_api.WAITING_ON:
             self.assertIn(f"{{ v: '{k}'", eng)
             self.assertIn(f"{k}:", board_js())
+
+    def test_no_null_passed_to_append(self):
+        # The DOM's own append() writes null as the word "null" (h() skips it,
+        # append doesn't): every signed-in person saw "null" under Forms.
+        import re
+        eng = read('static', 'forms', 'forms-engine.js')
+        found = []
+        for m in re.finditer(r'\.append\(', eng):
+            i, depth = m.end(), 1
+            while depth and i < len(eng):
+                depth += {'(': 1, ')': -1}.get(eng[i], 0)
+                i += 1
+            top = eng[m.end():i - 1]
+            prev = None
+            while prev != top:
+                prev, top = top, re.sub(r'\([^()]*\)', '', top)
+            if re.search(r'\bnull\b', top):
+                found.append(eng.count('\n', 0, m.start()) + 1)
+        self.assertEqual(found, [])
 
     def test_colours_are_tokens(self):
         css = read('static', 'css', 'form-board.css')
