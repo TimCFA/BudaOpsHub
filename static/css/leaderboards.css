@@ -74,3 +74,16 @@
 @media (min-width:640px){
   .lb-row{grid-template-columns:24px 36px minmax(0,1fr) 120px 52px;}
 }
+
+/* Simpler (Tim, Dec 12 2026): a tab's boards one under the other, each card
+   headed by its icon, name and one line on how it's counted. */
+.lb-cards{display:grid;gap:14px;margin-top:14px;}
+.lb-cards > .tr-card{margin:0;}
+.lb-card-h{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 4px;}
+.lb-card-t{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.lb-title{margin:0;font-family:var(--font-display);font-weight:700;font-size:20px;line-height:1.2;color:var(--text-primary);}
+.lb-card-t small{font-size:13px;line-height:1.35;color:var(--text-secondary);}
+.lb-more{display:block;width:100%;margin-top:8px;min-height:40px;border:0;border-radius:12px;background:color-mix(in srgb,var(--lb-acc,var(--cfa-navy)) 10%,var(--cfa-white));color:var(--lb-acc,var(--cfa-navy));font:700 14px var(--font-ui);cursor:pointer;}
+.lb-more:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.lb-periods{margin-top:12px;}
+@media (min-width:960px){ .lb-cards{grid-template-columns:1fr 1fr;align-items:start;} #leaderboardsRoot{max-width:1100px;} }

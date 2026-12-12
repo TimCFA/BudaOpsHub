@@ -197,6 +197,23 @@ class WhoSeesWhat(unittest.TestCase):
         self.assertEqual(len(v['team'][0]['rows']), 7)
 
 
+class OneOrTwoATier(unittest.TestCase):
+    """Tim, Dec 12 2026: "just 1 or 2 really important things for each tier"."""
+    def test_shown(self):
+        for tab, ids in lb.SHOWN.items():
+            self.assertTrue(1 <= len(ids) <= 2, tab)
+        b = lb.build(src(), 'week', TODAY, ms('2026-12-11', '12:00'))
+        v = lb.view_for(b, 'director', 'Eve Gray')
+        for tab in ('team', 'trainers', 'leaders'):
+            self.assertEqual([x['id'] for x in v[tab]], list(lb.SHOWN[tab]))
+        self.assertNotIn('specialists', v)
+
+    def test_page_has_no_board_chips(self):
+        js = read('static', 'js', 'leaderboards.js')
+        self.assertNotIn('lb-chip', js)
+        self.assertNotIn("'quarter'", js)
+
+
 class ThePage(unittest.TestCase):
     def test_own_category_after_scoreboards(self):
         nav = read('static', 'js', 'bottom-nav.js')

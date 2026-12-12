@@ -12,12 +12,11 @@
 // and who filled its spots (lbSetupsNote, below), for Set Ups ready on time.
 const LB_FRESH_MS = 60 * 1000;
 const LB_TAB_KEY = 'cfaBudaLbTab';
-const LB_PERIODS = [['week', 'This week'], ['month', 'This month'], ['quarter', 'This quarter']];
+const LB_PERIODS = [['week', 'This week'], ['month', 'This month']];
 const LB_TAB_NAMES = {team: 'Team', trainers: 'Trainers', leaders: 'Leaders'};
 let lbData = {}, lbAt = {}, lbLoading = false, lbError = '', lbDenied = false;
 let lbPeriod = 'week';
-let lbTab = (() => { try{ return localStorage.getItem(LB_TAB_KEY) || 'team'; }catch(e){ return 'team'; } })();
-let lbPick = {team: 'zones', trainers: 'peas', leaders: ''};   // the board open on each tab ('' is the Leaders list)
+let lbTab = (() => { try{ return localStorage.getItem(LB_TAB_KEY) || ''; }catch(e){ return ''; } })();
 
 function lbEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 function lbInitials(name){
@@ -117,101 +116,49 @@ function lbRowHtml(b, r, me, extra){
     </li>`;
 }
 
-function lbBoardHtml(b, me, opts){
-  opts = opts || {};
+// Simpler (Tim, Dec 12 2026: "a little confusing and complex ... just 1 or
+// 2 really important things for each tier ... its a bit hard to use"): a
+// tab a tier, its two boards one under the other, each a card with its
+// name, one line on how it's counted, the podium and the next few. No board
+// chips, no list of boards to open, no specialists; the boards kept off
+// are the server's (leaderboards.SHOWN), so bringing one back is one line.
+const LB_SHOW = 5;
+let lbOpen = {};      // boards a leader opened to everyone on them
+
+function lbBoardHtml(b, me){
   if(!b) return '';
   const rows = b.rows || [];
   const podium = rows.length >= 3 ? lbPodiumHtml(b, me) : '';
-  const rest = podium ? rows.slice(3) : rows;
-  let mine = '';
-  if(b.me){
-    const behind = b.me.behind ? `${b.me.behind.by}${b.unit === 'pct' ? ' points' : ''} to catch ${b.me.behind.name}` : '';
-    mine = `<ol class="lb-list lb-mine">${lbRowHtml(b, b.me, me, behind)}</ol>`;
+  const from = podium ? 3 : 0;
+  const all = !!lbOpen[b.id];
+  const upto = all ? rows.length : Math.max(from, LB_SHOW);
+  const rest = rows.slice(from, upto);
+  const hidden = Math.max(0, rows.length - upto);
+  let mineRow = b.me || null, behind = '';
+  if(!mineRow && me){
+    const r = rows.find(x => lbSame(x.name, me));
+    if(r && rows.indexOf(r) >= upto) mineRow = r;
   }
-  const empty = !rows.length ? `<p class="lb-empty">${lbEsc(opts.empty || 'Nobody’s on this board yet. It fills in as the work gets done.')}</p>` : '';
-  return `${opts.title ? `<h3 class="tr-eyebrow">${lbEsc(opts.title)}</h3>` : ''}
-    <div class="lb-board" style="${lbAcc(b.id)}">
-      ${podium}
-      ${rest.length ? `<ol class="lb-list">${rest.map(r => lbRowHtml(b, r, me)).join('')}</ol>` : ''}
-      ${mine}
-      ${empty}
-      <p class="lb-how">${lbEsc(b.about)}${b.unit === 'pct' ? ' At least three to be on the board.' : ''}</p>
-    </div>`;
+  if(mineRow && mineRow.behind) behind = `${mineRow.behind.by}${b.unit === 'pct' ? ' points' : ''} to catch ${mineRow.behind.name}`;
+  const mine = mineRow ? `<ol class="lb-list lb-mine">${lbRowHtml(b, mineRow, me, behind)}</ol>` : '';
+  const empty = !rows.length ? `<p class="lb-empty">Nobody’s on this board yet. It fills in as the work gets done.</p>` : '';
+  return `<section class="tr-card lb-card" style="${lbAcc(b.id)}">
+      <div class="lb-card-h"><span class="lb-ic">${lbSvg(b.id)}</span>
+        <span class="lb-card-t"><h3 class="lb-title">${lbEsc(b.title)}</h3><small>${lbEsc(b.about)}${b.unit === 'pct' ? ' Three or more to be ranked.' : ''}</small></span></div>
+      <div class="lb-board">
+        ${podium}
+        ${rest.length ? `<ol class="lb-list">${rest.map(r => lbRowHtml(b, r, me)).join('')}</ol>` : ''}
+        ${mine}
+        ${empty}
+        ${hidden ? `<button type="button" class="lb-more" data-lb-open="${b.id}">Show all ${rows.length}</button>` : ''}
+        ${all && rows.length > LB_SHOW ? `<button type="button" class="lb-more" data-lb-open="">Show fewer</button>` : ''}
+      </div>
+    </section>`;
 }
 
 function lbPeriodHtml(){
   return `<div class="lb-periods" role="group" aria-label="Period">${LB_PERIODS.map(([k, label]) =>
     `<button type="button" class="lb-period${lbPeriod === k ? ' is-on' : ''}" data-lb-period="${k}" aria-pressed="${lbPeriod === k}">${label}</button>`).join('')}</div>`;
-}
-
-function lbChipsHtml(tab, boards, extra){
-  const chips = boards.map(b => [b.id, b.title]).concat(extra || []);
-  return `<div class="lb-chips" role="group" aria-label="Boards">${chips.map(([id, title]) =>
-    `<button type="button" class="lb-chip${lbPick[tab] === id ? ' is-on' : ''}" style="${lbAcc(id)}" data-lb-board="${id}" aria-pressed="${lbPick[tab] === id}">${lbEsc(title)}</button>`).join('')}</div>`;
-}
-
-// ----- Team -----
-function lbSpecialistsHtml(sp, me){
-  if(!sp) return '';
-  const pros = (sp.pros || []).map(p => `<li class="lb-pro">
-      ${lbAvHtml(p.name)}
-      <span class="lb-who"><b>${lbEsc(p.zone)} pro · ${lbEsc(lbSame(p.name, me) ? 'You' : lbName(p.name))}</b><small>${p.value} finished${p.next && p.next.length ? ` · then ${lbEsc(p.next.map(x => `${lbName(x.name)} ${x.value}`).join(', '))}` : ''}</small></span>
-    </li>`).join('');
-  const util = sp.utility;
-  if(util && util.me && util.me.missing && util.me.missing.length) util.me.note = `Try ${util.me.missing.slice(0, 2).join(' or ')} next`;
-  return `<section class="tr-card lb-card" style="${lbAcc('specialists')}">
-      <h3 class="tr-eyebrow">Zone pros</h3>
-      ${pros ? `<ol class="lb-list lb-pros">${pros}</ol>` : `<p class="lb-empty">Each zone's pro shows once someone has finished it.</p>`}
-      <p class="lb-how">Who finished each zone the most.</p>
-    </section>
-    <section class="tr-card lb-card" style="${lbAcc('utility')}">${lbBoardHtml(util, me, {title: 'Utility player', empty: 'Finish a zone to get on the board.'})}</section>
-    <section class="tr-card lb-card" style="${lbAcc('streak')}">${lbBoardHtml(sp.streaks, me, {title: 'On a streak', empty: 'Finish a zone two shifts in a row to start a streak.'})}</section>`;
-}
-
-function lbTeamHtml(d){
-  const boards = d.team || [];
-  const pick = lbPick.team;
-  const chips = lbChipsHtml('team', boards, [['specialists', 'Specialists']]);
-  if(pick === 'specialists') return chips + lbSpecialistsHtml(d.specialists, d.me);
-  const b = boards.find(x => x.id === pick) || boards[0];
-  return chips + `<section class="tr-card lb-card" style="${lbAcc((b || {}).id)}">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
-}
-
-function lbTrainersHtml(d){
-  const boards = d.trainers || [];
-  const b = boards.find(x => x.id === lbPick.trainers) || boards[0];
-  return lbChipsHtml('trainers', boards) + `<section class="tr-card lb-card" style="${lbAcc((b || {}).id)}">${lbBoardHtml(b, d.me, {title: b && b.title})}</section>`;
-}
-
-// ----- Leaders: one list of boards, a tap opens one -----
-function lbLeadersHtml(d){
-  const boards = d.leaders || [];
-  const open = boards.find(x => x.id === lbPick.leaders);
-  if(open){
-    return `<button type="button" class="tr-crumb lb-back" data-lb-board="">${lbSvg('back', 16)} All leader boards</button>
-      <section class="tr-card lb-card" style="${lbAcc(open.id)}">${lbBoardHtml(open, d.me, {title: open.title})}</section>`;
-  }
-  const lw = d.leaderOfWeek;
-  const banner = lw ? `<div class="tr-banner is-navy lb-banner">
-      <span class="tr-banner-k">Leader of the ${lbEsc(lbPeriod === 'week' ? 'week' : lbPeriod === 'month' ? 'month' : 'quarter')}</span>
-      <span class="tr-banner-big">${lbEsc(lbSame(lw.name, d.me) ? 'You' : lbName(lw.name))}: top 3 on ${lw.places} boards</span>
-      <span class="tr-banner-sub">The most top-three places on the boards below</span>
-    </div>` : '';
-  const rows = boards.map(b => {
-    const top = b.rows[0];
-    const mine = b.rows.find(r => lbSame(r.name, d.me));
-    return `<button type="button" class="lb-tile" style="${lbAcc(b.id)}" data-lb-board="${b.id}">
-        <span class="lb-ic">${lbSvg(b.id)}</span>
-        <span class="lb-who"><b>${lbEsc(b.title)}</b><small>${top ? `${lbEsc(lbSame(top.name, d.me) ? 'You' : lbName(top.name))} ${lbEsc(lbValue(b, top))}${top.note ? ` · ${lbEsc(top.note)}` : ''}` : 'Nobody on it yet'}</small></span>
-        <span class="lb-you">${mine ? `you<b>#${mine.rank}</b>` : ''}</span>
-        ${lbSvg('chev', 16)}
-      </button>`;
-  }).join('');
-  const transition = `<div class="lb-tile is-later" style="${lbAcc('transition')}">
-      <span class="lb-ic">${lbSvg('transition')}</span>
-      <span class="lb-who"><b>Leader Transition List</b><small>Comes back with the list</small></span>
-    </div>`;
-  return `${banner}<section class="tr-card lb-tiles">${rows}${transition}</section>`;
 }
 
 function lbRender(){
@@ -220,15 +167,13 @@ function lbRender(){
   const d = lbData[lbPeriod];
   if(lbDenied){ root.innerHTML = `<div class="tr-card"><p class="lb-empty">Sign in to see the leaderboards.</p></div>`; return; }
   const tabs = d ? d.tabs || ['team'] : [];
-  if(d && !tabs.includes(lbTab)) lbTab = tabs[0];
+  if(d && !tabs.includes(lbTab)) lbTab = tabs[tabs.length - 1];   // your own tier first
   const head = `<div class="lb-head"><h2 class="tr-h">Leaderboards</h2><p class="tr-sub">Who’s leading the way</p></div>`;
   const seg = tabs.length > 1 ? `<div class="tr-seg" role="tablist">${tabs.map(t =>
     `<button type="button" class="tr-seg-b${lbTab === t ? ' is-on' : ''}" role="tab" aria-selected="${lbTab === t}" data-lb-tab="${t}">${LB_TAB_NAMES[t]}</button>`).join('')}</div>` : '';
   let body = '';
   if(!d) body = `<div class="tr-card"><p class="lb-empty">${lbEsc(lbError || 'Loading the boards…')}</p></div>`;
-  else if(lbTab === 'leaders') body = lbLeadersHtml(d);
-  else if(lbTab === 'trainers') body = lbTrainersHtml(d);
-  else body = lbTeamHtml(d);
+  else body = `<div class="lb-cards">${(d[lbTab] || []).map(b => lbBoardHtml(b, d.me)).join('')}</div>`;
   root.innerHTML = head + seg + lbPeriodHtml() + body;
 }
 
@@ -244,8 +189,8 @@ document.addEventListener('click', e => {
   }
   const p = e.target.closest('[data-lb-period]');
   if(p){ lbPeriod = p.dataset.lbPeriod; lbRender(); lbLoad(false); return; }
-  const b = e.target.closest('[data-lb-board]');
-  if(b){ lbPick[lbTab] = b.dataset.lbBoard; lbRender(); if(lbTab === 'leaders') window.scrollTo(0, 0); }
+  const o = e.target.closest('[data-lb-open]');
+  if(o){ lbOpen = o.dataset.lbOpen ? {[o.dataset.lbOpen]: true} : {}; lbRender(); }
 });
 
 // ----- Set Ups ready on time -----
