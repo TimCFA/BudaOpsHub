@@ -213,7 +213,7 @@ function acRenderSettings(){
     <form class="ac-form" id="acGoogleForm">
       <input type="email" id="acGEmail" placeholder="email@example.com" required maxlength="120" autocomplete="off">
       <input type="text" id="acGName" placeholder="Name (optional)" maxlength="80" autocomplete="off">
-      <button type="submit" class="btn btn-primary dir-btn">Add a director</button>
+      <button type="submit" class="btn btn-primary dir-btn">Add Google account</button>
     </form>`;
 }
 function acPinCardHtml(A){

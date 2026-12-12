@@ -1,0 +1,70 @@
+/* Approved vendors (static/js/vendors.js, vendors_api.py; Tim, Dec 11
+   2026): the page under Requests (.av-page) and the card on a repair ticket
+   in the Forms inbox (inside the forms engine's .of-root, whose --of-*
+   colours theme-cfa.css sets). The page sets the same --of-* names to the
+   theme's, so one set of rules draws both. Status colours are the theme's
+   tokens (green "call first", red "don't call"). */
+.av-page{--of-card:var(--cfa-white);--of-card2:var(--inset-faint);--of-line:var(--border);--of-text:var(--text-primary);--of-muted:var(--text-secondary);--of-radius:16px;max-width:680px;margin:0 auto;padding:4px 2px 32px;font-family:var(--font-ui);color:var(--of-text)}
+.av-head{margin:6px 2px 12px}
+.av-h1{font-family:var(--font-display);font-weight:700;font-size:1.75rem;line-height:1.1;margin:0}
+.av-sub{color:var(--of-muted);font-size:.92rem;margin:4px 0 0}
+.av-search{width:100%;box-sizing:border-box;border:0;border-radius:14px;background:var(--of-card);box-shadow:var(--card-shadow);padding:13px 14px;font:inherit;font-size:16px;color:var(--of-text);margin-bottom:6px}
+.av-eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--eyebrow);margin:16px 4px 6px}
+.av-rows{background:var(--of-card);border-radius:var(--of-radius);box-shadow:var(--card-shadow);overflow:hidden}
+.av-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--inset-line);padding:12px 14px;font:inherit;color:inherit;cursor:pointer}
+.av-row:first-child{border-top:0}
+.av-row-ic{width:36px;height:36px;border-radius:10px;background:var(--inset);color:var(--cfa-navy);display:grid;place-items:center;flex:none}
+.av-row-t{flex:1;min-width:0}
+.av-row-t b{display:block;font-size:.98rem;font-weight:600}
+.av-row-t span{display:block;font-size:.85rem;color:var(--of-muted);margin-top:1px}
+.av-row-t .av-muted{font-style:italic}
+.av-chev{color:var(--of-muted);font-size:1.3rem}
+.av-addrow{display:block;width:100%;margin-top:14px;background:none;border:1.5px dashed var(--of-line);border-radius:14px;padding:12px;font:inherit;font-weight:600;color:var(--cfa-navy);cursor:pointer}
+.av-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:6px 0 10px;font:inherit;font-weight:600;color:var(--cfa-navy);cursor:pointer}
+.av-banner{background:var(--cfa-navy);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.av-banner-l{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.8}
+.av-banner-big{font-family:var(--font-display);font-weight:700;font-size:1.55rem;line-height:1.15;margin:4px 0}
+.av-banner-d{font-size:.92rem;opacity:.9}
+.av-pad{padding:0 4px}
+.av-gap{margin-top:12px}
+.av-ic{display:inline-flex}
+.av-card{background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius,14px);padding:14px;box-shadow:var(--card-shadow,none);transition:opacity .15s}
+.av-card.busy{opacity:.55;pointer-events:none}
+.av-quiet{color:var(--of-muted);font-size:.92rem}
+.av-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.av-need{font-family:var(--font-display);font-weight:700;font-size:1.15rem;line-height:1.2}
+.av-why{color:var(--of-muted);font-size:.85rem;margin-top:2px}
+.av-link{background:none;border:0;padding:4px 0;font:inherit;font-size:.88rem;font-weight:600;color:var(--cfa-navy);cursor:pointer;white-space:nowrap}
+.av-link.bad{color:var(--bad-ink)}
+.av-pill{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--inset);color:var(--eyebrow)}
+.av-pill.good{background:var(--good-fill);color:var(--good-ink)}
+.av-first{border:2px solid var(--good-line);border-radius:12px;padding:12px}
+.av-name{font-family:var(--font-display);font-weight:700;font-size:1.2rem;margin:6px 0 2px}
+.av-name.sm{font-size:1rem;margin:4px 0 0}
+.av-kv{font-size:.9rem;color:var(--of-muted);line-height:1.4;margin-top:4px}
+.av-kv b{color:var(--of-text);font-weight:600}
+.av-call{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;background:var(--cfa-red);color:#fff;border-radius:12px;padding:12px;font-weight:700;text-decoration:none;font-size:1rem}
+.av-call.quiet{background:none;color:var(--cfa-navy);border:1.5px solid var(--of-line);margin-top:10px;padding:10px 12px;font-size:.95rem}
+.av-backup{padding:12px 2px 2px;margin-top:10px;border-top:1px solid var(--of-line)}
+.av-none{background:var(--inset);border-radius:12px;padding:12px;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.av-avoid{background:var(--bad-fill);border-radius:12px;padding:10px 12px;margin-top:12px;color:var(--bad-ink);font-size:.9rem;line-height:1.4}
+.av-avoid-t{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.av-avoid-r + .av-avoid-r{margin-top:4px}
+.av-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:.8rem;color:var(--of-muted);flex-wrap:wrap}
+.av-card .av-chips{margin-top:10px}
+.av-add{border-style:dashed}
+.av-err[hidden]{display:none}
+.av-err{color:var(--bad-ink);font-size:.88rem;margin-top:8px}
+.av-f{display:block;margin-top:10px}
+.av-f>span{display:block;font-size:.78rem;font-weight:600;color:var(--of-muted);margin:0 2px 4px}
+.av-in{display:block;width:100%;box-sizing:border-box;border:1px solid var(--of-line);background:var(--of-card2);color:var(--of-text);border-radius:10px;padding:10px 12px;font:inherit;font-size:16px}
+.av-eb{border:1px solid var(--of-line);border-radius:12px;padding:4px 12px 12px;margin-top:14px}
+.av-eb.bad{border-color:var(--bad-line)}
+.av-eb-t{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);margin-top:10px}
+.av-eb.bad .av-eb-t{color:var(--bad-ink)}
+.av-avoid-in + .av-avoid-in{border-top:1px dashed var(--of-line);margin-top:10px}
+.av-save{display:block;width:100%;margin-top:14px;background:var(--cfa-red);color:#fff;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+.av-save:disabled{opacity:.6}
+.av-chips{display:flex;flex-wrap:wrap;gap:8px}
+.av-chip{border:1px solid var(--of-line);background:var(--of-card2);color:var(--of-text);border-radius:999px;padding:7px 12px;font:inherit;font-size:.86rem;cursor:pointer}
+.av-chip[aria-checked=true]{background:var(--text-primary);border-color:var(--text-primary);color:var(--of-card)}

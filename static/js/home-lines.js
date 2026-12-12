@@ -225,15 +225,21 @@ function hlPreHuddleHead(on){
     `Your pre-huddle · ${my.label(h)}`, started ? 'Not written yet' : 'Open now', `${h.name} ${started ? 'started' : 'starts'} at ${hlClock(h.start)}`, 'bad');
 }
 
-// A director's: a daypart running on these sides with no pre-huddle written.
+// A director's: a daypart running on these sides with no pre-huddle written,
+// in its first hour only (HL_HUDDLE_LATE_MIN). Past that the shift is well
+// under way and a pre-huddle no longer helps it (Tim's Home, Dec 11 2026 at
+// 9:35 PM still led with Dinner's, started at 5:00); the Huddles line still
+// counts it. It is a Team Lead's to write, so a director's own banner pick
+// goes over it (`soft`, rnApplyBanner).
+const HL_HUDDLE_LATE_MIN = 60;
 function hlHuddleMissingHead(sides){
   const d = hlGet();
   if(!d || !Array.isArray(d.huddles)) return null;
   const now = Date.now();
-  const late = d.huddles.filter(h => sides.includes(h.side) && h.start <= now && h.end > now && !h.pre);
+  const late = d.huddles.filter(h => sides.includes(h.side) && h.start <= now && h.end > now && now < h.start + HL_HUDDLE_LATE_MIN * 60000 && !h.pre);
   if(!late.length) return null;
   const h = late[0], where = late.length > 1 ? 'Front and Kitchen' : HL_SIDE_NAME[h.side] || h.side;
-  return rnHead({text: `No pre-huddle for ${h.name} (${where}).`, go: 'huddle', kind: 'huddle'},
+  return rnHead({text: `No pre-huddle for ${h.name} (${where}).`, go: 'huddle', kind: 'huddle', soft: true},
     `No pre-huddle · ${h.name}`, where, `${h.name} started at ${hlClock(h.start)}`, 'bad');
 }
 

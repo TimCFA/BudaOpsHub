@@ -67,6 +67,9 @@
       blurb: "Something's broken, or we're running low", blurb_es: 'Algo está roto o se está acabando',
       keywords: ['maintenance', 'broken', 'fix', 'supplies', 'equipment', '1b', '1e', 'reparar', 'roto', 'mantenimiento'],
       inboxSummary: ['kind', 'what', 'urgency', 'items'],
+      // The approved vendor for what's broken, on the ticket in the inbox
+      // (vendors.js; Tim, Dec 11 2026). "What is broken?" counts most.
+      vendorHint: { skipIf: { field: 'kind', eq: 'supplies' }, strong: ['what'] },
       fields: [
         STORE,
         { id: 'name', type: 'person', role: 'submitter', remember: 'name', label: 'Your name', label_es: 'Tu nombre', required: true },

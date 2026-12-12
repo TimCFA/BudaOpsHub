@@ -343,18 +343,22 @@ def mine(trials, name, today_iso):
     return view(own[-1], today_iso)
 
 
-def clean(typ, d, trials, me, role, today_iso):
-    """The event's data as it's kept, or Refused."""
+def clean(typ, d, trials, me, role, today_iso, talent=False):
+    """The event's data as it's kept, or Refused. `talent`: a Talent
+    Leader (Tim, Dec 11 2026), who starts a trial and changes its coach as a
+    director does; deciding and removing one stay with directors."""
     if not isinstance(d, dict):
         raise Refused('Too much at once.')
     if typ == 'start':
-        if role not in OWNERS:
-            raise Refused('Directors start a trial.', 403)
+        if role not in OWNERS and not talent:
+            raise Refused('Directors and Talent Leaders start a trial.', 403)
         kind, name = d.get('kind'), _text(d.get('name'), 80)
         if kind not in KINDS:
             raise Refused('A Trainer trial or a Team Lead trial?')
         if not name:
             raise Refused('Who is starting a trial?')
+        if role not in OWNERS and same_person(name, me['name']):
+            raise Refused('Someone else starts your own trial.', 403)
         start = _iso(d.get('start')) or today_iso
         if abs((_date.fromisoformat(start) - _date.fromisoformat(today_iso)).days) > 120:
             raise Refused('Pick a start date within the last few months.')
@@ -392,7 +396,7 @@ def clean(typ, d, trials, me, role, today_iso):
         if grade < SIGNED_OFF and not note:
             raise Refused('Say what to work on before next time.')
         return {'trial': tr['id'], 'item': item, 'grade': grade, 'note': note}
-    if role not in OWNERS:
+    if role not in OWNERS and not (talent and typ == 'coach'):
         raise Refused('Directors do that.', 403)
     if own:
         raise Refused('Someone else decides your own trial.', 403)
@@ -559,14 +563,17 @@ def playbooks():
                 'periods': v['periods'], 'sitdowns': v['sitdowns'], 'items': v['items']} for k, v in KINDS.items()}
 
 
-def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None):
+def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, talent=None):
     """Add /api/trials to the app. `me()` is the signed-in person ({id, name,
     role}) or None; `ref(path)` a Firebase reference; `legacy()` the saved
     `people` section (the old trackers); `today()` the store's date;
     `numbers(view)` the tiles the hub already keeps for a trial (a list,
-    never fails); `people()` the names a trial can be started for."""
+    never fails); `people()` the names a trial can be started for;
+    `talent()` a Talent Leader signed in (they start trials and change
+    coaches)."""
     store = Store(ref)
     app.extensions['trials_store'] = store
+    is_talent = lambda: bool(talent and talent())
 
     def who():
         p = me()
@@ -618,15 +625,16 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None):
                 raise Refused('Trials are for Team Leads and up, and the person in one.', 403)
             own['numbers'] = tiles(own)
             open_, finished = [own], []
+        starts = p['role'] in OWNERS or (leader and is_talent())
         names = []
-        if leader and p['role'] in OWNERS and people:
+        if starts and people:
             try:
                 names = sorted({x['name'] for x in people() if x.get('name')}, key=str.lower)
             except Exception as e:
                 print(f'[TRIALS] names not read: {type(e).__name__}')
         return jsonify({'today': day, 'trials': open_, 'finished': finished, 'playbooks': playbooks(), 'grades': GRADES,
                         'me': {'name': p['name'], 'role': p['role']}, 'names': names,
-                        'may': {'mark': leader, 'start': p['role'] in OWNERS, 'decide': p['role'] in OWNERS}})
+                        'may': {'mark': leader, 'start': starts, 'coach': starts, 'decide': p['role'] in OWNERS}})
 
     @app.route('/api/trials/mine')
     def trials_mine():
@@ -667,7 +675,7 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None):
                 store.ensure(force=True)                # started on the other server a moment ago?
                 trials = fold(list(store.events.values()))
             role = p['role']
-            data = clean(typ, data, trials, p, role, today())
+            data = clean(typ, data, trials, p, role, today(), talent=role == 'lead' and is_talent())
             at, eid = store.next_id()
             ev = {'id': eid, 'at': at, 'type': typ, 'by': p['id'], 'byName': p['name'], 'data': data}
             if cid:

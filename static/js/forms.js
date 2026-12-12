@@ -13,7 +13,7 @@ const FM_ENDPOINT = `${typeof API_BASE !== 'undefined' ? API_BASE : ''}/api/form
 const FM_STORES = [{v: 'buda', l: 'Buda'}];
 let fmApp = null;            // the engine's form library, once mounted
 let fmInbox = null;          // the engine's inbox, once mounted
-let fmMode = 'fill';         // 'fill' | 'inbox' | 'uniforms'
+let fmMode = '';             // 'board' | 'mine' | 'fill' | 'inbox' | 'uniforms' ('' until first drawn)
 let fmFrom = 'fill';         // where Uniform orders' back button goes
 let fmUniformsIn = '';       // which of the Uniform order and Uniform credit cards the mounted library has
 let fmCustom = [];           // forms added in Manage (hidden ones too, for a manager)
@@ -25,6 +25,10 @@ function fmIsLeader(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return typeof acUser !== 'undefined' && !!acUser && ['lead', 'admin', 'director'].includes(acUser.role);
 }
+// The Board and Mine (form-board.js; Tim, Dec 11 2026): the Board for anyone
+// signed in by name or a manager session, Mine for someone signed in by name.
+function fmCanBoard(){ return !!fmMe() || (typeof launchManager !== 'undefined' && !!launchManager); }
+function fmCanMine(){ return !!fmMe() && !(typeof vaActive === 'function' && vaActive()); }
 function fmCanInbox(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return typeof acUser !== 'undefined' && !!acUser && acUser.role === 'admin';
@@ -87,15 +91,31 @@ async function renderForms(){
   const root = document.getElementById('formsRoot');
   if(!root || typeof OpsForms === 'undefined') return;
   if(!fmCustomLoaded) await fmLoadCustom();
+  // Forms opens on the Board for anyone who can see it (Tim, Dec 11 2026),
+  // and on the Inbox for the Admin Team, who move the requests along.
+  if(!fmMode) fmMode = typeof acUser !== 'undefined' && acUser && acUser.role === 'admin' && fmCanInbox() ? 'inbox' : fmCanBoard() ? 'board' : 'fill';
   if(fmMode === 'uniforms' && !fmUniformsShown()) fmMode = 'fill';
   if(fmMode === 'inbox' && !fmCanInbox()) fmMode = 'fill';
+  if(fmMode === 'board' && !fmCanBoard()) fmMode = 'fill';
+  if(fmMode === 'mine' && !fmCanMine()) fmMode = fmCanBoard() ? 'board' : 'fill';
   if(fmFrom === 'inbox' && !fmCanInbox()) fmFrom = 'fill';
   const sw = document.getElementById('formsSwitch');
-  sw.innerHTML = fmCanInbox() ? `
+  const tabs = [fmCanBoard() && ['board', 'Board'], fmCanMine() && ['mine', 'Mine'], ['fill', fmCanInbox() ? 'Send' : 'Send a form'], fmCanInbox() && ['inbox', 'Inbox']].filter(Boolean);
+  sw.innerHTML = tabs.length > 1 ? `
     <div class="fm-switch" role="tablist" aria-label="Forms">
-      <button type="button" role="tab" aria-selected="${fmMode === 'fill'}" class="${fmMode === 'fill' ? 'is-on' : ''}" data-fm-mode="fill">Fill out a form</button>
-      <button type="button" role="tab" aria-selected="${fmMode === 'inbox'}" class="${fmMode === 'inbox' ? 'is-on' : ''}" data-fm-mode="inbox">Submissions</button>
+      ${tabs.map(([m, l]) => `<button type="button" role="tab" aria-selected="${fmMode === m}" class="${fmMode === m ? 'is-on' : ''}" data-fm-mode="${m}">${l}</button>`).join('')}
     </div>` : '';
+  const board = document.getElementById('formsBoard');
+  board.hidden = fmMode !== 'board' && fmMode !== 'mine';
+  if(!board.hidden){
+    document.getElementById('formsFill').hidden = true;
+    document.getElementById('formsInbox').hidden = true;
+    document.getElementById('formsUniforms').hidden = true;
+    document.getElementById('formsUniformLink').hidden = true;
+    sw.hidden = false;
+    if(typeof fbRender === 'function') fbRender(fmMode, board);
+    return;
+  }
   const fill = document.getElementById('formsFill'), inbox = document.getElementById('formsInbox');
   const uniforms = document.getElementById('formsUniforms'), link = document.getElementById('formsUniformLink');
   sw.hidden = fmMode === 'uniforms';
@@ -105,7 +125,7 @@ async function renderForms(){
   link.hidden = !(fmMode === 'inbox' && fmUniformsShown());
   link.innerHTML = link.hidden ? '' : fmUniformLinkHtml();
   if(fmMode === 'uniforms'){
-    document.getElementById('formsUniformsBack').lastChild.textContent = fmFrom === 'inbox' ? ' Submissions' : ' All forms';
+    document.getElementById('formsUniformsBack').lastChild.textContent = fmFrom === 'inbox' ? ' Inbox' : ' All forms';
     renderUniformsView();
     return;
   }
@@ -121,7 +141,8 @@ async function renderForms(){
     else fmApp.setLeader(fmIsLeader());
     fmFromHash();
   } else {
-    if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES});
+    if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES,
+      ticketExtra: (sub, def) => typeof avTicketCard === 'function' ? avTicketCard(sub, def) : null});
     else fmInbox.refresh();
   }
 }

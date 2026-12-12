@@ -210,7 +210,7 @@
       completeStage: function (formId, id, stage, p) { return req('POST', '/' + enc(formId) + '/' + enc(id) + '/stage/' + enc(stage), p); },
       listSubmissions: function (f) { return req('GET', '/submissions?' + qs(f || {})).then(function (j) { return j.items || []; }); },
       getSubmission: function (formId, id) { return req('GET', '/submission/' + enc(formId) + '/' + enc(id)); },
-      setStatus: function (formId, id, status, note, by) { return req('POST', '/submission/' + enc(formId) + '/' + enc(id) + '/status', { status: status, note: note, by: by }); },
+      setStatus: function (formId, id, status, note, by, waitingOn) { return req('POST', '/submission/' + enc(formId) + '/' + enc(id) + '/status', { status: status, note: note, by: by, waitingOn: waitingOn || undefined }); },
       fileUrl: function (formId, id, field, i) { return base + '/file/' + enc(formId) + '/' + enc(id) + '/' + enc(field) + '/' + i; },
       // Files added to a ticket (forms_api.py, attachments): sent as they are, not as base64.
       attach: function (formId, id, file, by) {
@@ -947,16 +947,47 @@
   /* ======================================================================= */
   /* Manager inbox: browse, read and close out submissions (leaders only)    */
   /* ======================================================================= */
+  // Where a request stands (Tim, Dec 11 2026: "make it plainly obvious which
+  // items have been moved to in-progress, done"): Sent, Seen (marked by itself
+  // when someone who reads the inbox opens it), Working on it, Waiting (on
+  // what, WAITING_ON) and Done. The team reads the same steps on the Board and
+  // Mine (static/js/form-board.js); forms_api.py keeps them.
   var STATUSES = [
-    { v: 'new', l: 'New' }, { v: 'in_progress', l: 'In progress' }, { v: 'done', l: 'Done' }
+    { v: 'new', l: 'New' }, { v: 'seen', l: 'Seen' }, { v: 'in_progress', l: 'Working on it' }, { v: 'waiting', l: 'Waiting' }, { v: 'done', l: 'Done' }
   ];
+  var MOVES = [{ v: 'in_progress', l: 'Working on it' }, { v: 'waiting', l: 'Waiting' }, { v: 'done', l: 'Done' }];
+  var WAITING_ON = [
+    { v: 'vendor', l: 'A vendor' }, { v: 'part', l: 'A part' }, { v: 'approval', l: 'An approval' }, { v: 'director', l: 'A director' }, { v: 'other', l: 'Something else' }
+  ];
+  function waitingText(w) { var o = WAITING_ON.filter(function (x) { return x.v === w; })[0]; return o ? 'Waiting on ' + o.l.charAt(0).toLowerCase() + o.l.slice(1) : 'Waiting'; }
+  // A waiting step asks what on, and a note the sender reads (and, for a
+  // request on the team's Board, everyone).
+  function waitingBox(onBoard, onSave, onCancel) {
+    var pick = '', chips = h('div', { class: 'of-wait-ch', role: 'radiogroup', 'aria-label': 'Waiting on' });
+    WAITING_ON.forEach(function (o) {
+      var b = h('button', { type: 'button', class: 'of-wait-c', role: 'radio', 'aria-checked': 'false', onclick: function () {
+        pick = o.v; Array.prototype.forEach.call(chips.children, function (x) { x.setAttribute('aria-checked', 'false'); }); b.setAttribute('aria-checked', 'true');
+      } }, o.l);
+      chips.append(b);
+    });
+    var note = h('textarea', { class: 'of-input of-ta', rows: 2, maxlength: 1000, placeholder: 'e.g. Hobart booked for Thursday', 'aria-label': 'Note' });
+    var save = h('button', { type: 'button', class: 'of-move-b pri' }, 'Save');
+    save.addEventListener('click', function () {
+      if (!pick) { toast('Pick what it is waiting on'); return; }
+      save.disabled = true; onSave(pick, note.value, function () { save.disabled = false; });
+    });
+    return h('div', { class: 'of-wait' },
+      h('div', { class: 'of-wait-t' }, 'Waiting on…'), chips, note,
+      h('div', { class: 'of-wait-n' }, onBoard ? 'The person who sent it and the team see this on the Board.' : 'The person who sent it sees this note.'),
+      h('div', { class: 'of-move' }, onCancel ? h('button', { type: 'button', class: 'of-move-b', onclick: onCancel }, 'Cancel') : null, save));
+  }
 
   function mountInbox(root, opts) {
     opts = opts || {};
     injectCss();
     var C = config(opts), defs = C.defs, api = C.api, stores = C.stores;
     var byId = {}; defs.forEach(function (d) { byId[d.id] = d; });
-    var filt = { formId: '', status: 'new', store: '' };
+    var filt = { formId: '', status: 'active', store: '' };
     root.classList.add('of-root');
 
     function storeName(v) { if (stores.length < 2) return ''; var s = stores.filter(function (x) { return x.v === v; })[0]; return s ? s.l : (v || ''); }
@@ -987,7 +1018,7 @@
       root.append(
         h('div', { class: 'of-top' }, h('h2', { class: 'of-h1' }, 'Form submissions')),
         h('div', { class: 'of-filters' }, formSel,
-          seg(STATUSES.concat([{ v: '', l: 'All' }]), 'status'),
+          seg([{ v: 'active', l: 'Open' }, { v: 'done', l: 'Done' }, { v: '', l: 'All' }], 'status'),
           stores.length > 1 ? seg([{ v: '', l: 'Both stores' }].concat(stores), 'store') : null,
           h('button', { type: 'button', class: 'of-ghost of-export', onclick: function () { exportSheet(this); } }, 'Export spreadsheet')),
         rows);
@@ -996,19 +1027,54 @@
         Promise.resolve(api.listSubmissions(filt)).then(function (items) {
           rows.innerHTML = '';
           if (!items.length) { rows.append(h('div', { class: 'of-empty' }, 'Nothing here. You are caught up.')); return; }
-          items.forEach(function (it) {
+          // Open requests sort under their step, the next step a tap on each row.
+          var groups = filt.status === 'active' ? [['New', ['new', 'seen']], ['Working on it', ['in_progress']], ['Waiting', ['waiting']]] : [['', null]];
+          groups.forEach(function (g) {
+            var mine = items.filter(function (it) { return !g[1] || g[1].indexOf(it.status || 'new') > -1; });
+            if (!mine.length) return;
+            if (g[0]) rows.append(h('div', { class: 'of-cat of-inbox-g' }, g[0], h('b', null, String(mine.length))));
+            mine.forEach(row);
+          });
+        }, function (e) { rows.innerHTML = ''; rows.append(h('div', { class: 'of-empty' }, "Couldn't load submissions. " + (e && e.message ? '(' + e.message + ')' : ''))); });
+      }
+      function move(it, status, waitingOn, note, done) {
+        Promise.resolve(api.setStatus(it.formId, it.id, status, note || '', lsGet('remember:leader', '') || '', waitingOn)).then(function () {
+          toast(status === 'done' ? 'Done. Nice work.' : status === 'waiting' ? waitingText(waitingOn) : 'Working on it');
+          load();
+        }, function (e) { toast("Couldn't save. Try again."); if (done) done(); });
+      }
+      // The next step on the row itself (Tim, Dec 11 2026): one tap moves it.
+      function nextSteps(it, box) {
+        var st = it.status || 'new';
+        if (st === 'done' || st === 'open') return null;
+        var bar = h('div', { class: 'of-move' });
+        function b(label, pri, fn) { bar.append(h('button', { type: 'button', class: 'of-move-b' + (pri ? ' pri' : ''), onclick: function (e) { e.stopPropagation(); fn(this); } }, label)); }
+        if (st === 'new' || st === 'seen') b('Start it', true, function (x) { x.disabled = true; move(it, 'in_progress'); });
+        if (st === 'waiting') b('Back on it', false, function (x) { x.disabled = true; move(it, 'in_progress'); });
+        b(st === 'waiting' ? 'Still waiting…' : 'Waiting…', false, function () {
+          bar.hidden = true;
+          var w = waitingBox(it.onBoard, function (on, note, again) { move(it, 'waiting', on, note, again); }, function () { w.remove(); bar.hidden = false; });
+          box.append(w);
+        });
+        b('Done', st === 'in_progress' || st === 'waiting', function (x) { x.disabled = true; move(it, 'done'); });
+        return bar;
+      }
+      function row(it) {
             var def = byId[it.formId] || { title: it.formId, icon: 'file' };
             var line = (def.inboxSummary || []).map(function (k) { return shortVal(def, k, (it.values || {})[k]); }).filter(Boolean).join(' · ');
-            rows.append(h('button', { type: 'button', class: 'of-card of-row', onclick: function () { detail(it.formId, it.id); } },
+            var box = h('div', { class: 'of-card of-row-box' });
+            box.append(h('button', { type: 'button', class: 'of-row', onclick: function () { detail(it.formId, it.id); } },
               h('span', { class: 'of-card-ic' }, icon(def.icon, 20)),
               h('span', { class: 'of-card-tx' },
                 h('span', { class: 'of-card-t' }, def.title, def.sensitive ? h('span', { class: 'of-lock', title: 'Sensitive' }, icon('lock', 13)) : null),
                 h('span', { class: 'of-card-b' }, line || '—'),
-                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt)].filter(Boolean).join(' · '),
+                it.status === 'waiting' ? h('span', { class: 'of-card-b of-wait-l' }, waitingText(it.waitingOn)) : null,
+                h('span', { class: 'of-meta' }, [it.anonymous ? 'Anonymous' : (it.submittedBy || 'Unknown'), storeName(it.store), ago(it.createdAt), it.onBoard ? 'On the Board' : ''].filter(Boolean).join(' · '),
                   it.attachCount ? h('span', { class: 'of-clipn', title: it.attachCount + (it.attachCount === 1 ? ' file attached' : ' files attached') }, icon('clip', 12), String(it.attachCount)) : null)),
               h('span', { class: 'of-status s-' + (it.status || 'new') }, statusLabel(it.status))));
-          });
-        }, function (e) { rows.innerHTML = ''; rows.append(h('div', { class: 'of-empty' }, "Couldn't load submissions. " + (e && e.message ? '(' + e.message + ')' : ''))); });
+            var steps = nextSteps(it, box);
+            if (steps) box.append(steps);
+            rows.append(box);
       }
       load();
     }
@@ -1187,11 +1253,20 @@
           root.append(fieldsBlock(sub, def, def.fields, sub.values || {}, sub.files));
         }
         // status + note
-        var cur = sub.status === 'open' ? 'open' : (sub.status || 'new');
+        var cur = sub.status === 'open' ? 'open' : (sub.status || 'new'), waitOn = sub.waitingOn || '';
         var seg = h('div', { class: 'of-seg', role: 'radiogroup', 'aria-label': 'Status' });
-        STATUSES.forEach(function (o) {
+        var waitCh = h('div', { class: 'of-wait-ch', role: 'radiogroup', 'aria-label': 'Waiting on' });
+        WAITING_ON.forEach(function (o) {
+          var c = h('button', { type: 'button', class: 'of-wait-c', role: 'radio', 'aria-checked': String(waitOn === o.v), onclick: function () {
+            waitOn = o.v; Array.prototype.forEach.call(waitCh.children, function (x) { x.setAttribute('aria-checked', 'false'); }); c.setAttribute('aria-checked', 'true');
+          } }, o.l);
+          waitCh.append(c);
+        });
+        waitCh.hidden = cur !== 'waiting';
+        MOVES.forEach(function (o) {
           var b = h('button', { type: 'button', class: 'of-seg-b', role: 'radio', 'aria-checked': String(cur === o.v), onclick: function () {
             cur = o.v; Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute('aria-checked', 'false'); }); b.setAttribute('aria-checked', 'true');
+            waitCh.hidden = cur !== 'waiting';
           } }, o.l);
           seg.append(b);
         });
@@ -1199,19 +1274,25 @@
         var by = h('input', { id: 'of-inbox-by', class: 'of-input', placeholder: 'Your name', 'aria-label': 'Your name' });
         by.value = lsGet('remember:leader', '');
         var history = (sub.history || []).slice().reverse().map(function (x) {
-          return h('div', { class: 'of-hist' }, h('strong', null, statusLabel(x.status)), ' · ' + (x.by || '') + ' · ' + ago(x.at), x.note ? h('div', null, x.note) : null);
+          return h('div', { class: 'of-hist' }, h('strong', null, x.status === 'waiting' ? waitingText(x.waitingOn) : statusLabel(x.status)), ' · ' + (x.by || '') + ' · ' + ago(x.at), x.note ? h('div', null, x.note) : null);
         });
         var save = h('button', { type: 'button', class: 'of-submit' }, 'Save');
         save.addEventListener('click', function () {
-          if (sub.status === 'open' && cur === 'new') { toast('Pick a status first'); return; }
+          if (MOVES.every(function (o) { return o.v !== cur; })) { toast('Pick Working on it, Waiting or Done'); return; }
+          if (cur === 'waiting' && !waitOn) { toast('Pick what it is waiting on'); return; }
           save.disabled = true; save.textContent = 'Saving…';
           if (by.value) lsSet('remember:leader', by.value);
-          Promise.resolve(api.setStatus(sub.formId, sub.id, cur, note.value, by.value)).then(function () { toast('Saved'); list(); },
+          Promise.resolve(api.setStatus(sub.formId, sub.id, cur, note.value, by.value, cur === 'waiting' ? waitOn : '')).then(function () { toast('Saved'); list(); },
             function () { toast("Couldn't save. Try again."); save.disabled = false; save.textContent = 'Save'; });
         });
+        // Something the page adds under the answers (the approved vendor on a
+        // repair ticket: vendors.js through forms.js's ticketExtra).
+        var extra = typeof opts.ticketExtra === 'function' ? opts.ticketExtra(sub, def) : null;
+        if (extra) root.append(extra);
         if (api.attach) root.append(h('div', { class: 'of-cat' }, 'Attachments'), attachBlock(sub, by));
         root.append(h('div', { class: 'of-cat' }, 'Follow-up'),
-          h('div', { class: 'of-field' }, seg, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,
+          sub.onBoard ? h('div', { class: 'of-wait-n' }, 'A repair or supply request: the team sees its step and your latest note on the Board.') : null,
+          h('div', { class: 'of-field' }, seg, waitCh, h('div', { style: 'height:10px' }), note, h('div', { style: 'height:8px' }), by,
             history.length ? h('div', { class: 'of-hist-box' }, history) : null),
           h('div', { class: 'of-bar' }, save));
       }, function () { root.lastChild.textContent = "Couldn't load that submission."; });
@@ -1423,7 +1504,19 @@
       '.of-filters{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.of-select{appearance:auto}',
       '.of-row{align-items:flex-start}.of-status{flex:none;font-size:.74rem;font-weight:700;padding:4px 9px;border-radius:999px;align-self:center}',
       '.of-status.s-new{background:color-mix(in srgb,var(--of-accent) 16%,transparent);color:var(--of-accent)}',
-      '.of-status.s-in_progress{background:color-mix(in srgb,var(--of-warn) 16%,transparent);color:var(--of-warn)}',
+      '.of-status.s-seen{background:var(--info-fill,#E3EEF4);color:var(--info-ink,#003B57)}',
+      '.of-status.s-in_progress{background:var(--bad-fill,#FBE3E4);color:var(--bad-ink,#AF272F)}',
+      '.of-status.s-waiting{background:var(--warn-fill,#FFF1D6);color:var(--warn-ink,#7A4C00)}',
+      '.of-row-box{padding:0;display:block}.of-row-box>.of-row{display:flex;gap:12px;width:100%;padding:14px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}',
+      '.of-inbox-g{display:flex;justify-content:space-between}.of-inbox-g b{font-weight:600;color:var(--of-muted)}',
+      '.of-move{display:flex;gap:8px;padding:0 14px 14px}.of-field .of-move,.of-wait .of-move{padding:10px 0 0}',
+      '.of-move-b{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--of-line);background:var(--of-card);color:var(--of-text);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}',
+      '.of-move-b.pri{background:var(--of-accent);border-color:var(--of-accent);color:var(--of-accent-ink)}.of-move-b:disabled{opacity:.6}',
+      '.of-wait{padding:0 14px 14px}.of-field .of-wait{padding:0}.of-wait-t{font-weight:700;margin-bottom:6px}',
+      '.of-wait-ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}.of-wait-ch[hidden]{display:none}',
+      '.of-wait-c{min-height:40px;padding:0 13px;border-radius:999px;border:1.5px solid var(--of-line);background:var(--of-card);color:var(--of-text);font:inherit;font-weight:600;font-size:.86rem;cursor:pointer}',
+      '.of-wait-c[aria-checked=true]{background:var(--of-text);border-color:var(--of-text);color:var(--of-card)}',
+      '.of-wait-n{font-size:.8rem;color:var(--of-muted);margin:6px 0 2px}.of-wait-l{color:var(--warn-ink,#7A4C00)!important;font-weight:600}',
       '.of-status.s-done{background:color-mix(in srgb,var(--of-ok) 16%,transparent);color:var(--of-ok)}',
       '.of-status.s-open{background:color-mix(in srgb,var(--of-ok) 16%,transparent);color:var(--of-ok)}',
       '.of-dl{background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius);padding:4px 14px}',

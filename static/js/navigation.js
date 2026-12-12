@@ -20,11 +20,13 @@ function activateView(view){
   // Talent: whoever can open one of its pages (bottom-nav.js can()).
   if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
-  if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';
+  if(view === 'newhires' && !(typeof hcTalentFull === 'function' && hcTalentFull())) view = 'home';
   // Trials: Team Leads and up, and the person in one (trials.js trShown).
   if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
   // Celebrate: everyone signed in, never a signed-out device (celebrate.js).
   if(view === 'celebrate' && !(typeof celShown === 'function' && celShown())) view = 'home';
+  // Leaderboards: everyone signed in, never a signed-out device (leaderboards.js).
+  if(view === 'leaderboards' && !(typeof lbShown === 'function' && lbShown())) view = 'home';
   // Schedule Builder: directors, the manager PIN and the Admin Team (schedule-builder.js sdShown).
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
@@ -33,6 +35,8 @@ function activateView(view){
   if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
   // Hospitality Supplies: Team Leads and up, like the Safe Count (hospitality.js hsShown).
   if(view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())) view = 'home';
+  // Approved Vendors: Team Leads and up (vendors.js avShown).
+  if(view === 'vendors' && !(typeof avShown === 'function' && avShown())) view = 'home';
   // Safe Count: not for Team Members or Trainers (fohoe-and-safecount.js).
   if(view === 'safecount' && typeof scHidden === 'function' && scHidden()) view = 'home';
   // Signed out with sign-in required: Home, Our Why, Training Guides and the
@@ -85,7 +89,9 @@ function activateView(view){
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
+  if(view === 'leaderboards' && typeof lbActivate === 'function') lbActivate();   // leaderboards.js
   if(view === 'hospitality' && typeof hsActivate === 'function') hsActivate();   // hospitality.js
+  if(view === 'vendors' && typeof avActivate === 'function') avActivate();   // vendors.js
   if(view === 'ourwhy' && typeof owActivate === 'function') owActivate();   // our-why.js
   if(view === 'builder' && typeof sdActivate === 'function') sdActivate();   // schedule-builder.js
   if(typeof tmFullSync === 'function') tmFullSync();                        // full screen is the Timers page's only

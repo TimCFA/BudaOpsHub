@@ -194,7 +194,7 @@ def _public(r):
 
 
 def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, profile_of=None, pea_of=None, orders_of=None,
-             leader=None, profiles_all=None, seen=None):
+             leader=None, profiles_all=None, seen=None, talent=None):
     """`access()` is a director or the Admin Team; `me()` the signed-in
     person ({name, role}) or None; `people()` the PIN list and the Directors
     list ({name, role}); `key_of(name)` a Firebase-safe key for a name;
@@ -202,7 +202,8 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
     For the Me page: `profile_of(key)` the Our Team profile (hire date,
     birthday, permit), `pea_of(name)` their PEA scores (pea_mine.py),
     `orders_of(name)` their uniform orders. For Profiles: `leader()` a Team
-    Lead or up, `profiles_all()` every Our Team profile by key."""
+    Lead or up, `profiles_all()` every Our Team profile by key, `talent()` a
+    Team Lead whose leader role is Talent Leader (app.py ROLE_AREAS)."""
 
     def no_store(resp):
         resp.headers['Cache-Control'] = 'no-store'
@@ -435,15 +436,29 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
     # time with us, PEA and the next-level steps; never a birthday, permit,
     # PTO, uniform credit, orders or career goals (Tim: "yes team leads can
     # see that", Overview and Growth). Everyone else: nothing.
+    # A Talent Leader (Tim, Dec 11 2026: "special and full access to the
+    # talent page") sees everyone but directors and the Admin Team, Team
+    # Leads included, with the same Overview and Growth a Team Lead sees:
+    # the personal records (birthday, permit, PTO, uniform credit, career
+    # goals) and the next-level steps behind certified pay stay with
+    # directors and the Admin Team.
     def scope():
         if access():
             return 'all'
+        if talent and talent():
+            return 'talent'
         if leader and leader():
             return 'team'
         return None
 
     def in_scope(p, sc):
-        return sc == 'all' or (p.get('role') in TEAM_ONLY_ROLES and not p.get('director'))
+        if sc == 'all':
+            return True
+        if p.get('director'):
+            return False
+        if sc == 'talent':
+            return p.get('role') not in ('admin', 'director')
+        return p.get('role') in TEAM_ONLY_ROLES
 
     @app.route('/api/profiles')
     def profiles_list():
@@ -478,10 +493,11 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
         levels, _, _, _ = read_all()
         who = next((x for x in everyone(levels) if x['key'] == key_of(name)), None)
         if not who or not in_scope(who, sc):
-            raise Refused('Team Leads see Team Members’ and Trainers’ profiles.', 403)
+            raise Refused('Team Leads see Team Members’ and Trainers’ profiles.' if sc == 'team'
+                          else 'Directors’ and the Admin Team’s profiles stay with directors.', 403)
         full = page_for(who['name'], who['role'], own)
         out = {k: full.get(k) for k in LEAD_FIELDS}
-        out.update(canEdit=False, scope='team')
+        out.update(canEdit=False, scope=sc)
         return no_store(jsonify(out))
 
     @app.route('/api/me/goals', methods=['POST'])

@@ -122,7 +122,7 @@ class BottomNav(unittest.TestCase):
     def test_hub_shows_a_page_only_to_those_who_can_open_it(self):
         # The same rules activateView keeps (navigation.js).
         for rule in ("case 'huddle': case 'safecount': return lead();", "case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", "case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;",
-                     "case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();", "case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", "case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));",
+                     "case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();", "case 'newhires': return typeof hcTalentFull === 'function' && hcTalentFull();", "case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));",
                      "case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;", "!LAUNCH_VIEWS.includes(view)) return false;"):
             self.assertIn(rule, self.js)
 
@@ -241,9 +241,9 @@ class HubLayout(unittest.TestCase):
     def test_six_groups_by_when_a_page_is_used(self):
         g = self.groups()
         # One name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly");
-        # Plan and order split into Plan and Requests (Tim, Dec 9 2026).
-        self.assertEqual(list(g), ['lists', 'scoreboards', 'talent', 'plan', 'requests', 'culture'])
-        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'"):
+        # Plan and order split into Plan and Requests (Tim, Dec 9 2026); Leaderboards its own (Dec 11 2026).
+        self.assertEqual(list(g), ['lists', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture'])
+        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'", "label: 'Leaderboards', es: 'Clasificaciones'"):
             self.assertIn(label, self.js)
         self.assertNotIn("label: 'Plan and order'", self.js)
 
@@ -252,7 +252,7 @@ class HubLayout(unittest.TestCase):
         # the orders and task delegation (Tasks stays switched off, launch-mode.js).
         g = self.groups()
         self.assertEqual(g['plan'], ['schedule', 'builder', 'calendar', 'forecast', 'roles'])
-        self.assertEqual(g['requests'], ['forms', 'hospitality', 'tasks'])
+        self.assertEqual(g['requests'], ['forms', 'vendors', 'hospitality', 'tasks'])
         self.assertIn("admin: 'requests'", self.js)   # a later admin page lands in Requests
         self.assertIn('const TASKS_SHOWN = false;', read('static', 'js', 'launch-mode.js'))
         # The computer's menu takes its name from CATS, so the name is one place.

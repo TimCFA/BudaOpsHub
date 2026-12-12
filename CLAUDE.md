@@ -95,16 +95,16 @@ never opened one starts on its Prep Board.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
-category"): every page is in one of six categories with one name everywhere
-(`CATS` in bottom-nav.js: Lists, Scoreboards, Talent, Plan, Requests,
-Culture), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
+category"): every page is in one of seven categories with one name everywhere
+(`CATS` in bottom-nav.js: Lists, Scoreboards, Leaderboards, Talent, Plan,
+Requests, Culture; Leaderboards since Dec 11 2026), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
 one, "Plan and order", until Tim split them (Dec 9 2026: "Plan could house
 set ups, schedule, calendar, schedule builder ... Order houses all of the
 forms, maybe we combine task delegation on this one"; he took "Requests"):
 Plan is the Schedule, Schedule Builder, Calendar, Forecast and Roles;
 Requests is Forms, Hospitality Supplies and Tasks (still switched off). Set
 Ups stays on the bar. A category's name lives in `CATS` only; the
-computer's menu label is drawn from it. Hub shows the six as its
+computer's menu label is drawn from it. Hub shows the seven as its
 groups; the computer's tab row is Home, Set Ups, Lists, Waste, then the
 Scoreboards, Talent, Plan, Requests and Culture menus, then Manage, the same
 row for everyone: each menu is filled from `CATS` through `can()`
@@ -123,7 +123,7 @@ from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
 this person opens most on this device (`cfaBudaVisits`, a visit counts half
 after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
-other page in the six categories (`CATS`), each one white card of rows, three
+other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
 phone in the groups' order; Manage, Feedback and Dark mode in a small row at
 the foot. A page added later lands in a group by its `PAGES` group
@@ -223,6 +223,28 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+Add a team member (Tim, Dec 9 2026: "Is there an easy way to add individual
+team members when they're hired for easy onboarding? Or do i have to just
+upload a new pin list"): Profiles → Team's "Add and bring in" card, and a
+row under the list on Team and sign-in that opens it (`hcAddHtml` /
+`hcSaveAdd` in headcount.js, `tlAddMember`; app.py `/api/team/add`): name,
+clock-in PIN, role as buttons, hire date (today to start), birthday if
+known, one save. The PIN goes on the list as Set PIN puts one
+(`_put_team_pin`), so they sign in at once and count as joined; the dates
+go on their profile, so Profiles, New Hires and Tenure have them that day.
+Names on the schedule with no PIN are a tap away on the form. Directors,
+the manager PIN and the Admin Team (`_turnover_access`; the build's pick,
+Tim may change it). Front or kitchen is not asked: it comes from the
+schedule. The next PIN report finds them by PIN; a report that spells them
+another way moves their profile to its spelling (`_profiles_follow_pins`).
+"No PIN for them? Save a profile only" is the old profile-only add. It is
+also how a director is added (Tim, Dec 11 2026: "remove the add a director
+function, let's just have add team member"): Director is the last role, the
+PIN optional (it goes on the PIN list as a Team Member's, and the Directors
+list, which the page saves, makes it sign in as a director); Team and
+sign-in has no Add a director of its own, and the Google accounts card's
+button says Add Google account. Tests: `tests/test_team_add.py`.
+
 ## Turnover over time
 
 Profiles → Team, under Rotated off (Tim, Dec 9 2026: "a way to analyze not
@@ -307,8 +329,14 @@ View as). Everyone by name: what is
 being celebrated about them today (birthday, work anniversary, a shout-out
 of the last three days) comes first, and a day off says "Enjoy your day
 off" with their next shift (`rnDayOff`; only when a next shift is on the
-schedule). Team Members and Trainers: "Your PEA" is one line, their best
-position, that opens all their scores (`rnPeaRow`; it was a grid). A new
+schedule). Team Members and Trainers: "Your PEA" is every
+position they're rated on as a small chip, best first, its score and a dot
+for its tier (green Crushing It, yellow On the Rise, red Not Yet; Tim's
+pick), and a tap on one opens
+that position's card and Training Guide; "All scores" opens their profile
+(`rnPeaRow`, `rnPeaChipsHtml`, `peaguide:`; Tim, Dec 11 2026: "mainly
+communicate all their PEA scores like how we had previously" without the
+grid's room; it was one line of the best position from Dec 6). A new
 hire: today's position opens its Training Guide, and this week's position
 on their plan. A Trainer: who they're training today, "Today's PEA" for each
 (never "owed": Tim found it "judicial and negative"), their PEA completion
@@ -344,7 +372,10 @@ to match aesthetic, having a similar banner that has the most important
 piece of information to that team member present"; he approved the
 mock-up). Each shows the first of its list that is true. A director: no
 leader on a side's floor, a side `RN_SHORT_FLOOR` (3) or more spots short
-now, a daypart running with no pre-huddle, then the Scoreboard's lead
+now, a daypart running with no pre-huddle (its first hour only,
+`HL_HUDDLE_LATE_MIN`; a director's own banner pick goes over it, `soft`:
+Tim, Dec 11 2026, his pick never showed past Dinner's missed one at 9:35
+PM), then the Scoreboard's lead
 measure furthest behind this week with the $12M goal under it (navy), or
 "Winning this week" (green) (`rnDirectorHead`, `hlScoreHead`); one or two
 open spots stay on the Staffed tile. A Team Lead: their own pre-huddle once
@@ -562,6 +593,62 @@ photo, Word, Excel, text; 4 MB each, the name rides in the data URL), and the
 Repair or Supply Request has one ("Quote, invoice or manual"). Tests: the
 Attachments and SubmittedFileKinds tests in `tests/test_forms.py`.
 
+## Approved vendors
+
+Which vendor to call for what's broken (Tim, Dec 11 2026: "We've had an
+issue with calling out the wrong vendors and paying way more than we should
+because of it"). First "no page, a suggestion on the ticket", then "we
+should have a page with our list of approved vendors ... We do still want
+to have the suggestion card on the form submission": both
+(`static/js/vendors.js`, prefix `av`, `static/css/vendors.css`,
+`vendors_api.py`). The page, `/vendors` under Requests ("Approved
+Vendors"): "What needs fixing?" searches the kinds of need by name, words
+and vendor (`avFind`), the kinds as rows under Kitchen equipment / The
+building / Everything else (`AV_GROUPS`), each saying who to call or "No
+approved vendor yet"; a tap opens one (`/vendors#<id>`, a step back undoes):
+Call first on a navy banner, what we pay, before you call, a tap to call,
+the backup, "Don't call for this" with why, and the words that suggest it.
+The card: a ticket in the Forms inbox from a form with `vendorHint` (the
+Repair or Supply Request, not its supplies) has "Approved vendor" under its
+answers, through the engine's `ticketExtra`: the kind of need from the
+ticket's own words (`avMatch`; "What is broken?" counts three times, whole
+words only), the same Call first, backup and Don't call. "Not this?" picks
+another kind, kept for that ticket (`pick`). Both edit the same list: a kind
+of need is changed, added or taken off on the page or the card. The starting
+kinds (`STARTING_NEEDS`) carry words and no vendor: never type in a vendor
+the store didn't give. Team Leads and up read the page; the keepers
+(`_turnover_access`: a director, the manager PIN, the Admin Team) change it
+and see the ticket card and picks. Events under `vendors/events/<id>` in
+Firebase, never a saved-state section. English only. Tests:
+`tests/test_vendors.py`.
+
+## Where a request stands
+
+Forms shows the team how far along each request is (Tim, Dec 11 2026: "make
+it plainly obvious which items have been moved to in-progress, done ...
+visibility from our team to know what tasks she is working on and the
+progress of each one"; Aaliyah, the Admin Team, moves them). The steps are
+Sent, Seen (marked by itself the first time someone who reads the inbox
+opens it), Working on it, Waiting (on a vendor, a part, an approval, a
+director or something else: `waitingOn`, `WAITING_ON` the same in
+forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Board,
+Mine, Send a form and, for those who read submissions, Inbox; it opens on
+the Board, the Admin Team's on the Inbox. The Inbox lists open requests
+under their step with the next one a tap on each row (Start it, Waiting…,
+Back on it, Done); Waiting asks what on and takes a note. The Board
+(`/api/forms/board`, everyone signed in by name or the manager PIN) is
+Repair or Supply Requests only (`BOARD_FORMS`; Tim: "Only repair or supply
+requests should go on the shared board for now"): a navy banner with what
+is being worked on and the counts, then Working on it, Waiting, New, and
+Done this week folded; the latest note and who moved it, never who sent
+it. Mine (`/api/forms/mine`, someone signed in by their own name) is
+everything they sent with every step and note; an anonymous report never,
+a sensitive form's steps without its notes. The reads are kept in memory
+`SUBS_KEEP` seconds and dropped on every write (Database downloads). A
+`vendor` on a ticket shows on both, kept for the approved-vendors work.
+`static/js/form-board.js`, `static/css/form-board.css`, prefix `fb`. English
+only for now. Tests: `tests/test_form_board.py`.
+
 ## Feedback on Ops Hub
 
 One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just
@@ -644,6 +731,19 @@ others do, the Waste Summary too, against the same number of days just
 before (said plainly when those aren't kept); its trend is a bar a day up to
 31 days, a bar a week past that, and a tap on a bar opens that day or week.
 Tests: `tests/test_waste_period.py`.
+
+## Waste by weight
+
+A waste item can be counted by weight (Tim, Dec 11 2026: "add weight as a
+unit option so I can just add it in opshub directly"; nugget waste by the
+pound, which month-end converted by hand). Manage → Waste offers lb and oz
+as units beside pc, portion and the rest (`WASTE_WEIGHT_UNITS`); its cost
+is then per pound or ounce. On the logger a weight item (`wasteByWeight`)
+opens the count sheet on a tap, never adds one per tap and has no minus:
+the weight is typed to the hundredth (`wasteRound`), the steppers move a
+quarter, the quick buttons +0.5 / +1 / +5. Entries keep the same shape
+(`qty` is the weight), so every report reads them as before. Tests:
+WasteByWeightTest in `tests/test_waste_catalog.py`.
 
 ## Systems
 
@@ -918,6 +1018,22 @@ only: no notes (teamNotes and Levelset's notes stay with directors). Team has
 Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
+Compare raters (Tim, Dec 11 2026: "analyze who completes how many PEAs ...
+select and view specific people when analyzing specific raters"; he took the
+suggestion as written): a button on the Rater leaderboard opens a screen of
+its own (`tpCmp`, `tpCmpHtml` in team-pea.js, "Compare raters" in
+theme-cfa.css). This week (Monday on) / This month / This quarter / Custom
+(From and To, the device's date picker, either way round), then every rater
+on the team who gave a PEA in it, most first, as rows to tick; each one
+ticked gets a card side by side (two or three across from 760px): PEAs,
+people, positions, average given, then whom they rated (`tpGiven`: each
+person, how many and on which positions, a tap opens them; people who have
+left fold into one line, still counted) and their positions. A rater's own
+page carries the same breakdown for the quarter. Self-ratings never count.
+Nothing is kept: the picks and period live in memory; Copy copies the
+screen. Same ratings and same people as Raters (Team Leads read only).
+Tests: Compare in `tests/test_team_pea.py`.
+
 ## Accountability Points
 
 Directors → Points (manager sessions; `points.js`, rules in
@@ -1114,6 +1230,30 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## Role areas
+
+A Team Lead's focus opens that role's area in full (Tim, Dec 11 2026: "I
+want Dominique Miller and Jacob Cantu to have special and full access to
+the talent page. And we would want to create something similar for each
+role"). The grant is the leader list itself (`leaderRoster`, the Focus
+chips in Manage → Team and sign-in; manager-only, so only directors, the
+Admin Team and the manager PIN change it): `ROLE_AREAS` in app.py and
+sign-in.js, one line a role (tests/test_role_areas.py keeps them the same).
+Server `_area_lead(area)`: a Team Lead signed in by name whose leader roles
+open it; page `siAreaLead(area)`, read from `siIdentity`, so View as shows
+theirs. Talent Leader opens Talent on the line Tim picked ("Development,
+not records"): New Hires in full, Change plan included (`_talent_access`,
+`hcTalentFull`); Profiles of everyone but directors and the Admin Team,
+with a Team Lead's Overview and Growth (`scope` 'talent' in
+team_extras.py), Tenure with it; Trials: start one and change its coach
+(`talent` in trials_api.py), never their own. Closed to them: birthdays and
+ages, permits, PTO, uniform credit, career goals, points, Levelset notes,
+PINs, adding or removing people, levels and the next-level steps (they
+drive certified pay), Turnover and departures, certifying, extending or
+removing a trial. Never widen `hcAllowed` or `_turnover_access` for an
+area: the Schedule Builder and the people records go by them. Tests:
+`tests/test_role_areas.py`.
+
 ## Tenure
 
 How long the team has been with us (Tim, Dec 9 2026: "who is within their
@@ -1250,6 +1390,45 @@ and the handoff it's missed most at; days the hub can't split by zone
 none. The TX tab (two links)
 and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
 English only. Tests: `tests/test_scoreboard_week.py`.
+
+## Leaderboards
+
+Its own category, the seventh (Tim, Dec 11 2026: "leaderboards should be
+accessible to all and we will have a few different leaderboards"; on the
+card he picked its own category over a page under Scoreboards; he approved
+the mock-up). One page, `/leaderboards` (`leaderboards.py` the rules,
+app.py "LEADERBOARDS" reads and serves, `static/js/leaderboards.js`,
+`static/css/leaderboards.css`, prefix `lb`). Three tabs, each person only
+their tier's (Tim: "Show them only the ones that pertain to their tier";
+`TABS_FOR`): Team for everyone signed in, Trainers for Trainers and up,
+Leaders for Team Leads and up (Team Leads also seeing Trainers is the
+build's reading). Week / Month / Quarter. Nobody types anything in: Team is
+zones finished (the tally's `closers`; `zoneClosers` per zone gives the
+Specialists: each zone's pro, the utility player, streaks), shift wins
+(post-huddle) and shout-outs received; Trainers is PEAs given, people rated
+and the new hire PEA rate (`home_lines.pea_rate`'s count); Leaders score
+rates (Tim: "scoring someone on their rate of completion"; `RATE_MIN` 3 to
+be ranked): timers on time, zone resets as Lead Captain, PEAs on your shifts,
+huddles closed, priorities hit, waste by its deadlines, Set Ups ready on
+time; and counts: PEAs given, food safety walkthroughs, shout-outs given.
+PEAs on your shifts count shifts, not submission times: a PEA credits the
+last shift that person worked that position before it, up to a week back
+(`pea_shift_credit`); the leader is the front's Lead Captain, on the
+kitchen the Team Leads and directors placed that daypart. Below Team Lead a
+board is the top five and your own row (`_cut`), never who is last. Set Ups
+ready on time (Tim, Dec 11 2026): AM (dayparts before 2 PM) by 8 PM the
+night before, PM (Mid, Dinner, Close) by 10 AM that day, no grace; ready is
+the first moment every spot is filled, noted by the page when it saves Set
+Ups (`lbSuCheck`, POST `/api/leaderboards/setups`), one record a side and
+half under `leaderboards/setups/<date>`, never a saved-state section;
+credit to whoever filled the most spots; a half whose schedule wasn't in by
+its deadline doesn't count; a call-in after doesn't undo it. Worked out at
+most every five minutes a period, nothing else stored. Colour (Tim, Dec 11
+2026: navy alone was "a little too one note"): each board wears its own
+accent (`LB_ACCENT`, the zones' identity colours, never red) on its chip,
+card edge, podium and bars, and each person an avatar colour of their own
+(`lbAvHtml`); medal colours stay on badges. English only. Tests:
+`tests/test_leaderboards.py`.
 
 ## Our Why
 

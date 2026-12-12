@@ -42,7 +42,10 @@
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/position-guides.css">
 <link rel="stylesheet" href="/static/css/celebrate.css">
+<link rel="stylesheet" href="/static/css/leaderboards.css">
 <link rel="stylesheet" href="/static/css/hospitality.css">
+<link rel="stylesheet" href="/static/css/vendors.css">
+<link rel="stylesheet" href="/static/css/form-board.css">
 <link rel="stylesheet" href="/static/css/points.css">
 <link rel="stylesheet" href="/static/css/our-why.css">
 <link rel="stylesheet" href="/static/css/scoreboard-week.css">
@@ -98,6 +101,10 @@
       <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="wastelogView" data-view="wastelog">Waste <span class="sub"><i>Desperdicio</i></span></button>
       <div class="tab-group" data-cat="scoreboards">
         <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Scoreboards <span class="chevron-mini">▾</span><span class="sub"><i>Tableros</i></span></button>
+        <div class="tab-dropdown" role="menu"></div>
+      </div>
+      <div class="tab-group" data-cat="leaderboards">
+        <button type="button" class="tab-group-label" aria-haspopup="true" aria-expanded="false">Leaderboards <span class="chevron-mini">▾</span><span class="sub"><i>Clasificaciones</i></span></button>
         <div class="tab-dropdown" role="menu"></div>
       </div>
       <div class="tab-group" data-cat="talent">
@@ -472,9 +479,19 @@
     <div class="th-page" id="newhiresRoot"></div>
   </div>
 
+  <!-- Approved Vendors: who to call for what's broken (vendors_api.py, static/js/vendors.js; Tim, Dec 11 2026). Team Leads and up; the Admin Team keeps it. -->
+  <div class="view" id="vendorsView">
+    <div class="av-page" id="vendorsRoot"></div>
+  </div>
+
   <!-- Hospitality Supplies: the kits' monthly order and the leaders' asks (hospitality_api.py, static/js/hospitality.js; Tim, Dec 6 2026). Team Leads and up. -->
   <div class="view" id="hospitalityView">
     <div class="tr-page" id="hospitalityRoot"></div>
+  </div>
+
+  <!-- Leaderboards: Team, Trainers and Leaders boards, each tier its own (leaderboards.py, static/js/leaderboards.js; Tim, Dec 11 2026). Everyone signed in. -->
+  <div class="view" id="leaderboardsView">
+    <div class="tr-page" id="leaderboardsRoot"></div>
   </div>
 
   <!-- Celebrate: birthdays and anniversaries from Profiles, and shout-outs (celebrate_api.py, static/js/celebrate.js; Tim, Dec 4 2026). -->
@@ -901,6 +918,8 @@
   <div class="view" id="formsView">
     <div class="fm-page" id="formsRoot">
       <div id="formsSwitch"></div>
+      <!-- The Board and Mine (form-board.js): where each request stands. -->
+      <div id="formsBoard" hidden></div>
       <div id="formsFill"></div>
       <div id="formsUniformLink" hidden></div>
       <div id="formsInbox" hidden></div>
@@ -1317,6 +1336,8 @@
 <script src="/static/forms/form-definitions.js" defer></script>
 <script src="/static/forms/forms-engine.js" defer></script>
 <script src="/static/js/forms.js" defer></script>
+<script src="/static/js/form-board.js" defer></script>
+<script src="/static/js/vendors.js" defer></script>
 <script src="/static/js/headcount.js" defer></script>
 <script src="/static/js/turnover-trend.js" defer></script>
 <script src="/static/js/team-extras.js" defer></script>
@@ -1350,6 +1371,7 @@
 <script src="/static/js/hub-health.js" defer></script>
 <script src="/static/js/install-tip.js" defer></script>
 <script src="/static/js/celebrate.js" defer></script>
+<script src="/static/js/leaderboards.js" defer></script>
 <script src="/static/js/hospitality.js" defer></script>
 <script src="/static/js/our-why.js" defer></script>
 <script src="/static/js/scoreboard-week.js" defer></script>

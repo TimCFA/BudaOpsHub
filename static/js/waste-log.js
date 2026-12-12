@@ -36,7 +36,7 @@ function wasteAdd(item, qty, who){
     const e = entries[i];
     if(now - e.ts > WASTE_MERGE_MS) break;
     if(wasteItemId(e) === item.id && e.section === currentSection && e.who === who && e.unitCost === item.cost && wasteEntryDay(e) === today){
-      e.qty += qty; e.cost = Math.round(e.qty * e.unitCost * 100) / 100;
+      e.qty = wasteRound(e.qty + qty); e.cost = Math.round(e.qty * e.unitCost * 100) / 100;
       return;
     }
   }
@@ -48,7 +48,7 @@ function wasteRemove(item, qty){
     const e = entries[i];
     if(wasteItemId(e) !== item.id || e.section !== currentSection || wasteEntryDay(e) !== today) continue;
     const take = Math.min(e.qty, qty);
-    e.qty -= take; qty -= take;
+    e.qty = wasteRound(e.qty - take); qty = wasteRound(qty - take);
     if(e.qty <= 0) entries.splice(i, 1);
     else e.cost = Math.round(e.qty * (Number(e.unitCost) || 0) * 100) / 100;
   }
@@ -137,10 +137,11 @@ document.getElementById('hdrWaste').addEventListener('click', ()=>{
 
 function wasteTileHtml(p, n){
   const c = wasteItemColor(p), ink = wasteTextOn(c);
-  const over = p.ceil > 0 && n >= p.ceil;
+  const over = p.ceil > 0 && n >= p.ceil, weight = wasteByWeight(p);
+  n = wasteRound(n);
   return `<div class="wt-tile ${n ? '' : 'is-zero'} ${over ? 'is-over' : ''} ${ink !== '#ffffff' ? 'is-light' : ''}" data-wt-id="${escapeHtml(p.id)}" style="--c:${c};--t:${ink}" role="button" tabindex="0" aria-label="${escapeHtml(p.name)}: ${n} today">
     <span class="wt-flag">At ceiling${esHtml('At ceiling')}</span>
-    <button type="button" class="wt-minus" data-wt-minus="${escapeHtml(p.id)}" aria-label="Remove one ${escapeHtml(p.name)}">−</button>
+    ${weight ? '' : `<button type="button" class="wt-minus" data-wt-minus="${escapeHtml(p.id)}" aria-label="Remove one ${escapeHtml(p.name)}">−</button>`}
     <div class="wt-n">${n}</div><div class="wt-u">${escapeHtml(p.unit)}</div>
     <div class="wt-nm">${escapeHtml(p.name)}</div>
     ${p.es ? `<div class="wt-es">${escapeHtml(p.es)}</div>` : ''}
@@ -197,6 +198,12 @@ function wasteRefreshTile(id){
 
 // ---------- exact count (press and hold) ----------
 
+// What the count sheet holds: a weight to the hundredth, a count whole.
+function wasteCountRead(v, item){
+  const n = wasteByWeight(item) ? wasteRound(parseFloat(v)) : parseInt(v, 10);
+  return Math.max(0, n || 0);
+}
+
 function wasteCountModal(id){
   const p = products.find(x => x.id === id);
   if(!p) return;
@@ -222,13 +229,13 @@ function wasteCountModal(id){
     const input = document.getElementById('wasteCountN');
     const preview = () => {
       const item = products.find(x => x.id === modal.dataset.id) || {};
-      const n = Math.max(0, parseInt(input.value, 10) || 0);
+      const n = wasteCountRead(input.value, item);
       document.getElementById('wasteCountCost').innerHTML = `Today${esHtml('Today')}: <b>${wasteMoney(n * (Number(item.cost) || 0))}</b>`;
     };
     modal.addEventListener('click', e => {
       if(e.target === modal || e.target.id === 'wasteCountCancel'){ modal.classList.remove('active'); return; }
       const step = e.target.closest('[data-wt-step]');
-      if(step){ input.value = Math.max(0, (parseInt(input.value, 10) || 0) + parseInt(step.dataset.wtStep, 10)); preview(); }
+      if(step){ const item = products.find(x => x.id === modal.dataset.id); input.value = Math.max(0, wasteRound(wasteCountRead(input.value, item) + parseFloat(step.dataset.wtStep))); preview(); }
     });
     input.addEventListener('input', preview);
     input.addEventListener('keydown', e => { if(e.key === 'Enter') document.getElementById('wasteCountSave').click(); });
@@ -237,7 +244,7 @@ function wasteCountModal(id){
       if(!item) return;
       const who = wasteRequireInitials();
       if(!who) return;
-      const want = Math.max(0, parseInt(input.value, 10) || 0);
+      const want = wasteCountRead(input.value, item);
       const cur = wasteTodayCounts(currentSection)[item.id] || 0;
       if(want > cur) wasteAdd(item, want - cur, who);
       else if(want < cur) wasteRemove(item, cur - want);
@@ -249,7 +256,16 @@ function wasteCountModal(id){
   document.getElementById('wasteCountTitle').innerHTML = escapeHtml(p.name) + (p.es ? esSpan(p.es, true) : '');
   document.getElementById('wasteCountSub').innerHTML = `${escapeHtml(`Today's count at ${currentSection.toUpperCase()} · ${wasteMoney(p.cost)} per ${p.unit}`)}${esLine("Today's count")}`;
   const input = document.getElementById('wasteCountN');
-  input.value = wasteTodayCounts(currentSection)[id] || 0;
+  // A weight (lb, oz) takes hundredths and steps by the quarter; a count stays whole.
+  const weight = wasteByWeight(p);
+  input.step = weight ? '0.01' : '1';
+  input.inputMode = weight ? 'decimal' : 'numeric';
+  const steps = modal.querySelectorAll('.stepper [data-wt-step]');
+  steps[0].dataset.wtStep = weight ? '-0.25' : '-1';
+  steps[1].dataset.wtStep = weight ? '0.25' : '1';
+  modal.querySelector('.wt-quick').innerHTML = (weight ? ['0.5', '1', '5'] : ['5', '10', '20'])
+    .map(v => `<button type="button" data-wt-step="${v}">+${v}</button>`).join('');
+  input.value = wasteRound(wasteTodayCounts(currentSection)[id] || 0);
   input.dispatchEvent(new Event('input'));
   modal.classList.add('active');
   setTimeout(() => { input.focus(); input.select(); }, 40);
@@ -280,6 +296,7 @@ function wasteCountModal(id){
     if(!item) return;
     const who = wasteRequireInitials();
     if(!who) return;
+    if(wasteByWeight(item)){ wasteCountModal(item.id); return; }   // a weight is typed, never a tap per piece
     wasteAdd(item, 1, who);
     if(navigator.vibrate) navigator.vibrate(8);
     await wasteAfterChange(item);

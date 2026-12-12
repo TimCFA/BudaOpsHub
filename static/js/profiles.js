@@ -76,6 +76,10 @@ function pfMyName(){ return typeof siIdentity !== 'undefined' && siIdentity && s
 function pfFull(){ return typeof hcAllowed === 'function' && hcAllowed(); }               // directors, the Admin Team, the manager PIN
 function pfLeadUp(){ return pfFull() || (typeof siLeadOrUp === 'function' && siLeadOrUp()); }
 function pfMayList(){ return pfLeadUp(); }
+// A Talent Leader (sign-in.js siAreaLead; Tim, Dec 11 2026): everyone but
+// directors and the Admin Team, with a Team Lead's Overview and Growth, and
+// New Hires beside them. Records stay with directors and the Admin Team.
+function pfTalent(){ return !pfFull() && typeof siAreaLead === 'function' && siAreaLead('talent'); }
 function pfAllowed(){ return pfLeadUp() || !!pfMyName(); }                                 // everyone signed in by name: their own
 const pfKey = n => typeof hcKey === 'function' ? hcKey(n) : String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const pfSame = (a, b) => pfKey(a) === pfKey(b) || (typeof rnSame === 'function' && rnSame(a, b));
@@ -340,7 +344,7 @@ function pfListHtml(){
     <div class="pf-chips" role="group" aria-label="Show">${chips}</div>
     ${needs.length ? `<button type="button" class="pf-banner is-red" data-pf-view="team"><span class="pf-lab">Needs someone</span><span class="pf-big">${needs.length === 1 ? '1 thing' : `${needs.length} things`} on the team</span><span class="pf-det">${pfH(needs.join(' · '))}</span></button>` : ''}
     <section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">A to Z</span><small>${pfList.scope === 'team' ? 'Team Members and Trainers' : `${people.length} on the team`}</small></div>
+      <div class="pf-hd"><span class="pf-eyebrow">A to Z</span><small>${pfList.scope === 'team' ? 'Team Members and Trainers' : pfList.scope === 'talent' ? `${people.length}, directors and the Admin Team aside` : `${people.length} on the team`}</small></div>
       <div class="pf-list">${shown.map(p => pfRowHtml(p, pfSame(p.name, pfOpen))).join('') || '<p class="pf-note pf-pad">Nobody here.</p>'}</div>
     </section>`;
 }
@@ -348,10 +352,10 @@ function pfListHtml(){
 // ----- Team: what Our Team was, for directors and the Admin Team -----
 function pfTeamHtml(){
   const sheets = `<section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">Spreadsheets</span><small>directors and the Admin Team</small></div>
+      <div class="pf-hd"><span class="pf-eyebrow">Add and bring in</span><small>directors and the Admin Team</small></div>
       <div class="pf-line"><span class="pf-ico">${pfSvg('upload')}</span><span class="pf-grow"><span class="pf-v">Import birthdays and hire dates</span><span class="pf-m">An Excel or CSV file with a name column, and a birthday, hire date or permit column. You check every change before it saves.</span></span><button type="button" class="pf-btn is-ink" data-hc-import>Choose file</button></div>
       <div class="pf-line"><span class="pf-ico">${pfSvg('download')}</span><span class="pf-grow"><span class="pf-v">Export team list</span><span class="pf-m">Name, job level, hub role, hire date, time with us (CSV)</span></span><button type="button" class="pf-btn" data-hc-export>Download</button></div>
-      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add someone not on the PIN list</span><span class="pf-m">A profile for a name the PIN report doesn't have</span></span><button type="button" class="pf-btn" data-hc-profile-new>Add</button></div>
+      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add a team member</span><span class="pf-m">Someone just hired: name, clock-in PIN, role and hire date. No PIN report needed.</span></span><button type="button" class="pf-btn is-ink" data-hc-add>Add</button></div>
       <input type="file" id="hcImportFile" accept=".xlsx,.csv" hidden>
     </section>`;
   return `${sheets}${pfMissingHtml()}${typeof hcTeamPageHtml === 'function' ? hcTeamPageHtml() : ''}`;
@@ -528,8 +532,8 @@ function pfNewHireHtml(d){
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">First 60 days</span><small>Day ${day}</small></div>
       <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${day} of ${PF_NEW_DAYS}</span><span class="pf-track"><i style="width:${Math.round(day / PF_NEW_DAYS * 100)}%"></i></span></span></div>
-      ${pfFull() ? pfNewHirePeaHtml(d) : ''}
-      ${pfFull() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="newhires">Their plan and hours in New Hires</button></div>` : ''}
+      ${pfFull() || pfTalent() ? pfNewHirePeaHtml(d) : ''}
+      ${pfFull() || pfTalent() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="newhires">Their plan and hours in New Hires</button></div>` : ''}
     </section>`;
 }
 // A PEA for every shift (Tim, Dec 3 2026), from what New Hires already reads
@@ -636,12 +640,13 @@ function pfRender(){
   if(pfView === 'tenure' && !pfTenureShown()) pfView = 'people';
   const views = [['people', 'People'], pfTenureShown() ? ['tenure', 'Tenure'] : null, pfFull() ? ['team', 'Team'] : null].filter(Boolean);
   const seg = views.length > 1 ? `<div class="pf-seg pf-views" role="group" aria-label="Show">${views.map(([k, label]) => `<button type="button" class="${pfView === k ? 'is-on' : ''}" aria-pressed="${pfView === k}" data-pf-view="${k}">${label}</button>`).join('')}</div>` : '';
-  const top = `<div class="pf-top"><h2 class="pf-title">Profiles</h2><p class="pf-sub">${pfFull() ? 'Everyone at Buda, and everything the hub knows about them' : 'Your Team Members and Trainers: where they are and how they’re growing'}</p></div>`;
+  const top = `<div class="pf-top"><h2 class="pf-title">Profiles</h2><p class="pf-sub">${pfFull() ? 'Everyone at Buda, and everything the hub knows about them' : pfTalent() ? 'The team as Talent Leader: where everyone is and how they’re growing' : 'Your Team Members and Trainers: where they are and how they’re growing'}</p></div>`;
   const teamForm = typeof hcForm !== 'undefined' && hcForm ? (typeof hcFormHtml === 'function' ? hcFormHtml() : '') : '';
   const importing = typeof hcImport !== 'undefined' && hcImport && typeof hcImportHtml === 'function' ? hcImportHtml() : '';
   const newProfile = typeof hcProfile !== 'undefined' && hcProfile && hcProfile.isNew && typeof hcProfileHtml === 'function' ? hcProfileHtml() : '';
+  const adding = typeof hcAdd !== 'undefined' && hcAdd && typeof hcAddHtml === 'function' ? hcAddHtml() : '';
   if(pfView === 'team' && pfFull()){
-    root.innerHTML = `<div class="pf-wrap">${top}${seg}${importing}${teamForm}${newProfile}${pfTeamHtml()}</div>`;
+    root.innerHTML = `<div class="pf-wrap">${top}${seg}${adding}${importing}${teamForm}${newProfile}${pfTeamHtml()}</div>`;
     if(teamForm && hcForm && !hcForm.id && typeof hcPickDraw === 'function') hcPickDraw();
     return;
   }

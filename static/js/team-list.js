@@ -141,8 +141,13 @@ function tlFocusHtml(r, key){
   const entry = tlLeaderFor(r.name);
   const on = entry && Array.isArray(entry.roles) ? entry.roles : [];
   const roles = typeof LD_ROLES !== 'undefined' ? LD_ROLES : [];
-  return `<div class="tl-part"><span class="tl-part-h">Focus</span><p class="tl-part-note">Their PEC role card: it shows on their leader card. Tap to turn one on or off.</p>
-    <div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${roles.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}</div></div>`;
+  // A focus with an area opens it in full (sign-in.js ROLE_AREAS; Tim, Dec 11 2026).
+  const areas = typeof ROLE_AREAS !== 'undefined' ? ROLE_AREAS : {};
+  const opens = on.filter(role => areas[role]).map(role => typeof ROLE_AREA_LABELS !== 'undefined' && ROLE_AREA_LABELS[areas[role]] || areas[role]);
+  const can = roles.filter(role => areas[role]);
+  return `<div class="tl-part"><span class="tl-part-h">Focus</span><p class="tl-part-note">Their PEC role card: it shows on their leader card. Tap to turn one on or off.${can.length ? ` ${escapeHtml(can.join(', '))} also opens ${can.length === 1 ? 'its area' : 'their areas'} of the hub in full.` : ''}</p>
+    <div class="tl-focus" aria-label="${escapeHtml(r.name)}’s focus">${roles.map(role => `<button type="button" class="ld-chip${on.includes(role) ? ' is-on' : ''}" data-tl-focus="${escapeHtml(role)}" data-tl-key="${key}" aria-pressed="${on.includes(role)}">${escapeHtml(role)}</button>`).join('')}</div>
+    ${opens.length ? `<p class="tl-part-note tl-area">Opens ${escapeHtml(opens.join(' and '))} in full for them.</p>` : ''}</div>`;
 }
 
 function tlSubLine(r, shifts){
@@ -266,8 +271,8 @@ function renderTeamList(){
       ${tlFilter === 'check' ? `<p class="tl-hint tl-check-note">People to check: no shift on the schedule in ${TL_QUIET_DAYS} days, leaving soon, or on the leader list without a PIN. Someone who left: tap them, then Left the team.</p>` : ''}
     </div>
     <ul class="tl-list">${list || '<li class="dir-empty">Nobody matches.</li>'}</ul>
-    <button type="button" class="tl-add" data-tl-add-director><i class="tl-av" aria-hidden="true">+</i><span>Add a director</span></button>
-    <p class="tl-hint">New team members come from the PIN report (Manage → Uploads); uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN once their name is here.</p>
+    ${typeof hcAllowed === 'function' && hcAllowed() ? '<button type="button" class="tl-add" data-tl-add-member><i class="tl-av" aria-hidden="true">+</i><span>Add a team member</span></button>' : ''}
+    <p class="tl-hint">Someone just hired, a director too: Add a team member puts them on, no PIN report needed. The PIN report (Manage → Uploads) still brings in everyone at once; uploading it with Replace ticked also takes off anyone who isn’t on it. Someone who left: tap them, then Left the team. Directors sign in with Google, the director PIN, or their own clock-in PIN.</p>
     <p class="mv-saved" data-mv-saved>Saves as you go</p>`;
 }
 function tlRowFor(key){
@@ -332,6 +337,17 @@ function tlLogDeparture(name){
   if(typeof pfRender === 'function') pfRender();
   window.scrollTo(0, 0);
 }
+// Someone just hired: Profiles → Team's own Add a team member (headcount.js),
+// the one form for it, the way Left the team opens its departure log.
+function tlAddMember(){
+  if(typeof hcAddOpen !== 'function'){ showToast('Open Profiles → Team to add someone.'); return; }
+  hcAddOpen();
+  if(typeof pfView !== 'undefined'){ pfView = 'team'; pfOpen = ''; }
+  if(typeof launchShowTab === 'function') launchShowTab('headcount');
+  if(typeof pfAddress === 'function') pfAddress('', 'replace');
+  if(typeof pfRender === 'function') pfRender();
+  window.scrollTo(0, 0);
+}
 function tlSetRole(r, role){
   if(r.kind === 'director'){
     dirEnsureOwn();
@@ -375,16 +391,6 @@ document.addEventListener('click', e => {
     if(r) tlSetRole(r, role);
     return;
   }
-  if(t.closest('[data-tl-add-director]')){
-    dirEnsureOwn(); directors.push({name: '', title: 'Director'});
-    tlFilter = 'all'; tlSearch = ''; tlAsk = null;
-    tlOpen = `director:${directors.length - 1}`;
-    renderTeamList();
-    const inputs = document.querySelectorAll('#teamListRoot [data-tl-name]');
-    const blank = [...inputs].find(i => !i.value);
-    if(blank) blank.focus();
-    return;
-  }
   const rm = t.closest('[data-tl-remove]');
   if(rm){
     const r = tlRowFor(rm.dataset.tlRemove);
@@ -405,6 +411,7 @@ document.addEventListener('click', e => {
     showToast(`${r.name || 'They'} ${r.kind === 'director' ? 'came off the director team' : 'came off the leader list'}`);
     return;
   }
+  if(t.closest('[data-tl-add-member]')){ tlAddMember(); return; }
   const left = t.closest('[data-tl-left]');
   if(left){ tlLogDeparture(left.dataset.tlLeft); return; }
   const prof = t.closest('[data-tl-profile]');

@@ -34,6 +34,31 @@ function siLeadOrUp(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return !!siIdentity.name && ['lead', 'admin', 'director', 'manager'].includes(siIdentity.role);
 }
+// ===== Role areas (Tim, Dec 11 2026) =====
+// A Team Lead's focus on the leader list (leaderRoster, Manage → Team and
+// sign-in; only directors, the Admin Team and the manager PIN change it)
+// opens that role's area in full: "Dominique Miller and Jacob Cantu to have
+// special and full access to the talent page ... something similar for each
+// role but let's start with talent". A new role's area is one line here and
+// in app.py ROLE_AREAS (tests/test_role_areas.py checks the two match). It
+// reads siIdentity, so View as shows a Talent Leader's Talent as theirs.
+const ROLE_AREAS = {'Talent Leader': 'talent'};
+const ROLE_AREA_LABELS = {talent: 'Talent'};
+function siSamePerson(a, b){
+  const k = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if(!k(a) || !k(b)) return false;
+  return k(a) === k(b) || (typeof rnSame === 'function' && rnSame(a, b));
+}
+function siAreas(){
+  if(!siIdentity || !siIdentity.name || siIdentity.role !== 'lead') return [];
+  const roster = typeof leaderRoster !== 'undefined' && Array.isArray(leaderRoster) ? leaderRoster : [];
+  const out = new Set();
+  roster.forEach(d => {
+    if(d && siSamePerson(d.name, siIdentity.name)) (Array.isArray(d.roles) ? d.roles : []).forEach(r => { if(ROLE_AREAS[r]) out.add(ROLE_AREAS[r]); });
+  });
+  return [...out];
+}
+function siAreaLead(area){ return siAreas().includes(area); }
 function siMayChange(key){
   if(typeof vaActive === 'function' && vaActive()) return false;   // View as is a look only (view-as.js)
   if(siIdentity.known && siLeadKey(key) && !siLeadOrUp()) return false;

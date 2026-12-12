@@ -14,8 +14,8 @@
 // One way to everything (Tim, Dec 8 2026: "different levels had different
 // ways of accessing certain things ... Scoreboards should all be moved and
 // housed only in a scoreboards category"): every other page sits in one of
-// six categories (CATS), named the same in Hub, in the computer's menus and
-// on the bar: Lists, Scoreboards, Talent, Plan, Requests, Culture. A page is
+// seven categories (CATS), named the same in Hub, in the computer's menus and
+// on the bar: Lists, Scoreboards, Leaderboards, Talent, Plan, Requests, Culture. A page is
 // in exactly one (tests/test_bottom_nav.py), and shows only to those who can
 // open it (can(), the rules activateView keeps), so a Team Member sees the
 // same places as a director, with fewer rows.
@@ -32,6 +32,7 @@
     timers: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
     huddle: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     hospitality: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
+    vendors: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
     safecount: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 9v1"/>',
     schedule: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     builder: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
@@ -44,6 +45,7 @@
     badge: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
     talent: '<path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8M12 17v4"/>',
     newhires: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/>',
+    leaderboards: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
     celebrate: '<path d="M4 20h16"/><path d="M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 16c2 1.5 4-1.5 6 0s4 1.5 6 0 2-1.5 2 0"/><path d="M12 12V8"/>',
     ourwhy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     trials: '<path d="M4 21V4M4 4h11l-1.5 3.5L15 11H4"/><path d="M17 14l2 2 3-4"/>',
@@ -75,6 +77,7 @@
     foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe', about: "Temps and the food safety walkthrough"},
     safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money', about: "Count the safe and order change"},
     hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin', about: "The kits' monthly order and leaders' asks"},
+    vendors: {label: 'Approved Vendors', es: 'Proveedores', group: 'admin', find: 'vendor vendors repair maintenance broken fix call contractor service technician plumber hvac ac fryer ice machine walk-in cooler proveedor', about: "Who to call for what's broken, and what it costs"},
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools', about: "What to prep now, from sales"},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
@@ -86,6 +89,7 @@
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
     ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why', about: "Vision, values and how we win"},
+    leaderboards: {label: 'Leaderboards', es: 'Clasificaciones', group: 'people', find: 'leaderboard leaders ranking rank top best zone resets zones finished shift wins shout-outs specialists pros streak trainers peas given timers huddles set ups ready waste logged food safety leader of the week', about: "Who's leading the way: team, trainers, leaders"},
     celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx', about: "Birthdays, anniversaries and shout-outs"},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off', about: "Trainer and Team Lead trials"},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
@@ -153,14 +157,16 @@
     switch(view){
       case 'huddle': case 'safecount': return lead();
       case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
+      case 'vendors': return lead();   // Team Leads and up read it; the Admin Team keeps it (vendors.js avShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
       case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
-      case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();
+      case 'newhires': return typeof hcTalentFull === 'function' && hcTalentFull();   // directors, the Admin Team, a Talent Leader (headcount.js)
       case 'roles': return typeof rlShown === 'function' && rlShown() && !(typeof offForNow === 'function' && offForNow('roles'));   // off the tabs for now (launch-mode.js)
       case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));   // off the site for now (launch-mode.js)
       case 'celebrate': return typeof celShown === 'function' && celShown();   // everyone signed in (celebrate.js)
+      case 'leaderboards': return typeof lbShown === 'function' && lbShown();   // everyone signed in; the server sends each tier its own boards (leaderboards.js)
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
@@ -228,6 +234,9 @@
   const CATS = [
     {key: 'lists', label: 'Lists', es: 'Listas', views: ['zonereset', 'timers', 'huddle', 'foodsafety', 'safecount', 'prepboard']},
     {key: 'scoreboards', label: 'Scoreboards', es: 'Tableros', views: ['scoreboard', 'knownumbers', 'cem']},
+    // Leaderboards (Tim, Dec 11 2026: "a stand alone feature since leaderboards should be accessible to
+    // all"; he picked its own category over a page under Scoreboards): who is leading the way.
+    {key: 'leaderboards', label: 'Leaderboards', es: 'Clasificaciones', views: ['leaderboards']},
     {key: 'talent', label: 'Talent', es: 'Talento', views: ['guides', 'pea', 'headcount', 'newhires', 'trials', 'tx', 'directors']},
     // Plan and Requests were one, "Plan and order", until Tim split them
     // (Dec 9 2026: "Plan could house set ups, schedule, calendar, schedule
@@ -235,7 +244,7 @@
     // delegation on this one"; he took "Requests" for its name). A name
     // lives here only: Hub, the computer's menus and Spanish read it.
     {key: 'plan', label: 'Plan', es: 'Planear', views: ['schedule', 'builder', 'calendar', 'forecast', 'roles']},
-    {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'hospitality', 'tasks']},
+    {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
@@ -380,7 +389,7 @@
   }
 
   // ----- The computer's menus -----
-  // The six categories as menus in the top row, filled from CATS with what
+  // The seven categories as menus in the top row, filled from CATS with what
   // the person can open (one line each, with what it's for), Scoreboards a
   // line a board; a menu with nothing in it hides. Its name is CATS's too,
   // so a category renamed there is renamed on the computer.
@@ -444,6 +453,7 @@
     const rows = TALENT.filter(talentShown);
     root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
+      ${typeof siAreaLead === 'function' && siAreaLead('talent') ? `<p class="talent-area"><b>Talent Leader.</b> New Hires, everyone's profiles and starting trials are open to you.</p>` : ''}
       ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }

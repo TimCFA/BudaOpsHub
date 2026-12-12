@@ -50,7 +50,7 @@ let thData = null, thAt = 0, thLoading = false, thError = '';
 const thPlanOpen = new Set();   // whose training plan is unfolded
 let thEdit = null;   // {name, side, weeks, saving, error} while a plan is being changed
 
-function thShown(){ return typeof hcAllowed === 'function' && hcAllowed(); }
+function thShown(){ return typeof hcTalentFull === 'function' && hcTalentFull(); }   // a Talent Leader too (Dec 11 2026)
 function thEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 function thInitials(name){
   const w = String(name || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter(Boolean);

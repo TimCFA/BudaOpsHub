@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -1293,6 +1293,43 @@ def _leader_names():
         return []
     return [str(d.get('name')).strip() for d in names if isinstance(d, dict) and str(d.get('name') or '').strip()]
 
+# ===== ROLE AREAS (Tim, Dec 11 2026) =====
+# A Team Lead's focus on the leader list (leaderRoster, Manage → Team and
+# sign-in; only directors, the Admin Team and the manager PIN change it) opens
+# that role's area of the hub in full: "Dominique Miller and Jacob Cantu to
+# have special and full access to the talent page ... and we would want to
+# create something similar for each role but let's start with talent". A new
+# role's area is one line here and in ROLE_AREAS in sign-in.js (the tests
+# check the two match). Never through _turnover_access: the Schedule Builder
+# and the people records stay with directors and the Admin Team.
+ROLE_AREAS = {'Talent Leader': 'talent'}
+
+def _areas_of(name):
+    """The areas the leader list's roles open for this name."""
+    if not str(name or '').strip():
+        return set()
+    try:
+        sections = _read_sections()
+        roster = (sections.get('manager') or {}).get('leaderRoster') if sections else None
+    except Exception as e:
+        print(f'[AUTH] leader list not read: {type(e).__name__}')
+        roster = None
+    out = set()
+    for d in roster if isinstance(roster, list) else []:
+        if isinstance(d, dict) and _same_person(d.get('name'), name):
+            out |= {ROLE_AREAS[r] for r in (d.get('roles') or []) if isinstance(r, str) and r in ROLE_AREAS}
+    return out
+
+def _area_lead(area):
+    """A Team Lead signed in by name whose leader role opens this area."""
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'lead' and bool(user.get('name')) and area in _areas_of(user.get('name'))
+
+def _talent_access():
+    """New Hires in full: directors, the Admin Team, the manager PIN, and a
+    Talent Leader."""
+    return _turnover_access() or _area_lead('talent')
+
 def _team_role(rec):
     """A PIN list record's team role. Someone on the leader list is a Team
     Lead whatever the PIN list carries (Tim, Oct 27 2026: leads marked Team
@@ -1405,6 +1442,33 @@ def accounts_google():
         ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': 'director', 'addedAt': int(time.time())})
     return jsonify(dict(_accounts_out(), success=True))
 
+def _profiles_follow_pins(before, after):
+    """Someone added by hand (Add a team member) whom the store's report
+    spells another way keeps their profile: the same PIN is the same person,
+    so the hire date and birthday move to the report's spelling, unless that
+    name already has a profile. Never fails the PIN save it follows."""
+    try:
+        moved = 0
+        for k, v in (after or {}).items():
+            b = (before or {}).get(k)
+            if not (isinstance(v, dict) and isinstance(b, dict) and b.get('name') and v.get('name')):
+                continue
+            if _turnover_key(b.get('name')) == _turnover_key(v.get('name')):
+                continue
+            old_ref = db.reference(f'{PROFILES_PATH}/{_profile_key(b.get("name"))}')
+            new_ref = db.reference(f'{PROFILES_PATH}/{_profile_key(v.get("name"))}')
+            had = old_ref.get()
+            if isinstance(had, dict) and not new_ref.get():
+                new_ref.set(dict(had, name=v.get('name')))
+                old_ref.delete()
+                moved += 1
+        if moved:
+            _profiles_changed()
+            print(f'[TEAM] {moved} profile(s) followed a renamed PIN')
+    except Exception as e:
+        print(f'[TEAM] profiles not moved after the PIN report: {type(e).__name__}')
+
+
 @app.route('/api/accounts/pins', methods=['POST', 'DELETE'])
 def accounts_pins():
     """Replace or add to the team PIN list (POST {rows: [{name, pin, role}],
@@ -1481,6 +1545,7 @@ def accounts_pins():
     # The whole report replaces the list: whoever dropped off it left.
     _turnover_after_pins(before, after, source='pin-report' if body.get('replace') else '',
                          directors=directors if body.get('replace') else None)
+    _profiles_follow_pins(before, after)
     _auth_changed()
     return jsonify(dict(_accounts_out(), success=True, added=len(clean), skipped=skipped))
 
@@ -1890,6 +1955,32 @@ def team_role():
     return resp
 
 
+def _put_team_pin(name, pin, role):
+    """Put one person's PIN on the list (an HMAC, never the PIN), replacing
+    any PIN that name had. Returns (the keys they had before, error)."""
+    salt = _team_pin_salt(create=True)
+    key = _team_pin_key(pin, salt)
+    with _turnover_lock:
+        before = dict(db.reference(TEAM_PINS_PATH).get() or {})
+        theirs = [k for k, v in before.items() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)]
+        holder = before.get(key)
+        if (isinstance(holder, dict) and _turnover_key(holder.get('name')) != _turnover_key(name)) or (key not in before and _manage_pin_checker()(pin)):
+            return theirs, 'That PIN can’t be used. Pick another.'
+        if not role:
+            role = next((before[k].get('role') for k in theirs if before[k].get('role') in TEAM_ROLES), 'member')
+        rec = {'name': name, 'role': role, 'addedAt': int(time.time())}
+        db.reference(f'{TEAM_PINS_PATH}/{key}').set(rec)
+        for k in theirs:
+            if k != key:
+                db.reference(f'{TEAM_PINS_PATH}/{k}').delete()
+    after = {k: v for k, v in before.items() if k not in theirs}
+    after[key] = rec
+    if not theirs:
+        _turnover_after_pins(before, after, source='pin-added')
+    _auth_changed()
+    return theirs, ''
+
+
 @app.route('/api/team/pin', methods=['POST'])
 def team_pin():
     """Put someone's clock-in PIN on file ({name, pin, role?}) from Our Team
@@ -1910,28 +2001,84 @@ def team_pin():
         return jsonify({'error': 'A clock-in PIN is 6 digits.'}), 400
     if role and role not in TEAM_ROLES:
         return jsonify({'error': 'Pick Team Member, Trainer, Team Lead or Admin Team.'}), 400
-    salt = _team_pin_salt(create=True)
-    key = _team_pin_key(pin, salt)
-    with _turnover_lock:
-        before = dict(db.reference(TEAM_PINS_PATH).get() or {})
-        theirs = [k for k, v in before.items() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)]
-        holder = before.get(key)
-        if (isinstance(holder, dict) and _turnover_key(holder.get('name')) != _turnover_key(name)) or (key not in before and _manage_pin_checker()(pin)):
-            return jsonify({'error': 'That PIN can’t be used. Pick another.'}), 400
-        if not role:
-            role = next((before[k].get('role') for k in theirs if before[k].get('role') in TEAM_ROLES), 'member')
-        rec = {'name': name, 'role': role, 'addedAt': int(time.time())}
-        db.reference(f'{TEAM_PINS_PATH}/{key}').set(rec)
-        for k in theirs:
-            if k != key:
-                db.reference(f'{TEAM_PINS_PATH}/{k}').delete()
-    after = {k: v for k, v in before.items() if k not in theirs}
-    after[key] = rec
-    if not theirs:
-        _turnover_after_pins(before, after, source='pin-added')
+    theirs, err = _put_team_pin(name, pin, role)
+    if err:
+        return jsonify({'error': err}), 400
     print('[TEAM] PIN put on file' + (' (changed)' if theirs else ''))
-    _auth_changed()
     resp = jsonify(dict(_turnover_out(), success=True))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+# ===== ADD A TEAM MEMBER =====
+# Tim, Dec 9 2026: "Is there an easy way to add individual team members when
+# they're hired for easy onboarding? Or do i have to just upload a new pin
+# list". One person, the day they're hired: their name, clock-in PIN, role,
+# hire date and birthday, in one step (Profiles → Team, or Manage → Team and
+# sign-in). The PIN goes on the list the way Set PIN puts one there, so they
+# sign in at once and the next PIN report matches them by PIN (the same PIN
+# is the same person); the dates go on their profile, so New Hires, Tenure
+# and Celebrate count them from today. Directors, the manager PIN and the
+# Admin Team, as Set PIN is (`_turnover_access`).
+TEAM_ADD_AHEAD_DAYS = 60     # a hire date can be a start date up to this far ahead
+
+@app.route('/api/team/add', methods=['POST'])
+def team_add():
+    if not _turnover_access():
+        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+    pin = str(body.get('pin') or '').strip()
+    role = str(body.get('role') or 'member').strip().lower()
+    hire = str(body.get('hireDate') or '').strip()
+    bday = str(body.get('birthday') or '').strip()
+    today = _turnover_today()
+    if len(name.split(' ')) < 2:
+        return jsonify({'error': 'Their first and last name, the way the schedule spells it.'}), 400
+    # A director (Tim, Dec 11 2026: "remove the add a director function,
+    # let's just have add team member"): their own clock-in PIN is optional
+    # (they can sign in with Google or the director PIN). It goes on the PIN
+    # list as a Team Member's, the way the PIN report keeps one; the page
+    # puts their name on the Directors list, which makes it sign in as a
+    # director (`_pin_role`).
+    director = role == 'director'
+    if not (TEAM_PIN_RE.match(pin) or (director and not pin)):
+        return jsonify({'error': 'A clock-in PIN is 6 digits.'}), 400
+    if role not in TEAM_ROLES and not director:
+        return jsonify({'error': 'Pick Team Member, Trainer, Team Lead, Admin Team or Director.'}), 400
+    for v in (hire, bday):
+        if v and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', v):
+            return jsonify({'error': 'Dates as year-month-day.'}), 400
+    try:
+        ahead = (datetime.fromisoformat(hire).date() - datetime.fromisoformat(today).date()).days if hire else 0
+    except ValueError:
+        return jsonify({'error': 'That hire date isn’t a day.'}), 400
+    if ahead > TEAM_ADD_AHEAD_DAYS:
+        return jsonify({'error': 'That hire date is more than two months away.'}), 400
+    if bday and bday >= today:
+        return jsonify({'error': 'That birthday is in the future.'}), 400
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    if any(isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name) for v in pins.values()):
+        return jsonify({'error': f'{name} is already on the team. Open their profile to change their PIN or role.'}), 400
+    if pin:
+        _, err = _put_team_pin(name, pin, 'member' if director else role)
+        if err:
+            return jsonify({'error': err}), 400
+    # Their profile: what was typed over anything already kept for the name
+    # (a profile saved before they had a PIN keeps its permit and notes).
+    ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+    had = ref.get()
+    rec = dict(had) if isinstance(had, dict) else {}
+    rec['name'] = name
+    rec['hireDate'] = hire or today
+    if bday:
+        rec['birthday'] = bday
+    rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
+    rec['at'] = int(time.time())
+    ref.set(rec)
+    _profiles_changed()
+    print(f"[TEAM] added: {'Director' if director else ROLE_LABELS[role]}")
+    resp = jsonify(dict(_turnover_out(), success=True, added=name))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -2823,8 +2970,8 @@ def _new_hire_peas(pea):
 @app.route('/api/newhires/hours')
 def new_hire_hours():
     """Each new hire in their first 60 days: hours at each position so far."""
-    if not _turnover_access():
-        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
     if not _ensure_cache():
         return jsonify({'error': 'Not read, try again.'}), 503
     today = _turnover_today()
@@ -2862,8 +3009,8 @@ def new_hire_plan():
     """Set one new hire's own rotation (Tim, Dec 2 2026, the New Hire Journey
     page), or {reset: true} to go back to the default. Those who see the
     page set it."""
-    if not _turnover_access():
-        return jsonify({'error': 'Directors and the admin team only.'}), 403
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
     body = request.get_json(silent=True) or {}
     name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
     key = trainee_hours.plan_key(name)
@@ -4064,7 +4211,9 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      orders_of=lambda name: [o for o in (((_read_sections() or {}).get('orders') or {}).get('uniformOrders') or [])
                                              if isinstance(o, dict) and _turnover_key(o.get('name')) == _turnover_key(name)],
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
-                     leader=lambda: _badges_leader(), profiles_all=_profiles_all)
+                     leader=lambda: _badges_leader(), profiles_all=_profiles_all,
+                     # A Talent Leader (Dec 11 2026): everyone but directors and the Admin Team.
+                     talent=lambda: _area_lead('talent'))
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -4290,6 +4439,15 @@ import hospitality_api
 hospitality_api.register(app, me=lambda: _pass_me(), orderer=lambda: _turnover_access(), today=lambda: _badges_today(),
                          ref=lambda path: db.reference(path))
 
+# ===== APPROVED VENDORS (Dec 11 2026) =====
+# Which vendor to call for a kind of need, shown on a repair ticket in the
+# Forms inbox (vendors_api.py, static/js/vendors.js). Kept and read by the
+# inbox's readers (_turnover_access: a director, the manager PIN, the Admin
+# Team). Events under vendors/ in Firebase, never a saved-state section.
+import vendors_api
+
+vendors_api.register(app, me=lambda: _pass_me(), keeper=lambda: _turnover_access(), ref=lambda path: db.reference(path))
+
 # ===== ACHIEVEMENT BADGES (Nov 23 2026) =====
 # Badges worked out from what the hub already keeps for good (badges.py has
 # the rules): the list tally, Levelset PEAs, the Pass, Timers, Huddle and the
@@ -4411,6 +4569,177 @@ def team_badges():
     recent.sort(key=lambda r: -r['at'])
     return _badges_reply({'recent': recent[:40], 'quarterLabel': badges.quarter_label(badges.quarter_of(_badges_today()))})
 
+# ===== LEADERBOARDS (Dec 11 2026) =====
+# Team, Trainers and Leaders boards (leaderboards.py has the rules), each
+# person seeing their tier's tabs (Tim, Dec 11 2026). Worked out from what
+# the hub already keeps: the list tally (and the ticks the saved state still
+# holds), Set Ups and its history, Levelset's PEAs, Timers, Huddle, Celebrate,
+# the waste log's deadlines (Systems), food safety walkthroughs; the one new
+# record is when each half-day's Set Ups was first ready, under
+# leaderboards/setups/<date>, never a saved-state section. Worked out at most
+# every LB_SECONDS a period, then cut down per person.
+import leaderboards
+
+LB_SECONDS = 300
+LB_SPOT_DAYS = 100        # Set Ups days read: a quarter, and a week before it for the PEAs
+_lb = {'built': {}, 'lock': threading.Lock(), 'ready': None, 'ready_lock': threading.Lock()}
+
+def _lb_ratings(pea):
+    """Levelset's PEAs as [{at, employee, leader, position}]: Levelset itself
+    when it answers (90 days), else the last sync saved in the pea section."""
+    token = levelset_sync.configured_token()
+    live = _pea_board_ratings(token)[0] if token else None
+    if live is not None:
+        return live
+    pea = pea if isinstance(pea, dict) else {}
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    lst = lambda k: ratings.get(k) if isinstance(ratings.get(k), list) else []
+    names, positions, out = lst('names'), lst('positions'), []
+    for r in lst('rows'):
+        try:
+            out.append({'at': str(r[0]), 'employee': names[r[1]], 'position': positions[r[4]],
+                        'leader': names[r[3]] if isinstance(r[3], int) and 0 <= r[3] < len(names) else ''})
+        except (IndexError, TypeError, KeyError):
+            continue
+    return out
+
+def _lb_ready_all():
+    """Every half-day's Set Ups record, read once and kept in memory."""
+    with _lb['ready_lock']:
+        if _lb['ready'] is None:
+            got = db.reference(leaderboards.SETUPS_PATH).get()
+            _lb['ready'] = got if isinstance(got, dict) else {}
+        return _lb['ready']
+
+def _lb_trainer_rate():
+    """A trainer's new hire PEA rate (home_lines.pea_rate), the New Hires
+    page's report built once for all of them."""
+    try:
+        if not _ensure_cache():
+            return None
+        today = _turnover_today()
+        set_ups, rosters, history = _trainee_hours_live()
+        off = []
+        store = app.extensions.get('roster_off_store')
+        if store is not None:
+            try:
+                store.ensure()
+                off = list(roster_off_api.fold(store.events.values()).values())
+            except roster_off_api.Unavailable:
+                pass
+        pea_of, pea_source = _new_hire_peas((_read_sections() or {}).get('pea'))
+        if pea_source is None:
+            return None
+        people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                      off=off, plans=_trainee_plans(), pea_of=pea_of, pea_source=pea_source,
+                                      pairs=_train_pairs(), kept_trainers=_trainee_trainers_kept())['people']
+    except Exception as e:
+        print(f'[LEADERBOARDS] trainer rate not read: {type(e).__name__}')
+        return None
+    return lambda name: home_lines.pea_rate(name, people, today)
+
+def _lb_sources(now_ms):
+    tz = levelset_sync.STORE_TZ
+    today = datetime.now(tz).date()
+    sections = _read_sections() or {}
+    ops = sections.get('ops') if isinstance(sections.get('ops'), dict) else {}
+    setups = sections.get('setups') if isinstance(sections.get('setups'), dict) else {}
+    history = sections.get('history') if isinstance(sections.get('history'), dict) else {}
+    posa = setups.get('posAssignments') if isinstance(setups.get('posAssignments'), dict) else {}
+    setup_history = history.get('setupHistory')
+    try:
+        tally = dict(_lists_tally())
+    except Exception as e:
+        print(f'[LEADERBOARDS] tally not read: {type(e).__name__}')
+        tally = {}
+    # The days the saved state still holds ticks for, today included, counted now.
+    ticks = ops.get('zoneChecklistState') if isinstance(ops.get('zoneChecklistState'), dict) else {}
+    for day in ticks:
+        if isinstance(day, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', day) and day <= today.isoformat():
+            rec = list_tally.tally_day(day, ticks.get(day), posa, setup_history, tally.get(day))
+            if rec:
+                tally[day] = rec
+    pea = sections.get('pea') if isinstance(sections.get('pea'), dict) else {}
+    waste_days = []
+    store = app.extensions.get('systems_store')
+    if store is not None:
+        try:
+            store.ensure()
+            cfg, nones = systems_api.fold(store.events.values())
+            first = leaderboards.period_range('quarter', today)[0]
+            waste_days = systems_api.waste_checks(_systems_waste_entries(), nones, cfg, tz, first, today, now_ms)
+        except Exception as e:
+            print(f'[LEADERBOARDS] systems not read: {type(e).__name__}')
+    first_spot = (today - timedelta(days=LB_SPOT_DAYS)).isoformat()
+    try:
+        ready = _lb_ready_all()
+    except Exception as e:
+        print(f'[LEADERBOARDS] set ups ready not read: {type(e).__name__}')
+        ready = {}
+    return {'tz': tz, 'people': _pass_people(), 'ratings': _lb_ratings(pea),
+            'aliases': pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {},
+            'tally': tally, 'spots': leaderboards.spots_by_day(posa, setup_history, first_spot, today.isoformat()),
+            'timer_events': _badges_events('timer_store'), 'huddle_events': _badges_events('huddle_store'),
+            'celebrate_events': _badges_events('celebrate_store'), 'waste_days': waste_days,
+            'food_safety': ops.get('foodSafetyWalkthroughs') if isinstance(ops.get('foodSafetyWalkthroughs'), dict) else {},
+            'setups_ready': ready, 'trainer_rate': _lb_trainer_rate()}
+
+def _lb_built(period):
+    with _lb['lock']:
+        got = _lb['built'].get(period)
+        if got and time.monotonic() - got[0] < LB_SECONDS:
+            return got[1]
+    now_ms = int(time.time() * 1000)
+    built = leaderboards.build(_lb_sources(now_ms), period, datetime.now(levelset_sync.STORE_TZ).date(), now_ms)
+    with _lb['lock']:
+        _lb['built'][period] = (time.monotonic(), built)
+    return built
+
+@app.route('/api/leaderboards')
+def leaderboards_board():
+    """The boards for the signed-in person's tier (?period=week|month|quarter);
+    under View as, that person's (_seen_me)."""
+    p = _seen_me()
+    if not p:
+        return _badges_reply({'error': 'Sign in to see the leaderboards.'}, 401)
+    period = request.args.get('period') if request.args.get('period') in leaderboards.PERIODS else 'week'
+    try:
+        built = _lb_built(period)
+    except Exception as e:
+        print(f'[LEADERBOARDS] not worked out: {type(e).__name__}: {e}')
+        return _badges_reply({'error': 'Couldn’t load the leaderboards.'}, 503)
+    me_name = p['name'] if p.get('id') != 'director' else ''
+    return _badges_reply({'me': me_name, 'role': p.get('role'), **leaderboards.view_for(built, p.get('role'), me_name)})
+
+@app.route('/api/leaderboards/setups', methods=['POST'])
+def leaderboards_setups():
+    """A page's note on a half-day's Set Ups (leaderboards.js): counted for
+    someone signed in by name; a shared PIN or a store device is noted
+    without a name, so it times the half-day but credits nobody."""
+    if not _pass_me() and not session.get('device'):
+        return _badges_reply({'error': 'Sign in.'}, 401)
+    body = request.get_json(silent=True) if request.content_length and request.content_length < 2000 else None
+    tz = levelset_sync.STORE_TZ
+    try:
+        note = leaderboards.clean_ready(body if isinstance(body, dict) else {}, datetime.now(tz).date())
+    except ValueError:
+        return _badges_reply({'error': 'Not a Set Ups note.'}, 400)
+    me = _pass_me()
+    by = me['name'] if me and me.get('id') != 'director' else ''
+    k = leaderboards.setups_key(note['side'], note['half'])
+    try:
+        ready = _lb_ready_all()
+        with _lb['ready_lock']:
+            old = (ready.get(note['date']) or {}).get(k)
+            new = leaderboards.note_ready(old, note, by, int(time.time() * 1000))
+            if new != old:
+                db.reference(f"{leaderboards.SETUPS_PATH}/{note['date']}/{k}").set(new)
+                ready.setdefault(note['date'], {})[k] = new
+    except Exception as e:
+        print(f'[LEADERBOARDS] set ups note not kept: {type(e).__name__}')
+        return _badges_reply({'error': 'Not kept.'}, 503)
+    return _badges_reply({'ok': True, 'ready': bool(new.get('ready'))})
+
 # ===== TRIALS (Dec 3 2026) =====
 # Trainer and Team Lead trials, rebuilt from the playbooks (trials_api.py; the
 # page is static/js/trials.js, /talent/trials). Events under trials/ in
@@ -4446,7 +4775,8 @@ def _trials_legacy():
     return sections.get('people') or {}
 
 trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
-                    today=_badges_today, numbers=_trials_numbers, people=_pass_people)
+                    today=_badges_today, numbers=_trials_numbers, people=_pass_people,
+                    talent=lambda: _area_lead('talent'))   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules

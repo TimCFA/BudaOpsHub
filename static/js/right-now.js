@@ -469,14 +469,42 @@ function rnTicketRows(day){
   if(list.length > RN_TICKETS_SHOWN) rows.push(rnRow(`+${list.length - RN_TICKETS_SHOWN}`, 'more tickets on the Tasks tab', esText('More tickets'), 'tickets', ''));
   return rows;
 }
-// Their PEA as one line: their best position, its score and tier, and how
-// many positions they're rated on. A tap opens every score on their profile.
+// Their PEA: every position they're rated on, as one row of small chips,
+// best first, each its score and a dot for its tier (Tim, Dec 11 2026: "mainly
+// communicate all their PEA scores like how we had previously", without the
+// grid's room; it was one line of the best position from Dec 6, a grid before
+// that). A chip opens that position's card and Training Guide ("click on one
+// and navigate to the PEC and training guide"); a position with no guide
+// (Team Lead, the new hires' week) opens all their scores, as does "All".
+// The dot is the tier: green Crushing It, yellow On the Rise, red Not Yet
+// (Tim, Dec 11 2026: "On the rise should be yellow and not yet should be red"). The
+// line's text is still the best position, for the banner and Edit Home.
 function rnPeaRow(boh){
   const pea = rnMine.pea;
   if(!pea || !pea.positions.length) return null;
-  const best = pea.positions.slice().sort((a, b) => Number(b.avg) - Number(a.avg))[0], n = pea.positions.length;
+  const list = pea.positions.slice().sort((a, b) => Number(b.avg) - Number(a.avg)), best = list[0], n = list.length;
+  const chips = list.map(p => ({position: p.position, avg: Number(p.avg).toFixed(2), tier: p.tier, tierLabel: p.tierLabel, go: 'peaguide:' + p.position}));
   return rnWith(rnRow('', `Your PEA: ${best.position} ${Number(best.avg).toFixed(2)} · ${best.tierLabel}${n > 1 ? ` · ${n} positions rated, see them all` : ''}`,
-    boh ? esText('Your PEA, N positions', n) : '', 'mypea', ''), {icon: 'chart'});
+    boh ? esText('Your PEA, tap a position') : '', 'mypea', ''), {icon: 'chart', chips});
+}
+// The row of chips, the card's full width (rnLineHtml draws every other line).
+function rnPeaChipsHtml(r, es){
+  const n = r.chips.length;
+  const chip = c => `<button type="button" class="rn-pea-chip is-${escapeHtml(c.tier)}" data-rn-go="${escapeHtml(c.go)}" aria-label="${escapeHtml(`${c.position} ${c.avg}, ${c.tierLabel}. Open its card and guide`)}"><i aria-hidden="true"></i><span>${escapeHtml(c.position)}</span><b>${escapeHtml(c.avg)}</b></button>`;
+  return `<div class="rn-row rn-pea-row">
+          <span class="rn-t">
+            <span class="rn-pea-top"><small class="rn-k">Your PEA · ${n} position${n === 1 ? '' : 's'}</small><button type="button" class="rn-pea-all" data-rn-go="mypea">All scores${RN_ICON_GO}</button></span>
+            <span class="rn-pea-chips">${r.chips.map(chip).join('')}</span>${es(r.es)}
+          </span>
+        </div>`;
+}
+// A chip's position to its guide (position-guides.js, read at the tap: it
+// loads after Home is first drawn). No guide: every score of theirs.
+function rnOpenPeaGuide(position){
+  const map = typeof PG_OF_POSITION !== 'undefined' ? Object.assign({Trainer: 'trainer'}, PG_OF_POSITION) : {};
+  const key = map[position];
+  if(key && typeof pgGo === 'function' && (typeof pgFind !== 'function' || pgFind(key))) pgGo(key);
+  else if(typeof pfOpenMine === 'function') pfOpenMine('growth');
 }
 const PEA_RECENT_RATINGS_RN = 5;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
 
@@ -1055,8 +1083,8 @@ function rnCardFor(v, day){
   // A Trainer's new hires today, the PEA for each and their own PEAs given
   // (home-lines.js; Tim, Dec 6 2026).
   if(own && v.role === 'trainer' && typeof hlTrainerRows === 'function') hlTrainerRows(v, card, day).forEach(r => card.rows.push(r));
-  // Their PEA: one line that opens all their scores (Tim, Dec 6 2026; it
-  // was a grid of every position).
+  // Their PEA: every score as a row of chips, a tap to that position's card
+  // and guide (Tim, Dec 11 2026; one line from Dec 6, a grid before that).
   const pea = own ? rnPeaRow(card.side === 'boh') : null;
   if(pea) card.rows.push(pea);
   // What's being celebrated about them today, first; a planner's count of
@@ -1429,7 +1457,11 @@ function rnApplyBanner(card, v, pick){
   const layout = rnLayoutOf(v);
   if(!pick || !card.first || card.sideSwitch || !(RN_BANNER_PICKS[layout] || []).includes(pick)) return card;
   const f = card.first;
-  if(f.tone === 'bad' || f.until || f.kind === 'break' || f.kind === 'zone') return card;     // what needs them first
+  // What needs them first. A red banner that is someone else's to do (a
+  // director's missed pre-huddle, `soft`) gives way to their pick (Tim, Dec
+  // 11 2026: "When I try to select other banner options it still only shows
+  // pre-huddle").
+  if((f.tone === 'bad' && !f.soft) || f.until || f.kind === 'break' || f.kind === 'zone') return card;
   const r = card.rows.find(x => rnItemOf(x, card) === pick);
   if(!r) return card;
   const p = rnParts(r.text), big = (r.n && !/^\d+\/\d+$/.test(r.n) ? r.n + ' ' : '') + rnCap(p.value);
@@ -1765,6 +1797,7 @@ function rnHeroHtml(f, boh, es, go){
     </div>`;
 }
 function rnLineHtml(r, es, go){
+  if(r.chips) return rnPeaChipsHtml(r, es);
   const p = rnParts(r.text), tone = r.tone && r.tone !== 'flag' ? ' is-' + r.tone : '';
   const done = r.go === 'tickets' && r.tone === 'ok';     // nothing waiting on them: a tick, not a zero
   const lead = done ? `<i class="rn-ic is-ok">${RN_ICONS.check}</i>`
@@ -1857,9 +1890,10 @@ function rnGo(g){
   else if(what === 'hospitality'){ launchShowTab('hospitality'); window.scrollTo({top: 0}); }
   else if(what === 'newhires'){
     // Their hours at each position for those who can open the page; today's Set Ups otherwise.
-    if(typeof hcAllowed === 'function' && hcAllowed()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
+    if(typeof hcTalentFull === 'function' && hcTalentFull()){ launchShowTab('newhires'); window.scrollTo({top: 0}); }
     else rnOpenSetups(rest === 'boh' ? 'boh' : 'foh', today, '');
   }
+  else if(what === 'peaguide') rnOpenPeaGuide(rest);   // one PEA chip: its card and Training Guide
   else if(what === 'mypea' && typeof pfOpenMine === 'function') pfOpenMine('growth');   // every PEA score of their own (profiles.js)
   else if((what === 'guide' || what === 'plan') && typeof pgGo === 'function') pgGo(rest);   // a position's Training Guide (position-guides.js)
   else if(what === 'training') rnOpenSetups(parts[0] === 'boh' ? 'boh' : 'foh', today, parts[1] || '');

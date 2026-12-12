@@ -481,7 +481,7 @@ class PeaEachShift(unittest.TestCase):
         for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'thPeaSkippedHtml(p)', 'without a PEA', 'Name Matching', "peaSource === 'saved'"):
             self.assertIn(bit, js)
         pf = read('static', 'js', 'profiles.js')
-        self.assertIn('pfFull() ? pfNewHirePeaHtml(d)', pf)
+        self.assertIn('pfFull() || pfTalent() ? pfNewHirePeaHtml(d)', pf)
 
 
 class TrainerOnTheDay(unittest.TestCase):
@@ -617,8 +617,8 @@ class Page(unittest.TestCase):
 
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
-        self.assertIn("if(view === 'newhires' && !(typeof hcAllowed === 'function' && hcAllowed())) view = 'home';", nav)
-        self.assertIn("case 'newhires': return typeof hcAllowed === 'function' && hcAllowed();", bn)
+        self.assertIn("if(view === 'newhires' && !(typeof hcTalentFull === 'function' && hcTalentFull())) view = 'home';", nav)
+        self.assertIn("case 'newhires': return typeof hcTalentFull === 'function' && hcTalentFull();", bn)
         html = read('cfa-buda-ops-hub-complete.html')
         self.assertIn('id="newhiresView"', html)
         self.assertIn('/static/js/trainee-hours.js', html)
