@@ -72,6 +72,7 @@
     bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.2c2.2.7 3.5 2.8 3.5 5.8"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
     calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     door: '<path d="M6 21V4h9v17M15 6h3v15M11 12h.01"/>',
@@ -295,6 +296,24 @@
         };
         var order = cats.length ? cats : vis.map(function (d) { return d.category; })
           .filter(function (c, i, a) { return a.indexOf(c) === i; }).map(function (c) { return { id: c, l: c }; });
+        // Most used (Tim, Dec 12 2026: "make it a little more easy to see and
+        // more accessible for the team"): the forms people reach for most, as
+        // big tiles over the list, each opening its form already pointed at
+        // the need (a repair, supplies). Hidden while searching.
+        var quick = q ? [] : (opts.quick || []).filter(function (x) { return vis.some(function (d) { return d.id === x.id; }); });
+        if (quick.length) {
+          list.append(h('div', { class: 'of-cat' }, lang === 'es' ? 'Los más usados' : 'Most used'),
+            h('div', { class: 'of-quick' }, quick.map(function (x) {
+              var d = vis.filter(function (y) { return y.id === x.id; })[0];
+              return h('button', { type: 'button', class: 'of-quick-b', 'data-quick': x.id + (x.preset ? ':' + Object.keys(x.preset).map(function (k) { return x.preset[k]; }).join(',') : ''),
+                onclick: function () { if (!signedIn()) askSignIn(d); else openForm(d, null, null, x.preset); } },
+                h('span', { class: 'of-card-ic' }, icon(x.icon || d.icon, 20)),
+                h('span', { class: 'of-quick-t' }, L(x, 'l')),
+                h('span', { class: 'of-quick-s' }, L(x, 'sub') || L(d, 'title')));
+            })));
+          any = true;
+        }
+        if (quick.length) list.append(h('div', { class: 'of-cat' }, lang === 'es' ? 'Todos los formularios' : 'All forms'));
         order.forEach(function (c) {
           var items = vis.filter(function (d) { return d.category === c.id && match(d); });
           if (!items.length) return;
@@ -315,7 +334,7 @@
     }
 
     /* ---------------- open a form ---------------- */
-    function openForm(def, stageId, record) {
+    function openForm(def, stageId, record, preset) {
       if (!signedIn()) { askSignIn(def); return; }
       var stages = def.stages || [{ id: null, fields: def.fields }];
       var stage = stageId ? stages.filter(function (s) { return s.id === stageId; })[0] : stages[0];
@@ -324,6 +343,7 @@
       var values = initialValues(def, fields);
       var draft = def.noDraft ? null : lsGet(key, null);
       if (draft) Object.keys(draft).forEach(function (k) { values[k] = draft[k]; });
+      if (preset && typeof preset === 'object') Object.keys(preset).forEach(function (k) { values[k] = preset[k]; });
       var parent = {};
       (function walk(fs, p) { fs.forEach(function (f) { if (p && f.id) parent[f.id] = p; if (f.fields) walk(f.fields, f); }); })(fields, null);
       ctx = { view: 'form', def: def, stage: stage, stages: stages, record: record || null, fields: fields,
@@ -936,7 +956,7 @@
 
     renderLibrary();
     return {
-      open: function (id) { var d = defs.filter(function (x) { return x.id === id; })[0]; if (d) openForm(d); },
+      open: function (id, preset) { var d = defs.filter(function (x) { return x.id === id; })[0]; if (d) openForm(d, null, null, preset); },
       setRoster: function (list) { roster = list; if (document.getElementById('of-roster-list')) ensureRoster(); },
       setLang: function (l) { lang = l; lsSet('lang', l); if (ctx && ctx.view === 'form') renderForm(); else renderLibrary(); },
       setLeader: function (b) { isLeader = !!b; if (!ctx || ctx.view !== 'form') renderLibrary(); },
@@ -1421,6 +1441,9 @@
       '.of-search{display:flex;align-items:center;gap:8px;background:var(--of-card);border:1px solid var(--of-line);border-radius:12px;padding:0 12px;color:var(--of-muted)}',
       '.of-search-input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--of-text);font:inherit;padding:12px 0;font-size:16px}',
       '.of-cat{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--of-muted);margin:20px 2px 8px;font-weight:700}',
+      '.of-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}',
+      '.of-quick-b{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:104px;text-align:left;background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius);padding:13px 12px;color:inherit;font:inherit;cursor:pointer}',
+      '.of-quick-b:active{transform:scale(.98)}.of-quick-t{font-weight:700;font-size:1rem;line-height:1.2}.of-quick-s{font-size:.8rem;color:var(--of-muted);line-height:1.25}',
       '.of-card{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius);padding:13px 14px;margin-bottom:8px;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,transform .1s}',
       '.of-card:hover{border-color:color-mix(in srgb,var(--of-accent) 45%,var(--of-line))}.of-card:active{transform:scale(.99)}',
       '.of-card-ic,.of-head-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--of-accent) 15%,transparent);color:var(--of-accent)}',

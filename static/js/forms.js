@@ -137,7 +137,7 @@ async function renderForms(){
     if(!fmApp){
       fmUniformsIn = `${fmUniformsShown()}|${fmCreditShown()}`;
       fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES,
-        signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn});
+        signedIn: fmSignedIn, me: fmMe, needSignIn: fmNeedSignIn, quick: FM_QUICK});
     }
     else fmApp.setLeader(fmIsLeader());
     fmFromHash();
@@ -147,6 +147,16 @@ async function renderForms(){
     else fmInbox.refresh();
   }
 }
+
+// Most used (Tim, Dec 12 2026: "make it a little more easy to see and more
+// accessible for the team"): four big tiles over Send a form's list, each
+// opening its form already pointed at the need.
+const FM_QUICK = [
+  {id: 'repair_request', preset: {kind: 'repair'}, icon: 'wrench', l: "Something's broken", l_es: 'Algo está roto', sub: 'Repair request', sub_es: 'Reparación'},
+  {id: 'repair_request', preset: {kind: 'supplies'}, icon: 'box', l: 'We need supplies', l_es: 'Necesitamos suministros', sub: 'Supply request', sub_es: 'Suministros'},
+  {id: 'time_punch', icon: 'clock', l: 'Fix my time punch', l_es: 'Corregir mi marcación', sub: 'Time Punch Adjustment', sub_es: 'Ajuste de marcación'},
+  {id: 'ask_hr', icon: 'chat', l: 'Ask HR', l_es: 'Preguntar a RR. HH.', sub: 'Payroll, time off, benefits', sub_es: 'Nómina, días libres, beneficios'}
+];
 
 // Sending a form takes a sign-in (Tim, Dec 7 2026: "Form completion should
 // require someone to be signed in"), a name or the manager PIN; the server

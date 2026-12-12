@@ -633,7 +633,12 @@ opens it), Working on it, Waiting (on a vendor, a part, an approval, a
 director or something else: `waitingOn`, `WAITING_ON` the same in
 forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Send a
 form, Board, Mine and, for those who read submissions, Inbox; it opens on
-Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. The Inbox lists open requests
+Send a form (Tim, Dec 12 2026), the Admin Team's on the Inbox. Send a form
+starts with Most used (Tim: "a little more easy to see and more accessible
+for the team"): four tiles, Something's broken, We need supplies, Fix my
+time punch, Ask HR (`FM_QUICK` in forms.js; a tile's `preset` fills the
+form's first answer, the engine's `openForm(def, , , preset)`), hidden while
+searching. The Inbox lists open requests
 under their step with the next one a tap on each row (Start it, Waiting…,
 Back on it, Done); Waiting asks what on and takes a note. The Board
 (`/api/forms/board`, everyone signed in by name or the manager PIN) is

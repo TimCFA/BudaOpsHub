@@ -131,6 +131,18 @@ class Wiring(unittest.TestCase):
             self.assertIn(f"{{ v: '{k}'", eng)
             self.assertIn(f"{k}:", board_js())
 
+    def test_quick_tiles_name_real_forms(self):
+        import re
+        js = read('static/js/forms.js')
+        defs = read('static/forms/form-definitions.js')
+        ids = re.findall(r"\{id: '([a-z_]+)'", js.split('const FM_QUICK')[1].split('];')[0])
+        self.assertEqual(len(ids), 4)
+        for i in ids:
+            self.assertIn("id: '%s'" % i, defs.replace('id:"', "id: '").replace("id:'", "id: '"))
+        self.assertIn('quick: FM_QUICK', js)
+        eng = read('static/forms/forms-engine.js')
+        self.assertIn('openForm(def, stageId, record, preset)', eng)
+
     def test_no_null_passed_to_append(self):
         # The DOM's own append() writes null as the word "null" (h() skips it,
         # append doesn't): every signed-in person saw "null" under Forms.
