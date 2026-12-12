@@ -622,6 +622,33 @@ and see the ticket card and picks. Events under `vendors/events/<id>` in
 Firebase, never a saved-state section. English only. Tests:
 `tests/test_vendors.py`.
 
+## Where a request stands
+
+Forms shows the team how far along each request is (Tim, Dec 11 2026: "make
+it plainly obvious which items have been moved to in-progress, done ...
+visibility from our team to know what tasks she is working on and the
+progress of each one"; Aaliyah, the Admin Team, moves them). The steps are
+Sent, Seen (marked by itself the first time someone who reads the inbox
+opens it), Working on it, Waiting (on a vendor, a part, an approval, a
+director or something else: `waitingOn`, `WAITING_ON` the same in
+forms_api.py, forms-engine.js and form-board.js) and Done. Forms has Board,
+Mine, Send a form and, for those who read submissions, Inbox; it opens on
+the Board, the Admin Team's on the Inbox. The Inbox lists open requests
+under their step with the next one a tap on each row (Start it, Waiting…,
+Back on it, Done); Waiting asks what on and takes a note. The Board
+(`/api/forms/board`, everyone signed in by name or the manager PIN) is
+Repair or Supply Requests only (`BOARD_FORMS`; Tim: "Only repair or supply
+requests should go on the shared board for now"): a navy banner with what
+is being worked on and the counts, then Working on it, Waiting, New, and
+Done this week folded; the latest note and who moved it, never who sent
+it. Mine (`/api/forms/mine`, someone signed in by their own name) is
+everything they sent with every step and note; an anonymous report never,
+a sensitive form's steps without its notes. The reads are kept in memory
+`SUBS_KEEP` seconds and dropped on every write (Database downloads). A
+`vendor` on a ticket shows on both, kept for the approved-vendors work.
+`static/js/form-board.js`, `static/css/form-board.css`, prefix `fb`. English
+only for now. Tests: `tests/test_form_board.py`.
+
 ## Feedback on Ops Hub
 
 One of the Forms, not a feature of its own (Tim, Dec 7 2026: "Can we just
