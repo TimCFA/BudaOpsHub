@@ -19,11 +19,12 @@ class TabOrder(unittest.TestCase):
         row = page[page.index('<div class="tabs" role="tablist">'):page.index('</div>\n  </div>', page.index('<div class="tabs" role="tablist">'))]
         tabs = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)', row)
         # One row for everyone since Dec 8 2026 (Tim: "the bottom bar to be the same for all levels",
-        # every page reached the same way): the bar's places, the six categories as menus, Manage.
+        # every page reached the same way): the bar's places, the categories as menus (Leaderboards
+        # its own since Dec 11 2026), Manage.
         items = re.findall(r'<button type="button" class="tab( [\w -]+)?"[^>]*data-view="(\w+)"[^>]*>([^<]+)|<div class="tab-group" data-cat="(\w+)">', row)
         shown = [(name.strip() or cat) for cls, view, name, cat in items
                  if not re.search(r'locked-only', cls or '') and view != 'roles']
-        self.assertEqual(shown, ['Home', 'Set Ups', 'lists', 'Waste', 'scoreboards', 'talent', 'plan', 'requests', 'culture', 'Manage'])
+        self.assertEqual(shown, ['Home', 'Set Ups', 'lists', 'Waste', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture', 'Manage'])
         for gone in ('full-only', 'hc-only', 'pf-only', 'manager-only'):
             self.assertNotIn(gone, ' '.join(c for c, *_ in items))
 

@@ -17,7 +17,7 @@
 // (app.py PRIVATE_SECTIONS), so signing in fetches it right away, and
 // locking reloads the page to clear it from the device.
 
-const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'ourwhy', 'hospitality', 'roles'];
+const LAUNCH_VIEWS = ['home', 'hub', 'positions', 'schedule', 'wastelog', 'scoreboard', 'zonereset', 'huddle', 'timers', 'foodsafety', 'safecount', 'prepboard', 'calendar', 'tasks', 'forms', 'manage', 'headcount', 'talent', 'newhires', 'trials', 'guides', 'pea', 'celebrate', 'ourwhy', 'hospitality', 'leaderboards', 'roles'];
 // Tasks (the Pass, pass.js) is off every tab for now (Tim, Dec 4 2026: "No
 // one is using it right now so its just taking up precious realestate ... It
 // will definitely be a future feature so we can still keep it in the hub,

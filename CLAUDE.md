@@ -95,16 +95,16 @@ never opened one starts on its Prep Board.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
-category"): every page is in one of six categories with one name everywhere
-(`CATS` in bottom-nav.js: Lists, Scoreboards, Talent, Plan, Requests,
-Culture), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
+category"): every page is in one of seven categories with one name everywhere
+(`CATS` in bottom-nav.js: Lists, Scoreboards, Leaderboards, Talent, Plan,
+Requests, Culture; Leaderboards since Dec 11 2026), or is one of the bar's own (`HUB_FOOT`). Plan and Requests were
 one, "Plan and order", until Tim split them (Dec 9 2026: "Plan could house
 set ups, schedule, calendar, schedule builder ... Order houses all of the
 forms, maybe we combine task delegation on this one"; he took "Requests"):
 Plan is the Schedule, Schedule Builder, Calendar, Forecast and Roles;
 Requests is Forms, Hospitality Supplies and Tasks (still switched off). Set
 Ups stays on the bar. A category's name lives in `CATS` only; the
-computer's menu label is drawn from it. Hub shows the six as its
+computer's menu label is drawn from it. Hub shows the seven as its
 groups; the computer's tab row is Home, Set Ups, Lists, Waste, then the
 Scoreboards, Talent, Plan, Requests and Culture menus, then Manage, the same
 row for everyone: each menu is filled from `CATS` through `can()`
@@ -123,7 +123,7 @@ from 640px); Your go-tos, big icons (8 for leaders, 4 for the team), the pages
 this person opens most on this device (`cfaBudaVisits`, a visit counts half
 after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
-other page in the six categories (`CATS`), each one white card of rows, three
+other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
 phone in the groups' order; Manage, Feedback and Dark mode in a small row at
 the foot. A page added later lands in a group by its `PAGES` group
@@ -1250,6 +1250,42 @@ and the handoff it's missed most at; days the hub can't split by zone
 none. The TX tab (two links)
 and the LX tab are gone; the GX, TX and LX pages themselves are as they were.
 English only. Tests: `tests/test_scoreboard_week.py`.
+
+## Leaderboards
+
+Its own category, the seventh (Tim, Dec 11 2026: "leaderboards should be
+accessible to all and we will have a few different leaderboards"; on the
+card he picked its own category over a page under Scoreboards; he approved
+the mock-up). One page, `/leaderboards` (`leaderboards.py` the rules,
+app.py "LEADERBOARDS" reads and serves, `static/js/leaderboards.js`,
+`static/css/leaderboards.css`, prefix `lb`). Three tabs, each person only
+their tier's (Tim: "Show them only the ones that pertain to their tier";
+`TABS_FOR`): Team for everyone signed in, Trainers for Trainers and up,
+Leaders for Team Leads and up (Team Leads also seeing Trainers is the
+build's reading). Week / Month / Quarter. Nobody types anything in: Team is
+zones finished (the tally's `closers`; `zoneClosers` per zone gives the
+Specialists: each zone's pro, the utility player, streaks), shift wins
+(post-huddle) and shout-outs received; Trainers is PEAs given, people rated
+and the new hire PEA rate (`home_lines.pea_rate`'s count); Leaders score
+rates (Tim: "scoring someone on their rate of completion"; `RATE_MIN` 3 to
+be ranked): timers on time, zone resets as Lead Captain, PEAs on your shifts,
+huddles closed, priorities hit, waste by its deadlines, Set Ups ready on
+time; and counts: PEAs given, food safety walkthroughs, shout-outs given.
+PEAs on your shifts count shifts, not submission times: a PEA credits the
+last shift that person worked that position before it, up to a week back
+(`pea_shift_credit`); the leader is the front's Lead Captain, on the
+kitchen the Team Leads and directors placed that daypart. Below Team Lead a
+board is the top five and your own row (`_cut`), never who is last. Set Ups
+ready on time (Tim, Dec 11 2026): AM (dayparts before 2 PM) by 8 PM the
+night before, PM (Mid, Dinner, Close) by 10 AM that day, no grace; ready is
+the first moment every spot is filled, noted by the page when it saves Set
+Ups (`lbSuCheck`, POST `/api/leaderboards/setups`), one record a side and
+half under `leaderboards/setups/<date>`, never a saved-state section;
+credit to whoever filled the most spots; a half whose schedule wasn't in by
+its deadline doesn't count; a call-in after doesn't undo it. Worked out at
+most every five minutes a period, nothing else stored. The podium is navy
+(medal colours stay on badges). English only. Tests:
+`tests/test_leaderboards.py`.
 
 ## Our Why
 

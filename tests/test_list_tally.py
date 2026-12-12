@@ -125,7 +125,8 @@ class Plan(unittest.TestCase):
     def test_every_finished_day_gets_its_record_and_today_none(self):
         self.assertEqual(sorted(self.plan['tally']), ['2026-09-04', '2026-11-08', '2026-11-09', '2026-11-22'])
         self.assertEqual(self.plan['tally']['2026-09-04'], {H[0]: {'lead': '', 'checked': 3, 'total': 74, 'zones': zones(3)}})      # no name to be had: kept without one
-        self.assertEqual(self.plan['tally']['2026-11-08'][H[0]], {'lead': 'Dana Reyes', 'checked': 10, 'total': 74, 'zones': zones(10), 'closers': [['AR', 1]]})   # the Dining Room, all ten ticked
+        self.assertEqual(self.plan['tally']['2026-11-08'][H[0]], {'lead': 'Dana Reyes', 'checked': 10, 'total': 74, 'zones': zones(10), 'closers': [['AR', 1]],
+                                                                    'zoneClosers': [['Dining Room', ['AR']]]})   # the Dining Room, all ten ticked, and which zone (Leaderboards)
         self.assertEqual(self.plan['tally']['2026-11-08'][H[1]], {'lead': 'Ben Cole/Dana Reyes', 'checked': 4, 'total': 74, 'zones': zones(4)})
 
     def test_a_trimmed_days_record_is_never_rewritten_to_nothing(self):
@@ -373,7 +374,8 @@ class Server(unittest.TestCase):
         appmod._lists.update(tally=None)
         self.store.writes.clear()
         appmod._lists_upkeep(TODAY)
-        self.assertEqual(self.store.data[f'{list_tally.TALLY_PATH}/2026-11-08'][H[0]], {'lead': 'Dana Reyes', 'checked': 10, 'total': 74, 'closers': [['AR', 1]], 'zones': zones(10)})   # closers kept as they were
+        self.assertEqual(self.store.data[f'{list_tally.TALLY_PATH}/2026-11-08'][H[0]], {'lead': 'Dana Reyes', 'checked': 10, 'total': 74, 'closers': [['AR', 1]], 'zones': zones(10),
+                                                                                       'zoneClosers': [['Dining Room', ['AR']]]})   # closers kept as they were
         self.assertEqual(self.store.data[f'{list_tally.TALLY_PATH}/2026-09-04'][H[0]]['zones'], zones(3))
         self.assertEqual(sorted(p for p in self.store.writes if p.startswith(list_tally.TALLY_PATH)), [f'{list_tally.TALLY_PATH}/2026-09-04', f'{list_tally.TALLY_PATH}/2026-11-08'])
         self.assertFalse([p for p in self.store.writes if p.startswith(appmod.STATE_ROOT) or p.startswith(appmod.PRE_TRIM_BACKUP)])     # no saved section, and the copy is only read

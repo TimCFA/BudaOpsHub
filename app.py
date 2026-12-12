@@ -749,7 +749,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality',
+    '/schedule/build', '/lists/hospitality', '/leaderboards',
 )
 
 # Our Team became Profiles (Dec 3 2026): an old link to /team lands there.
@@ -4410,6 +4410,177 @@ def team_badges():
         return _badges_reply({'error': 'Couldn’t load badges.'}, 503)
     recent.sort(key=lambda r: -r['at'])
     return _badges_reply({'recent': recent[:40], 'quarterLabel': badges.quarter_label(badges.quarter_of(_badges_today()))})
+
+# ===== LEADERBOARDS (Dec 11 2026) =====
+# Team, Trainers and Leaders boards (leaderboards.py has the rules), each
+# person seeing their tier's tabs (Tim, Dec 11 2026). Worked out from what
+# the hub already keeps: the list tally (and the ticks the saved state still
+# holds), Set Ups and its history, Levelset's PEAs, Timers, Huddle, Celebrate,
+# the waste log's deadlines (Systems), food safety walkthroughs; the one new
+# record is when each half-day's Set Ups was first ready, under
+# leaderboards/setups/<date>, never a saved-state section. Worked out at most
+# every LB_SECONDS a period, then cut down per person.
+import leaderboards
+
+LB_SECONDS = 300
+LB_SPOT_DAYS = 100        # Set Ups days read: a quarter, and a week before it for the PEAs
+_lb = {'built': {}, 'lock': threading.Lock(), 'ready': None, 'ready_lock': threading.Lock()}
+
+def _lb_ratings(pea):
+    """Levelset's PEAs as [{at, employee, leader, position}]: Levelset itself
+    when it answers (90 days), else the last sync saved in the pea section."""
+    token = levelset_sync.configured_token()
+    live = _pea_board_ratings(token)[0] if token else None
+    if live is not None:
+        return live
+    pea = pea if isinstance(pea, dict) else {}
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    lst = lambda k: ratings.get(k) if isinstance(ratings.get(k), list) else []
+    names, positions, out = lst('names'), lst('positions'), []
+    for r in lst('rows'):
+        try:
+            out.append({'at': str(r[0]), 'employee': names[r[1]], 'position': positions[r[4]],
+                        'leader': names[r[3]] if isinstance(r[3], int) and 0 <= r[3] < len(names) else ''})
+        except (IndexError, TypeError, KeyError):
+            continue
+    return out
+
+def _lb_ready_all():
+    """Every half-day's Set Ups record, read once and kept in memory."""
+    with _lb['ready_lock']:
+        if _lb['ready'] is None:
+            got = db.reference(leaderboards.SETUPS_PATH).get()
+            _lb['ready'] = got if isinstance(got, dict) else {}
+        return _lb['ready']
+
+def _lb_trainer_rate():
+    """A trainer's new hire PEA rate (home_lines.pea_rate), the New Hires
+    page's report built once for all of them."""
+    try:
+        if not _ensure_cache():
+            return None
+        today = _turnover_today()
+        set_ups, rosters, history = _trainee_hours_live()
+        off = []
+        store = app.extensions.get('roster_off_store')
+        if store is not None:
+            try:
+                store.ensure()
+                off = list(roster_off_api.fold(store.events.values()).values())
+            except roster_off_api.Unavailable:
+                pass
+        pea_of, pea_source = _new_hire_peas((_read_sections() or {}).get('pea'))
+        if pea_source is None:
+            return None
+        people = trainee_hours.report(_profiles_all(), set_ups, rosters, history, _trainee_hours_kept(), today,
+                                      off=off, plans=_trainee_plans(), pea_of=pea_of, pea_source=pea_source,
+                                      pairs=_train_pairs(), kept_trainers=_trainee_trainers_kept())['people']
+    except Exception as e:
+        print(f'[LEADERBOARDS] trainer rate not read: {type(e).__name__}')
+        return None
+    return lambda name: home_lines.pea_rate(name, people, today)
+
+def _lb_sources(now_ms):
+    tz = levelset_sync.STORE_TZ
+    today = datetime.now(tz).date()
+    sections = _read_sections() or {}
+    ops = sections.get('ops') if isinstance(sections.get('ops'), dict) else {}
+    setups = sections.get('setups') if isinstance(sections.get('setups'), dict) else {}
+    history = sections.get('history') if isinstance(sections.get('history'), dict) else {}
+    posa = setups.get('posAssignments') if isinstance(setups.get('posAssignments'), dict) else {}
+    setup_history = history.get('setupHistory')
+    try:
+        tally = dict(_lists_tally())
+    except Exception as e:
+        print(f'[LEADERBOARDS] tally not read: {type(e).__name__}')
+        tally = {}
+    # The days the saved state still holds ticks for, today included, counted now.
+    ticks = ops.get('zoneChecklistState') if isinstance(ops.get('zoneChecklistState'), dict) else {}
+    for day in ticks:
+        if isinstance(day, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', day) and day <= today.isoformat():
+            rec = list_tally.tally_day(day, ticks.get(day), posa, setup_history, tally.get(day))
+            if rec:
+                tally[day] = rec
+    pea = sections.get('pea') if isinstance(sections.get('pea'), dict) else {}
+    waste_days = []
+    store = app.extensions.get('systems_store')
+    if store is not None:
+        try:
+            store.ensure()
+            cfg, nones = systems_api.fold(store.events.values())
+            first = leaderboards.period_range('quarter', today)[0]
+            waste_days = systems_api.waste_checks(_systems_waste_entries(), nones, cfg, tz, first, today, now_ms)
+        except Exception as e:
+            print(f'[LEADERBOARDS] systems not read: {type(e).__name__}')
+    first_spot = (today - timedelta(days=LB_SPOT_DAYS)).isoformat()
+    try:
+        ready = _lb_ready_all()
+    except Exception as e:
+        print(f'[LEADERBOARDS] set ups ready not read: {type(e).__name__}')
+        ready = {}
+    return {'tz': tz, 'people': _pass_people(), 'ratings': _lb_ratings(pea),
+            'aliases': pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {},
+            'tally': tally, 'spots': leaderboards.spots_by_day(posa, setup_history, first_spot, today.isoformat()),
+            'timer_events': _badges_events('timer_store'), 'huddle_events': _badges_events('huddle_store'),
+            'celebrate_events': _badges_events('celebrate_store'), 'waste_days': waste_days,
+            'food_safety': ops.get('foodSafetyWalkthroughs') if isinstance(ops.get('foodSafetyWalkthroughs'), dict) else {},
+            'setups_ready': ready, 'trainer_rate': _lb_trainer_rate()}
+
+def _lb_built(period):
+    with _lb['lock']:
+        got = _lb['built'].get(period)
+        if got and time.monotonic() - got[0] < LB_SECONDS:
+            return got[1]
+    now_ms = int(time.time() * 1000)
+    built = leaderboards.build(_lb_sources(now_ms), period, datetime.now(levelset_sync.STORE_TZ).date(), now_ms)
+    with _lb['lock']:
+        _lb['built'][period] = (time.monotonic(), built)
+    return built
+
+@app.route('/api/leaderboards')
+def leaderboards_board():
+    """The boards for the signed-in person's tier (?period=week|month|quarter);
+    under View as, that person's (_seen_me)."""
+    p = _seen_me()
+    if not p:
+        return _badges_reply({'error': 'Sign in to see the leaderboards.'}, 401)
+    period = request.args.get('period') if request.args.get('period') in leaderboards.PERIODS else 'week'
+    try:
+        built = _lb_built(period)
+    except Exception as e:
+        print(f'[LEADERBOARDS] not worked out: {type(e).__name__}: {e}')
+        return _badges_reply({'error': 'Couldn’t load the leaderboards.'}, 503)
+    me_name = p['name'] if p.get('id') != 'director' else ''
+    return _badges_reply({'me': me_name, 'role': p.get('role'), **leaderboards.view_for(built, p.get('role'), me_name)})
+
+@app.route('/api/leaderboards/setups', methods=['POST'])
+def leaderboards_setups():
+    """A page's note on a half-day's Set Ups (leaderboards.js): counted for
+    someone signed in by name; a shared PIN or a store device is noted
+    without a name, so it times the half-day but credits nobody."""
+    if not _pass_me() and not session.get('device'):
+        return _badges_reply({'error': 'Sign in.'}, 401)
+    body = request.get_json(silent=True) if request.content_length and request.content_length < 2000 else None
+    tz = levelset_sync.STORE_TZ
+    try:
+        note = leaderboards.clean_ready(body if isinstance(body, dict) else {}, datetime.now(tz).date())
+    except ValueError:
+        return _badges_reply({'error': 'Not a Set Ups note.'}, 400)
+    me = _pass_me()
+    by = me['name'] if me and me.get('id') != 'director' else ''
+    k = leaderboards.setups_key(note['side'], note['half'])
+    try:
+        ready = _lb_ready_all()
+        with _lb['ready_lock']:
+            old = (ready.get(note['date']) or {}).get(k)
+            new = leaderboards.note_ready(old, note, by, int(time.time() * 1000))
+            if new != old:
+                db.reference(f"{leaderboards.SETUPS_PATH}/{note['date']}/{k}").set(new)
+                ready.setdefault(note['date'], {})[k] = new
+    except Exception as e:
+        print(f'[LEADERBOARDS] set ups note not kept: {type(e).__name__}')
+        return _badges_reply({'error': 'Not kept.'}, 503)
+    return _badges_reply({'ok': True, 'ready': bool(new.get('ready'))})
 
 # ===== TRIALS (Dec 3 2026) =====
 # Trainer and Team Lead trials, rebuilt from the playbooks (trials_api.py; the

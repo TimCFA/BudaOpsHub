@@ -241,9 +241,9 @@ class HubLayout(unittest.TestCase):
     def test_six_groups_by_when_a_page_is_used(self):
         g = self.groups()
         # One name each everywhere (Tim, Dec 8 2026: "segmenting the website more clearly");
-        # Plan and order split into Plan and Requests (Tim, Dec 9 2026).
-        self.assertEqual(list(g), ['lists', 'scoreboards', 'talent', 'plan', 'requests', 'culture'])
-        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'"):
+        # Plan and order split into Plan and Requests (Tim, Dec 9 2026); Leaderboards its own (Dec 11 2026).
+        self.assertEqual(list(g), ['lists', 'scoreboards', 'leaderboards', 'talent', 'plan', 'requests', 'culture'])
+        for label in ("label: 'Lists', es: 'Listas'", "label: 'Scoreboards', es: 'Tableros'", "label: 'Plan', es: 'Planear'", "label: 'Requests', es: 'Solicitudes'", "label: 'Culture', es: 'Cultura'", "label: 'Leaderboards', es: 'Clasificaciones'"):
             self.assertIn(label, self.js)
         self.assertNotIn("label: 'Plan and order'", self.js)
 
