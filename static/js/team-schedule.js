@@ -106,12 +106,39 @@ function tsWeekTotals(days, key){
   return {mins, count, text: `${count} ${count === 1 ? 'shift' : 'shifts'} · ${Math.round(mins / 6) / 10} hrs`};
 }
 
+// Your next shift, first and big (Dec 13 2026, HotSchedules down: the hub is
+// where the team looks for it now): today's while it hasn't ended, else the
+// next day on the week shown with one. Nothing once the week's are done.
+function tsNextShift(days, key){
+  const now = typeof rnNowMins === 'function' ? rnNowMins() : new Date().getHours() * 60 + new Date().getMinutes();
+  for(const d of days){
+    if(d.iso < today) continue;
+    const mine = tsShifts(d.iso).filter(s => s.key === key).sort((a, b) => tsStartOf(a) - tsStartOf(b));
+    const left = d.iso === today ? mine.filter(s => { const b = (s.blocks || [s]); const a = parseShiftTimeToMinutes(b[0].start); let z = parseShiftTimeToMinutes(b[b.length - 1].end); if(a === null || z === null) return true; if(z <= a) z += 1440; return z > now; }) : mine;
+    if(left.length) return {day: d, shifts: left};
+  }
+  return null;
+}
+function tsNextHtml(days, key){
+  const n = tsNextShift(days, key);
+  if(!n) return '';
+  const tomorrow = toLocalISODate(new Date(new Date(today + 'T12:00:00').getTime() + 864e5));
+  const when = n.day.iso === today ? {en: 'Today', es: esText('Today')} : n.day.iso === tomorrow ? {en: 'Tomorrow', es: esText('Tomorrow')} : {en: `${n.day.long}, ${n.day.date}`, es: ''};
+  const side = [...new Set(n.shifts.map(s => TS_SIDE_LABEL[s.side]))].join(' · ');
+  return `<div class="ts-next">
+      <span class="ts-next-k">Next shift${esSpan(esText('Next shift'))}</span>
+      <b class="ts-next-time">${n.shifts.map(tsSpan).map(escapeHtml).join(', ')}</b>
+      <span class="ts-next-when">${escapeHtml(when.en)}${when.es ? esSpan(when.es) : ''}${side ? ` · ${escapeHtml(side)}` : ''}</span>
+    </div>`;
+}
+
 function tsMyWeekHtml(days, me){
   return `<section class="ts-card ts-mine">
     <div class="ts-card-head">
       <div><h3>${escapeHtml(me.person.name)}</h3><p>${tsWeekTotals(days, me.person.key).text}</p></div>
       ${me.signedIn ? '' : `<button type="button" class="ld-link" data-ts-clear>Not you?${esSpan(esText('Not you?'))}</button>`}
     </div>
+    ${tsNextHtml(days, me.person.key)}
     <ul class="ts-days">${tsWeekRows(days, me.person.key, me.signedIn)}</ul>
   </section>`;
 }

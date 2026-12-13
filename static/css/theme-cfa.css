@@ -3521,6 +3521,17 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ts-day-shifts em{font-style:normal;font-size:12px;color:var(--text-secondary);margin-left:8px;}
 .ts-day.is-off .ts-day-shifts{color:var(--text-tertiary);}
 .ts-day.is-today{background:var(--cfa-soft);margin:0 -16px;padding:10px 16px;}
+/* Your next shift on top of your week (Dec 13 2026), on navy as the stats are;
+   an off day is a quiet short row, so the days you work stand out. */
+.ts-next{display:flex;flex-direction:column;gap:2px;margin:4px 0 10px;padding:12px 14px;border-radius:12px;background:var(--cfa-navy);color:#F4F7FA;}
+.ts-next-k{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,247,250,.8);}
+.ts-next-k .es,.ts-next-when .es{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px;color:rgba(244,247,250,.7);font-style:italic;}
+.ts-next-time{font-family:var(--font-display);font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums;}
+.ts-next-when{font-size:14px;font-weight:600;}
+.ts-day.is-off{padding:6px 0;}
+.ts-day.is-off .ts-day-name{font-size:13px;font-weight:600;color:var(--text-secondary);}
+.ts-day.is-off .ts-day-name small{display:inline;margin-left:6px;}
+.ts-day.is-off .ts-day-shifts{font-size:14px;}
 .ts-find-label{display:block;font-weight:700;font-size:16px;margin-bottom:6px;}
 .ts-find.is-look{padding:12px 16px;} .ts-find.is-look .ts-find-label{font-size:15px;}
 .ts-find input{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);}

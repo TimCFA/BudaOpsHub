@@ -82,6 +82,7 @@ html[data-theme="dark"] .sd-way-i{color:var(--ink-navy);}
 .sd-banner-k{font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;opacity:.88;}
 .sd-banner-big{font:700 26px/1.1 var(--font-display);}
 .sd-banner-sub{font-size:14.5px;opacity:.95;line-height:1.35;}
+.sd-held .sd-btn.is-white{position:relative;align-self:flex-start;margin-top:8px;background:#fff;color:var(--cfa-navy);}
 .sd-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px;}
 .sd-tiles.is-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 2px;}
 .sd-tile{display:flex;flex-direction:column;min-width:0;padding:12px 14px;border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
@@ -267,6 +268,9 @@ html[data-theme="dark"] .sd-tog.is-on::after{background:var(--cfa-bg);}
   .sd-week{width:100%;justify-content:space-between;}
   .sd-top-r .sd-btn{flex:1 1 30%;padding:0 10px;}
   .sd-top-r .sd-btn.is-red{flex-basis:100%;min-height:50px;font-size:16px;}
+  /* The tools are a compact wrap on a phone, so the week shows in the first screen (Dec 13 2026). */
+  .sd-top-r .sd-btn.is-quiet{flex:1 1 auto;min-height:38px;padding:0 10px;font-size:13px;gap:6px;}
+  .sd-top-r .sd-btn.is-red{min-height:46px;}
   .sd-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .sd-tile b{font-size:24px;}
   .sd-card-h .sd-seg{display:flex;width:100%;}
