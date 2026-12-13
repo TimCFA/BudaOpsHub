@@ -1761,6 +1761,22 @@ requests, and phase 3's first part, the numbers, are the next two sections). Eng
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
 reader in node).
 
+## Weekly roster upload
+
+Manage → Uploads reads the HotSchedules Weekly Roster export (a row a
+person, each day's Shift / Schedule / Job), and since Dec 13 2026 the same
+week as a row a shift (Tim: the Dec 14-19 roster came as "Date, Day, Name,
+HotSchedules Name, Last Name, First Name, Preferred Name, Start Time, End
+Time, Hours, Notes"; `wriParseShiftList` in weekly-roster-import.js). That
+layout has no Schedule or Job, so Front or Kitchen, Team Leader and In
+training come from each person's latest day on the rosters of the last six
+weeks, and the review says so. A name is the one roster name with their
+last name and first (or preferred) name, else their first and last name as
+HotSchedules has them, never the preferred name. Someone the rosters don't
+know is asked FOH or BOH on the review, never guessed. Truck time can't be
+told from floor time there; the file's notes show on the review. The week
+comes from the file's dates. Tests: `tests/test_roster_shift_list.py`.
+
 ## The team's requests
 
 Phase 2 of the scheduler (Tim, Dec 3 2026: "Build it as mocked up";

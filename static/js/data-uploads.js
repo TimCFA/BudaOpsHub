@@ -406,6 +406,8 @@ function duDetect(file, text, workbook){
   if(/Comparison:\s*[\d/]+\s*-\s*[\d/]+/.test(head)) return 'cem';
   const firstLine = head.split(/\r?\n/)[0] || '';
   if(/(^|,)"?Employee"?(,|$)/.test(firstLine) && /Mon Shift/.test(firstLine)) return 'roster';
+  // The roster as a row a shift (Date, Name, Start Time, End Time; Dec 13 2026).
+  if(typeof wriIsShiftList === 'function' && typeof parseCsv === 'function' && wriIsShiftList((parseCsv(firstLine)[0] || []).map(h => h.replace(/^\uFEFF/, '').trim()))) return 'roster';
   if(duLooksLikeTeamDates(head)) return 'teamDates';
   if(/Daypart Hours Swap/i.test(head)) return 'productivity';
   if(/Daypart\s*Hours\s*Swap/i.test(head.replace(/\u0000/g, ''))) return 'productivity';
@@ -487,13 +489,15 @@ async function duImportCem(file, text, buffer){
 }
 
 function duImportRoster(file, text){
-  const {result, unrecognized, offFloor, truck, admin} = parseWeeklyRosterCsv(text);
+  const {result, unrecognized, offFloor, truck, admin, weekStart, shiftList} = parseWeeklyRosterCsv(text);
   weeklyImportParsed = result;
   weeklyImportTruck = truck || {};
   weeklyImportAdmin = admin || {};
   weeklyImportUnrecognized = unrecognized;
   weeklyImportOffFloor = offFloor;
-  weeklyImportFileStart = weeklyRosterStartFromFileName(file.name);
+  // The week from the file name, else (a row a shift) from the file's own dates.
+  weeklyImportFileStart = weeklyRosterStartFromFileName(file.name) || weekStart || null;
+  weeklyImportShiftList = shiftList || null;
   weeklyImportActiveDay = HS_DAY_ORDER[0];
   weeklyImportPendingFile = file.name;
   showWeeklyImportPreview();
