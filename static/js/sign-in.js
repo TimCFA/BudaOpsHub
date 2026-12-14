@@ -30,6 +30,14 @@ function siLeadKey(key){
   const section = STATE_SECTION_OF[key];
   return section === 'rosters' || (section === 'setups' && !SI_ANY_SIGN_IN_KEYS.includes(key));
 }
+// The store's PEAs (/pea: Levelset's board and Insights): Trainers and up
+// (Tim, Dec 13 2026, from View as a Team Member: "I want to restrict this
+// information for trainer and above"). A Team Member keeps their own scores
+// (Home's Your PEA, their profile). app.py _trainer_or_up says the same.
+function siTrainerOrUp(){
+  if(typeof launchManager !== 'undefined' && launchManager) return true;
+  return !!siIdentity.name && ['trainer', 'lead', 'admin', 'director', 'manager'].includes(siIdentity.role);
+}
 function siLeadOrUp(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return !!siIdentity.name && ['lead', 'admin', 'director', 'manager'].includes(siIdentity.role);

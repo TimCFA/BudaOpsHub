@@ -58,7 +58,9 @@ const PSC_CRUSHING = 2.75, PSC_RISE = 1.75;   // pea_mine.TIERS
 function pscTierOf(avg){ return avg >= PSC_CRUSHING ? 'crushing' : avg >= PSC_RISE ? 'rise' : 'notyet'; }
 
 // Everyone signed in by name or a manager PIN (navigation.js, bottom-nav.js can()).
-function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }   // everyone signed in (Tim, Dec 2 2026)
+// Trainers and up since Dec 13 2026 (Tim: "restrict this information for
+// trainer and above"; it was everyone signed in from Dec 2). sign-in.js.
+function pscShown(){ return typeof siTrainerOrUp === 'function' && siTrainerOrUp(); }
 // Team and Raters: Team Leads and up (Tim, Dec 4 2026, his pick; they were a
 // manager session's in Directors). A Team Lead's are read only (team-pea.js).
 function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }
@@ -516,7 +518,8 @@ function pscRender(){
   const root = document.getElementById('peaRoot');
   if(!root) return;
   if(!pscShown()){
-    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs</h2></div><p class="psc-none">Sign in with your clock-in PIN to see the PEAs.</p>`;
+    const out = typeof scSignedOut === 'function' && scSignedOut();
+    root.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs</h2></div><p class="psc-none">${out ? 'Sign in with your clock-in PIN to see the PEAs.' : 'The store’s PEAs are for Trainers and up. Your own scores are on your Home and your profile.'}</p>`;
     return;
   }
   const d = pscData;

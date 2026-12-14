@@ -186,7 +186,7 @@
       case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
       case 'vendors': return lead();   // Team Leads and up read it; the Admin Team keeps it (vendors.js avShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
-      case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());   // everyone signed in (Tim, Dec 2 2026)
+      case 'pea': return typeof siTrainerOrUp === 'function' && siTrainerOrUp();   // Trainers and up (Tim, Dec 13 2026; pea-board.js pscShown)
       case 'knownumbers': return typeof knPageShown === 'function' ? knPageShown() : false;
       case 'headcount': return typeof pfAllowed === 'function' && pfAllowed();   // Profiles: your own, or the list for Team Leads and up (profiles.js)
       case 'newhires': return typeof hcTalentFull === 'function' && hcTalentFull();   // directors, the Admin Team, a Talent Leader (headcount.js)

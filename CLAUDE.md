@@ -1010,9 +1010,14 @@ on those keys too. Tests: `tests/test_pea_whole_save.py`.
 
 The live PEA scoreboard has its own page (named PEAs since Dec 4 2026; it was PEA Scores) (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
-information more"), for everyone signed in by name or a manager PIN (Tim,
-Dec 2 2026: "accessible by all team members"; `pscShown` / `scSignedOut`,
-server `_signed_in_by_name`), never a signed-out device. The server reads
+information more"), for Trainers and up and a manager PIN (Tim, Dec 13 2026,
+from View as a Team Member: "I want to restrict this information for trainer
+and above"; it was everyone signed in from Dec 2), never a Team Member, a
+new hire or a signed-out or store device: `pscShown` is `siTrainerOrUp`
+(sign-in.js), which Hub, its go-tos and search, the computer's menus
+(`can()`, `pea-off`) and the address (navigation.js) follow; server
+`_trainer_or_up` refuses `/api/pea/board` before Levelset is asked. A Team
+Member's own scores stay theirs (Home's Your PEA, their profile). The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
 `/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);

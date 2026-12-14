@@ -3031,7 +3031,7 @@ body.rn-evs-on{overflow:hidden;}
 .wd-bar-row.is-wide{grid-template-columns:96px 1fr 92px;}
 /* Safe Count: hidden from Team Members and Trainers (fohoe-and-safecount.js scSyncVisibility) */
 body.sc-hidden [data-view="safecount"]{display:none !important;}
-body.sc-signed-out .tab[data-view="pea"]{display:none !important;}   /* PEAs: everyone signed in (pea-board.js) */
+body.pea-off .tab[data-view="pea"]{display:none !important;}   /* PEAs: Trainers and up (pea-board.js pscShown) */
 
 /* Waste Summary: correct an entry logged as the wrong item (waste-dash.js) */
 .wd-entry-go{display:inline-flex;align-items:center;gap:6px;flex:none;}

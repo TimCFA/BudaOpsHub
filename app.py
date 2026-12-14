@@ -2499,6 +2499,8 @@ def _pea_on_team(ratings, aliases):
 def pea_board_get():
     if not _signed_in_by_name():
         return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
+    if not _trainer_or_up():
+        return jsonify({'error': 'The store’s PEAs are for Trainers and up.'}), 403
     token = levelset_sync.configured_token()
     if not token:
         return jsonify({'error': 'not_configured', 'message': 'Levelset isn’t connected to the hub yet.'}), 503
@@ -3146,6 +3148,15 @@ def _signed_in_by_name():
         return True
     user = session.get('user') if isinstance(session.get('user'), dict) else {}
     return bool(user.get('name'))
+
+def _trainer_or_up():
+    # The store's PEAs (/api/pea/board: Levelset's board and Insights):
+    # Trainers and up (Tim, Dec 13 2026: "restrict this information for
+    # trainer and above"). sign-in.js siTrainerOrUp says the same.
+    if session.get('manager'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return bool(user.get('name')) and user.get('role') in ('trainer', 'lead', 'admin', 'director')
 
 def _lead_or_up():
     if session.get('manager'):

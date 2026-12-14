@@ -205,7 +205,8 @@ function scSyncVisibility(){
   if(typeof hcSyncTab === 'function') hcSyncTab();   // Our Team: directors and the Admin Team
   const hide = scHidden();
   document.body.classList.toggle('sc-hidden', hide);
-  document.body.classList.toggle('sc-signed-out', scSignedOut());   // PEAs' tab
+  document.body.classList.toggle('sc-signed-out', scSignedOut());
+  document.body.classList.toggle('pea-off', !(typeof siTrainerOrUp === 'function' && siTrainerOrUp()));   // PEAs' tab: Trainers and up
   if(typeof launchSubnavRender === 'function' && document.getElementById('zoneresetView').classList.contains('active')){
     launchSubnavRender('zonereset');
     if(typeof renderZoneResetCard === 'function') renderZoneResetCard();   // leaders and the team see different pages (zone-page.js)
