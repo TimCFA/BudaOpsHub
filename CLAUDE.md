@@ -1248,6 +1248,15 @@ a tap on a name starts the view, "Find someone" narrows it past six people
 header's button is "Back to me", one tap from any view (the bar's Change
 opens the sheet). Tests: `tests/test_view_as.py`.
 
+Never the sign-in sheet while viewing (Tim, Dec 13 2026: View as "keeps
+causing a freeze of the app"): a save put back under View as opened it over
+the page, Sign out and all, so `siOpen` shows its reason as a line instead.
+The sheet's person or View starts through `vaGo`, which lets a save of the
+viewer's own that is out or waiting finish first (4 seconds at most), so it
+isn't put back. Scoreboards → Waste (a team member's first tab) asked for
+`/api/waste/rows` on every draw when the read failed: a failed read waits a
+minute (`wpFailedAt`). Tests: `tests/test_view_as_freeze.py`.
+
 ## Active employees only
 
 With Require sign-in on (Manage → Team and sign-in; Tim, Dec 6 2026: "greatly

@@ -122,6 +122,25 @@ function vaStart(role, name){
   launchManager = role === 'admin';
   vaRedraw();
 }
+// From the sheet: the viewer's own changes go out first (Dec 13 2026, Tim:
+// View as "keeps causing a freeze of the app"). A change of theirs still
+// saving as a view starts was put back by the save that followed (the view
+// can't save), and that save opened the sign-in sheet over the page they
+// were looking at. So a save that's out or waiting is let finish, a few
+// seconds at most, then the view starts as before.
+let vaGoing = false;
+async function vaGo(role, name){
+  if(vaGoing) return;
+  vaGoing = true;
+  try{
+    if(!vaAs && typeof stateHasUnsent === 'function' && typeof saveState === 'function' && stateHasUnsent()){
+      await Promise.race([Promise.resolve(saveState()).catch(() => {}), new Promise(r => setTimeout(r, VA_SAVE_WAIT_MS))]);
+    }
+  }catch(e){ /* the view starts all the same */ }
+  vaGoing = false;
+  vaStart(role, name);
+}
+const VA_SAVE_WAIT_MS = 4000;
 // Back to himself.
 function vaStop(){
   if(!vaReal){ vaAs = null; vaRedraw(); return; }
@@ -244,12 +263,12 @@ function vaSheet(){
     if(who){
       vaPick.name = who.dataset.vaPerson;
       vaClose();
-      vaStart(vaPick.role, vaPick.name);
+      vaGo(vaPick.role, vaPick.name);
       return;
     }
     if(e.target.closest('[data-va-go]')){
       vaClose();
-      vaStart(vaPick.role, vaPick.name);
+      vaGo(vaPick.role, vaPick.name);
     }
   });
   // Typing redraws the list under the box, never the box.

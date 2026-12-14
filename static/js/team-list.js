@@ -234,7 +234,8 @@ function renderTeamList(){
   const root = document.getElementById('teamListRoot');
   if(!root) return;
   const {rows, loaded} = tlPeople();
-  if(!loaded && typeof hcLoad === 'function') hcLoad();
+  // Only when nothing came: a reply without the list would ask again on every draw.
+  if(!loaded && !(typeof hcData !== 'undefined' && hcData) && typeof hcLoad === 'function') hcLoad();
   tlRowsShown = rows;
   const shifts = loaded ? tlLastShifts() : null;
   const real = r => r.kind !== 'director' || r.name;
