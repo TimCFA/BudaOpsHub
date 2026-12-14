@@ -95,6 +95,7 @@ function sdWeekRange(monday){
   return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} – ${b.getDate()}` : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}`;
 }
 function sdWeekOff(monday){ return Math.round((sdDate(monday) - sdDate(sdMondayOf(sdToday()))) / (7 * 864e5)); }
+function sdWeekPast(){ return !!sdData && sdAddDays(sdData.week, 5) < sdToday(); }
 function sdWeekName(monday){
   const off = sdWeekOff(monday);
   return off === 0 ? 'This week' : off === 1 ? 'Next week' : off === -1 ? 'Last week' : off > 0 ? `In ${off} weeks` : `${-off} weeks ago`;
@@ -403,7 +404,13 @@ function sdRailHtml(){
   const d = sdData, c = d.counts || {fix: 0, look: 0, note: 0};
   const by = lv => (d.flags || []).map((f, i) => [f, i]).filter(([f]) => f.level === lv);
   let banner;
-  if(!d.shifts.length) banner = '<div class="sd-banner is-navy"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">No shifts yet</span><span class="sd-banner-sub">Bring in a schedule, copy last week, or add shifts on the grid.</span></div>';
+  // A week not built here that Set Ups already holds (a roster brought in
+  // through Uploads): the team sees that one, so the banner says so and offers
+  // it in one tap (Dec 13 2026, HotSchedules down). Publishing it here is what
+  // lets the team release and pick up its shifts.
+  const held = !d.shifts.length && d.status === 'none' && !sdWeekPast() ? sdFromRosters().length : 0;
+  if(held) banner = `<div class="sd-banner is-navy sd-held"><span class="sd-banner-k">The team already sees this week</span><span class="sd-banner-big">${sdPlural(held, 'shift')} in Set Ups</span><span class="sd-banner-sub">From the roster brought in. Start from them to change the week here and publish it; once it’s published, the team can release and pick up its shifts.</span><button type="button" class="sd-btn is-white" data-sd-from-setups>Start from those ${held} shifts</button></div>`;
+  else if(!d.shifts.length) banner = '<div class="sd-banner is-navy"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">No shifts yet</span><span class="sd-banner-sub">Bring in a schedule, copy last week, or add shifts on the grid.</span></div>';
   else if(c.fix) banner = `<div class="sd-banner is-bad"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">${c.fix} to fix before you publish</span><span class="sd-banner-sub">${c.look ? `and ${c.look} worth a look. ` : ''}Tap one to go to the shift.</span></div>`;
   else if(c.look) banner = `<div class="sd-banner is-navy"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">${c.look} worth a look</span><span class="sd-banner-sub">Nothing that has to be fixed.</span></div>`;
   else banner = '<div class="sd-banner is-ok"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">Nothing to fix</span><span class="sd-banner-sub">Every rule that is switched on is met.</span></div>';
@@ -519,8 +526,8 @@ async function sdSendToSetUps(){
 // ----- the page -----
 function sdStatusLine(){
   const d = sdData, m = d.meta || {};
-  if(d.status === 'none') return 'No shifts yet. The team sees nothing from this week until you publish.';
-  if(d.status === 'draft') return 'Draft. The team sees nothing from this week until you publish.';
+  if(d.status === 'none') return !sdWeekPast() && sdFromRosters().length ? 'Not built here yet. The team sees the roster in Set Ups until you publish.' : 'No shifts yet. The team sees nothing from this week until you publish.';
+  if(d.status === 'draft') return !sdWeekPast() && sdFromRosters().length ? 'Draft. The team sees the roster in Set Ups until you publish.' : 'Draft. The team sees nothing from this week until you publish.';
   if(d.status === 'changed') return `${sdPlural(d.changes.length, 'change')} since it was published. The team still sees the published one.`;
   return `Published ${sdWhen(m.publishedAt)}${m.publishedBy ? ` by ${m.publishedBy}` : ''}. The team sees it on Schedule.`;
 }
@@ -923,8 +930,8 @@ function sdBringScreen(){
       <section class="sd-card"><h2 class="sd-eyebrow">Or paste it</h2>
         <div class="sd-pad"><textarea class="sd-paste" data-sd-f="paste" rows="5" placeholder="Copy the cells in the spreadsheet (the names, the days and the shifts) and paste them here.">${sdEsc(b.paste || '')}</textarea>
         <button type="button" class="sd-btn is-quiet" data-sd-read-paste>Read what I pasted</button></div></section>
-      ${held ? `<section class="sd-card"><h2 class="sd-eyebrow">Or start from HotSchedules</h2>
-        <div class="sd-pad"><p class="sd-quiet">Set Ups already holds ${sdPlural(held, 'shift')} for this week from the HotSchedules roster.</p>
+      ${held ? `<section class="sd-card"><h2 class="sd-eyebrow">Or start from Set Ups</h2>
+        <div class="sd-pad"><p class="sd-quiet">Set Ups already holds ${sdPlural(held, 'shift')} for this week from the roster brought in.</p>
         <button type="button" class="sd-btn is-quiet" data-sd-from-setups>Start from those ${held} shifts</button></div></section>` : ''}
       <section class="sd-card"><h2 class="sd-eyebrow">What it reads</h2>
         <p class="sd-pad sd-quiet">A row for each person with a column for each day, Monday to Saturday, and the shift in the cell: 6a-2p, 6:00 AM - 2:00 PM, two shifts as 6-10 / 2-6, or Off. A row that only says FOH or Kitchen heads the people under it. It also reads one row a shift (Name, Day, Start, End) and the HotSchedules Weekly Roster export.</p></section>
@@ -1257,7 +1264,7 @@ document.addEventListener('click', e => {
   }
   // Bringing one in.
   if(q('[data-sd-read-paste]')){ sdReadPaste(); return; }
-  if(q('[data-sd-from-setups]')){ sdStartBring({layout: 'setups', shifts: sdFromRosters(), unread: [], fileMonday: null, saysLeaders: true, error: ''}, 'the HotSchedules roster in Set Ups'); return; }
+  if(q('[data-sd-from-setups]')){ sdStartBring({layout: 'setups', shifts: sdFromRosters(), unread: [], fileMonday: null, saysLeaders: true, error: ''}, 'the roster in Set Ups'); return; }
   if((b = q('[data-sd-other-week]'))){ sdWeek = b.dataset.sdOtherWeek; sdData = null; sdLoad(false); return; }
   if((b = q('[data-sd-side-for]'))){ const s = sdBring.sides[b.dataset.sdSideFor]; if(s){ s.side = b.dataset.sdTo; s.guessed = true; sdRender(); } return; }
   if((b = q('[data-sd-replace]'))){ sdBring.replace = b.dataset.sdReplace === '1'; sdRender(); return; }
