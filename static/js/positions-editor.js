@@ -76,8 +76,8 @@ function posEditorOpen(){
   peRender();
   peLayer().classList.add('active');
 }
-function posEditorClose(){
-  if(pe && peChanged().length && !confirm('Leave without saving your changes to the positions?')) return;
+async function posEditorClose(){
+  if(pe && peChanged().length && !(await hubConfirm({title: 'Leave without saving?', body: 'Your changes to the positions are lost.', ok: 'Leave', cancel: 'Keep editing', danger: true}))) return;
   pe = null;
   const el = document.getElementById('peModal');
   if(el) el.classList.remove('active');
@@ -125,7 +125,7 @@ function peMove(from, to){
   return true;
 }
 
-function peClick(e){
+async function peClick(e){
   const t = e.target;
   if(t === e.currentTarget || t.closest('[data-pe-close]')){ posEditorClose(); return; }
   const dp = t.closest('[data-pe-dp]');
@@ -135,7 +135,7 @@ function peClick(e){
     const i = +del.dataset.peDel, list = peList(pe.dp).slice(), name = list[i];
     if(list.length === 1){ showToast('Keep at least one position'); return; }
     const placed = posPlacedCount(pe.side, pe.dp, name);
-    if(placed && !confirm(`${placed} ${placed === 1 ? 'person is' : 'people are'} placed in ${name} today or later. Take it off anyway? They come back if you add it again.`)) return;
+    if(placed && !(await hubConfirm({title: `Take ${name} off?`, body: `${placed} ${placed === 1 ? 'person is' : 'people are'} placed in it today or later. They come back if you add it again.`, ok: 'Take it off', danger: true}))) return;
     list.splice(i, 1);
     peSet(list); peRender();
     return;

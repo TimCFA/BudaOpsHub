@@ -1155,7 +1155,7 @@ async function pbApplySuggestion(day, suggested){
 async function pbRemoveEntry(list, id){
   const idx = list.findIndex(e => e.id === id);
   if(idx === -1) return;
-  if(!confirm(`Remove ${list[idx].label ? '“' + list[idx].label + '”' : 'this entry'}? This can’t be undone.`)) return;
+  if(!(await hubConfirm({title: `Remove ${list[idx].label ? '“' + list[idx].label + '”' : 'this entry'}?`, body: 'It can’t be undone.', ok: 'Remove', danger: true}))) return;
   list.splice(idx, 1);
   await saveState();
   renderPrepBoard();
@@ -1215,7 +1215,7 @@ function pbImportFile(kind, input){
   const file = input.files[0];
   const iso = pbPanelDate(kind);
   if(!iso){ pbFeedback(kind, 'Pick a date first — it’s used for any rows without their own date.'); input.value = ''; return; }
-  pbReadWorkbookRows(file, (err, rows) => {
+  pbReadWorkbookRows(file, async (err, rows) => {
     if(err || !rows || rows.length === 0){ pbFeedback(kind, 'Couldn’t read that file — make sure it’s a CSV or Excel export.'); input.value = ''; return; }
     const parsed = pbRowsToDateEntries(rows, iso);
     if(Object.keys(parsed.byDate).length === 0){ pbFeedback(kind, 'Nothing usable in that file — check it has an item-name column and a count column.'); input.value = ''; return; }
@@ -1223,7 +1223,7 @@ function pbImportFile(kind, input){
     // (…_2026-09-19.csv). If it disagrees with the picked date, ask.
     const nameDate = pbDateFromFileName(file.name);
     if(!parsed.usedDateColumn && nameDate && nameDate !== iso && pbWeekdayOf(nameDate) !== 'Sunday'){
-      if(confirm(`This file's name says ${pbFormatDate(nameDate, {year: true})}, but the date picked is ${pbFormatDate(iso, {year: true})}.\n\nOK = use ${pbFormatDate(nameDate, {year: true})} (from the file name)\nCancel = use ${pbFormatDate(iso, {year: true})} (picked)`)){
+      if((await hubConfirm({title: 'Which day is this file?', body: `Its name says ${pbFormatDate(nameDate, {year: true})}, but the date picked is ${pbFormatDate(iso, {year: true})}.`, ok: `${pbFormatDate(nameDate)} (file name)`, cancel: `${pbFormatDate(iso)} (picked)`}))){
         parsed.byDate = { [nameDate]: parsed.byDate[iso] };
         pbEntryDates[kind] = nameDate;
       }
@@ -1327,7 +1327,7 @@ document.getElementById('prepBoardRoot').addEventListener('click', function(e){
   }
 });
 
-document.getElementById('prepBoardRoot').addEventListener('change', function(e){
+document.getElementById('prepBoardRoot').addEventListener('change', async function(e){
   if(e.target.matches('[data-pb-made-set]')){
     pbSetMade(e.target.dataset.pbMadeSet, e.target.value);
     return;
@@ -1367,7 +1367,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', function(e){
     const entry = list.find(x => x.id === e.target.dataset.pbSetDate);
     if(!entry) return;
     const clash = list.find(x => x.date === iso && x.id !== entry.id);
-    if(clash && !confirm(`There's already an entry for ${pbFormatDate(iso, {year: true})}. Replace it with this one?`)){ e.target.value = ''; return; }
+    if(clash && !(await hubConfirm({title: `Replace ${pbFormatDate(iso, {year: true})}’s entry?`, body: 'There’s already one for that day. This one takes its place.', ok: 'Replace', danger: true}))){ e.target.value = ''; return; }
     if(clash) list.splice(list.indexOf(clash), 1);
     entry.date = iso;
     entry.day = pbWeekdayOf(iso);

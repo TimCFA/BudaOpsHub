@@ -264,7 +264,7 @@ document.getElementById('eoiSubmissionsContainer') && document.getElementById('e
   const btn = e.target.closest('.eoi-delete-btn');
   if(!btn) return;
   const sub = eoiSubmissions.find(s => s.id === btn.dataset.id);
-  if(!confirm(`Delete ${sub && sub.name ? sub.name + '’s' : 'this'} expression of interest? This can’t be undone.`)) return;
+  if(!(await hubConfirm({title: `Delete ${sub && sub.name ? sub.name + '’s' : 'this'} expression of interest?`, body: 'It can’t be undone.', ok: 'Delete', danger: true}))) return;
   eoiSubmissions = eoiSubmissions.filter(s => s.id !== btn.dataset.id);
   await saveState();
   renderEOISubmissions();

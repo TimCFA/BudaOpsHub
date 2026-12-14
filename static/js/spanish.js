@@ -419,6 +419,9 @@ const ES = {
   'Cancel this timer?': '¿Cancelar este cronómetro? El tiempo no se guardará.',
   'Enter the minutes and seconds it took': 'Escribe los minutos y segundos que tomó',
   'Remove this time from the leaderboard?': '¿Quitar este tiempo de la tabla?',
+  'Cancel timer': 'Cancelar cronómetro',
+  'Keep timing': 'Seguir midiendo',
+  'Remove time': 'Quitar tiempo',
   'N times': (n, last) => `${n} ${n === 1 ? 'vez' : 'veces'}${last ? ` · la más reciente ${last}` : ''}`,
   // The team's Schedule (team-schedule.js).
   'Schedule': 'Horario',

@@ -1661,7 +1661,7 @@ function fcRenderData(){
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('is-over'); if(e.dataTransfer.files[0]) fcPickFile(e.dataTransfer.files[0]); });
   const clear = document.getElementById('fcClear');
   if(clear) clear.addEventListener('click', async () => {
-    if(!confirm('Remove all sales and labor history from every device? The exports can be uploaded again.')) return;
+    if(!(await hubConfirm({title: 'Remove all sales and labor history?', body: 'Every device loses it. The exports can be uploaded again.', ok: 'Remove all', danger: true}))) return;
     Object.keys(salesHistory).forEach(k => { delete salesHistory[k]; });
     await saveState();
     renderForecastView();

@@ -504,7 +504,7 @@ function ldProfileText(name){
 function ldRender(){ if(typeof renderDirectorsView === 'function') renderDirectorsView(); }
 function ldSaveNote(name, note){ const key = ldNoteKey(name); (leaderNotes[key] = leaderNotes[key] || []).push(note); }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#directorsRoot')) return;
   const open = t.closest('[data-ld-open]');
@@ -530,7 +530,7 @@ document.addEventListener('click', e => {
   const del = t.closest('[data-ld-note-del]');
   if(del){
     const key = ldNoteKey(ldOpen), list = leaderNotes[key] || [], n = list[+del.dataset.ldNoteDel];
-    if(!n || !confirm('Delete this note?')) return;
+    if(!n || !(await hubConfirm({title: 'Delete this note?', body: 'It can’t be undone.', ok: 'Delete', danger: true}))) return;
     list.splice(+del.dataset.ldNoteDel, 1);
     if(!list.length) delete leaderNotes[key];
     ldTagEdit = -1; ldRender(); saveState(); return;

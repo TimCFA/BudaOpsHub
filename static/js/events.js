@@ -514,7 +514,7 @@ document.addEventListener('click', e => {
 });
 
 // Manage → Calendar.
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#eventsManageRoot')) return;
   const step = t.closest('[data-ev-month]');
@@ -531,7 +531,7 @@ document.addEventListener('click', e => {
   if(t.closest('[data-ev-cancel]')){ evEditId = null; renderEventsManage(); return; }
   if(t.closest('[data-ev-clear]')){
     const ym = evManageMonth, n = evMonthClearList(ym).length;
-    if(!n || !confirm(`Clear all ${n} event${n === 1 ? '' : 's'} that start in ${evMonthLabel(ym)}, to start this month's calendar from scratch?\n\nLeadership meetings stay, and so does anything that started the month before. You can undo right after.`)) return;
+    if(!n || !(await hubConfirm({title: `Clear ${n} event${n === 1 ? '' : 's'} in ${evMonthLabel(ym)}?`, body: 'The month’s calendar starts from scratch. Leadership meetings stay, and so does anything that started the month before. You can undo right after.', ok: 'Clear the month'}))) return;
     evClearMonth(ym);
     evAfterChange(`${evMonthLabel(ym)} cleared`, ym + '-01');
     return;
@@ -543,7 +543,7 @@ document.addEventListener('click', e => {
   }
   if(t.closest('[data-ev-delete]')){
     const ev = eventsList().find(x => x.id === evEditId);
-    if(!ev || !confirm(`Delete "${ev.title}" (${ev.date}${ev.end ? ` to ${ev.end}` : ''}) from the calendar?`)) return;
+    if(!ev || !(await hubConfirm({title: `Delete “${ev.title}”?`, body: `${ev.date}${ev.end ? ` to ${ev.end}` : ''}. It comes off the calendar.`, ok: 'Delete', danger: true}))) return;
     evEnsureOwnList();
     storeEvents = storeEvents.filter(x => x.id !== ev.id);
     evAfterChange('Event deleted');

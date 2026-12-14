@@ -2,6 +2,45 @@
 
 Ops web app for Chick-fil-A Buda (Flask + vanilla JS). Tests: `python3 -m unittest discover tests`. GitHub runs them on every pull request and on main (`.github/workflows/tests.yml`; Tim, Nov 23 2026), so a PR shows a green check or a red X before it's merged; don't merge on a red X.
 
+## What the hub is for
+
+The guiding philosophy (Tim, Dec 13 2026, from the outside design review's
+insights he "really appreciated": "It's about creating an ethos or guiding
+philosophy for the website. A way of understanding the core purpose of what
+we're creating and the psychology we are trying to understand when creating
+functionalities"). Judge every new page, card, line and button against it,
+and say in the proposal which question it answers.
+
+The hub is not a set of pages. It answers the question someone walked up
+with. Nobody opens it to browse: they come mid-shift, one hand free, a few
+seconds, with one of about six questions. What am I supposed to do right
+now? Where am I assigned? What needs attention? Who needs help? What must I
+finish before this shift ends? What is happening next? The categories are
+how the hub stores things, never what a person has to think about
+(task-oriented, not page-oriented).
+
+- Attention is the scarce thing. Everything on a screen costs everyone who
+  reads it, so each item earns its place or goes ("We have to be really
+  intentional with what gets added to the homepage").
+- Recognise, don't work it out. A person knows what they are looking at
+  before reading a number, and never has to remember where something lives.
+- The hub decides, so the person doesn't have to. It knows who they are,
+  their role, the time of day and the device (a team member's iPhone, a
+  leader placing people, a kitchen iPad at a glance are not the same
+  screen), so it leads with the one thing that matters ("I really don't
+  want to add decision fatigue").
+- One job a screen. Home is your day, Needs you is what waits on you, Hub
+  is the way to everything else; don't let one become all three.
+- The same meaning everywhere. A colour, a card, a button and a way of
+  asking mean one thing on every page, so people stop reading and act.
+- A good leader, not an auditor. Clear about what needs someone, never
+  "judicial and negative"; encouraging where someone just finished
+  something.
+
+The test for anything new: whose question does it answer, at what moment,
+and what does it let us take away? My wording of Tim's intent until he
+corrects it.
+
 ## Leadership resources
 
 Books, podcasts and frameworks the leadership team draws on for style and ethos.
@@ -94,6 +133,29 @@ names itself. Colour by meaning only, from the tokens below. Corners: pills
 and round buttons 999px, cards 12-14px, rows and fields inside a card 10px,
 small chips 6-8px; the stylesheets still hold older values, so match the
 nearest of these rather than adding a new one. Touch targets 44px.
+
+A type and spacing scale (Tim, Dec 13 2026: "Yes" to A of the review's
+unified design language; `tests/test_design_scale.py`): sizes are tokens by
+their job at the top of theme-cfa.css (`--fs-label` 11, `--fs-meta` 12,
+`--fs-small` 13, `--fs-body` 14, `--fs-row` 15, `--fs-lead` 16, headings
+18 / 20 / 22 / 24, hero numbers 28 / 34 / 44) and spacing steps of 4
+(`--sp-xs` 4, `--sp-sm` 8, `--sp-md` 12, `--sp-lg` 16, `--sp-xl` 24), with
+the even pixels between allowed. The stylesheets held 95 font sizes when it
+came in, so it is a ratchet: no stylesheet may hold more off-scale sizes or
+spacings than it did (`BASELINE` in the test), a new stylesheet none; lower
+a file's number when a rework brings it down. New rules use the tokens.
+
+One way to confirm (Tim, Dec 13 2026: "Yes" to B; `static/js/confirm-sheet.js`,
+`hubConfirm`, "One way to confirm" in theme-cfa.css, prefix `cf`): every
+"Are you sure?" asks on the hub's own sheet, never the browser's
+`confirm()` (36 went that night): the question in the slab, what happens
+in a sentence, Cancel on the left and the action on the right named by its
+own verb ("Delete", "Remove PIN", never "OK"), red with the focus on Cancel
+when it can't be undone (`danger`), the kitchen's Spanish where the screen
+is the kitchen's (`es`). `if(!(await hubConfirm({title, body, ok, danger})))
+return;` in an async handler. A page's own in-row ask (Team and sign-in's
+`tlAsk`, Points' removal that asks why) stays. Tests:
+`tests/test_confirm_sheet.py`, which fails if a `confirm()` comes back.
 
 "Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
 while a change hasn't reached the server, a save that failed and waits to
