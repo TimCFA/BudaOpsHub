@@ -926,6 +926,24 @@ record each, never a saved-state section; the waste entries are read only.
 A later system (zone resets, food safety, PEAs a day) is another row in
 `SYSTEMS`. Tests: `tests/test_systems.py`.
 
+Systems completion (Tim, Dec 14 2026: "end the year at a 90% systems
+completion ... one of our KPIs that we look at a lot"; he took the
+recommended definition): the number on top of Scoreboards → Systems. Three
+systems for now: waste logged by its deadlines, timers reset on time, zone
+resets done by their hand-off (every item of a zone ticked by the end of
+its hand-off's hour, `HANDOFF_ENDS`, Close by the close deadline; 45 a
+day). Leadership transition lists are left out until Tim defines them.
+Each is on time over what came due, late counts as not done, and the
+number is the plain average of the three (equal weight, never pooled by
+count). By month (this one so far, a tapped month), the year so far beside
+it, the months as bars against 90%. Each finished open day is one record
+kept for good under `systems/daily/<store>/<date>` (`STORE_KEY`, so a
+second store's days sit beside), written beside the lists upkeep and
+worked out again while its sources are held (`daily_plan`: the waste log's
+90 days, zone ticks' 14); a part the hub can no longer tell keeps what was
+written. Read once and kept in memory (`Daily`). Tests: Completion in
+`tests/test_systems.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's

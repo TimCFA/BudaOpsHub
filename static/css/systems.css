@@ -58,3 +58,21 @@
 .sy-line .es{display:block;font-weight:500;font-size:12px;color:var(--text-secondary);}
 .sy-none{flex:none;min-height:40px;padding:6px 12px;border:0;border-radius:10px;background:var(--inset);color:var(--cfa-navy);font:700 13px var(--font-ui);cursor:pointer;}
 .sy-none:disabled{opacity:.5;}
+
+/* Systems completion (Dec 14 2026): the number on top of the board, its
+   three systems, and month by month against the goal. */
+.sy-kpi{margin-bottom:14px;}
+.sy-kpi-bar{position:relative;height:8px;}
+.sy-kpi-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:#fff;opacity:.9;}
+.sy-h{margin:22px 2px 10px;font:700 var(--fs-h4)/1.2 var(--font-display);color:var(--text-primary);}
+.sy-all{border-bottom:1px solid var(--border);}
+.sy-months{display:flex;align-items:flex-end;gap:6px;height:150px;margin:4px 14px 0;}
+.sy-mo{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:0;border:0;background:none;cursor:pointer;font:600 var(--fs-meta) var(--font-ui);color:var(--text-secondary);}
+.sy-mo-col{position:relative;display:block;width:100%;max-width:38px;height:calc(100% - 40px);border-radius:8px 8px 4px 4px;background:var(--inset-track);overflow:hidden;}
+.sy-mo-goal{position:absolute;left:0;right:0;height:2px;margin-bottom:-1px;background:var(--cfa-red);}
+.sy-mo-col i{position:absolute;left:0;right:0;bottom:0;border-radius:8px 8px 4px 4px;background:var(--good);}
+.sy-mo.is-warn .sy-mo-col i{background:var(--warn);}
+.sy-mo.is-bad .sy-mo-col i{background:var(--bad);}
+.sy-mo-v{font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.sy-mo.is-on .sy-mo-k{color:var(--text-primary);font-weight:800;}
+.sy-mo.is-on .sy-mo-col{box-shadow:0 0 0 2px var(--text-primary);}
