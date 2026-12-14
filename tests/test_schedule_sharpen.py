@@ -17,27 +17,24 @@ def read(*parts):
 
 
 class NextShift(unittest.TestCase):
-    def test_on_top_of_your_week(self):
+    """Outlined in place on your week, not a banner (Tim, Dec 13 2026)."""
+    def test_outlined_on_your_week(self):
         js = read('static', 'js', 'team-schedule.js')
-        mine = js[js.index('function tsMyWeekHtml'):]
-        mine = mine[:mine.index('</section>')]
-        self.assertIn('tsNextHtml(days, me.person.key)', mine)
-        self.assertLess(mine.index('tsNextHtml'), mine.index('tsWeekRows'))
+        rows = js[js.index('function tsWeekRows'):js.index('function tsWeekTotals')]
+        self.assertIn('tsNextShift(days, key)', rows)
+        self.assertIn("' is-next'", rows)
+        self.assertNotIn('tsNextHtml', js)
 
     def test_today_only_while_it_has_not_ended(self):
         js = read('static', 'js', 'team-schedule.js')
-        fn = js[js.index('function tsNextShift'):js.index('function tsNextHtml')]
+        fn = js[js.index('function tsNextShift'):js.index('function tsMyWeekHtml')]
         self.assertIn("d.iso < today", fn)
         self.assertIn('z > now', fn)
 
-    def test_carries_its_spanish(self):
-        es = read('static', 'js', 'spanish.js')
-        for phrase in ('Next shift', 'Today', 'Tomorrow'):
-            self.assertRegex(es, r"\n  '" + re.escape(phrase) + r"': '", phrase)
-
-    def test_off_days_are_quiet_rows(self):
+    def test_the_look(self):
         css = read('static', 'css', 'theme-cfa.css')
-        self.assertIn('.ts-next{', css)
+        self.assertIn('.ts-day.is-next{', css)
+        self.assertNotIn('.ts-next{', css)
         self.assertIn('.ts-day.is-off{padding:6px 0;}', css)
 
 

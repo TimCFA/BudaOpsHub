@@ -425,7 +425,6 @@ const ES = {
   'Find someone’s shifts': 'Busca los turnos de alguien',
   "Who's working": 'Quién trabaja',
   'Not you?': '¿No eres tú?',
-  'Next shift': 'Próximo turno',
   'Off': 'Libre',
   'Office': 'Oficina',
   // The team's requests on the Schedule page (schedule-requests.js; Tim, Dec 3 2026):

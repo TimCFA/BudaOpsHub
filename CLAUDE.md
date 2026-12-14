@@ -1751,8 +1751,10 @@ already sees this week", with Start from those shifts one tap away (the
 same as Bring in → Start from Set Ups); its status line says the team sees
 the roster in Set Ups until it is published. Only a week published here can
 have its shifts released and picked up. On the team's Schedule page a
-person's week opens on their next shift on navy (today's while it hasn't
-ended, `tsNextShift`), and an off day is a short quiet row. Tests:
+person's next shift is outlined in red on their week with a "Next" tag
+(today's while it hasn't ended, `tsNextShift`; Tim: "just highlight or
+outline the current or next shift", not the navy banner first built), and
+an off day is a short quiet row. Tests:
 `tests/test_schedule_sharpen.py`.
 
 Publishing puts the week into Set Ups the one way the HotSchedules import
