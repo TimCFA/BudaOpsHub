@@ -325,6 +325,24 @@ class AddPointsAndSettings(unittest.TestCase):
         self.assertIn('Settings', got['foot'])
 
 @unittest.skipUnless(NODE, 'Node.js not installed')
+class ImportedIsHandled(unittest.TestCase):
+    """Tim, Dec 13 2026: "consider imported history as handled already"."""
+
+    def test_imported_needs_no_message_or_talk(self):
+        got = run("""c => { pointsRecords['2026-Q4'] = {'lane-kai': {tm: 'lane-kai', tmName: 'Lane, Kai', events: [
+            {id: 'i1', tm: 'lane-kai', date: '2026-10-02', type: 'ncns', status: 'confirmed', imported: true}]}};
+          const before = {msgs: ptMessageCards().map(x => x.tm), tasks: ptTasks().map(t => t.at), todo: ptTodoList().map(x => x.tm)};
+          ptDetail = 'lane-kai'; const page = ptBoardHtml(); ptDetail = null;
+          pointsRecords['2026-Q4']['lane-kai'].events.push({id: 'n1', tm: 'lane-kai', date: '2026-10-09', type: 'callout_lt24', status: 'confirmed'});
+          const after = {msgs: ptMessageCards().map(x => x.ids), tasks: ptTasks().map(t => t.at)};
+          return {before, after, page}; }""")
+        self.assertEqual(got['before'], {'msgs': [], 'tasks': [], 'todo': []})
+        self.assertIn('Handled before the import', got['page'])
+        # Only what comes after: the new call-out's message, and the step it reaches (75), not 20 / 30 / 50.
+        self.assertEqual(got['after']['msgs'], [['n1']])
+        self.assertEqual(got['after']['tasks'], [75])
+
+@unittest.skipUnless(NODE, 'Node.js not installed')
 class RemovingPoints(unittest.TestCase):
     """Tim, Dec 8 2026: "an ability to remove points if you have admin
     permissions". A director or the Admin Team signed in by name, never the
