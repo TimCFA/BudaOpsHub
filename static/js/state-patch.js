@@ -70,9 +70,30 @@ function stateDiffList(b, m, path, ops){
 // Tim showed PEAs given by him as PEAs on him). state_patch.py WHOLE_KEYS.
 const STATE_WHOLE_KEYS = ['peaRatings'];
 
+// The ratings this page took out since its copy from the server (Clear
+// all is 'all'), so the server keeps every other rating it holds that the
+// page hasn't seen: a whole copy from a page that missed another device's
+// save no longer wipes it (state_patch.py merge_whole_pea; Dec 2026, the
+// ratings restored from the backup kept going missing).
+function stateWholeGone(b, m){
+  const rows = p => {
+    if(!stateIsObj(p) || !Array.isArray(p.rows)) return [];
+    const list = k => Array.isArray(p[k]) ? p[k] : [];
+    const names = list('names'), positions = list('positions');
+    return p.rows.filter(r => Array.isArray(r) && r.length >= 11 && names[r[1]] && positions[r[4]])
+      .map(r => [r[0], names[r[1]], names[r[3]] || '', positions[r[4]], r.slice(5, 10)]);
+  };
+  const before = rows(b);
+  if(!before.length) return [];
+  const now = rows(m);
+  if(!now.length) return 'all';
+  const kept = new Set(now.map(r => JSON.stringify(r)));
+  return before.filter(r => !kept.has(JSON.stringify(r)));
+}
+
 function stateDiffInto(b, m, path, ops){
   if(path.length === 1 && STATE_WHOLE_KEYS.includes(path[0])){
-    if(stateCanon(b) !== stateCanon(m)) ops.push({o: 'set', p: path, v: m});
+    if(stateCanon(b) !== stateCanon(m)) ops.push({o: 'set', p: path, v: m, gone: stateWholeGone(b, m)});
     return;
   }
   if(stateIsObj(b) && stateIsObj(m)){

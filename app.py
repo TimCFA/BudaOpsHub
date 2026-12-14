@@ -33,7 +33,7 @@ from js_trim import trim_js
 import pea_mine
 from reports_parser import parse_report_file, ReportParseError
 import levelset_sync
-from state_patch import PatchError, _identity, apply_ops, canon, check_ops, inside_whole_key, union_merge
+from state_patch import PatchError, _identity, apply_ops, canon, check_ops, inside_whole_key, keep_others_pea, union_merge
 import setup_feed
 import briefing_feed
 
@@ -3415,6 +3415,11 @@ def state_patch():
                     # page gets the section back.
                     print('[STATE PATCH] dropped partial changes to ' + ', '.join(sorted({op['p'][0] for op in ops if inside_whole_key(op)})))
                     dropped, ops = True, [op for op in ops if not inside_whole_key(op)]
+                # A whole PEA copy keeps the ratings another device saved
+                # since this page last heard (state_patch.keep_others_pea).
+                ops, kept = keep_others_pea(ops, entry['data'])
+                if kept:
+                    dropped = True
                 if who:
                     ops = _stamp_ops(ops, entry['data'], who)
                 if dropped or patch.get('ver') != entry['ver']:

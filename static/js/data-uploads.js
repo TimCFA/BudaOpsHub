@@ -1248,8 +1248,16 @@ function duBackupMissing(d){
   (Array.isArray(d.prepSoldEntries) ? d.prepSoldEntries : []).forEach(e => { if(e && e.date && !smDays.has(e.date)) out.salesMix.push(e); });
   Object.keys(out.profiles).forEach(day => { if(!productivityProfiles[day]) out.productivity.push(day); });
   if(d.peaRatings && Array.isArray(d.peaRatings.rows)){
-    const saved = new Set(peaAllRatings().map(r => peaRowKey(r.at, r.employee, r.leader, r.position, r.criteria)));
-    out.pea = peaAllRatings(normalizePeaRatings(d.peaRatings)).filter(r => !saved.has(peaRowKey(r.at, r.employee, r.leader, r.position, r.criteria)));
+    // The same rating from Levelset's sync can differ from the backup's
+    // copy in the rater's spelling or the minute: counted as saved, the way
+    // a sync counts it (peaLooseKey), so a restore never adds it twice.
+    // Ratings older than the year kept (PEA_KEEP_DAYS) aren't offered: the
+    // next sync would drop them again.
+    const saved = new Set(peaAllRatings().map(r => peaLooseKey(r.date, r.employee, r.position, r.criteria)));
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - PEA_KEEP_DAYS);
+    const cutoffISO = toLocalISODate(cutoff);
+    out.pea = peaAllRatings(normalizePeaRatings(d.peaRatings))
+      .filter(r => r.date >= cutoffISO && !saved.has(peaLooseKey(r.date, r.employee, r.position, r.criteria)));
   }
   out.count = out.cem.length + out.salesMix.length + out.productivity.length + out.pea.length;
   return out;
