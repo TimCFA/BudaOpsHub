@@ -335,7 +335,7 @@ class Wiring(unittest.TestCase):
         self.assertFalse(got['signedOut'])
         js = read('static', 'js', 'pea-board.js')
         self.assertIn("function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }", js)
-        self.assertIn('ls.hidden = team;', js)   # Levelset's board is kept, never reloaded
+        self.assertIn('ls.hidden = team || notes;', js)   # Levelset's board is kept, never reloaded
         # Profiles' "Add a note" and old Directors links open it here.
         self.assertIn("pscOpenTeam('team', name)", read('static', 'js', 'profiles.js'))
         self.assertIn('Add a note in PEAs → Team', read('static', 'js', 'profiles.js'))

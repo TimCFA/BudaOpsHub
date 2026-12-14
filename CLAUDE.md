@@ -1111,6 +1111,21 @@ only: no notes (teamNotes and Levelset's notes stay with directors). Team has
 Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
+Notes (Tim, Dec 13 2026: the PEA's "deep dive" was posted again on the chat
+after the PEA, "a double submission"; he picked writing it in Levelset's
+notes box, one submission): a view of the PEAs page beside Scores (and
+Team and Raters for Team Leads and up), for Trainers and up
+(`pscNotesShown`, `pnShown` in `static/js/pea-notes.js`, prefix `pn`):
+the PEAs with a note from the last 14 days, newest first, each a row
+(person, score, position, who rated, the note's start); a tap opens the
+five steps (the weakest in red) and the note as written. Server:
+`/api/pea/notes/latest` (`pea_notes.py`, imported as `pea_feed` since app.py
+has a `pea_notes` route) with My PEAs' rule (`_pea_reads_notes`,
+`PEA_NOTE_ROLES`): never the notes about the reader, only people on the
+team today. Nothing new is kept: Levelset's live read and the saved
+`levelsetNotes`. Under View as it reads as the person. Tests:
+`tests/test_pea_notes.py`.
+
 Compare raters (Tim, Dec 11 2026: "analyze who completes how many PEAs ...
 select and view specific people when analyzing specific raters"; he took the
 suggestion as written): a button on the Rater leaderboard opens a screen of

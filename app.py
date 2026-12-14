@@ -2454,6 +2454,7 @@ def pea_levelset_sync():
 # shows"); no one gets raters or notes.
 import pea_board
 import pea_insights
+import pea_notes as pea_feed   # "pea_notes" is the directors' notes route below
 PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
 PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
 _pea_board_cache = {'at': 0.0, 'ratings': None, 'notes': []}
@@ -2694,6 +2695,40 @@ def pea_history():
         except Exception:
             out['people'] = []
     resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# Latest notes on the PEAs page (Tim, Dec 13 2026: the deep dive is written
+# in Levelset's notes box, one submission, in place of the chat): the PEAs
+# with a note from the last two weeks, newest first, for those My PEAs lets
+# read notes (_pea_reads_notes), never the notes about themselves, only
+# people on the team today. Nothing new is kept: Levelset's live read (90 s)
+# and the saved notes (_pea_saved_notes, every 15 minutes at most).
+@app.route('/api/pea/notes/latest')
+def pea_notes_latest():
+    me = _seen_me()
+    if not me or not _pea_reads_notes(me):
+        return jsonify({'error': 'PEA notes are for Trainers and up.'}), 403
+    live, live_notes, at = [], [], 0
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, at, _ = _pea_board_ratings(token)
+            live, live_notes = got or [], _pea_board_cache.get('notes') or []
+        except Exception as e:
+            print(f'[PEA NOTES] Levelset not read: {type(e).__name__}')
+    try:
+        pea = (_read_sections() or {}).get('pea') or {}
+        labels = (pea.get('peaRatings') or {}).get('labels') or {}
+        aliases = pea.get('peaNameAliases') or {}
+    except Exception:
+        labels, aliases = {}, {}
+    notes = list(live_notes) + list(_pea_saved_notes())
+    nameless = me['id'] == 'director' and not me.get('seen')
+    items = pea_feed.latest(notes, live, today=datetime.now(levelset_sync.STORE_TZ).date(),
+                             reader=None if nameless else me['name'], team=_pea_on_team(notes, aliases),
+                             labels=labels, aliases=aliases)
+    resp = jsonify({'notes': items, 'days': pea_feed.DAYS, 'fetchedAt': int(at * 1000) if at else None})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
