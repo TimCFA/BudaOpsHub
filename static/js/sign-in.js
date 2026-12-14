@@ -20,6 +20,16 @@ let siReason = '';
 let siBusy = false;
 let siGoogle = false;     // "Director? Sign in with Google" was tapped: its button shows
 let siDevices = null;     // Manage: the shared devices, once loaded
+// A store device's own page (Tim, Dec 14 2026; device-home.js sends it back
+// there after two idle minutes). The same views as app.py DEVICE_PAGES.
+const SI_DEVICE_PAGES = [['home', 'Home'], ['positions', 'Set Ups'], ['wastelog', 'Waste'], ['timers', 'Timers'], ['prepboard', 'Prep Board'], ['zonereset', 'Zone Resets'], ['foodsafety', 'Food Safety']];
+let siDevOpen = '';       // the device whose page is being picked
+let siNewPage = '';       // the page picked for the device being made
+function siDevPageLabel(page){ const p = SI_DEVICE_PAGES.find(x => x[0] === page); return p ? p[1] : ''; }
+function siDevPagesHtml(attr, id, now){
+  return `<span class="si-dev-pages" role="group" aria-label="Its page">${SI_DEVICE_PAGES.concat([['', 'No page']]).map(([v, label]) =>
+    `<button type="button" class="si-dev-page${v === (now || '') ? ' is-on' : ''}" ${attr}="${v}"${id ? ` data-id="${escapeHtml(id)}"` : ''} aria-pressed="${v === (now || '')}">${label}</button>`).join('')}</span>`;
+}
 
 function siSignedIn(){ return !!(siIdentity.name || (typeof launchManager !== 'undefined' && launchManager)); }
 // Set Ups' positions and its roster: Team Leads, directors and the admin
@@ -253,11 +263,12 @@ function siRenderSettings(){
     </label>
     <p class="si-gap${gaps && gaps.missing.length ? ' is-warn' : ''}">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Profiles → Team → PIN on file): they couldn’t make changes with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Profiles → Team → PIN on file before turning this on.'}</p>
     <h4>Shared store devices</h4>
-    <p class="dir-note">A shared device (the kitchen iPad, the counter tablet, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device, and keeps seeing the floor with sign-in required. Make each one a store device before turning sign-in on. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
-    ${siDevices.length ? `<ul class="si-devs">${siDevices.map(d => `<li class="si-dev"><i class="si-dev-ic">${devIcon}</i><span class="si-dev-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></span><button type="button" class="si-dev-del" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">Remove</button></li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
+    <p class="dir-note">A shared device (the kitchen iPad, the counter tablet, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device, and keeps seeing the floor with sign-in required. Give each one its page (the waste iPad on Waste, the timers iPad on Timers) and it goes back there by itself after two minutes without a tap. Make each one a store device before turning sign-in on. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
+    ${siDevices.length ? `<ul class="si-devs">${siDevices.map(d => `<li class="si-dev"><i class="si-dev-ic">${devIcon}</i><span class="si-dev-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></span><button type="button" class="si-dev-del si-dev-pick${d.page ? '' : ' is-unset'}" data-si-device-pick="${escapeHtml(d.id)}" aria-expanded="${siDevOpen === d.id}">${d.page ? `Stays on ${siDevPageLabel(d.page)}` : 'Set its page'}</button><button type="button" class="si-dev-del" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">Remove</button>${siDevOpen === d.id ? `<span class="si-dev-ask"><small>The page this device goes back to after two minutes without a tap.</small>${siDevPagesHtml('data-si-device-page', d.id, d.page)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
     <form class="si-dev-form" data-si-device-form>
       <span class="si-dev-ic">${devIcon}</span>
       <input type="text" id="siDeviceName" placeholder="This device’s name, e.g. Kitchen iPad" maxlength="40" required autocomplete="off">
+      <span class="si-dev-ask"><small>Its page: where it goes back to after two minutes without a tap.</small>${siDevPagesHtml('data-si-new-page', '', siNewPage)}</span>
       <button type="submit" class="btn btn-primary dir-btn">Make this a shared device</button>
     </form>
     <p class="dir-note">This signs you out on this device; it stays signed in as the device until it’s removed here.</p>`;
@@ -291,13 +302,35 @@ document.addEventListener('submit', async e => {
   if(!name.trim()) return;
   if(!(await hubConfirm({title: `Make this device “${name.trim()}”?`, body: 'You’re signed out here, and it stays signed in as the device.', ok: 'Make it the device'}))) return;
   try{
-    const res = await fetch(`${API_BASE}/api/devices`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name.trim()})});
+    const res = await fetch(`${API_BASE}/api/devices`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name.trim(), page: siNewPage})});
     const data = await res.json();
     if(!res.ok) throw new Error(data.error || 'Couldn’t save.');
     location.reload();
   }catch(err){ showToast(err.message || 'Couldn’t reach the hub.'); }
 });
 document.addEventListener('click', async e => {
+  // A store device's page: the row's button opens the choices in place.
+  const pick = e.target.closest('[data-si-device-pick]');
+  if(pick){ siDevOpen = siDevOpen === pick.dataset.siDevicePick ? '' : pick.dataset.siDevicePick; siRenderSettings(); return; }
+  const np = e.target.closest('[data-si-new-page]');
+  if(np){
+    // No redraw: it would clear the name being typed.
+    siNewPage = np.dataset.siNewPage;
+    np.parentElement.querySelectorAll('.si-dev-page').forEach(b => { const on = b === np; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    return;
+  }
+  const pg = e.target.closest('[data-si-device-page]');
+  if(pg){
+    try{
+      const res = await fetch(`${API_BASE}/api/devices`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: pg.dataset.id, page: pg.dataset.siDevicePage})});
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) throw new Error(data.error || 'Couldn’t save.');
+      siDevices = data.devices || []; siDevOpen = '';
+      siRenderSettings();
+      showToast(pg.dataset.siDevicePage ? `Stays on ${siDevPageLabel(pg.dataset.siDevicePage)}. It picks this up at its next reload.` : 'No page set');
+    }catch(err){ showToast(err.message || 'Couldn’t reach the hub.'); }
+    return;
+  }
   const del = e.target.closest('[data-si-device-del]');
   if(!del) return;
   const d = (siDevices || []).find(x => x.id === del.dataset.siDeviceDel);

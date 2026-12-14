@@ -382,3 +382,4 @@ html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-seco
 :where(html[data-theme="dark"]) .pf-btn{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .si-dev-ic{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .si-dev-del{color:var(--ink-red);}
+:where(html[data-theme="dark"]) .si-dev-pick{color:var(--ink-navy);}

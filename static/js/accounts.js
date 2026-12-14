@@ -37,7 +37,7 @@ function acApplyStatus(d){
   acOwner = !!(d && d.isOwner);
   acGoogleClientId = (d && d.googleClientId) || acGoogleClientId;
   siIdentity = {name: (acUser && acUser.name) || (d && d.isManager ? 'Director' : ''), role: acUser ? acUser.role : '',
-                device: (d && d.device) || '', required: !!(d && d.requireSignIn), known: true};
+                device: (d && d.device) || '', devicePage: (d && d.devicePage) || '', required: !!(d && d.requireSignIn), known: true};
   if(typeof vaSetAllowed === 'function') vaSetAllowed(d && d.viewAs);   // View as: directors and the Admin Team (view-as.js)
   // Signed out with sign-in required: off any page that isn't open to them.
   const shown = document.querySelector('.view.active');

@@ -1392,6 +1392,26 @@ sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
 and ends when its address comes off the Google accounts list. Tests:
 `tests/test_active_employees.py`.
 
+## A store device's page
+
+A shared store device goes back to its own page (Tim, Dec 13 2026: "Store
+iPads each have a designated purpose and should remain on their intended
+page ad Infinitum (timers iPad should always be on timers)"; Dec 14: "Store
+devices should return to their intended page after two minutes idling.
+Waste iPad theoretically should go back to the waste logging screen").
+Each device's page is picked in Manage → Team and sign-in → Shared store
+devices, on its row ("Stays on Waste" / "Set its page") or as it is made:
+Home, Set Ups, Waste, Timers, Prep Board, Zone Resets, Food Safety or No
+page (`DEVICE_PAGES` in app.py, `SI_DEVICE_PAGES` in sign-in.js, kept the
+same by the tests; `page` on the device's record under `secure/devices`,
+sent as `devicePage` with `/api/manager/status`). The device opens on it,
+and after two minutes with no tap, key or scroll on another page goes back
+(`static/js/device-home.js`, prefix `dh`, `DH_IDLE_MS`), closing a sheet
+left open. Never while someone is signed in on it by name (that goes back
+to the device after ten minutes by itself), never a phone or a device with
+no page; a changed page is picked up at the device's next reload. Front or
+Kitchen stays the device's own switch. Tests: `tests/test_device_home.py`.
+
 ## Off the roster
 
 The X on a Set Ups roster card asks why (Tim, Nov 24 2026: "an option to
