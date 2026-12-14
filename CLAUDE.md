@@ -42,7 +42,9 @@ the source. One quote a day, the same on every device in the store
 (`homeQuoteOfDay`; it was a new one at every load), a tap shows another
 until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
 that were long or needed their context went that night. Tests: `TheQuote`
-in `tests/test_right_now.py`.
+in `tests/test_right_now.py`. On a phone it is smaller since Dec 13 2026
+(see Home on one screen): two lines at most on its card, who said it on one
+line.
 
 The list was audited on Dec 8 2026 (Tim: "Are they the most impactful? Are
 they the most succinct and clear?"): 28 kept, 23 cut (lines that need their
@@ -405,6 +407,22 @@ the zone handoff (never red); the kitchen iPad: prep still to make, the
 Food Safety walkthrough, all prep made. A break and one's own zone stay
 first for the team. A line the banner says leaves the rows (`drop`;
 `rnBannerFor`). Tests: the Banner tests in `tests/test_home_lines.py`.
+
+Home on one screen (Tim, Dec 13 2026: "I would love for the initial
+screen, without having to scroll down, to contain all relevant
+information"; of four mock-ups he picked A, "Tightened": every piece kept,
+only smaller; mock-ups in project files, `home-one-screen/`). Phones only
+(up to 600px; the header up to 520px), CSS only ("Home on one screen" at
+the foot of theme-cfa.css): the header is one row (View as is its eye, the
+badge the person's initials, `ib-ini` in `renderInitialsBadge`, the waste
+chip its amount and tube without "of $100"), the greeting one line with the
+day where the logo was, the quote a two-line card, the kicker over the
+banner gone (the kitchen iPad's switch stays), a slimmer banner without its
+bar, small-caps group headings, shorter boxes (Breaks left's Front and
+Kitchen side by side; who's next waits for the tap; a box with a tag hides
+its detail line; a box alone on its row reads across). On Tim's iPhone
+size a director's Monday-lunch Home fits above the bar; a small iPhone (SE)
+still scrolls for the last rows. iPad and computer are as they were.
 
 ## Edit Home
 
@@ -1744,6 +1762,19 @@ flags or notifications about expired food handlers permits"): the rule is
 off the list and the check, and a switch saved for it is ignored. Permits
 stay in Profiles; don't bring the flag back without Tim.
 
+While HotSchedules was down (Dec 13 2026: Tim, "sharpened, made more
+accessible"): a week not built here that Set Ups already holds (a roster
+brought in through Uploads) says so on the builder's banner, "The team
+already sees this week", with Start from those shifts one tap away (the
+same as Bring in → Start from Set Ups); its status line says the team sees
+the roster in Set Ups until it is published. Only a week published here can
+have its shifts released and picked up. On the team's Schedule page a
+person's next shift is outlined in red on their week with a "Next" tag
+(today's while it hasn't ended, `tsNextShift`; Tim: "just highlight or
+outline the current or next shift", not the navy banner first built), and
+an off day is a short quiet row. Tests:
+`tests/test_schedule_sharpen.py`.
+
 Publishing puts the week into Set Ups the one way the HotSchedules import
 does: the page hands each day still to come to `wriApplyDay`
 (weekly-roster-import.js; the server's `roster_days` shapes it) and saves,
@@ -1760,6 +1791,22 @@ draft built from the numbers, Set Ups from the schedule, notifications (phase 2,
 requests, and phase 3's first part, the numbers, are the next two sections). English only (leadership). Tests:
 `tests/test_schedule_builder.py`, `tests/test_schedule_import.py` (runs the
 reader in node).
+
+## Weekly roster upload
+
+Manage → Uploads reads the HotSchedules Weekly Roster export (a row a
+person, each day's Shift / Schedule / Job), and since Dec 13 2026 the same
+week as a row a shift (Tim: the Dec 14-19 roster came as "Date, Day, Name,
+HotSchedules Name, Last Name, First Name, Preferred Name, Start Time, End
+Time, Hours, Notes"; `wriParseShiftList` in weekly-roster-import.js). That
+layout has no Schedule or Job, so Front or Kitchen, Team Leader and In
+training come from each person's latest day on the rosters of the last six
+weeks, and the review says so. A name is the one roster name with their
+last name and first (or preferred) name, else their first and last name as
+HotSchedules has them, never the preferred name. Someone the rosters don't
+know is asked FOH or BOH on the review, never guessed. Truck time can't be
+told from floor time there; the file's notes show on the review. The week
+comes from the file's dates. Tests: `tests/test_roster_shift_list.py`.
 
 ## The team's requests
 

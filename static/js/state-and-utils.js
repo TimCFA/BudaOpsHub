@@ -132,7 +132,12 @@ function renderInitialsBadge(){
   // "Sign in", on every page (Tim, Oct 25 2026). A tap opens the sign-in
   // sheet, not a menu, so no arrow.
   const who = siIdentity.name ? siIdentity.name.split(/\s+/)[0] : siIdentity.device;
-  badge.innerHTML = who ? escapeHtml(who) : `Sign in${typeof esLine === 'function' ? esLine('Sign in') : ''}`;
+  // A person's badge also carries their initials, which a phone shows in
+  // place of the name so the header fits one row (Tim, Dec 13 2026, "A").
+  const words = siIdentity.name ? siIdentity.name.trim().split(/\s+/).filter(Boolean) : [];
+  const ini = words.length ? (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase() : '';
+  badge.classList.toggle('is-person', !!ini);
+  badge.innerHTML = who ? (ini ? `<span class="ib-name">${escapeHtml(who)}</span><span class="ib-ini" aria-hidden="true">${escapeHtml(ini)}</span>` : escapeHtml(who)) : `Sign in${typeof esLine === 'function' ? esLine('Sign in') : ''}`;
   badge.title = who ? 'Who’s signed in on this device' : 'Sign in with your clock-in PIN or Google';
 }
 

@@ -90,12 +90,14 @@ function tsMe(people){
 // `own` is the signed-in person's own week: a shift there can be released
 // (schedule-requests.js sqDayExtra says what the row adds, once requests are on).
 function tsWeekRows(days, key, own){
+  const next = tsNextShift(days, key);
   return days.map(d => {
     const mine = tsShifts(d.iso).filter(s => s.key === key).sort((a, b) => tsStartOf(a) - tsStartOf(b));
     const isToday = d.iso === today;
     const x = own && mine.length && typeof sqDayExtra === 'function' ? sqDayExtra(d.iso) : null;
-    return `<li class="ts-day${mine.length ? '' : ' is-off'}${isToday ? ' is-today' : ''}${x ? x.cls : ''}">
-      <span class="ts-day-name">${d.short}<small>${escapeHtml(d.date)}</small></span>
+    const isNext = next && next.day.iso === d.iso;
+    return `<li class="ts-day${mine.length ? '' : ' is-off'}${isToday ? ' is-today' : ''}${isNext ? ' is-next' : ''}${x ? x.cls : ''}">
+      <span class="ts-day-name">${d.short}<small>${escapeHtml(d.date)}</small>${isNext ? `<i class="ts-next-tag">Next</i>` : ''}</span>
       <span class="ts-day-shifts">${mine.length ? mine.map(s => `<b>${(s.blocks || [s]).map(b => escapeHtml(`${b.start}–${b.end}`)).join('<br>')}</b><em>${TS_SIDE_LABEL[s.side]}</em>`).join('<br>') : `Off${esSpan(esText('Off'))}`}${x ? x.note : ''}</span>${x ? x.act : ''}
     </li>`;
   }).join('');
@@ -106,6 +108,20 @@ function tsWeekTotals(days, key){
   return {mins, count, text: `${count} ${count === 1 ? 'shift' : 'shifts'} · ${Math.round(mins / 6) / 10} hrs`};
 }
 
+// Your next shift is outlined on your week (Dec 13 2026, HotSchedules down;
+// Tim: "just highlight or outline the current or next shift", not a banner):
+// today's while it hasn't ended, else the next day with one. None once the
+// week's are done.
+function tsNextShift(days, key){
+  const now = typeof rnNowMins === 'function' ? rnNowMins() : new Date().getHours() * 60 + new Date().getMinutes();
+  for(const d of days){
+    if(d.iso < today) continue;
+    const mine = tsShifts(d.iso).filter(s => s.key === key).sort((a, b) => tsStartOf(a) - tsStartOf(b));
+    const left = d.iso === today ? mine.filter(s => { const b = (s.blocks || [s]); const a = parseShiftTimeToMinutes(b[0].start); let z = parseShiftTimeToMinutes(b[b.length - 1].end); if(a === null || z === null) return true; if(z <= a) z += 1440; return z > now; }) : mine;
+    if(left.length) return {day: d, shifts: left};
+  }
+  return null;
+}
 function tsMyWeekHtml(days, me){
   return `<section class="ts-card ts-mine">
     <div class="ts-card-head">

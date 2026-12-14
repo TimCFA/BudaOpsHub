@@ -52,6 +52,10 @@ function acApplyStatus(d){
   // is Google's, and its script loaded on every signed-out phone.
   if(!siIdentity.name && !siIdentity.device && !getInitials() && typeof siAskToday === 'function' && siAskToday()) siOpen();
   if(typeof renderRightNow === 'function') renderRightNow();   // the card is the signed-in person's
+  // The Schedule page drawn before the sign-in was known showed "Find your
+  // shifts" to someone signed in (Dec 13 2026): draw it again as them.
+  const sched = document.getElementById('scheduleView');
+  if(sched && sched.classList.contains('active') && typeof renderTeamSchedule === 'function' && !(document.activeElement && document.activeElement.id === 'tsSearch')) renderTeamSchedule();
   if(typeof scSyncVisibility === 'function') scSyncVisibility();   // Safe Count: not for Team Members or Trainers
   if(typeof peaLeadLoad === 'function') peaLeadLoad();   // a Team Lead's scores for Set Ups (pea-ratings.js)
   if(typeof nhLoad === 'function') nhLoad();             // who's new, for Set Ups (new-hires.js)

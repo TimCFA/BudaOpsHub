@@ -32,6 +32,7 @@ let weeklyImportActiveDay = 'Mon';
 let weeklyImportFileStart = null;   // Sunday ISO from the file name, if any
 let weeklyImportOffFloor = {};
 let weeklyImportTruck = {};   // {Mon: [{name, start, end}], ...}
+let weeklyImportShiftList = null;   // {notes, newNames} when the file was a row a shift (wriParseShiftList)
 let weeklyImportAdmin = {};   // {Mon: [{name, start, end}], ...}: Administrative shifts (directors' time)
 
 function parseCsv(text){
@@ -82,6 +83,8 @@ function parseWeeklyRosterCsv(text){
   if(rows.length < 2) throw new Error('CSV appears to be empty');
   const header = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
   const nameIdx = header.findIndex(h => h.toLowerCase() === 'employee');
+  // A row a shift (Date, Name, Start Time, End Time): see wriParseShiftList.
+  if(nameIdx === -1 && wriIsShiftList(header)) return wriParseShiftList(rows, header);
   if(nameIdx === -1) throw new Error('Could not find an "Employee" column in this file');
 
   const dayCols = {};
@@ -226,6 +229,116 @@ function wriSideFromRoster(name){
   return count.foh === count.boh ? null : count.foh > count.boh ? 'foh' : 'boh';
 }
 
+// ----- A row a shift (Tim, Dec 13 2026: the Dec 14-19 roster came as one row
+// per person per day, "Date, Day, Name, HotSchedules Name, Last Name, First
+// Name, Preferred Name, Start Time, End Time, Hours, Notes") -----
+// That layout has no Schedule or Job, so it doesn't say Front or Kitchen,
+// Team Leader, In training or Truck. Each person takes those from their own
+// latest days on the rosters the hub already holds (six weeks); someone the
+// rosters don't know is asked Front or Kitchen on the review, like a trainee
+// the HotSchedules file doesn't place. Nothing is guessed from the name.
+// Truck and admin time can't be told apart from floor time, so the review
+// says so, with the file's own notes.
+const WRI_LIST_COL = {
+  date: ['date'], start: ['start time', 'start', 'in'], end: ['end time', 'end', 'out'],
+  hsName: ['hotschedules name'], name: ['name', 'employee name', 'team member'],
+  last: ['last name'], first: ['first name'], preferred: ['preferred name'], notes: ['notes', 'note']
+};
+function wriListCols(header){
+  const low = header.map(h => String(h).trim().toLowerCase()), cols = {};
+  Object.entries(WRI_LIST_COL).forEach(([k, names]) => { cols[k] = low.findIndex(h => names.includes(h)); });
+  return cols;
+}
+function wriIsShiftList(header){
+  const c = wriListCols(header);
+  return c.date !== -1 && c.start !== -1 && c.end !== -1 && (c.name !== -1 || c.hsName !== -1 || c.last !== -1);
+}
+// "2026-12-14", "12/14/2026" or "12/14/26" → a local Date, or null.
+function wriListDate(str){
+  const s = String(str || '').trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if(m) return new Date(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1] - 1, +m[2]);
+  return null;
+}
+const wriWords = s => String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/).filter(Boolean);
+// Everyone on the rosters in the last six weeks, newest day first:
+// {name, side, leader, training} from the latest day they were on.
+function wriRecentPeople(){
+  const out = new Map();
+  if(typeof fohRoster !== 'object' || typeof bohRoster !== 'object') return out;
+  const from = typeof fcAddDaysSafe === 'function' && typeof today === 'string' ? fcAddDaysSafe(today, -42) : '';
+  const days = [];
+  [['foh', fohRoster], ['boh', bohRoster]].forEach(([side, roster]) => Object.entries(roster || {}).forEach(([iso, list]) => {
+    if(iso >= from && Array.isArray(list)) list.forEach(p => { if(p && p.name) days.push({iso, side, p}); });
+  }));
+  days.sort((a, b) => b.iso.localeCompare(a.iso));
+  days.forEach(({side, p}) => {
+    const key = String(p.name).trim().toLowerCase();
+    if(!out.has(key)) out.set(key, {name: String(p.name).trim(), side: wriSideFromRoster(p.name) || side, leader: !!p.leader, training: !!p.training});
+  });
+  return out;
+}
+// The roster name for a row: the one known name with their last name and
+// their first (or preferred) name, whole words; else their first and last name.
+function wriListName(row, cols, known){
+  const cell = k => cols[k] === -1 ? '' : String(row[cols[k]] || '').trim();
+  let last = cell('last'), first = cell('first');
+  const hs = cell('hsName');
+  if((!last || !first) && hs.includes(',')){ [last, first] = hs.split(',').map(x => x.trim()); }
+  // Not known: their first and last name as HotSchedules has them ("Hernandez,
+  // Alexander" → "Alexander Hernandez"), never the preferred name ("Alex").
+  const plain = first && last ? `${first.replace(/\([^)]*\)/g, '').trim().split(/\s+/)[0]} ${last}` : (cell('name') || hs);
+  if(last && first){
+    const lastW = wriWords(last), firsts = new Set([wriWords(first)[0], ...wriWords(cell('preferred')).slice(0, 1)].filter(Boolean));
+    const hits = [...known.values()].filter(k => {
+      const w = wriWords(k.name);
+      return lastW.every(x => w.includes(x)) && w.some(x => firsts.has(x));
+    });
+    if(hits.length === 1) return hits[0].name;
+  }
+  return plain;
+}
+function wriParseShiftList(rows, header){
+  const cols = wriListCols(header), known = wriRecentPeople();
+  const result = {}, truck = {}, admin = {};
+  HS_DAY_ORDER.forEach(day => { result[day] = {foh: [], boh: []}; truck[day] = []; admin[day] = []; });
+  const unrecognized = [], notes = [], dates = [];
+  const newNames = new Set();
+  for(let r = 1; r < rows.length; r++){
+    const row = rows[r];
+    const d = wriListDate(row[cols.date]);
+    const start = convertHsTime(row[cols.start]), end = convertHsTime(row[cols.end]);
+    const name = wriListName(row, cols, known);
+    if(!name) continue;
+    const day = d ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] : null;
+    if(!d || !start || !end){
+      unrecognized.push({name, day: day || String(row[cols.date] || '').trim(), schedule: 'a date or time the hub couldn’t read', job: '', shift: `${row[cols.start] || ''} - ${row[cols.end] || ''}`});
+      continue;
+    }
+    if(day === 'Sun') continue;   // closed
+    dates.push(d);
+    const range = {start, end};
+    const note = cols.notes === -1 ? '' : String(row[cols.notes] || '').trim();
+    if(note) notes.push({name, day, note});
+    const who = known.get(name.toLowerCase());
+    if(who && who.side) wriAddShift(result, day, who.side, name, range, who.leader, who.training);
+    else {
+      newNames.add(name);
+      unrecognized.push({name, day, schedule: 'not on a roster lately, FOH or BOH?', job: '', shift: `${start} - ${end}`, needsSide: true, range, training: false});
+    }
+  }
+  HS_DAY_ORDER.forEach(day => ['foh', 'boh'].forEach(sec => result[day][sec].forEach(wriMergeBlocks)));
+  // The week: the Sunday before the file's first day.
+  let weekStart = null;
+  if(dates.length){
+    const first = new Date(Math.min(...dates.map(x => x.getTime())));
+    weekStart = toLocalISODate(new Date(first.getFullYear(), first.getMonth(), first.getDate() - first.getDay()));
+  }
+  return {result, unrecognized, offFloor: {}, truck, admin, weekStart, shiftList: {notes, newNames: [...newNames]}};
+}
+
 // "Weekly_Roster_09202026_09262026.csv" → the Sunday it starts on, as ISO.
 function weeklyRosterStartFromFileName(fileName){
   const m = String(fileName || '').match(/(\d{2})(\d{2})(\d{4})_(\d{2})(\d{2})(\d{4})/);
@@ -315,6 +428,7 @@ function createWeeklyImportPreviewModal(){
   const skip = () => {
     document.getElementById('weeklyImportPreviewModal').classList.remove('active');
     weeklyImportFileStart = null;
+    weeklyImportShiftList = null;
     if(typeof duRosterDone === 'function') duRosterDone(false);
     if(typeof duRosterNext === 'function') duRosterNext();
   };
@@ -325,6 +439,7 @@ function createWeeklyImportPreviewModal(){
   document.getElementById('btnSkipAllWeeklyImport').addEventListener('click', ()=>{
     document.getElementById('weeklyImportPreviewModal').classList.remove('active');
     weeklyImportFileStart = null;
+    weeklyImportShiftList = null;
     if(typeof duRosterSkipAll === 'function') duRosterSkipAll();
     showToast('Rosters skipped: nothing applied');
   });
@@ -350,7 +465,7 @@ function showWeeklyImportPreview(){
   const weekDays = weeklyImportDays();
   const rangeLabel = weekDays.length ? `${weekDays[0].label} – ${weekDays[weekDays.length-1].label}` : '';
   document.getElementById('weeklyImportWeekLabel').textContent = weeklyImportFileStart
-    ? `Applying to: ${rangeLabel} (dates from ${/^HotSchedules_Sync_/.test(weeklyImportPendingFile || '') ? 'HotSchedules' : 'the file name'})`
+    ? `Applying to: ${rangeLabel} (dates from ${/^HotSchedules_Sync_/.test(weeklyImportPendingFile || '') ? 'HotSchedules' : weeklyRosterStartFromFileName(weeklyImportPendingFile) ? 'the file name' : 'the file'})`
     : `Applying to: ${weeklyImportOffset === 0 ? 'This Week' : 'Next Week'} (${rangeLabel}) — the file name has no dates`;
   // No dates in the file name: let the leader pick the week here.
   let weekPick = document.getElementById('weeklyImportWeekPick');
@@ -390,10 +505,20 @@ function showWeeklyImportPreview(){
     t.days.push(u.day);
   });
   const otherUnrecognized = weeklyImportUnrecognized.filter(u => !u.needsSide);
+  if(weeklyImportShiftList){
+    // A row a shift: say where Front / Kitchen and the rest came from, and the file's notes.
+    const notes = weeklyImportShiftList.notes || [];
+    parts.push(`<b>This file has a row a shift, with no Schedule or Job.</b> Front or Kitchen, Team Leader and In training come from each person’s latest days on the rosters. Truck time isn’t in it: a truck shift shows as time on the floor.` +
+      (notes.length ? `<div class="wi-notes">Notes in the file: ${notes.slice(0, 6).map(n => escapeHtml(`${n.name} (${n.day}): ${n.note}`)).join('; ')}${notes.length > 6 ? `, +${notes.length - 6} more` : ''}</div>` : ''));
+  }
   if(trainees.length){
-    parts.push(`<b>${trainees.length === 1 ? 'Which side is this trainee on?' : 'Which side are these trainees on?'}</b> The schedule says “In Training” without FOH or BOH. Pick one and their shifts go on that roster, tagged In training.` +
+    const fromList = weeklyImportUnrecognized.some(u => u.needsSide && !u.training);
+    parts.push(fromList
+      ? `<b>${trainees.length === 1 ? 'Which side is this person on?' : 'Which side are these people on?'}</b> They weren’t on a roster in the last six weeks, so the file doesn’t say FOH or BOH. Pick one and their shifts go on that roster.`
+      : `<b>${trainees.length === 1 ? 'Which side is this trainee on?' : 'Which side are these trainees on?'}</b> The schedule says “In Training” without FOH or BOH. Pick one and their shifts go on that roster, tagged In training.`);
+    parts[parts.length - 1] +=
       trainees.map(t => `<div class="wi-side-row"><span>${escapeHtml(t.name)} <span class="wi-side-days">${escapeHtml(t.days.join(', '))}</span></span>` +
-        `<span class="week-toggle wi-side-pick">${['foh', 'boh'].map(sec => `<button type="button" class="wri-week-btn" data-wi-side="${sec}" data-wi-name="${escapeHtml(t.name)}">${sec.toUpperCase()}</button>`).join('')}</span></div>`).join(''));
+        `<span class="week-toggle wi-side-pick">${['foh', 'boh'].map(sec => `<button type="button" class="wri-week-btn" data-wi-side="${sec}" data-wi-name="${escapeHtml(t.name)}">${sec.toUpperCase()}</button>`).join('')}</span></div>`).join('');
   }
   if(otherUnrecognized.length > 0){
     parts.push(`⚠️ ${otherUnrecognized.length} shift(s) had an unrecognized Schedule/Job value and were skipped: ` +
@@ -451,6 +576,7 @@ async function confirmWeeklyImport(){
   await saveState();
   document.getElementById('weeklyImportPreviewModal').classList.remove('active');
   weeklyImportFileStart = null;
+  weeklyImportShiftList = null;
   renderRoster();
   renderAllDayparts();
   updateSelectedDayInfo('daySelect', 'daySelectedInfo');
