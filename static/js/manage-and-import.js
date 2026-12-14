@@ -441,10 +441,10 @@ async function wasteItemDelete(id){
   const p = products.find(x => x.id === id);
   if(!p) return;
   if(wasteItemUsed(id)){
-    if(!confirm(`"${p.name}" has waste history, so it's hidden from the tracker instead of deleted. Continue?`)) return;
+    if(!(await hubConfirm({title: `Hide “${p.name}”?`, body: 'It has waste history, so it’s hidden from the tracker instead of deleted.', ok: 'Hide it'}))) return;
     p.active = false;
   } else {
-    if(!confirm(`Delete "${p.name}"? It won't come back on future updates.`)) return;
+    if(!(await hubConfirm({title: `Delete “${p.name}”?`, body: 'It won’t come back on future updates.', ok: 'Delete', danger: true}))) return;
     products = products.filter(x => x.id !== id);
     if(!deletedProductIds.includes(id)) deletedProductIds.push(id);
   }

@@ -20,7 +20,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(__file__))
-from state_patch import apply_ops, inside_whole_key  # noqa: E402
+from state_patch import apply_ops, inside_whole_key, keep_others_pea  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -86,6 +86,74 @@ class WholeSaveTest(unittest.TestCase):
             ('2026-11-12T22:00', 'Jazmine Hernandez Perez', 'Jenny Reyes Ramos', 'Secondary'),
             ('2026-11-12T22:30', 'Jason Luna', 'Timothy Lane', 'Team Lead'),
         ])
+
+
+def restored():
+    """BASE plus an old rating put back from the backup on another device."""
+    s = copy.deepcopy(BASE)
+    p = s['peaRatings']
+    p['names'] += ['Ana Diaz']
+    p['rows'].insert(0, ['2026-08-02T11:00', 2, 0, 1, 0, 3, 3, 3, 3, 3, 3.0])
+    p['uploads'].append({'at': '2026-12-13T20:00:00Z', 'file': 'backup'})
+    return s
+
+
+def save(server, base, mine):
+    """What the server keeps when a page whose last copy was `base` saves `mine`."""
+    ops, _ = keep_others_pea(page_diff(base, mine), server)
+    return apply_ops(server, ops)
+
+
+@unittest.skipUnless(NODE, 'Node.js not installed')
+class StaleWholeSaveTest(unittest.TestCase):
+    """Dec 2026: Manage kept offering to restore the same PEA ratings. One
+    device put them back; another, holding the copy from before, synced
+    Levelset and saved its whole copy over them."""
+
+    def test_an_older_copy_keeps_what_another_device_restored(self):
+        server = restored()
+        kept = save(server, BASE, phone_a())
+        self.assertEqual(decoded(kept), [
+            ('2026-08-02T11:00', 'Ana Diaz', 'Eric Reyna', 'OMD'),
+            ('2026-11-11T12:59', 'Hallie Perez', 'Eric Reyna', 'OMD'),
+            ('2026-11-12T22:00', 'Jazmine Hernandez Perez', 'Jenny Reyes Ramos', 'Secondary'),
+        ])
+        self.assertIn('2026-12-13T20:00:00Z', [u['at'] for u in kept['peaRatings']['uploads']])
+
+    def test_a_page_up_to_date_saves_as_before(self):
+        server = apply_ops(BASE, page_diff(BASE, phone_a()))
+        self.assertEqual(save(BASE, BASE, phone_a()), server)
+
+    def test_what_the_page_took_out_stays_out(self):
+        server = restored()
+        mine = copy.deepcopy(server)
+        mine['peaRatings']['rows'] = mine['peaRatings']['rows'][1:]     # the old one pruned on this page
+        self.assertEqual(decoded(save(server, restored(), mine)),
+                         [('2026-11-11T12:59', 'Hallie Perez', 'Eric Reyna', 'OMD')])
+
+    def test_clear_all_still_clears(self):
+        server = restored()
+        mine = copy.deepcopy(BASE)
+        mine['peaRatings'].update(names=[], positions=[], roles=[], rows=[])
+        self.assertEqual(save(server, BASE, mine)['peaRatings']['rows'], [])
+
+    def test_the_server_sends_the_merged_copy_back(self):
+        import test_state as ts
+        appmod = ts.appmod
+        appmod.db.reference = lambda path: ts.FakeRef(path)
+        appmod._cache.clear()
+        appmod._cache_ready = False
+        ts.store.clear()
+        ts.store['appState'] = json.dumps(ts.LEGACY)
+        ts.store['state/pea'] = json.dumps(restored())
+        c = appmod.app.test_client()
+        with c.session_transaction() as sess:
+            sess['manager'] = True
+        ver = c.post('/api/state/load', json={}).get_json()['versions']['pea']
+        r = c.post('/api/state/patch', json={'patches': {'pea': {'ver': ver, 'ops': page_diff(BASE, phone_a())}}})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('pea', r.get_json().get('sections', {}))
+        self.assertIn(('2026-08-02T11:00', 'Ana Diaz', 'Eric Reyna', 'OMD'), decoded(ts.section('pea')))
 
 
 class OlderPageTest(unittest.TestCase):

@@ -410,7 +410,7 @@ function peaAutoSync(){
 
 async function peaClearAll(){
   if(!peaRatings.rows.length) return;
-  if(!confirm(`Remove all ${peaRatings.rows.length} saved PEA ratings? Upload the PDF again to bring them back.`)) return;
+  if(!(await hubConfirm({title: `Remove all ${peaRatings.rows.length} saved PEA ratings?`, body: 'Upload the PDF again to bring them back.', ok: 'Remove all', danger: true}))) return;
   peaRatings = emptyPeaRatings();
   await saveState();
   document.getElementById('peaUploadStatus').textContent = '';

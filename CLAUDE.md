@@ -2,6 +2,45 @@
 
 Ops web app for Chick-fil-A Buda (Flask + vanilla JS). Tests: `python3 -m unittest discover tests`. GitHub runs them on every pull request and on main (`.github/workflows/tests.yml`; Tim, Nov 23 2026), so a PR shows a green check or a red X before it's merged; don't merge on a red X.
 
+## What the hub is for
+
+The guiding philosophy (Tim, Dec 13 2026, from the outside design review's
+insights he "really appreciated": "It's about creating an ethos or guiding
+philosophy for the website. A way of understanding the core purpose of what
+we're creating and the psychology we are trying to understand when creating
+functionalities"). Judge every new page, card, line and button against it,
+and say in the proposal which question it answers.
+
+The hub is not a set of pages. It answers the question someone walked up
+with. Nobody opens it to browse: they come mid-shift, one hand free, a few
+seconds, with one of about six questions. What am I supposed to do right
+now? Where am I assigned? What needs attention? Who needs help? What must I
+finish before this shift ends? What is happening next? The categories are
+how the hub stores things, never what a person has to think about
+(task-oriented, not page-oriented).
+
+- Attention is the scarce thing. Everything on a screen costs everyone who
+  reads it, so each item earns its place or goes ("We have to be really
+  intentional with what gets added to the homepage").
+- Recognise, don't work it out. A person knows what they are looking at
+  before reading a number, and never has to remember where something lives.
+- The hub decides, so the person doesn't have to. It knows who they are,
+  their role, the time of day and the device (a team member's iPhone, a
+  leader placing people, a kitchen iPad at a glance are not the same
+  screen), so it leads with the one thing that matters ("I really don't
+  want to add decision fatigue").
+- One job a screen. Home is your day, Needs you is what waits on you, Hub
+  is the way to everything else; don't let one become all three.
+- The same meaning everywhere. A colour, a card, a button and a way of
+  asking mean one thing on every page, so people stop reading and act.
+- A good leader, not an auditor. Clear about what needs someone, never
+  "judicial and negative"; encouraging where someone just finished
+  something.
+
+The test for anything new: whose question does it answer, at what moment,
+and what does it let us take away? My wording of Tim's intent until he
+corrects it.
+
 ## Leadership resources
 
 Books, podcasts and frameworks the leadership team draws on for style and ethos.
@@ -94,6 +133,29 @@ names itself. Colour by meaning only, from the tokens below. Corners: pills
 and round buttons 999px, cards 12-14px, rows and fields inside a card 10px,
 small chips 6-8px; the stylesheets still hold older values, so match the
 nearest of these rather than adding a new one. Touch targets 44px.
+
+A type and spacing scale (Tim, Dec 13 2026: "Yes" to A of the review's
+unified design language; `tests/test_design_scale.py`): sizes are tokens by
+their job at the top of theme-cfa.css (`--fs-label` 11, `--fs-meta` 12,
+`--fs-small` 13, `--fs-body` 14, `--fs-row` 15, `--fs-lead` 16, headings
+18 / 20 / 22 / 24, hero numbers 28 / 34 / 44) and spacing steps of 4
+(`--sp-xs` 4, `--sp-sm` 8, `--sp-md` 12, `--sp-lg` 16, `--sp-xl` 24), with
+the even pixels between allowed. The stylesheets held 95 font sizes when it
+came in, so it is a ratchet: no stylesheet may hold more off-scale sizes or
+spacings than it did (`BASELINE` in the test), a new stylesheet none; lower
+a file's number when a rework brings it down. New rules use the tokens.
+
+One way to confirm (Tim, Dec 13 2026: "Yes" to B; `static/js/confirm-sheet.js`,
+`hubConfirm`, "One way to confirm" in theme-cfa.css, prefix `cf`): every
+"Are you sure?" asks on the hub's own sheet, never the browser's
+`confirm()` (36 went that night): the question in the slab, what happens
+in a sentence, Cancel on the left and the action on the right named by its
+own verb ("Delete", "Remove PIN", never "OK"), red with the focus on Cancel
+when it can't be undone (`danger`), the kitchen's Spanish where the screen
+is the kitchen's (`es`). `if(!(await hubConfirm({title, body, ok, danger})))
+return;` in an async handler. A page's own in-row ask (Team and sign-in's
+`tlAsk`, Points' removal that asks why) stays. Tests:
+`tests/test_confirm_sheet.py`, which fails if a `confirm()` comes back.
 
 "Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
 while a change hasn't reached the server, a save that failed and waits to
@@ -454,7 +516,7 @@ screen, without having to scroll down, to contain all relevant
 information"; of four mock-ups he picked A, "Tightened": every piece kept,
 only smaller; mock-ups in project files, `home-one-screen/`). Phones only
 (up to 600px; the header up to 520px), CSS only ("Home on one screen" at
-the foot of theme-cfa.css): the header is one row (View as is its eye, the
+the foot of theme-cfa.css): the header is one row (View as is its eye, and while viewing its arrow alone: the navy bar already says Back to me, and the words ran over the title, Tim, Dec 13 2026; the title is cut at its own edge and "Buda" is off, the
 badge the person's initials, `ib-ini` in `renderInitialsBadge`, the waste
 chip its amount and tube without "of $100"), the greeting one line with the
 day where the logo was, the quote a two-line card, the kicker over the
@@ -1004,15 +1066,20 @@ The saved ratings (`peaRatings`) always save whole, never change by change
 2026): each row points at its person, rater, role and position by their place
 in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
-on those keys too. Tests: `tests/test_pea_whole_save.py`.
+on those keys too. A whole copy never wipes ratings another device saved since the page last heard (Dec 14 2026: Manage → Uploads kept offering "Found in the backup, missing now" because a second director device, open since before a restore, synced Levelset and saved its older copy over the restored ratings): the page sends what it took out itself (`gone`, `stateWholeGone` in state-patch.js; 'all' for Clear all) and the server keeps every other rating it holds (`merge_whole_pea` in state_patch.py) and sends the section back. The backup check counts a rating as saved the way a sync does (`peaLooseKey`) and skips ones older than the year kept. Tests: `tests/test_pea_whole_save.py`.
 
 ## PEAs
 
 The live PEA scoreboard has its own page (named PEAs since Dec 4 2026; it was PEA Scores) (`/pea`, Hub → Talent, a tab after
 Schedule on a computer; Tim, Dec 1 2026: "i want my leaders accessing this
-information more"), for everyone signed in by name or a manager PIN (Tim,
-Dec 2 2026: "accessible by all team members"; `pscShown` / `scSignedOut`,
-server `_signed_in_by_name`), never a signed-out device. The server reads
+information more"), for Trainers and up and a manager PIN (Tim, Dec 13 2026,
+from View as a Team Member: "I want to restrict this information for trainer
+and above"; it was everyone signed in from Dec 2), never a Team Member, a
+new hire or a signed-out or store device: `pscShown` is `siTrainerOrUp`
+(sign-in.js), which Hub, its go-tos and search, the computer's menus
+(`can()`, `pea-off`) and the address (navigation.js) follow; server
+`_trainer_or_up` refuses `/api/pea/board` before Levelset is asked. A Team
+Member's own scores stay theirs (Home's Your PEA, their profile). The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
 `/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);
@@ -1111,6 +1178,21 @@ only: no notes (teamNotes and Levelset's notes stay with directors). Team has
 Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
+Notes (Tim, Dec 13 2026: the PEA's "deep dive" was posted again on the chat
+after the PEA, "a double submission"; he picked writing it in Levelset's
+notes box, one submission): a view of the PEAs page beside Scores (and
+Team and Raters for Team Leads and up), for Trainers and up
+(`pscNotesShown`, `pnShown` in `static/js/pea-notes.js`, prefix `pn`):
+the PEAs with a note from the last 14 days, newest first, each a row
+(person, score, position, who rated, the note's start); a tap opens the
+five steps (the weakest in red) and the note as written. Server:
+`/api/pea/notes/latest` (`pea_notes.py`, imported as `pea_feed` since app.py
+has a `pea_notes` route) with My PEAs' rule (`_pea_reads_notes`,
+`PEA_NOTE_ROLES`): never the notes about the reader, only people on the
+team today. Nothing new is kept: Levelset's live read and the saved
+`levelsetNotes`. Under View as it reads as the person. Tests:
+`tests/test_pea_notes.py`.
+
 Compare raters (Tim, Dec 11 2026: "analyze who completes how many PEAs ...
 select and view specific people when analyzing specific raters"; he took the
 suggestion as written): a button on the Rater leaderboard opens a screen of
@@ -1126,6 +1208,29 @@ page carries the same breakdown for the quarter. Self-ratings never count.
 Nothing is kept: the picks and period live in memory; Copy copies the
 screen. Same ratings and same people as Raters (Team Leads read only).
 Tests: Compare in `tests/test_team_pea.py`.
+
+## My PEAs
+
+Every rating of one person on their profile's Growth tab (Tim, Dec 13
+2026: "Do we have functionality for team members to deep dive on all their
+own personal PEAs"; `static/js/pea-history.js`, prefix `ph`,
+`static/css/pea-history.css`, app.py `/api/pea/history`,
+`pea_mine.history_for`): newest first with the date, position, overall and
+who gave it (Tim: "Yes see who rated them"), position chips, a tap for the
+five steps under Levelset's step names with the weakest marked, a
+position's trend, and a small trend on each PEA by position row. The
+rater's note (Tim: "no on team members viewing notes, but fellow trainers
+should be able to read notes submitted"): Trainers and up
+(`PEA_NOTE_ROLES`, `_pea_reads_notes`) on someone else's ratings, never on
+your own; a Trainer finds a teammate from their own card (the server sends
+`people` to a Trainer only); Team Leads and up open anyone's profile. Under
+View as it answers as the person viewed (`vaUrl`, `_seen_me`). Read from
+the saved ratings plus Levelset's live read (kept 90 s, its notes kept in
+memory and never sent with the board); the saved `levelsetNotes` at most
+every 15 minutes (`PEA_NOTES_FRESH`), and only for a reader. A note is
+drawn as paragraphs and folds past `PH_NOTE_FOLD`, so a longer write-up
+fits. Nothing kept on the phone. English, with the kitchen's Spanish on a
+kitchen team member's own card. Tests: `tests/test_pea_history.py`.
 
 ## Admin
 
@@ -1144,8 +1249,11 @@ open a row. A new admin tool is a row in `ADMIN`, not a Home card.
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
 owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
-(`ptCanSee`, "You can look. The Admin Team keeps Points."; the build's
-pick from the card Tim hasn't answered). Simpler (Tim: "i still feel like
+(`ptCanSee`, "You can look. The Admin Team keeps Points."; Tim, Dec 13
+2026: "Directors should keep read-only access"). History brought in from
+the artifact's export is handled (Tim, the same night): an imported event
+needs no message, and a step its points alone reached (`ptImportedTotal`)
+needs no talk or memo; the ladder says "Handled before the import". Simpler (Tim: "i still feel like
 its complex and hard to use"): two tabs, To do (one row a person with their
 next step in words: a note to read, a call to make, a leader to put on a
 talk, a memo once the talk is done, the message) and Everyone (search,
@@ -1997,8 +2105,16 @@ save). Slow-moving reads are kept in memory: the PIN lists 5 minutes
 profiles until saved here (`_profiles_all`); event stores read only what's
 new after their first read. Every database call is counted by path
 (`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
-("Database downloads"). Anything new that polls the database reads only
-what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
+("Database downloads", each saved-data row named by its section). Anything
+new that polls the database reads only what changed, or keeps a copy.
+The Dec 13 2026 audit (Tim: "make sure we are not getting out of control";
+143 MB a day, two thirds from saves): a quiet save got no tag back, so the
+next save read its whole section again. The server now learns Firebase's tag
+rule (a SHA-1 of the stored value) from a read and works out the tag of what
+it wrote (`_tag_rule`, `_learn_tag_rule`, `_tag_of`); no rule that matches
+falls back to the library's own conditional write. The September backup
+check in Uploads reads `appState` once a start (`_legacy_backup`), and the
+saved state is re-read every 6 hours. Tests: `tests/test_downloads.py`.
 
 ## Frozen pages
 

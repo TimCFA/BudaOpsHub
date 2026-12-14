@@ -49,6 +49,17 @@ class FakeClient:
 class QuietConditionalWrite(unittest.TestCase):
     """A save is a conditional write; it must not download the section back."""
 
+    def setUp(self):
+        self.said, self.rule = set(appmod._quiet_said), dict(appmod._tag_rule)
+        appmod._quiet_said.clear()
+        appmod._tag_rule.update(rule=None, tried=False)
+
+    def tearDown(self):
+        appmod._quiet_said.clear()
+        appmod._quiet_said.update(self.said)
+        appmod._tag_rule.clear()
+        appmod._tag_rule.update(self.rule)
+
     def ref(self, answer):
         client = FakeClient(answer)
         return db.Reference(client=client, path='state/setups'), client
@@ -106,6 +117,91 @@ class QuietConditionalWrite(unittest.TestCase):
         body = src[src.index('def _write_if_unchanged'):src.index('def _write_section')]
         self.assertIn('_set_if_unchanged_quiet(ref, etag', body)
         self.assertNotIn('ref.set_if_unchanged(', body)
+
+
+class TagsWorkedOutHere(unittest.TestCase):
+    """Dec 13 2026 audit: a quiet write sent no tag back, so every save read
+    its whole section again (Health's read and written rows matched to the
+    decimal). The server learns Firebase's tag rule from a read and works out
+    the tag of what it wrote."""
+
+    def setUp(self):
+        self.was = dict(appmod._tag_rule)
+        appmod._tag_rule.update(rule=None, tried=False)
+        appmod._etags.clear()
+
+    def tearDown(self):
+        appmod._tag_rule.clear()
+        appmod._tag_rule.update(self.was)
+        appmod._etags.clear()
+
+    def tag(self, value, ascii_=False):
+        import base64, hashlib, json
+        text = json.dumps(value) if ascii_ else json.dumps(value, ensure_ascii=False)
+        return base64.b64encode(hashlib.sha1(text.encode('utf-8')).digest()).decode()
+
+    def test_learns_the_rule_from_a_read(self):
+        stored = '{"name":"Jos\u00e9"}'.encode().decode('unicode_escape')
+        appmod._learn_tag_rule(stored, self.tag(stored))
+        self.assertEqual(appmod._tag_rule['rule'], 'utf8')
+        self.assertEqual(appmod._tag_of('{"a":1}'), self.tag('{"a":1}'))
+
+    def test_a_tag_it_cannot_match_leaves_no_rule(self):
+        appmod._learn_tag_rule('{"a":1}', 'somethingelse=')
+        self.assertIsNone(appmod._tag_rule['rule'])
+        self.assertTrue(appmod._tag_rule['tried'])
+        self.assertIsNone(appmod._tag_of('{"a":1}'))
+
+    def test_a_save_with_no_tag_back_keeps_a_worked_out_one(self):
+        appmod._tag_rule['rule'] = 'utf8'
+        appmod._etags['setups'] = 'old'
+        orig = appmod._set_if_unchanged_quiet
+        try:
+            appmod._set_if_unchanged_quiet = lambda r, e, v: (True, v, None)
+            written, _ = appmod._write_if_unchanged(object(), 'setups', {'a': 1}, [])
+        finally:
+            appmod._set_if_unchanged_quiet = orig
+        self.assertEqual(appmod._etags['setups'], self.tag(appmod._dumps(written)))
+
+    def test_the_first_save_learns_from_its_read(self):
+        stored = '{"a":1}'
+        class Ref:
+            def get(self, etag=False, shallow=False):
+                return stored, TagsWorkedOutHere.tag(None, stored)
+        orig = appmod._set_if_unchanged_quiet
+        try:
+            appmod._set_if_unchanged_quiet = lambda r, e, v: (True, v, None)
+            appmod._write_if_unchanged(Ref(), 'ops', {'a': 1}, [])
+        finally:
+            appmod._set_if_unchanged_quiet = orig
+        self.assertEqual(appmod._tag_rule['rule'], 'utf8')
+        self.assertIn('ops', appmod._etags)
+
+    def test_no_rule_and_no_tag_back_uses_the_librarys_write(self):
+        appmod._tag_rule['tried'] = True
+        appmod._quiet_said.add('without')
+        ref, client = QuietConditionalWrite.ref(None, Resp(204, b'', {}))
+        ref.set_if_unchanged = lambda etag, value: (True, value, 'lib')
+        try:
+            self.assertEqual(appmod._set_if_unchanged_quiet(ref, 'old', '{}'), (True, '{}', 'lib'))
+            self.assertEqual(client.calls, [])
+        finally:
+            appmod._quiet_said.discard('without')
+
+
+class OldBackupReadOnce(unittest.TestCase):
+
+    def test_uploads_backup_check_reads_the_september_copy_once(self):
+        src = read('app.py')
+        body = src[src.index('def state_backup'):src.index('def state_export')]
+        self.assertIn('_legacy_backup()', body)
+        self.assertNotIn('db.reference(APP_STATE_PATH)', body)
+        w = src[src.index('def firebase_write'):]
+        self.assertIn('_legacy_copy.clear()', w[:w.index('\n@app.route')])
+
+    def test_health_names_each_section(self):
+        js = read('static/js/hub-health.js')
+        self.assertIn('${label}: ${sub}', js)
 
 
 class Meter(unittest.TestCase):

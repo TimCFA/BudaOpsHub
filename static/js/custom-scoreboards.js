@@ -98,11 +98,11 @@ document.getElementById('scoreboardManageList').addEventListener('input', (e)=>{
 });
 document.getElementById('scoreboardManageList').addEventListener('change', ()=>{ if(sbDraftDirty) sbCommit(); });
 
-document.getElementById('scoreboardManageList').addEventListener('click', (e)=>{
+document.getElementById('scoreboardManageList').addEventListener('click', async (e)=>{
   const delItem = e.target.closest('[data-sb-delete-item]');
   if(delItem){
     const item = sbDraft[delItem.dataset.sbDeleteItem];
-    if(!confirm(`Delete the "${(item && item.title) || 'Untitled'}" scoreboard? This can't be undone.`)) return;
+    if(!(await hubConfirm({title: `Delete “${(item && item.title) || 'Untitled'}”?`, body: 'This scoreboard goes for good. It can’t be undone.', ok: 'Delete', danger: true}))) return;
     sbDraft.splice(delItem.dataset.sbDeleteItem, 1);
     sbDraftDirty = true;
     renderScoreboardManage();

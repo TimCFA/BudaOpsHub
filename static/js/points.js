@@ -469,13 +469,14 @@ function ptEveryoneHtml(sc){
 
 // The ladder as a path: each step, and where this person stands on it.
 function ptLadderHtml(s){
-  const total = s ? s.score.total : -1, acks = s ? (s.rec.acks || {}) : {};
+  const total = s ? s.score.total : -1, acks = s ? (s.rec.acks || {}) : {}, handled = s ? ptImportedTotal(s.rec) : 0;
   const steps = [{at: 5, short: 'Message', label: 'A message with the quarter’s total (5 and 10)'}].concat(APS.LADDER.filter(l => l.at >= 20));
   return `<ol class="acp-path">${steps.map(l => {
     const reached = s && total >= l.at, closed = s && acks[l.at];
-    const state = !s ? '' : closed ? 'is-closed' : reached ? (l.at >= 20 ? 'is-owed' : 'is-done') : '';
+    const before = reached && !closed && l.at >= 20 && l.at <= handled;   // handled before the import
+    const state = !s ? '' : closed ? 'is-closed' : before ? 'is-done' : reached ? (l.at >= 20 ? 'is-owed' : 'is-done') : '';
     const note = !s ? '' : closed ? `Closed ${escapeHtml(ptWhenAt(closed.at))}${closed.leader ? ` · ${escapeHtml(closed.leader)}` : ''}${total < l.at ? ' · before points came off' : ''}`
-      : reached ? (l.at >= 20 ? 'Owed' : 'Reached') : '';
+      : before ? 'Handled before the import' : reached ? (l.at >= 20 ? 'Owed' : 'Reached') : '';
     return `<li class="${state}"><span class="acp-path-n">${l.at}</span><span class="tr-grow"><b>${escapeHtml(l.at === 5 ? 'Message' : l.label)}</b>${note ? `<span class="tr-meta">${note}</span>` : ''}</span></li>`;
   }).join('')}</ol>`;
 }
@@ -797,7 +798,7 @@ function ptMessageCards(sc){
   return Object.keys(sc).filter(tm => !ptGone(tm)).sort((a, b) => sc[b].score.total - sc[a].score.total || a.localeCompare(b)).map(tm => {
     const s = sc[tm], lang = ptLang(tm);
     // A removal they were already told about goes out as its own line (ptFixes).
-    const fresh = s.score.events.filter(e => !e.messagedAt && e.type !== 'carryover').concat(ptFixes(s.rec, lang));
+    const fresh = s.score.events.filter(e => !e.messagedAt && !e.imported && e.type !== 'carryover').concat(ptFixes(s.rec, lang));
     if(!fresh.length) return null;
     const text = APS.draftMessage(s.rec.tmName, fresh, s.score.total, today, {signature: s0.signature, leader: s0.leader, lang, breakMinutes: s0.breakMinutes});
     return {tm, name: APS.displayName(s.rec.tmName), total: s.score.total, ids: fresh.map(e => e.id), events: fresh, lang, text};
@@ -852,9 +853,18 @@ function ptLeaders(){
 }
 
 // Ladder steps (20+) a team member has reached and no leader has closed.
+// History brought in from the artifact's export counts as handled (Tim, Dec
+// 13 2026: "consider imported history as handled already"): its events need
+// no message, and a step its points alone reached needs no talk or memo.
+// Only what comes after the import is To do.
+function ptImportedTotal(rec){
+  const evs = (rec.events || []).filter(e => e.imported && e.status === 'confirmed').map(e => Object.assign({}, e));
+  return evs.length ? APS.scoreTM(evs).total : 0;
+}
+
 function ptOwed(s){
-  const acks = s.rec.acks || {};
-  return APS.LADDER.filter(l => l.at >= 20 && s.score.total >= l.at && !acks[l.at]);
+  const acks = s.rec.acks || {}, handled = ptImportedTotal(s.rec);
+  return APS.LADDER.filter(l => l.at >= 20 && s.score.total >= l.at && !acks[l.at] && l.at > handled);
 }
 
 function ptTasks(sc){

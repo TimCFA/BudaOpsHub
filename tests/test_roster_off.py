@@ -159,7 +159,7 @@ class Page(unittest.TestCase):
     def test_the_x_asks_why_and_only_a_lead_can_use_it(self):
         self.assertIn("if(typeof roOpen === 'function') return roOpen(remove.dataset.rosterRemove);", self.dp)
         self.assertIn("if(typeof siMayChange === 'function' && !siMayChange('fohRoster')){ siOpen(siWhy(['fohRoster'])); return; }\n    if(typeof roOpen", self.dp)
-        self.assertIn("if(!why && !confirm(", self.dp)
+        self.assertIn("if(!why && !(await hubConfirm(", self.dp)
         self.assertIn("roOffHtml(dayName, currentPosSection)", self.dp)
 
     def test_the_record_is_kept_on_the_phone_before_the_roster_changes(self):

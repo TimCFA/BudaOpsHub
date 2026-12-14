@@ -34,8 +34,8 @@ function activateView(view){
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
-  // PEAs: everyone signed in, never a signed-out device (pea-board.js).
-  if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';
+  // PEAs: Trainers and up (Tim, Dec 13 2026; pea-board.js pscShown).
+  if(view === 'pea' && !(typeof siTrainerOrUp === 'function' && siTrainerOrUp())) view = 'home';
   // Hospitality Supplies: Team Leads and up, like the Safe Count (hospitality.js hsShown).
   if(view === 'hospitality' && !(typeof hsShown === 'function' && hsShown())) view = 'home';
   // Approved Vendors: Team Leads and up (vendors.js avShown).

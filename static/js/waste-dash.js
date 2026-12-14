@@ -211,7 +211,7 @@ function wdExport(){
       if(!p){ showToast('Pick the item it should have been'); return; }
       if(!(qty > 0)){ showToast('Enter the quantity'); return; }
       const cost = Math.round(qty * (Number(p.cost) || 0) * 100) / 100;
-      if(!confirm(`Change ${en.qty} ${en.unit || ''} ${en.name} (${wdMoney(en.cost)}) to ${qty} ${p.unit || ''} ${p.name} (${wdMoney(cost)})? It stays on ${new Date(en.ts).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'})}.`)) return;
+      if(!(await hubConfirm({title: 'Correct this entry?', body: `${en.qty} ${en.unit || ''} ${en.name} (${wdMoney(en.cost)}) becomes ${qty} ${p.unit || ''} ${p.name} (${wdMoney(cost)}). It stays on ${new Date(en.ts).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'})}.`, ok: 'Correct it'}))) return;
       const by = (typeof acUser !== 'undefined' && acUser && acUser.name) || (typeof getInitials === 'function' ? getInitials() : '') || 'Director';
       en.fixed = {from: {name: en.name, prodId: en.prodId, qty: en.qty, cost: en.cost}, by, at: Date.now()};
       Object.assign(en, {name: p.name, prodId: p.id, unit: p.unit, unitCost: Number(p.cost) || 0, qty, cost});
@@ -229,7 +229,7 @@ function wdExport(){
       const i = entries.findIndex(x => String(x.id || x.ts) === key);
       if(i === -1) return;
       const en = entries[i];
-      if(!confirm(`Delete this entry? ${en.qty} ${en.unit || ''} ${en.name} · ${wdMoney(en.cost)}. This can’t be undone.`)) return;
+      if(!(await hubConfirm({title: 'Delete this entry?', body: `${en.qty} ${en.unit || ''} ${en.name} · ${wdMoney(en.cost)}. It can’t be undone.`, ok: 'Delete', danger: true}))) return;
       entries.splice(i, 1);
       syncTodayWasteDay();
       renderGrid(); renderTape(); renderScoreboardView();

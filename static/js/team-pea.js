@@ -648,7 +648,7 @@ document.addEventListener('click', async e => {
   const del = t.closest('[data-ls-tag-del]');
   if(del){
     const key = del.dataset.lsKey, n = noteOf(key);
-    if(!confirm('Remove this tag? The note itself stays.')) return;
+    if(!(await hubConfirm({title: 'Remove this tag?', body: 'The note itself stays.', ok: 'Remove tag'}))) return;
     try{
       const res = await fetch(`${API_BASE}/api/pea/notes/tag`, {method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({key, tagId: del.dataset.lsTagDel})});
       const d = await res.json().catch(() => ({}));
@@ -773,7 +773,7 @@ function tpOpenProfile(name){
   tpRender(); window.scrollTo(0, 0);
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !tpOnScreen(t)) return;
   const open = t.closest('[data-tp-open]');
@@ -804,7 +804,7 @@ document.addEventListener('click', e => {
   const del = t.closest('[data-tp-note-del]');
   if(del && tpManager()){
     const key = tpNoteKey(tpOpen), list = tpNotes()[key] || [], n = list[+del.dataset.tpNoteDel];
-    if(!n || !confirm('Delete this note?')) return;
+    if(!n || !(await hubConfirm({title: 'Delete this note?', body: 'It can’t be undone.', ok: 'Delete', danger: true}))) return;
     list.splice(+del.dataset.tpNoteDel, 1);
     if(!list.length) delete teamNotes[key];
     tpRender(); saveState(); return;

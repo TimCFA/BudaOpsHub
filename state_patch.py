@@ -181,3 +181,111 @@ def union_merge(stored, incoming):
             out.append(copy.deepcopy(item))
         return out
     return copy.deepcopy(stored)
+
+
+# ----- A whole PEA save from a page that hadn't seen the latest -----
+# A whole value replaces what's saved, so a page holding an older copy
+# (Tim's iPhone, open since yesterday, syncing Levelset when Manage opens)
+# used to put its copy over ratings another device had added since: the
+# ones restored from the backup or read from a PDF, which Levelset's 90 days
+# never send again. So Manage offered "Restore these" again and again
+# (Dec 2026). Now the ratings the server holds and the page doesn't are kept,
+# unless the page itself took them out (`gone`: the rows its last copy from
+# the server had and it no longer has; 'all' for Clear all).
+
+def _pea_records(p):
+    """[(key, record)] for each readable row of a peaRatings value, where a
+    record is (at, employee, role, leader, position, criteria, overall) and
+    the key is one string for (at, employee, leader, position, criteria)."""
+    if not isinstance(p, dict):
+        return []
+    names, roles, positions = (p.get(k) if isinstance(p.get(k), list) else [] for k in ('names', 'roles', 'positions'))
+
+    def at(lst, i):
+        return lst[i] if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(lst) else None
+    out = []
+    for r in p.get('rows') if isinstance(p.get('rows'), list) else []:
+        if not isinstance(r, list) or len(r) < 11 or not isinstance(r[0], str):
+            continue
+        emp, pos = at(names, r[1]), at(positions, r[4])
+        if not emp or not pos:
+            continue
+        rec = (r[0], emp, at(roles, r[2]) or '', at(names, r[3]) or '', pos, list(r[5:10]), r[10])
+        out.append((pea_row_key(rec[0], rec[1], rec[3], rec[4], rec[5]), rec))
+    return out
+
+
+def pea_row_key(at, employee, leader, position, criteria):
+    return canon([at, employee, leader or '', position, list(criteria)])
+
+
+def _merge_ranges(a, b):
+    spans = sorted([s for s in list(a or []) + list(b or [])
+                    if isinstance(s, list) and len(s) == 2 and all(isinstance(x, str) for x in s)])
+    out = []
+    for s, e in spans:
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def merge_whole_pea(saved, mine, gone):
+    """The peaRatings to keep when a page sends its whole copy: the page's,
+    plus every rating the server holds that the page doesn't have and
+    didn't take out itself. `gone` is a list of [at, employee, leader,
+    position, criteria] the page removed, or 'all'."""
+    if gone == 'all' or not isinstance(saved, dict) or not isinstance(mine, dict):
+        return mine
+    taken_out = set()
+    for g in gone if isinstance(gone, list) else []:
+        if isinstance(g, list) and len(g) == 5:
+            taken_out.add(pea_row_key(*g))
+    have = {k for k, _ in _pea_records(mine)}
+    extra = [rec for k, rec in _pea_records(saved) if k not in have and k not in taken_out]
+    if not extra:
+        return mine
+    out = copy.deepcopy(mine)
+    for k in ('names', 'roles', 'positions', 'rows', 'uploads'):
+        if not isinstance(out.get(k), list):
+            out[k] = []
+    index = {k: {v: i for i, v in enumerate(out[k])} for k in ('names', 'roles', 'positions')}
+
+    def idx(k, v):
+        if v not in index[k]:
+            index[k][v] = len(out[k])
+            out[k].append(v)
+        return index[k][v]
+    for at, emp, role, leader, pos, crit, overall in extra:
+        out['rows'].append([at, idx('names', emp), idx('roles', role), idx('names', leader), idx('positions', pos), *crit, overall])
+    out['rows'].sort(key=lambda r: r[0] if isinstance(r, list) and r and isinstance(r[0], str) else '')
+    # The upload log (when Levelset last synced) and what the reports covered.
+    known = {u.get('at') for u in out['uploads'] if isinstance(u, dict)}
+    more = [u for u in saved.get('uploads') or [] if isinstance(u, dict) and u.get('at') not in known]
+    if more:
+        out['uploads'] = sorted(out['uploads'] + more, key=lambda u: str(u.get('at') or ''))[-10:]
+    cov_mine = out.get('coverage') if isinstance(out.get('coverage'), dict) else {}
+    cov_saved = saved.get('coverage') if isinstance(saved.get('coverage'), dict) else {}
+    if cov_saved:
+        out['coverage'] = {a: _merge_ranges(cov_mine.get(a), cov_saved.get(a)) for a in set(cov_mine) | set(cov_saved)}
+    labels = saved.get('labels') if isinstance(saved.get('labels'), dict) else {}
+    if labels:
+        out['labels'] = {**labels, **(out.get('labels') if isinstance(out.get('labels'), dict) else {})}
+    return out
+
+
+def keep_others_pea(ops, section):
+    """Each whole peaRatings save in ops, with the ratings the server holds
+    and the page lacks kept (merge_whole_pea). Returns (ops, changed):
+    changed when a save got more than the page sent, so the page is sent
+    the section back."""
+    saved = (section or {}).get('peaRatings') if isinstance(section, dict) else None
+    changed, out = False, []
+    for op in ops:
+        if op.get('o') == 'set' and op.get('p') == ['peaRatings'] and isinstance(saved, dict):
+            v = merge_whole_pea(saved, op.get('v'), op.get('gone'))
+            if v is not op.get('v'):
+                op, changed = dict(op, v=v), True
+        out.append(op)
+    return out, changed

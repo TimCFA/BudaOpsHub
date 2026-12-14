@@ -894,7 +894,7 @@ document.getElementById('rosterPanel').addEventListener('click', e=>{
 window.removeFromRoster = async function(name, why){
   const dayName = document.getElementById('daySelect').value;
   if(!dayName) return;
-  if(!why && !confirm(`Remove ${name} from ${formatVerboseDate(dayName)}'s roster?`)) return;
+  if(!why && !(await hubConfirm({title: `Take ${name} off the roster?`, body: `Off ${formatVerboseDate(dayName)} and out of their spots.`, ok: 'Take off', danger: true}))) return;
   
   const roster = currentPosSection === 'foh' ? fohRoster : bohRoster;
   if(roster[dayName]){

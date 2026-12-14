@@ -344,7 +344,7 @@ document.addEventListener('click', async e => {
   if(!t.closest('#accountsRoot, #pinListRoot')) return;
   const g = t.closest('[data-ac-google-del]');
   if(g){
-    if(!confirm(`Remove ${g.dataset.acGoogleDel} from the list?`)) return;
+    if(!(await hubConfirm({title: `Remove ${g.dataset.acGoogleDel}?`, body: 'That Google account can’t sign in to the hub any more.', ok: 'Remove', danger: true}))) return;
     try{ acAccounts = await acPost('/api/accounts/google', 'DELETE', {email: g.dataset.acGoogleDel}); acRenderSettings(); }catch(err){ showToast(err.message); }
     return;
   }
@@ -357,7 +357,7 @@ document.addEventListener('click', async e => {
   }
   const p = t.closest('[data-ac-pin-del]');
   if(p){
-    if(!confirm(`Remove ${p.dataset.acPinDel}'s PIN from the list?`)) return;
+    if(!(await hubConfirm({title: `Remove ${p.dataset.acPinDel}’s PIN?`, body: 'They can’t sign in with it any more.', ok: 'Remove PIN', danger: true}))) return;
     try{ acAccounts = await acPost('/api/accounts/pins', 'DELETE', {name: p.dataset.acPinDel}); acRenderSettings(); }catch(err){ showToast(err.message); }
   }
 });
@@ -394,7 +394,7 @@ document.addEventListener('submit', async e => {
   const msg = document.getElementById('acPinMsg');
   if(!rows.length){ if(msg) msg.textContent = 'Paste the list or pick a file first.'; return; }
   const replace = document.getElementById('acPinReplace').checked;
-  if(replace && !confirm(`Replace the whole team PIN list with these ${rows.length}?`)) return;
+  if(replace && !(await hubConfirm({title: 'Replace the whole PIN list?', body: `It becomes these ${rows.length}. Anyone not on it can’t sign in with a PIN.`, ok: 'Replace list', danger: true}))) return;
   // Shows it's working until the server answers (Tim, Oct 20 2026: a save
   // looked like it did nothing).
   const btn = e.target.querySelector('button[type="submit"]');

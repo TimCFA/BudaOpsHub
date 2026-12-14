@@ -303,7 +303,7 @@ if __name__ == '__main__':
 # people from the selected tier?" and one tap back to his own view.
 TIERS = r"""
 const fs = require('fs'), vm = require('vm');
-const btn = {dataset: {}, addEventListener(){}, set innerHTML(v){ this.html = v; }, get innerHTML(){ return this.html; }};
+const btn = {dataset: {}, addEventListener(){}, setAttribute(k, v){ this[k] = v; }, set innerHTML(v){ this.html = v; }, get innerHTML(){ return this.html; }};
 const ctx = {console, document: {body: {classList: {toggle(){}, remove(){}}, insertBefore(){}, firstChild: null},
   getElementById: id => id === 'vaBtn' ? btn : null, querySelector: () => null, createElement: () => ({setAttribute(){}, addEventListener(){}, remove(){}, classList: {add(){}, remove(){}}})}};
 vm.createContext(ctx);
@@ -341,7 +341,7 @@ vm.runInContext('vaFind = ""', ctx);
 vm.runInContext('vaSetAllowed(true)', ctx);
 out.offLabel = /View as/.test(btn.html);
 vm.runInContext('vaStart("trainer", "Maya Chen")', ctx);
-out.onLabel = /Back to me/.test(btn.html);
+out.onLabel = /Back to me/.test(btn.html) && btn['aria-label'] === 'Back to me';
 vm.runInContext('vaButtonClick()', ctx);
 out.afterOne = vm.runInContext('({on: vaActive(), name: acUser.name, role: acUser.role, mgr: launchManager})', ctx);
 out.backLabel = /View as/.test(btn.html);

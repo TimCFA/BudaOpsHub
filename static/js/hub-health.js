@@ -211,10 +211,14 @@ function hhRender(){
 // counts these downloads each month. By where in the database, a day.
 function hhMB(bytes){ return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB'; }
 const HH_DOWN_LABELS = {'state': 'Saved data, read', 'w:state': 'Saved data, written'};
+// Each saved-data row names its section (Dec 13 2026: seven rows all read
+// "Saved data, read", so Health couldn't say which section cost what).
 function hhDownName(k){
   const w = k.startsWith('w:'), base = w ? k.slice(2) : k;
-  const top = base.split('~')[0];
-  return HH_DOWN_LABELS[w ? 'w:' + top : top] || ((w ? 'Written: ' : '') + base.replace(/~/g, ' / '));
+  const [top, sub] = base.split('~');
+  const label = HH_DOWN_LABELS[w ? 'w:' + top : top];
+  if(label) return sub ? `${label}: ${sub}` : `${label}: all of it`;
+  return (w ? 'Written: ' : '') + base.replace(/~/g, ' / ');
 }
 function hhDownHtml(w){
   const rows = Object.entries(w.down).sort((a, b) => b[1] - a[1]);

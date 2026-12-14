@@ -33,7 +33,7 @@ from js_trim import trim_js
 import pea_mine
 from reports_parser import parse_report_file, ReportParseError
 import levelset_sync
-from state_patch import PatchError, _identity, apply_ops, canon, check_ops, inside_whole_key, union_merge
+from state_patch import PatchError, _identity, apply_ops, canon, check_ops, inside_whole_key, keep_others_pea, union_merge
 import setup_feed
 import briefing_feed
 
@@ -214,7 +214,7 @@ _refresh_running = False           # a background re-read is under way
 _cache_read_at = 0.0               # time.monotonic() of the last full read
 _write_gen = 0                     # counts section writes
 _written_gen = {}                  # section name -> _write_gen of its last write
-CACHE_REFRESH_SECONDS = 2 * 60 * 60   # was 30 min: each re-read is the whole of state/, ~1 MB (Dec 3 2026)
+CACHE_REFRESH_SECONDS = 6 * 60 * 60   # was 30 min, then 2 h: each re-read is the whole of state/, ~1.2 MB, 27 MB a day with the starts (Dec 13 2026)
 BOOT_REFRESH_SECONDS = (60, 180, 600)
 _booted_at = time.monotonic()      # the first fill (a start); BOOT_REFRESH_SECONDS count from it
 _boot_refreshes_done = 0
@@ -409,6 +409,43 @@ _etags = {}
 
 _quiet_said = set()
 
+# Firebase's tag is a hash of the stored value. When a quiet write sends no
+# tag back, the next save used to read the whole section again just to get
+# one: Set Ups and the lists, both ways on every save, about two thirds of the
+# database downloads (Health, Dec 13 2026: the "Saved data, read" rows matched
+# the "written" ones to the decimal). The server learns which way of working
+# the tag out matches the one Firebase sent with a section it read, and from
+# then on works out the tag of what it wrote. A wrong tag only costs a refused
+# write, which carries the stored copy (the condition still holds); no rule
+# that matches leaves saves as they were, through the library's own write.
+_tag_rule = {'rule': None, 'tried': False}
+
+def _tag_candidates(value):
+    if not isinstance(value, str):
+        return {}
+    out = {}
+    for name, text in (('utf8', json.dumps(value, ensure_ascii=False)), ('ascii', json.dumps(value))):
+        out[name] = base64.b64encode(hashlib.sha1(text.encode('utf-8')).digest()).decode()
+    return out
+
+def _learn_tag_rule(stored, tag):
+    """Note which way of working out a tag gives the one Firebase sent with stored."""
+    if _tag_rule['rule'] or not tag or not isinstance(stored, str):
+        return
+    theirs = str(tag).strip('"')
+    for name, mine in _tag_candidates(stored).items():
+        if mine == theirs:
+            _tag_rule['rule'] = name
+            print(f'[STATE PATCH] tags worked out here ({name}): a save no longer reads its section back')
+            return
+    if not _tag_rule['tried']:
+        _tag_rule['tried'] = True
+        print('[STATE PATCH] Firebase tags could not be worked out here; saves use the plain conditional write')
+
+def _tag_of(value):
+    rule = _tag_rule['rule']
+    return _tag_candidates(value).get(rule) if rule else None
+
 def _set_if_unchanged_quiet(ref, etag, value):
     """ref.set_if_unchanged without the copy of the section Firebase sends
     back. The library's conditional write leaves out print=silent, so every
@@ -420,6 +457,10 @@ def _set_if_unchanged_quiet(ref, etag, value):
     use their own set_if_unchanged."""
     client = getattr(ref, '_client', None)
     if not isinstance(ref, db.Reference) or client is None or 'refused' in _quiet_said:
+        return ref.set_if_unchanged(etag, value)
+    if 'without' in _quiet_said and _tag_rule['tried'] and not _tag_rule['rule']:
+        # No tag comes back and none can be worked out: the library's write
+        # sends the section back with its tag, which beats reading it again.
         return ref.set_if_unchanged(etag, value)
     try:
         resp = client.request('put', ref._add_suffix(), json=value, params='print=silent',
@@ -440,6 +481,7 @@ def _set_if_unchanged_quiet(ref, etag, value):
                 stored, tag = None, None
         if tag is None:
             stored, tag = ref.get(etag=True)
+        _learn_tag_rule(stored, tag)
         return False, stored, tag
     except firebase_admin.exceptions.InvalidArgumentError as error:
         # Firebase won't take the two together: save as before, from now on.
@@ -457,11 +499,15 @@ def _write_if_unchanged(ref, name, section_dict, ops):
         # No tag yet (first save since a start): the stored copy is the base,
         # since this server's may be older than it.
         stored, etag = ref.get(etag=True)
+        _learn_tag_rule(stored, etag)
         fresh = apply_ops(_parse_section(stored) or {}, ops)
         rebuilt = canon(fresh) != canon(section_dict)
         section_dict = fresh
     for _ in range(4):
-        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, _dumps(section_dict))
+        written = _dumps(section_dict)
+        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, written)
+        if new_etag is None and ok:
+            new_etag = _tag_of(written)
         if new_etag is None and ok:
             # No tag came back: the next save reads one (as after a start).
             _etags.pop(name, None)
@@ -2454,9 +2500,10 @@ def pea_levelset_sync():
 # shows"); no one gets raters or notes.
 import pea_board
 import pea_insights
+import pea_notes as pea_feed   # "pea_notes" is the directors' notes route below
 PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
 PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
-_pea_board_cache = {'at': 0.0, 'ratings': None}
+_pea_board_cache = {'at': 0.0, 'ratings': None, 'notes': []}
 _pea_board_lock = threading.Lock()
 
 def _pea_board_ratings(token, now=None):
@@ -2466,16 +2513,18 @@ def _pea_board_ratings(token, now=None):
         if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_FRESH:
             return _pea_board_cache['ratings'], _pea_board_cache['at'], None
         try:
-            ratings = []
+            ratings, notes = [], []
             for area in levelset_sync.AREAS:
-                found, _ = levelset_sync.normalize(levelset_sync.fetch_area(token, area))
+                people = levelset_sync.fetch_area(token, area)
+                found, _ = levelset_sync.normalize(people)
                 ratings += [dict(r, area=area) for r in found]
+                notes += levelset_sync.notes_of(people)    # kept in memory for My PEAs' notes, never sent with the board
         except levelset_sync.LevelsetError as e:
             print(f"[PEA BOARD] Levelset: {e}")
             if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_STALE_OK:
                 return _pea_board_cache['ratings'], _pea_board_cache['at'], str(e)
             return None, 0, str(e)
-        _pea_board_cache.update(at=now, ratings=ratings)
+        _pea_board_cache.update(at=now, ratings=ratings, notes=notes)
         return ratings, now, None
 
 def _pea_on_team(ratings, aliases):
@@ -2499,6 +2548,8 @@ def _pea_on_team(ratings, aliases):
 def pea_board_get():
     if not _signed_in_by_name():
         return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
+    if not _trainer_or_up():
+        return jsonify({'error': 'The store’s PEAs are for Trainers and up.'}), 403
     token = levelset_sync.configured_token()
     if not token:
         return jsonify({'error': 'not_configured', 'message': 'Levelset isn’t connected to the hub yet.'}), 503
@@ -2566,6 +2617,7 @@ def _save_levelset_notes(notes):
             changes[k] = dict(n, tags=old['tags']) if old and isinstance(old.get('tags'), list) else n
     if changes:
         ref.update(changes)
+    _pea_saved_notes_cache['at'] = 0.0        # My PEAs reads them again
 
 def _squash(text):
     return ' '.join(str(text or '').split())
@@ -2618,6 +2670,113 @@ def pea_team():
     if not _lead_or_up():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     resp = jsonify(pea_mine.team_view((_read_sections() or {}).get('pea')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# ===== MY PEAS (Tim, Dec 13 2026) =====
+# Every rating of one person: date, position, overall, the five step scores
+# and who gave it (Tim: "Yes see who rated them"). The rater's note only for
+# Trainers and up, and never on their own ratings (Tim: "no on team members
+# viewing notes, but fellow trainers should be able to read notes
+# submitted"). Your own for everyone signed in by name; anyone's for
+# Trainers and up. Under View as it answers as the person viewed (_seen_me),
+# so their own profile shows no notes, as it would for them. Read from the
+# kept copy of the saved state and Levelset's live read (kept 90 s); the
+# saved notes are read at most every PEA_NOTES_FRESH seconds, and only when
+# someone who may read them asks.
+PEA_NOTE_ROLES = ('trainer', 'lead', 'admin', 'director')
+PEA_NOTES_FRESH = 15 * 60
+_pea_saved_notes_cache = {'at': 0.0, 'notes': []}
+
+def _pea_saved_notes():
+    now = time.time()
+    if now - _pea_saved_notes_cache['at'] < PEA_NOTES_FRESH:
+        return _pea_saved_notes_cache['notes']
+    try:
+        stored = db.reference(LEVELSET_NOTES_PATH).get() or {}
+        notes = [{k: v.get(k) for k in ('at', 'employee', 'position', 'leader', 'text')}
+                 for v in stored.values() if isinstance(v, dict) and v.get('text')]
+    except Exception as e:
+        print(f'[MY PEAS] notes not read: {type(e).__name__}')
+        return _pea_saved_notes_cache['notes']
+    _pea_saved_notes_cache.update(at=now, notes=notes)
+    return notes
+
+def _pea_reads_notes(me):
+    """Trainers and up: a director, the Admin Team, the manager PIN, a Team
+    Lead or a Trainer. Under View as, the role being viewed."""
+    if not me:
+        return False
+    if not me.get('seen') and session.get('manager'):
+        return True
+    return me.get('role') in PEA_NOTE_ROLES
+
+@app.route('/api/pea/history')
+def pea_history():
+    me = _seen_me()
+    if not me:
+        return jsonify({'error': 'Sign in with your clock-in PIN to see your PEAs.'}), 403
+    reader = _pea_reads_notes(me)
+    want = re.sub(r'\s+', ' ', str(request.args.get('name') or '')).strip()[:80]
+    nameless = me['id'] == 'director' and not me.get('seen')        # the shared PINs carry no name
+    own = not want or (not nameless and _turnover_key(want) == _turnover_key(me['name']))
+    if own and nameless:
+        return jsonify({'name': None, 'ratings': [], 'labels': {}, 'own': True, 'notes': False})
+    if not own and not reader:
+        return jsonify({'error': 'Your own PEAs only. Trainers and up can look at a teammate’s.'}), 403
+    who = me['name'] if own else want
+    live, live_notes = [], []
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, _, _ = _pea_board_ratings(token)
+            live, live_notes = got or [], _pea_board_cache.get('notes') or []
+        except Exception as e:
+            print(f'[MY PEAS] Levelset not read: {type(e).__name__}')
+    notes = live_notes + _pea_saved_notes() if reader and not own else ()
+    out = pea_mine.history_for((_read_sections() or {}).get('pea'), who, live=live, notes=notes)
+    out.update(own=own, notes=bool(reader and not own))
+    if own and me.get('role') == 'trainer':
+        # A Trainer finds a teammate here (Team Leads and up have Profiles' list).
+        try:
+            out['people'] = sorted(p['name'] for p in _pass_people() if _turnover_key(p['name']) != _turnover_key(me['name']))
+        except Exception:
+            out['people'] = []
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# Latest notes on the PEAs page (Tim, Dec 13 2026: the deep dive is written
+# in Levelset's notes box, one submission, in place of the chat): the PEAs
+# with a note from the last two weeks, newest first, for those My PEAs lets
+# read notes (_pea_reads_notes), never the notes about themselves, only
+# people on the team today. Nothing new is kept: Levelset's live read (90 s)
+# and the saved notes (_pea_saved_notes, every 15 minutes at most).
+@app.route('/api/pea/notes/latest')
+def pea_notes_latest():
+    me = _seen_me()
+    if not me or not _pea_reads_notes(me):
+        return jsonify({'error': 'PEA notes are for Trainers and up.'}), 403
+    live, live_notes, at = [], [], 0
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, at, _ = _pea_board_ratings(token)
+            live, live_notes = got or [], _pea_board_cache.get('notes') or []
+        except Exception as e:
+            print(f'[PEA NOTES] Levelset not read: {type(e).__name__}')
+    try:
+        pea = (_read_sections() or {}).get('pea') or {}
+        labels = (pea.get('peaRatings') or {}).get('labels') or {}
+        aliases = pea.get('peaNameAliases') or {}
+    except Exception:
+        labels, aliases = {}, {}
+    notes = list(live_notes) + list(_pea_saved_notes())
+    nameless = me['id'] == 'director' and not me.get('seen')
+    items = pea_feed.latest(notes, live, today=datetime.now(levelset_sync.STORE_TZ).date(),
+                             reader=None if nameless else me['name'], team=_pea_on_team(notes, aliases),
+                             labels=labels, aliases=aliases)
+    resp = jsonify({'notes': items, 'days': pea_feed.DAYS, 'fetchedAt': int(at * 1000) if at else None})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3147,6 +3306,15 @@ def _signed_in_by_name():
     user = session.get('user') if isinstance(session.get('user'), dict) else {}
     return bool(user.get('name'))
 
+def _trainer_or_up():
+    # The store's PEAs (/api/pea/board: Levelset's board and Insights):
+    # Trainers and up (Tim, Dec 13 2026: "restrict this information for
+    # trainer and above"). sign-in.js siTrainerOrUp says the same.
+    if session.get('manager'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return bool(user.get('name')) and user.get('role') in ('trainer', 'lead', 'admin', 'director')
+
 def _lead_or_up():
     if session.get('manager'):
         return True
@@ -3293,6 +3461,11 @@ def state_patch():
                     # page gets the section back.
                     print('[STATE PATCH] dropped partial changes to ' + ', '.join(sorted({op['p'][0] for op in ops if inside_whole_key(op)})))
                     dropped, ops = True, [op for op in ops if not inside_whole_key(op)]
+                # A whole PEA copy keeps the ratings another device saved
+                # since this page last heard (state_patch.keep_others_pea).
+                ops, kept = keep_others_pea(ops, entry['data'])
+                if kept:
+                    dropped = True
                 if who:
                     ops = _stamp_ops(ops, entry['data'], who)
                 if dropped or patch.get('ver') != entry['ver']:
@@ -3621,6 +3794,16 @@ def briefing_route():
 # can put back: data that came in through uploads.
 BACKUP_RESTORABLE = ('cemEntries', 'prepSoldEntries', 'productivityProfiles', 'peaRatings', 'dataUploadLog')
 
+# The September copy never changes (nothing writes appState but the old
+# proxy, which forgets this), so it is read once a start, not on every visit
+# to Uploads: 7 MB of database downloads a day (Health, Dec 13 2026).
+_legacy_copy = {}
+
+def _legacy_backup():
+    if 'data' not in _legacy_copy:
+        _legacy_copy['data'] = _parse_section(db.reference(APP_STATE_PATH).get())
+    return _legacy_copy['data']
+
 @app.route('/api/state/backup', methods=['POST'])
 def state_backup():
     """The upload data held in the pre-split backup, so Manage can offer to
@@ -3628,7 +3811,7 @@ def state_backup():
     if not session.get('manager'):
         return jsonify({'error': 'Manager sign-in required'}), 403
     try:
-        legacy = _parse_section(db.reference(APP_STATE_PATH).get())
+        legacy = _legacy_backup()
     except Exception as e:
         print(f"[STATE BACKUP ERROR] {e}")
         return jsonify({'error': 'Could not read the backup'}), 500
@@ -3814,6 +3997,7 @@ def firebase_write():
             return jsonify({'success': True})
 
         db.reference(path).set(value)
+        _legacy_copy.clear()
         print(f"[FIREBASE WRITE] Path: {path}, OK")
         if ignored_fields:
             print(f"[FIREBASE WRITE] Kept stored manager-only fields (no manager session): {ignored_fields}")

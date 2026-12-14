@@ -254,3 +254,91 @@ def lead_view(pea):
     return {'peaRatings': {'names': out_names, 'positions': positions, 'roles': roles, 'rows': out_rows,
                            'uploads': [], 'coverage': coverage, 'labels': labels},
             'peaNameAliases': {k: v for k, v in aliases.items() if v == NOT_IN_LEVELSET or v in kept}}
+
+
+# ----- My PEAs: one person's every rating (Tim, Dec 13 2026) -----
+#
+# "Do we have functionality for team members to deep dive on all their own
+# personal PEAs?" Each rating with its date, position, overall, the five
+# step scores and who gave it. The note goes along only when the server
+# says the one asking may read it (app.py /api/pea/history: Trainers and up,
+# never on their own ratings). Saved ratings first, then what Levelset's
+# live read holds that the last sync hasn't brought in yet.
+HISTORY_MAX = 300
+
+
+def _minute(at):
+    return str(at or '')[:16]
+
+
+def history_for(pea, roster_name, live=(), notes=()):
+    """{'name': Levelset name or None, 'ratings': [...] newest first,
+    'labels': {position: [five step names]}}. Each rating: {at, position,
+    overall, steps: [5], rater} and 'note' when one is handed in."""
+    pea = pea if isinstance(pea, dict) else {}
+    ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
+    names = ratings.get('names') if isinstance(ratings.get('names'), list) else []
+    positions = ratings.get('positions') if isinstance(ratings.get('positions'), list) else []
+    rows = ratings.get('rows') if isinstance(ratings.get('rows'), list) else []
+    labels = ratings.get('labels') if isinstance(ratings.get('labels'), dict) else {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    live = [r for r in (live or ()) if isinstance(r, dict)]
+    pool = sorted({n for n in names if isinstance(n, str) and n} | {r.get('employee') for r in live if isinstance(r.get('employee'), str) and r.get('employee')})
+    who = match_name(roster_name, pool, aliases)
+    if not who:
+        return {'name': None, 'ratings': [], 'labels': {}}
+
+    out, seen = [], set()
+
+    def add(at, pos, steps, overall, rater):
+        key = (_minute(at), pos, rater)
+        if key in seen:
+            return
+        seen.add(key)
+        out.append({'at': str(at), 'position': pos, 'overall': round(float(overall), 2),
+                    'steps': [round(float(s), 2) for s in steps], 'rater': rater})
+
+    for r in rows:
+        try:
+            if names[r[1]] != who or r[4] < 0:
+                continue
+            pos = positions[r[4]]
+            rater = names[r[3]] if isinstance(r[3], int) and 0 <= r[3] < len(names) else ''
+            steps = list(r[5:10])
+            if not pos or len(steps) != 5:
+                continue
+            add(r[0], pos, steps, r[10], rater if isinstance(rater, str) else '')
+        except (IndexError, TypeError, ValueError):
+            continue
+    for r in live:
+        try:
+            if r.get('employee') != who or not r.get('position') or len(r.get('criteria') or []) != 5:
+                continue
+            add(r['at'], r['position'], r['criteria'], r['overall'], str(r.get('leader') or ''))
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    # A note goes on its rating: the same minute and position, the same rater
+    # where the note names one; else the same day.
+    by_minute, by_day = {}, {}
+    for n in notes or ():
+        if not isinstance(n, dict) or n.get('employee') != who or not str(n.get('text') or '').strip():
+            continue
+        rec = {'lead': str(n.get('leader') or ''), 'text': str(n['text']).strip(), 'used': False}
+        by_minute.setdefault((_minute(n.get('at')), n.get('position')), []).append(rec)
+        by_day.setdefault((str(n.get('at') or '')[:10], n.get('position')), []).append(rec)
+    fits = lambda rec, r: not rec['used'] and (not rec['lead'] or not r['rater'] or rec['lead'] == r['rater'])
+    for look in (lambda r: by_minute.get((_minute(r['at']), r['position'])), lambda r: by_day.get((r['at'][:10], r['position']))):
+        for r in out:
+            if 'note' in r:
+                continue
+            rec = next((x for x in look(r) or () if fits(x, r)), None)
+            if rec:
+                rec['used'] = True
+                r['note'] = rec['text']
+
+    out.sort(key=lambda r: r['at'], reverse=True)
+    out = out[:HISTORY_MAX]
+    shown = {r['position'] for r in out}
+    return {'name': who, 'ratings': out,
+            'labels': {p: [str(x) for x in v] for p, v in labels.items() if p in shown and isinstance(v, list) and len(v) == 5}}

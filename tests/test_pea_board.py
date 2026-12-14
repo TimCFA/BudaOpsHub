@@ -145,15 +145,24 @@ class Route(unittest.TestCase):
             self.assertNotIn('TOKEN123', res.get_data(as_text=True))
         self.assertEqual(self.calls, [])
 
-    def test_team_members_and_trainers_see_it_all(self):
-        for user in ({'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}, {'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'}):
-            self.as_(user=user)
-            body = self.c.get('/api/pea/board').get_json()
-            self.assertIn('Lee Park', json.dumps(body))
-            # Insights: the team's level, no rater named (pea_insights).
-            self.assertEqual(body['insightsLevel'], 'team')
-            self.assertNotIn('Dana Reyes', json.dumps(body))
-            self.assertTrue(body['levelsetUrl'].endswith('/public/positional-excellence/TOKEN123'))
+    def test_a_team_member_is_refused(self):
+        # Tim, Dec 13 2026: "restrict this information for trainer and above".
+        self.as_(user={'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'})
+        res = self.c.get('/api/pea/board')
+        self.assertEqual(res.status_code, 403)
+        text = res.get_data(as_text=True)
+        for secret in ('Lee Park', 'Dana Reyes', 'TOKEN123', 'insights'):
+            self.assertNotIn(secret, text)
+        self.assertEqual(self.calls, [])   # Levelset never asked
+
+    def test_trainers_see_it_all(self):
+        self.as_(user={'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'})
+        body = self.c.get('/api/pea/board').get_json()
+        self.assertIn('Lee Park', json.dumps(body))
+        # Insights: the team's level, no rater named (pea_insights).
+        self.assertEqual(body['insightsLevel'], 'team')
+        self.assertNotIn('Dana Reyes', json.dumps(body))
+        self.assertTrue(body['levelsetUrl'].endswith('/public/positional-excellence/TOKEN123'))
 
     def test_a_lead_sees_every_score_and_levelsets_board(self):
         # Tim, Dec 1 2026: "Everything Levelset shows", leaders' scores included.
@@ -258,15 +267,32 @@ class Wiring(unittest.TestCase):
         self.assertIn('/pea', appmod.PAGE_PATHS)
         self.assertEqual(appmod.app.test_client().get('/pea').status_code, 200)
 
-    def test_everyone_signed_in_everywhere_it_opens(self):
+    def test_trainers_and_up_everywhere_it_opens(self):
+        # Tim, Dec 13 2026: "restrict this information for trainer and above".
         nav = read('static', 'js', 'bottom-nav.js')
         self.assertIn("pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent'", nav)
-        self.assertIn("case 'pea': return !(typeof scSignedOut === 'function' && scSignedOut());", nav)
-        self.assertIn("if(view === 'pea' && typeof scSignedOut === 'function' && scSignedOut()) view = 'home';", read('static', 'js', 'navigation.js'))
+        self.assertIn("case 'pea': return typeof siTrainerOrUp === 'function' && siTrainerOrUp();", nav)
+        self.assertIn("if(view === 'pea' && !(typeof siTrainerOrUp === 'function' && siTrainerOrUp())) view = 'home';", read('static', 'js', 'navigation.js'))
         self.assertIn("'pea'", read('static', 'js', 'launch-mode.js').split('const LAUNCH_VIEWS')[1].split(';')[0])
-        self.assertIn('body.sc-signed-out .tab[data-view="pea"]{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
-        self.assertIn("function pscShown(){ return !(typeof scSignedOut === 'function' && scSignedOut()); }", read('static', 'js', 'pea-board.js'))
-        self.assertIn("document.body.classList.toggle('sc-signed-out', scSignedOut());", read('static', 'js', 'fohoe-and-safecount.js'))
+        self.assertIn('body.pea-off .tab[data-view="pea"]{display:none !important;}', read('static', 'css', 'theme-cfa.css'))
+        self.assertIn("function pscShown(){ return typeof siTrainerOrUp === 'function' && siTrainerOrUp(); }", read('static', 'js', 'pea-board.js'))
+        self.assertIn("document.body.classList.toggle('pea-off', !(typeof siTrainerOrUp === 'function' && siTrainerOrUp()));", read('static', 'js', 'fohoe-and-safecount.js'))
+        # One rule on both sides: the page's list and the server's.
+        si = read('static', 'js', 'sign-in.js')
+        self.assertIn("['trainer', 'lead', 'admin', 'director', 'manager'].includes(siIdentity.role)", si)
+        self.assertIn("user.get('role') in ('trainer', 'lead', 'admin', 'director')", read('app.py'))
+
+    def test_who_may_open_it(self):
+        import subprocess
+        js = read('static', 'js', 'sign-in.js')
+        fn = js[js.index('function siTrainerOrUp(){'):js.index('function siLeadOrUp(){')]
+        prog = fn + """
+const cases = [[false, {name: '', role: ''}], [false, {name: 'Ana', role: 'member'}], [true, {name: 'Ben', role: 'trainer'}],
+  [true, {name: 'Lee', role: 'lead'}], [true, {name: 'Aaliyah', role: 'admin'}], [false, {name: '', role: 'trainer'}], [true, {name: '', role: '', mgr: true}]];
+const out = cases.map(([want, id]) => { globalThis.launchManager = !!id.mgr; globalThis.siIdentity = id; return siTrainerOrUp() === want; });
+console.log(JSON.stringify(out));"""
+        out = subprocess.run(['node', '-e', 'let launchManager=false, siIdentity={};' + prog.replace('globalThis.launchManager', 'launchManager').replace('globalThis.siIdentity', 'siIdentity')], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [True] * 7)
 
     def test_the_page_and_its_files(self):
         page = read('cfa-buda-ops-hub-complete.html')
@@ -314,13 +340,13 @@ class Wiring(unittest.TestCase):
         # people: a manager session (directors, the Admin Team, the manager PIN).
         got = run_team("""c => { listedLeaders = ['Maya Torres'];
             setRatings([pea('2026-10-01', 'Timothy Lane', 'Maya Torres', 'Team Lead', 3, 'Team Lead'), pea('2026-10-06', 'Maya Torres', 'Noah Bennett', 'iPOS', 2)]);
-            scSignedOut = () => false; siLeadOrUp = () => !!launchManager; const out = {};
+            scSignedOut = () => false; siLeadOrUp = () => !!launchManager; siTrainerOrUp = () => !!launchManager; const out = {};
             launchManager = false; out.member = [pscTeamShown(), pscTeamOn()];
             launchManager = true; pscView = 'scores'; out.scores = [pscTeamShown(), pscTeamOn()];
             pscView = 'raters'; out.raters = [pscTeamOn(), pscTeamHtml()];
             pscView = 'team'; out.team = pscTeamHtml();
             out.views = pscViewsHtml();
-            scSignedOut = () => true; out.signedOut = pscTeamShown();
+            scSignedOut = () => true; siTrainerOrUp = () => false; out.signedOut = pscTeamShown();
             return out; }""")
         self.assertEqual(got['member'], [False, False])
         self.assertEqual(got['scores'], [True, False])
@@ -335,7 +361,7 @@ class Wiring(unittest.TestCase):
         self.assertFalse(got['signedOut'])
         js = read('static', 'js', 'pea-board.js')
         self.assertIn("function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }", js)
-        self.assertIn('ls.hidden = team;', js)   # Levelset's board is kept, never reloaded
+        self.assertIn('ls.hidden = team || notes;', js)   # Levelset's board is kept, never reloaded
         # Profiles' "Add a note" and old Directors links open it here.
         self.assertIn("pscOpenTeam('team', name)", read('static', 'js', 'profiles.js'))
         self.assertIn('Add a note in PEAs → Team', read('static', 'js', 'profiles.js'))
@@ -345,7 +371,7 @@ class Wiring(unittest.TestCase):
             const full = emptyPeaRatings();
             full.names = ['Maya Torres', 'Noah Bennett']; full.roles = ['Team Lead', 'Team Member']; full.positions = ['iPOS'];
             full.rows = [['2026-10-06T10:00', 1, 1, 0, 0, 2, 2, 2, 2, 2, 2]];
-            scSignedOut = () => false; launchManager = false; siLeadOrUp = () => true;
+            scSignedOut = () => false; launchManager = false; siLeadOrUp = () => true; siTrainerOrUp = () => true;
             peaOverride = null; tpLead = null; tpLeadState = 'loading';
             const out = {shown: pscTeamShown()};
             pscView = 'raters'; out.loading = pscTeamHtml();

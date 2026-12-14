@@ -356,7 +356,7 @@
     S.busy = false;
     await load();
   }
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const t = e.target && e.target.closest ? e.target : null;
     if(!t) return;
     const seg = t.closest('[data-dw-page]');
@@ -372,17 +372,17 @@
     const answer = t.closest('[data-dw-answer]');
     if(answer){ S.sheet = {answer: {id: answer.dataset.id, action: answer.dataset.dwAnswer}, note: '', when: '', error: ''}; drawSheet(true); return; }
     const cancel = t.closest('[data-dw-cancel]');
-    if(cancel){ if(confirm('Cancel this request?')) act(() => api('POST', `/api/week/requests/${encodeURIComponent(cancel.dataset.dwCancel)}/cancel`, {}), 'Request cancelled.'); return; }
+    if(cancel){ if((await hubConfirm({title: 'Cancel this request?', ok: 'Cancel request', cancel: 'Keep it', danger: true}))) act(() => api('POST', `/api/week/requests/${encodeURIComponent(cancel.dataset.dwCancel)}/cancel`, {}), 'Request cancelled.'); return; }
     if(t.closest('[data-dw-connect]')){
       const id = (document.getElementById('dwCalId') || {}).value || '';
       act(() => api('PUT', '/api/week/calendar', {calendarId: id.trim()}), 'Calendar connected.');
       return;
     }
-    if(t.closest('[data-dw-disconnect]')){ if(confirm('Disconnect your calendar? Your page goes away until you connect again.')) act(() => api('DELETE', '/api/week/calendar'), 'Calendar disconnected.'); return; }
+    if(t.closest('[data-dw-disconnect]')){ if((await hubConfirm({title: 'Disconnect your calendar?', body: 'Your page goes away until you connect again.', ok: 'Disconnect', danger: true}))) act(() => api('DELETE', '/api/week/calendar'), 'Calendar disconnected.'); return; }
     const live = t.closest('[data-dw-live]');
     if(live){
       const on = live.dataset.dwLive === '1';
-      if(!on || confirm('Show Directors’ Week to the whole team? Everyone signed in will see it and can ask for time.')) act(() => api('PUT', '/api/week/live', {live: on}), on ? 'The team can see it now.' : 'Hidden from the team.');
+      if(!on || (await hubConfirm({title: 'Show Directors’ Week to the whole team?', body: 'Everyone signed in will see it and can ask for time.', ok: 'Show it'}))) act(() => api('PUT', '/api/week/live', {live: on}), on ? 'The team can see it now.' : 'Hidden from the team.');
     }
   });
 
