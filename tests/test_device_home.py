@@ -93,7 +93,7 @@ const ctx = {
   document: {hidden: false, addEventListener(){},
     querySelector(){ return view ? {id: view + 'View'} : null; },
     querySelectorAll(){ return overlays ? [{classList: {remove(){ overlays = 0; }}}] : []; }},
-  window: {scrollTo(){}}, setInterval(){}, Date,
+  window: {scrollTo(){}}, setInterval(){}, setTimeout(){}, Date,
 };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8') + '\nthis.tick = dhTick; this.touch = t => { dhLast = t; }; this.IDLE = DH_IDLE_MS;', ctx);
