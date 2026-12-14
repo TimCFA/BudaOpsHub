@@ -37,6 +37,7 @@ const PL_PATHS = {
   directors: '/directors',
   admin: '/admin',
   points: '/admin/points',
+  needsyou: '/needs-you',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',
   cem: '/numbers/cem',

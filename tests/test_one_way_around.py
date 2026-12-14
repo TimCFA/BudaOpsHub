@@ -31,7 +31,7 @@ class OneWayAround(unittest.TestCase):
         self.assertEqual(len(placed), len(set(placed)))
         start = self.js.index('const PAGES = {')
         pages = re.findall(r"^    (\w+): \{label: '", self.js[start:self.js.index('\n  };', start)], re.M)
-        foot = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage']
+        foot = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou']   # Needs you: its way in is the row atop Hub (needs-you.js)
         self.assertEqual(sorted(set(pages) - set(foot)), sorted(placed))
 
     def test_the_computer_has_the_same_categories(self):

@@ -73,6 +73,8 @@
     home: {label: 'Home', es: 'Inicio', about: "Your day at a glance"},
     positions: {label: 'Set Ups', es: 'Configuración', about: "Who's on which position, and breaks"},
     hub: {label: 'Hub', es: 'Todo', about: "Every page in one place"},
+    // Needs you (Tim, Dec 13 2026): what's waiting on you, in one list (needs-you.js). Its way in is the row atop Hub.
+    needsyou: {label: 'Needs you', es: 'Te necesitan', find: 'to do todo waiting alerts attention open spots requests inbox', about: "What's waiting on you, in one list"},
     zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff', about: "Each handoff's zones and their checklists"},
     timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe', about: "Recurring tasks on the clock"},
     huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe', about: "Pre- and post-shift huddles for leaders"},
@@ -172,6 +174,8 @@
     {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate'), open: () => go('celebrate')}
   ];
   const adminShown = a => a.shown ? a.shown() : can(a.key);
+  // Admin's counts for Needs you (needs-you.js): Points' To do, today.
+  window.hubAdminCounts = () => ADMIN.filter(a => a.count && adminShown(a)).map(a => ({key: a.key, label: a.label || PAGES[a.key].label, about: a.about, n: a.count(), open: a.open || (() => go(a.key))})).filter(a => a.n > 0);
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
     if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
@@ -195,6 +199,7 @@
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
       case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
       case 'admin': return ADMIN.some(adminShown);
+      case 'needsyou': return typeof nyWho === 'function' && !!nyWho();   // someone signed in by name, or a manager session (needs-you.js)
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;
     }
@@ -225,11 +230,13 @@
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
     return 'hub';
   }
+  // How many things wait on the person holding the phone (needs-you.js): the Hub tab's count.
+  const needCount = () => typeof nyCount === 'function' && role() !== 'locked' ? nyCount() : 0;
   function sync(){
     const items = barFor(role());
     const key = barKey(currentView(), items);
     const html = items.concat('hub').map(v => {
-      const p = PAGES[v], n = badge(v);
+      const p = PAGES[v], n = v === 'hub' ? needCount() : badge(v);
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
@@ -237,7 +244,7 @@
     menus();   // the computer's menus
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
-    if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
+    if(dot) dot.hidden = !!needCount() || !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
   }
 
   bar.addEventListener('click', e => {
@@ -276,7 +283,7 @@
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
-  const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];
+  const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];
   // Inside Scoreboards, each board has a line of its own in the computer's
   // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
   // are the full site's, as the page has them.
@@ -381,6 +388,8 @@
     let html = '';
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     const gos = goTos(who, mine);
+    // Needs you (needs-you.js): one row on top, only while something waits.
+    if(typeof nyHubRow === 'function') html += nyHubRow();
     if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
     const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
     if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
@@ -562,6 +571,7 @@
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
       if(now === 'admin') renderAdmin();
+      if(now === 'needsyou' && typeof renderNeedsYou === 'function') renderNeedsYou();
       if(now !== was) noteVisit(now);
       if(LISTS.includes(now)) try{ localStorage.setItem(LAST_LIST_KEY, now); }catch(e){ /* this visit only */ }
       if(now !== was){

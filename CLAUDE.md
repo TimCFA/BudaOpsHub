@@ -109,6 +109,20 @@ search, Hub's; it matches every word typed in any order, accents ignored,
 across a page's name, Spanish, `about` and `find` words, so a common way of
 saying it ("time punch", "my schedule") goes in `find`.
 
+Needs you (Tim, Dec 13 2026: "5. Yes", then "Build it as mocked up";
+`static/js/needs-you.js`, prefix `ny`, "Needs you" in theme-cfa.css): one
+list of what waits on the person holding the phone, `/needs-you`. Nothing
+new on Home: the way in is one row atop Hub while something waits
+(`nyHubRow`, red on its edge when something is red) and its count on the
+bar's Hub tab (`needCount` in bottom-nav.js). No new data: Home's own card
+(`rnCardFor`: a red or amber banner, lines with an `RN_NEEDS` tone, a
+leader's zones with nobody, the orderers' hospitality order), the Admin
+Team's Forms inbox count (`hlFormsWaiting`), Admin's counts
+(`hubAdminCounts`: Points' To do) and schedule requests for those who
+answer them. Right now (red) then Waiting on you; a tap goes where Home's
+line goes (`rnGo`). A shared store device has no list. Tests:
+`tests/test_needs_you.py`.
+
 ## Tab bar and header
 
 On a touch screen (phones and every tablet) the tabs are a bar at the bottom
