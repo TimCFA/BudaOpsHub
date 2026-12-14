@@ -1084,9 +1084,9 @@ open a row. A new admin tool is a row in `ADMIN`, not a Home card.
 
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
-owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
-(`ptCanSee`, "You can look. The Admin Team keeps Points."; the build's
-pick from the card Tim hasn't answered). Simpler (Tim: "i still feel like
+owner's Google sign-in keep it (`ptIsAdmin`), and nobody else opens it
+(`ptCanSee`, server `_points_reader`; Tim, Dec 13 2026: "Leave it to admin
+only"): not a director, the manager PIN or View as. Simpler (Tim: "i still feel like
 its complex and hard to use"): two tabs, To do (one row a person with their
 next step in words: a note to read, a call to make, a leader to put on a
 talk, a memo once the talk is done, the message) and Everyone (search,

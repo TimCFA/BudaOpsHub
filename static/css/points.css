@@ -264,7 +264,6 @@ html[data-theme="dark"] #directorsRoot .acp-step.is-high,html[data-theme="dark"]
 .acp-top .tr-crumb{margin-bottom:4px;}
 .acp-h1{margin:0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.1;color:var(--text-primary);}
 .acp-sub{margin:3px 0 0;font-size:14px;color:var(--text-secondary);}
-.acp-ro{margin:10px 2px 0;font-size:14px;color:var(--text-secondary);}
 .acp-strip{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:1.5px dashed var(--inset-line);border-radius:16px;background:var(--cfa-white);color:var(--text-primary);font:inherit;text-align:left;cursor:pointer;}
 .acp-strip b{display:block;color:var(--cfa-navy);font-size:15px;}
 .acp-strip-ic{flex:none;display:inline-flex;color:var(--cfa-navy);}

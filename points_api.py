@@ -17,7 +17,7 @@ Admin → Points):
                             and the replies, and the ladder steps a leader has
                             been put on with them ("Conversations you owe").
   GET  /api/points/notes    every note and "talk is done" (the Admin Team, the
-                            owner, directors to read)
+                            owner)
   POST /api/points/notes {type, cid, data}
         note    {event, text}   a team member, on one of their own events
         reply   {note, text}    the Admin Team or the owner

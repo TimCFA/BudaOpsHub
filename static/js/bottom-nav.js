@@ -193,7 +193,7 @@
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
-      case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
+      case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner only (points.js)
       case 'admin': return ADMIN.some(adminShown);
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;

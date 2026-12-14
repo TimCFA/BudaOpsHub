@@ -10,7 +10,7 @@ function activateView(view){
   // CEM Insights is off the site for now (launch-mode.js CEM_SHOWN).
   if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';
   if(view === 'directors' && typeof launchManager !== 'undefined' && !launchManager) view = 'home';
-  // Points: the Admin Team and the owner, directors to look (points.js ptCanSee); Admin: whoever can open one of its rows.
+  // Points: the Admin Team and the owner only (points.js ptCanSee); Admin: whoever can open one of its rows.
   if(view === 'points' && !(typeof ptCanSee === 'function' && ptCanSee())) view = 'home';
   if(view === 'admin' && typeof window.bnavCan === 'function' && !window.bnavCan('admin')) view = 'home';
   // Roles: Team Leads and up (roles.js).

@@ -332,20 +332,21 @@ class RemovingPoints(unittest.TestCase):
 
     def test_who_may_remove(self):
         # Points is the Admin Team's (Tim, Dec 12 2026): the owner and the
-        # Admin Team by name keep it; a director by name reads it.
+        # Admin Team by name keep it; nobody else opens it (Dec 13 2026:
+        # "Leave it to admin only").
         got = run("""c => { const out = [];
           const as = (u, owner, va) => { acUser = u; acOwner = !!owner; vaActive = () => !!va; out.push([ptIsAdmin(), ptCanSee()]); };
           as(null); as({name: '', role: 'director'}); as({name: 'Timothy Lane', role: 'director'}); as({name: 'Paige Holloway', role: 'admin'});
           as({name: 'Leo Park', role: 'lead'}); as(null, true); as({name: 'Paige Holloway', role: 'admin'}, false, true);
           return out; }""")
-        self.assertEqual(got, [[False, False], [False, False], [False, True], [True, True], [False, False], [True, True], [False, True]])
+        self.assertEqual(got, [[False, False], [False, False], [False, False], [True, True], [False, False], [True, True], [False, False]])
     def test_remove_buttons_only_for_admin(self):
         got = run("""c => { setup(); ptDetail = 'torres-maya';
           acUser = {name: 'Timothy Lane', role: 'director'}; const dir = ptBodyHtml();
           acUser = {name: 'Paige Holloway', role: 'admin'}; const adm = ptBoardHtml(); acUser = null;
           return {dir: [dir.includes('data-pt-remove'), dir.includes('data-pt-takeoff'), dir.includes('The Admin Team keeps Points')],
                   adm: [adm.includes('data-pt-remove'), adm.includes('data-pt-takeoff')]}; }""")
-        self.assertEqual(got['dir'], [False, False, True])
+        self.assertEqual(got['dir'], [False, False, False])   # admin only: no read-only view for a director
         self.assertEqual(got['adm'], [True, True])
     def test_put_back(self):
         got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};

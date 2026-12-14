@@ -416,7 +416,7 @@ function ptHeadHtml(){
   return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
       <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
     ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
-    ${ptIsAdmin() ? '' : `<p class="acp-ro">${typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : 'You can look. The Admin Team keeps Points.'}</p>`}`;
+    `;
 }
 
 function ptTabsHtml(n){
@@ -618,17 +618,11 @@ function ptIsAdmin(){
   const u = typeof acUser !== 'undefined' ? acUser : null;
   return !!(u && u.name && u.role === 'admin');
 }
-// Who can open Admin → Points: the Admin Team and the owner, and directors
-// signed in by name to look (Tim, Dec 12 2026: "this will be an exclusively
-// admin tool"; directors read only was the build's recommendation). Never
-// the shared manager PIN. Under View as, a director looking as the Admin
-// Team sees it read only.
-function ptCanSee(){
-  if(ptIsAdmin()) return true;
-  const u = typeof acUser !== 'undefined' ? acUser : null;
-  if(!u || !u.name) return false;
-  return u.role === 'director' || (u.role === 'admin' && typeof vaActive === 'function' && vaActive());
-}
+// Who can open Admin → Points: the Admin Team by name and the owner, nobody
+// else (Tim, Dec 12 2026: "this will be an exclusively admin tool"; Dec 13
+// 2026, asked whether directors may look: "Leave it to admin only"). Never
+// the shared manager PIN, a director or View as.
+function ptCanSee(){ return ptIsAdmin(); }
 function ptWho(){ const u = typeof acUser !== 'undefined' ? acUser : null; return (u && u.name) || (typeof getInitials === 'function' ? getInitials() : ''); }
 
 // Points taken off by hand: an event of its own, so the record shows what

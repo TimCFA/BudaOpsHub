@@ -141,10 +141,8 @@ class Api(unittest.TestCase):
         nid = r.get_json()['id']
         self.assertEqual(self.send('reply', {'note': nid, 'text': 'ok'}).status_code, 403)
         self.assertEqual(self.c.get('/api/points/notes').status_code, 403)
-        self.as_('Timothy Lane', 'director', manager=True)                       # directors read, never answer
-        d = self.c.get('/api/points/notes').get_json()
-        self.assertFalse(d['keeper'])
-        self.assertEqual(d['notes'][0]['text'], 'My bus was late, I texted Casey')
+        self.as_('Timothy Lane', 'director', manager=True)                       # admin only (Tim, Dec 13 2026)
+        self.assertEqual(self.c.get('/api/points/notes').status_code, 403)
         self.assertEqual(self.send('reply', {'note': nid, 'text': 'ok'}).status_code, 403)
         self.as_('Paige Holloway', 'admin', manager=True)
         self.assertTrue(self.c.get('/api/points/notes').get_json()['keeper'])

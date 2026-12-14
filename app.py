@@ -4467,12 +4467,9 @@ def _points_keeper():
     return user.get('role') == 'admin' and bool(str(user.get('name') or '').strip())
 
 def _points_reader():
-    if _points_keeper():
-        return True
-    if not session.get('manager'):
-        return False
-    user = session.get('user') if isinstance(session.get('user'), dict) else {}
-    return user.get('role') == 'director' and bool(str(user.get('name') or '').strip())
+    """Who reads every note: the keepers only (Tim, Dec 13 2026: Points is
+    "admin only"; directors read it until then)."""
+    return _points_keeper()
 
 def _points_section():
     try:
