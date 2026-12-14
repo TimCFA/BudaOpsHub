@@ -83,7 +83,7 @@
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools', about: "What to prep now, from sales"},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
-    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working', about: "Who's working, by day"},
+    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working my schedule my shift hours time off availability release pick up swap', about: "Who's working, by day"},
     builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
     headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list tenure seniority time with us how long first 90 days anniversary', about: "Everyone on the team, one by one"},
@@ -109,7 +109,7 @@
     gx: {label: 'GX', es: 'Experiencia', group: 'numbers', find: 'guest obsession gx experience wave theory', about: "Wave Theory and guest experience"},
     tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role', about: "Talent experience: next roles and events"},
     lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership playbook', about: "Leadership playbook and pillars"},
-    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request', about: "Requests, orders and submissions"},
+    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request time punch missed punch broken repair supplies hr ask feedback ticket', about: "Requests, orders and submissions"},
     manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin', about: "Uploads, settings and store setup"}
   };
   // PAGES' groups: Manage's sections follow them (manage-and-import.js). The
@@ -365,10 +365,16 @@
     return `<button type="button" class="hub-go" data-hub-go="${view}"><span class="hub-go-ic">${svg(view, 22)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}</span><span class="hub-go-lb">${esc(PAGES[view].label)}</span></button>`;
   }
   function hubList(){
-    const q = query.trim().toLowerCase();
+    const q = hubFold(query.trim());
     if(q){
-      const hits = Object.keys(PAGES).filter(v => v !== 'hub' && can(v) &&
-        (PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || '')).toLowerCase().includes(q));
+      // Every word typed has to be somewhere in the page's words, in any
+      // order ("time punch", "my schedule"); capitals and accents don't count.
+      const words = q.split(/\s+/);
+      const hits = Object.keys(PAGES).filter(v => {
+        if(v === 'hub' || !can(v)) return false;
+        const hay = hubFold(PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || ''));
+        return words.every(w => hay.includes(w));
+      });
       return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
@@ -389,6 +395,27 @@
     html += `<div class="hub-foot">${foot}</div>`;
     return html;
   }
+  const hubFold = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Search from any screen (Tim, Dec 13 2026: "Yes if it doesn't add much
+  // clutter"): one search button in the header, and "/" on a computer, open
+  // Hub with its Find box ready to type in. One search, Hub's, never a second.
+  function hubOpenSearch(){
+    go('hub');
+    renderHub();
+    const input = document.getElementById('hubSearch');
+    if(input){ input.focus(); input.select(); }
+  }
+  window.hubOpenSearch = hubOpenSearch;
+  const hdrSearch = document.getElementById('hdrSearch');
+  if(hdrSearch) hdrSearch.addEventListener('click', hubOpenSearch);
+  document.addEventListener('keydown', e => {
+    if(e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if(document.body.classList.contains('locked-out')) return;
+    e.preventDefault();
+    hubOpenSearch();
+  });
   function renderHub(){
     const root = document.getElementById('hubRoot');
     if(!root) return;

@@ -339,6 +339,7 @@ function stateReconcile(cur, next){
 // Saves asked for meanwhile are folded into one more pass, and every caller's
 // promise resolves once its change has gone out.
 let saveInFlight = null;
+let saveStartedAt = 0, saveFailing = false;   // the "Not saved yet" chip (saveSignalSync)
 let saveAgain = false;
 // A save that fails (no signal, or the server restarting for an update) is
 // tried again on its own: 5 s, 15 s, then every 30 s while there's anything
@@ -358,6 +359,7 @@ function saveState(){
   // A change made while a save is out goes in the outbox now, not when that save ends.
   if(saveInFlight){ saveAgain = true; outboxWrite(outboxPending()); return saveInFlight; }
   if(saveRetryTimer){ clearTimeout(saveRetryTimer); saveRetryTimer = null; }
+  saveStartedAt = Date.now();
   saveInFlight = (async ()=>{
     let ok = true;
     try{
@@ -368,13 +370,44 @@ function saveState(){
     } finally {
       saveInFlight = null;
     }
+    if(typeof saveSignalSync === 'function') saveSignalSync(ok);
     if(ok){ saveRetryN = 0; return; }
     const wait = SAVE_RETRY_MS[Math.min(saveRetryN, SAVE_RETRY_MS.length - 1)];
     saveRetryN++;
-    saveRetryTimer = setTimeout(() => { saveRetryTimer = null; if(stateHasUnsent()) saveState(); else saveRetryN = 0; }, wait);
+    saveRetryTimer = setTimeout(() => { saveRetryTimer = null; if(stateHasUnsent()) saveState(); else { saveRetryN = 0; if(typeof saveSignalSync === 'function') saveSignalSync(true); } }, wait);
   })();
   return saveInFlight;
 }
+
+// "Not saved yet" (Tim, Dec 13 2026: people should always know whether a
+// change reached the server). A chip in the header while a save has failed
+// and is waiting to try again, or one has been out over eight seconds (a
+// slow signal); it goes the moment the server takes the change. Nothing is
+// worked out on a timer but that one comparison: the failed state comes
+// from saveState itself. A tap sends again now and says what's going on.
+// When the phone says it's back online, a waiting save goes out at once.
+const SAVE_SLOW_MS = 8000;
+function saveSignalSync(ok){
+  if(ok === true) saveFailing = false;
+  else if(ok === false) saveFailing = true;
+  const el = document.getElementById('hdrUnsaved');
+  if(!el) return;
+  const slow = !!saveInFlight && Date.now() - saveStartedAt >= SAVE_SLOW_MS;
+  const on = saveFailing || slow;
+  if(el.hidden === !on) return;
+  el.hidden = !on;
+  const es = el.querySelector('.hu-es');
+  if(es) es.textContent = on && typeof esSideIsBoh === 'function' && esSideIsBoh('setups') ? esText('Not saved yet') : '';
+}
+function saveSignalTap(){
+  const en = 'Not saved yet. It sends by itself when the signal is back.';
+  const es = typeof esSideIsBoh === 'function' && esSideIsBoh('setups') ? esText(en) : '';
+  showToast(es ? `${en} / ${es}` : en);
+  if(!saveInFlight) saveState();
+}
+setInterval(() => saveSignalSync(), 2000);
+window.addEventListener('online', () => { if(saveFailing && !saveInFlight) saveState(); });
+document.getElementById('hdrUnsaved').addEventListener('click', saveSignalTap);
 
 // The full backup comes from the server, read fresh from the database:
 // every section, including what other devices saved a moment ago and the

@@ -98,8 +98,8 @@ function renderLXManage(){
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:8px;">${escapeHtml(m.name)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="metric-val-${idx}" value="${escapeHtml(m.value)}" placeholder="Current value" style="flex:1;min-width:100px;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:12px;">
-        <select id="metric-rating-${idx}" style="padding:8px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:12px;">
+        <input type="text" id="metric-val-${idx}" value="${escapeHtml(m.value)}" placeholder="Current value" style="flex:1;min-width:100px;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
+        <select id="metric-rating-${idx}" style="padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
           <option value="1" ${m.rating === 1 ? 'selected' : ''}>1 - Below Standard</option>
           <option value="2" ${m.rating === 2 ? 'selected' : ''}>2 - Meets Standard</option>
           <option value="3" ${m.rating === 3 ? 'selected' : ''}>3 - Exceeding Standard</option>
@@ -195,19 +195,19 @@ function renderGXManage(){
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD Sales $</label>
-          <input type="text" id="gx-mtd-sales" value="${escapeHtml(gxData.wig.mtdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-mtd-sales" value="${escapeHtml(gxData.wig.mtdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD % Change</label>
-          <input type="text" id="gx-mtd-change" value="${escapeHtml(gxData.wig.mtdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-mtd-change" value="${escapeHtml(gxData.wig.mtdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD Sales $</label>
-          <input type="text" id="gx-ytd-sales" value="${escapeHtml(gxData.wig.ytdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-ytd-sales" value="${escapeHtml(gxData.wig.ytdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD % Change</label>
-          <input type="text" id="gx-ytd-change" value="${escapeHtml(gxData.wig.ytdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-ytd-change" value="${escapeHtml(gxData.wig.ytdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
       </div>
     </div>
@@ -217,15 +217,15 @@ function renderGXManage(){
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Market</label>
-          <input type="text" id="gx-dt-market" value="${escapeHtml(gxData.dt.market.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-dt-market" value="${escapeHtml(gxData.dt.market.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">State</label>
-          <input type="text" id="gx-dt-state" value="${escapeHtml(gxData.dt.state.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-dt-state" value="${escapeHtml(gxData.dt.state.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Chain</label>
-          <input type="text" id="gx-dt-chain" value="${escapeHtml(gxData.dt.chain.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-dt-chain" value="${escapeHtml(gxData.dt.chain.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
       </div>
     </div>
@@ -235,11 +235,11 @@ function renderGXManage(){
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">% Highly Satisfied</label>
-          <input type="text" id="gx-satisfaction" value="${escapeHtml(gxData.satisfaction.highlySatisfied.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-satisfaction" value="${escapeHtml(gxData.satisfaction.highlySatisfied.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
           <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Food Safety</label>
-          <input type="text" id="gx-food-safety" value="${escapeHtml(gxData.satisfaction.foodSafety.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:'Inter';font-size:11px;">
+          <input type="text" id="gx-food-safety" value="${escapeHtml(gxData.satisfaction.foodSafety.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
       </div>
     </div>
@@ -251,11 +251,11 @@ function renderGXManage(){
           <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-craveable-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-craveable-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-craveable-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-craveable-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
           </div>
         `).join('')}
@@ -267,11 +267,11 @@ function renderGXManage(){
           <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-service-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-service-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-service-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-service-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
           </div>
         `).join('')}
@@ -283,11 +283,11 @@ function renderGXManage(){
           <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-welcoming-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-welcoming-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
             <div style="flex:1;">
               <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-welcoming-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+              <input type="text" id="gx-welcoming-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
             </div>
           </div>
         `).join('')}
@@ -296,7 +296,7 @@ function renderGXManage(){
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin:12px 0 10px;">Team Members</div>
       <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);">
         <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(gxData.teamMembers.attentiveCourteous.label)}</label>
-        <input type="text" id="gx-team-attentive" value="${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:'Inter';font-size:11px;">
+        <input type="text" id="gx-team-attentive" value="${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
       </div>
     </div>
   </details>`;

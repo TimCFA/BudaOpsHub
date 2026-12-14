@@ -57,7 +57,7 @@
   --inset:#F1F6FB; --inset-strong:#E4EEF7; --inset-faint:#F7FAFD; --inset-track:#DCE8F3; --inset-line:#D3E1EE;
   --eyebrow:var(--cfa-navy);  /* section labels in small caps */
   --font-display:'Zilla Slab', Georgia, serif;
-  --font-ui:'Figtree', 'DM Sans', system-ui, sans-serif;
+  --font-ui:'Figtree', system-ui, sans-serif;
 }
 html,body{font-family:var(--font-ui);}
 button,input,select,textarea{font-family:inherit;}
@@ -2032,6 +2032,26 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .hdr-reload{display:none;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);cursor:pointer;}
 .hdr-reload:active{background:var(--cfa-soft);}
 html.is-standalone .hdr-reload{display:inline-flex;}
+/* Search from any screen (bottom-nav.js hubOpenSearch): the reload button's
+   shape. Hidden while locked out (only a few pages are open then). */
+.hdr-search{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);cursor:pointer;flex:none;}
+.hdr-search:active{background:var(--cfa-soft);}
+body.locked-out .hdr-search{display:none;}
+/* "Not saved yet" (storage.js saveSignalSync; Tim, Dec 13 2026): only while a
+   change hasn't reached the server. Amber is "worth a look", not red: nothing
+   is lost, it sends by itself. Kitchen side adds "Sin guardar" under it. */
+.hdr-unsaved{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border:1px solid var(--warn-line);border-radius:999px;background:var(--warn-fill);color:var(--warn-ink);font-family:var(--font-ui);font-size:13px;font-weight:700;line-height:1.1;cursor:pointer;white-space:nowrap;}
+.hdr-unsaved[hidden]{display:none;}
+.hdr-unsaved svg{flex:none;}
+.hdr-unsaved .hu-txt{display:flex;flex-direction:column;align-items:flex-start;}
+.hdr-unsaved .hu-es{font-weight:500;font-size:11px;}
+.hdr-unsaved .hu-es:empty{display:none;}
+/* A phone's row has no room for one more chip: while it shows, it takes a
+   line of its own over the badge and the waste chip. */
+@media (max-width:520px){
+  .hdr-meta:has(.hdr-unsaved:not([hidden])){flex-wrap:wrap;}
+  .hdr-unsaved{flex:1 0 100%;justify-content:center;}
+}
 html.is-standalone .clock{display:none;}
 /* The home screen app (Tim, Dec 3 2026: "Bad", his phone pulled down at the top
    of Home, the page and the tab bar sliding down with it): no rubber-band
