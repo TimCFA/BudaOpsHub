@@ -2456,7 +2456,7 @@ import pea_board
 import pea_insights
 PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
 PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
-_pea_board_cache = {'at': 0.0, 'ratings': None}
+_pea_board_cache = {'at': 0.0, 'ratings': None, 'notes': []}
 _pea_board_lock = threading.Lock()
 
 def _pea_board_ratings(token, now=None):
@@ -2466,16 +2466,18 @@ def _pea_board_ratings(token, now=None):
         if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_FRESH:
             return _pea_board_cache['ratings'], _pea_board_cache['at'], None
         try:
-            ratings = []
+            ratings, notes = [], []
             for area in levelset_sync.AREAS:
-                found, _ = levelset_sync.normalize(levelset_sync.fetch_area(token, area))
+                people = levelset_sync.fetch_area(token, area)
+                found, _ = levelset_sync.normalize(people)
                 ratings += [dict(r, area=area) for r in found]
+                notes += levelset_sync.notes_of(people)    # kept in memory for My PEAs' notes, never sent with the board
         except levelset_sync.LevelsetError as e:
             print(f"[PEA BOARD] Levelset: {e}")
             if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_STALE_OK:
                 return _pea_board_cache['ratings'], _pea_board_cache['at'], str(e)
             return None, 0, str(e)
-        _pea_board_cache.update(at=now, ratings=ratings)
+        _pea_board_cache.update(at=now, ratings=ratings, notes=notes)
         return ratings, now, None
 
 def _pea_on_team(ratings, aliases):
@@ -2566,6 +2568,7 @@ def _save_levelset_notes(notes):
             changes[k] = dict(n, tags=old['tags']) if old and isinstance(old.get('tags'), list) else n
     if changes:
         ref.update(changes)
+    _pea_saved_notes_cache['at'] = 0.0        # My PEAs reads them again
 
 def _squash(text):
     return ' '.join(str(text or '').split())
@@ -2618,6 +2621,79 @@ def pea_team():
     if not _lead_or_up():
         return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
     resp = jsonify(pea_mine.team_view((_read_sections() or {}).get('pea')))
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# ===== MY PEAS (Tim, Dec 13 2026) =====
+# Every rating of one person: date, position, overall, the five step scores
+# and who gave it (Tim: "Yes see who rated them"). The rater's note only for
+# Trainers and up, and never on their own ratings (Tim: "no on team members
+# viewing notes, but fellow trainers should be able to read notes
+# submitted"). Your own for everyone signed in by name; anyone's for
+# Trainers and up. Under View as it answers as the person viewed (_seen_me),
+# so their own profile shows no notes, as it would for them. Read from the
+# kept copy of the saved state and Levelset's live read (kept 90 s); the
+# saved notes are read at most every PEA_NOTES_FRESH seconds, and only when
+# someone who may read them asks.
+PEA_NOTE_ROLES = ('trainer', 'lead', 'admin', 'director')
+PEA_NOTES_FRESH = 15 * 60
+_pea_saved_notes_cache = {'at': 0.0, 'notes': []}
+
+def _pea_saved_notes():
+    now = time.time()
+    if now - _pea_saved_notes_cache['at'] < PEA_NOTES_FRESH:
+        return _pea_saved_notes_cache['notes']
+    try:
+        stored = db.reference(LEVELSET_NOTES_PATH).get() or {}
+        notes = [{k: v.get(k) for k in ('at', 'employee', 'position', 'leader', 'text')}
+                 for v in stored.values() if isinstance(v, dict) and v.get('text')]
+    except Exception as e:
+        print(f'[MY PEAS] notes not read: {type(e).__name__}')
+        return _pea_saved_notes_cache['notes']
+    _pea_saved_notes_cache.update(at=now, notes=notes)
+    return notes
+
+def _pea_reads_notes(me):
+    """Trainers and up: a director, the Admin Team, the manager PIN, a Team
+    Lead or a Trainer. Under View as, the role being viewed."""
+    if not me:
+        return False
+    if not me.get('seen') and session.get('manager'):
+        return True
+    return me.get('role') in PEA_NOTE_ROLES
+
+@app.route('/api/pea/history')
+def pea_history():
+    me = _seen_me()
+    if not me:
+        return jsonify({'error': 'Sign in with your clock-in PIN to see your PEAs.'}), 403
+    reader = _pea_reads_notes(me)
+    want = re.sub(r'\s+', ' ', str(request.args.get('name') or '')).strip()[:80]
+    nameless = me['id'] == 'director' and not me.get('seen')        # the shared PINs carry no name
+    own = not want or (not nameless and _turnover_key(want) == _turnover_key(me['name']))
+    if own and nameless:
+        return jsonify({'name': None, 'ratings': [], 'labels': {}, 'own': True, 'notes': False})
+    if not own and not reader:
+        return jsonify({'error': 'Your own PEAs only. Trainers and up can look at a teammate’s.'}), 403
+    who = me['name'] if own else want
+    live, live_notes = [], []
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, _, _ = _pea_board_ratings(token)
+            live, live_notes = got or [], _pea_board_cache.get('notes') or []
+        except Exception as e:
+            print(f'[MY PEAS] Levelset not read: {type(e).__name__}')
+    notes = live_notes + _pea_saved_notes() if reader and not own else ()
+    out = pea_mine.history_for((_read_sections() or {}).get('pea'), who, live=live, notes=notes)
+    out.update(own=own, notes=bool(reader and not own))
+    if own and me.get('role') == 'trainer':
+        # A Trainer finds a teammate here (Team Leads and up have Profiles' list).
+        try:
+            out['people'] = sorted(p['name'] for p in _pass_people() if _turnover_key(p['name']) != _turnover_key(me['name']))
+        except Exception:
+            out['people'] = []
+    resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
