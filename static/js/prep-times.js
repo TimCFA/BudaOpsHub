@@ -253,7 +253,8 @@ document.getElementById('prepBoardRoot').addEventListener('click', async e=>{
   }
   const cancel = t.closest('[data-pt-cancel]');
   if(cancel){
-    if(!confirm(`Cancel this timer? The time won’t be saved.\n${esText('Cancel this timer?')}`)) return;
+    if(!(await hubConfirm({title: 'Cancel this timer?', body: 'The time won’t be saved.', ok: 'Cancel timer', cancel: 'Keep timing', danger: true,
+      es: {title: esText('Cancel this timer?'), ok: esText('Cancel timer'), cancel: esText('Keep timing')}}))) return;
     prepTimers = prepTimers.filter(x => x.id !== cancel.dataset.ptCancel);
     ptRerender();
     saveState();
@@ -272,7 +273,8 @@ document.getElementById('prepBoardRoot').addEventListener('click', async e=>{
   }
   const remove = t.closest('[data-pt-remove]');
   if(remove){
-    if(!confirm(`Remove this time from the leaderboard?\n${esText('Remove this time from the leaderboard?')}`)) return;
+    if(!(await hubConfirm({title: 'Remove this time from the leaderboard?', ok: 'Remove time', danger: true,
+      es: {title: esText('Remove this time from the leaderboard?'), ok: esText('Remove time')}}))) return;
     prepTimes = prepTimes.filter(x => x.id !== remove.dataset.ptRemove);
     ptRerender();
     saveState();

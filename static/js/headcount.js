@@ -824,7 +824,7 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
     return;
   }
   if(t.hasAttribute('data-hc-remove') && hcForm && hcForm.id){
-    if(!confirm(`Remove ${hcForm.name}'s departure? Only if it was logged by mistake.`)) return;
+    if(!(await hubConfirm({title: `Remove ${hcForm.name}’s departure?`, body: 'Only if it was logged by mistake.', ok: 'Remove', danger: true}))) return;
     if(await hcSend('DELETE', {id: hcForm.id})){ hcForm = null; renderHeadcountView(); if(typeof renderRightNow === 'function') renderRightNow(); }
   }
 });

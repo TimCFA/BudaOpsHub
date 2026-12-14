@@ -58,6 +58,22 @@
   --eyebrow:var(--cfa-navy);  /* section labels in small caps */
   --font-display:'Zilla Slab', Georgia, serif;
   --font-ui:'Figtree', system-ui, sans-serif;
+  /* Type and spacing scale (Tim, Dec 13 2026, "A" of the design language he
+     said yes to; tests/test_design_scale.py). New rules take a size from
+     here, by its job, or one of the scale's px values; the stylesheets still
+     hold older in-between sizes (12.5px, 13.5px...), so match the nearest
+     rather than add another. Type: */
+  --fs-tiny:10px;     /* a count on a badge */
+  --fs-label:11px;    /* small-caps eyebrows and section labels */
+  --fs-meta:12px;     /* a detail line, a chip, who and when */
+  --fs-small:13px;    /* secondary words */
+  --fs-body:14px;     /* body text */
+  --fs-row:15px;      /* the words that matter on a row */
+  --fs-lead:16px;     /* fields, a lead line */
+  --fs-h4:18px; --fs-h3:20px; --fs-h2:22px; --fs-h1:24px;   /* headings, a sheet's title is h2 */
+  --fs-stat:28px; --fs-hero:34px; --fs-hero-xl:44px;        /* hero numbers in the slab */
+  /* Spacing: steps of 4, with the 2px half-steps between them up to 24. */
+  --sp-2xs:2px; --sp-xs:4px; --sp-sm:8px; --sp-md:12px; --sp-lg:16px; --sp-xl:24px; --sp-2xl:32px; --sp-3xl:48px;
 }
 html,body{font-family:var(--font-ui);}
 button,input,select,textarea{font-family:inherit;}
@@ -280,6 +296,28 @@ button,input,select,textarea{font-family:inherit;}
 .su-break-done{grid-area:done;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(244,247,250,0.55);background:transparent;color:#F4F7FA;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;}
 .su-break-done:hover{background:#F4F7FA;color:var(--cfa-navy);}
 
+/* One way to confirm (confirm-sheet.js, hubConfirm; Tim, Dec 13 2026, "B"
+   of the design language): every "Are you sure?" on the hub's own sheet,
+   never the browser's confirm(). The question in the slab, what happens
+   under it, Cancel on the left and the action on the right with its own
+   verb; red when it can't be undone. A sheet from the bottom on a phone,
+   a card in the middle from 600px. Above every other sheet, since it is
+   often asked from one. */
+.cf-scrim{position:fixed;inset:0;z-index:4000;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,23,28,0.38);font-family:var(--font-ui);}
+.cf-sheet{width:100%;max-width:440px;box-sizing:border-box;background:var(--cfa-white);border-radius:14px 14px 0 0;padding:var(--sp-xl) var(--sp-xl) calc(var(--sp-xl) + env(safe-area-inset-bottom));box-shadow:var(--card-shadow);animation:slideup .2s ease;}
+@media (min-width:600px){ .cf-scrim{align-items:center;padding:var(--sp-xl);} .cf-sheet{border-radius:14px;padding-bottom:var(--sp-xl);} }
+@media (prefers-reduced-motion:reduce){ .cf-sheet{animation:none;} }
+.cf-title{margin:0;font-family:var(--font-display);font-weight:600;font-size:var(--fs-h2);line-height:1.2;color:var(--text-primary);text-transform:none;letter-spacing:0;}
+.cf-body{margin:var(--sp-sm) 0 0;font-size:var(--fs-row);line-height:1.45;color:var(--text-secondary);white-space:pre-line;}
+.cf-es{display:block;margin-top:var(--sp-2xs);font-family:var(--font-ui);font-size:var(--fs-small);font-weight:500;line-height:1.35;opacity:0.8;}
+.cf-btns{display:flex;gap:var(--sp-sm);margin-top:var(--sp-xl);}
+.cf-btn{flex:1 1 0;min-width:0;min-height:48px;padding:var(--sp-sm) var(--sp-lg);border-radius:999px;font:inherit;font-size:var(--fs-row);font-weight:700;line-height:1.2;cursor:pointer;}
+.cf-cancel{border:1px solid var(--border);background:var(--cfa-white);color:var(--text-primary);}
+.cf-ok{border:1px solid var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.cf-sheet.is-danger .cf-ok{border-color:var(--bad);background:var(--bad);color:#FFFFFF;}
+.cf-btn:focus-visible{outline:2px solid var(--info);outline-offset:2px;}
+.cf-ok .cf-es{opacity:0.85;}
+
 /* Off the roster (roster-off.js; Tim, Nov 24 2026): the X asks why, on a
    sheet of big reason tiles, and the day's roster ends with who came off and
    why, for Team Leads and up. One meaning a colour: the reason's chip is
@@ -382,7 +420,7 @@ button,input,select,textarea{font-family:inherit;}
    taller than the screen scrolls rather than running off its top. :where()
    keeps these at no weight, so a sheet's own rules still win.
    tests/test_sheet_scroll.py. */
-html:has(.overlay.active, .hd-scrim, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom),
+html:has(.overlay.active, .hd-scrim, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is-open, .tm-layer:not([hidden]), .su-sheet-backdrop, .uo-zoom, .cf-scrim),
 html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:hidden;}
 :where(.overlay){overscroll-behavior:contain;}
 :where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
@@ -4666,3 +4704,4 @@ body.locked-out #hdrWaste{display:none !important;}
   .hdr-title .location{display:none;}
   .home-greeting{font-size:21px;}
 }
+

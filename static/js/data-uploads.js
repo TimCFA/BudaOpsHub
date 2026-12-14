@@ -1606,7 +1606,7 @@ document.getElementById('dataUploadsRoot').addEventListener('toggle', e=>{
   if(e.target.matches('details.du-done')) duDoneOpen = e.target.open;
   else if(e.target.matches('details.du-today-fold')) duTodayDoneOpen = e.target.open;
 }, true);
-document.getElementById('dataUploadsRoot').addEventListener('click', e=>{
+document.getElementById('dataUploadsRoot').addEventListener('click', async e=>{
   const sa = e.target.closest('[data-du-showall]');
   if(sa){ duShowAll = sa.dataset.duShowall === '1'; if(!duShowAll) duOpenRows.clear(); renderDataUploads(); return; }
   const open = e.target.closest('[data-du-open]');
@@ -1740,7 +1740,7 @@ document.getElementById('dataUploadsRoot').addEventListener('click', async e=>{
   const remove = e.target.closest('[data-du-sm-remove]');
   if(remove){
     const iso = remove.dataset.duSmRemove;
-    if(!confirm(`Remove the Sales Mix saved for ${duLongDay(iso)}?`)) return;
+    if(!(await hubConfirm({title: `Remove ${duLongDay(iso)}’s Sales Mix?`, body: 'The Prep Board stops counting it. You can upload it again.', ok: 'Remove', danger: true}))) return;
     prepSoldEntries = prepSoldEntries.filter(x => x.date !== iso);
     duSmOpen = null;
     renderDataUploads();

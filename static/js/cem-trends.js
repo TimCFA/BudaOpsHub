@@ -838,7 +838,7 @@ async function ctApplyImport(period, incoming){
 }
 
 async function ctDeleteEntry(key){
-  if(!confirm('Delete this CEM row? This can’t be undone.')) return;
+  if(!(await hubConfirm({title: 'Delete this CEM row?', body: 'It can’t be undone.', ok: 'Delete', danger: true}))) return;
   cemEntries = cemEntries.filter((e) => e.key !== key);
   // The Guest Obsession scoreboard reads the latest CEM: keep it in step.
   cemSyncScoreboard();

@@ -263,7 +263,7 @@ async function siLoadDevices(){
 document.addEventListener('change', async e => {
   if(!e.target.matches('[data-si-require]')) return;
   const on = e.target.checked;
-  if(on && !confirm('Require sign-in for every change? Anyone without a PIN on file won’t be able to log waste or make changes.')){ e.target.checked = false; return; }
+  if(on && !(await hubConfirm({title: 'Require sign-in for every change?', body: 'Anyone without a PIN on file won’t be able to log waste or make changes.', ok: 'Turn it on'}))){ e.target.checked = false; return; }
   try{
     const res = await fetch(`${API_BASE}/api/settings/sign-in`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({requireSignIn: on})});
     const data = await res.json();
@@ -281,7 +281,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const name = (document.getElementById('siDeviceName') || {}).value || '';
   if(!name.trim()) return;
-  if(!confirm(`Make this device "${name.trim()}"? You'll be signed out here, and it stays signed in as the device.`)) return;
+  if(!(await hubConfirm({title: `Make this device “${name.trim()}”?`, body: 'You’re signed out here, and it stays signed in as the device.', ok: 'Make it the device'}))) return;
   try{
     const res = await fetch(`${API_BASE}/api/devices`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: name.trim()})});
     const data = await res.json();
@@ -293,7 +293,7 @@ document.addEventListener('click', async e => {
   const del = e.target.closest('[data-si-device-del]');
   if(!del) return;
   const d = (siDevices || []).find(x => x.id === del.dataset.siDeviceDel);
-  if(!d || !confirm(`Remove ${d.name}? It's signed out within a minute.`)) return;
+  if(!d || !(await hubConfirm({title: `Remove ${d.name}?`, body: 'It’s signed out within a minute.', ok: 'Remove', danger: true}))) return;
   try{
     const res = await fetch(`${API_BASE}/api/devices`, {method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: d.id})});
     if(res.ok){ siDevices = (await res.json()).devices || []; siRenderSettings(); }

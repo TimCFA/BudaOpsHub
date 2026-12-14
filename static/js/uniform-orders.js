@@ -329,7 +329,7 @@ function uoRerender(){
   if(typeof renderUniformCatalogManage === 'function' && !uoEditId) renderUniformCatalogManage();
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#uniformsRoot')) return;
   const pane = t.closest('[data-uo-pane]');
@@ -360,7 +360,7 @@ document.addEventListener('click', e => {
   const remove = t.closest('[data-uo-remove]');
   if(remove){ uoDraft.lines.splice(+remove.dataset.uoRemove, 1); uoRedrawForm(); return; }
   if(t.closest('[data-uo-reset]')){
-    if(uoDraft.lines.length && !confirm('Clear this order and start over?')) return;
+    if(uoDraft.lines.length && !(await hubConfirm({title: 'Clear this order and start over?', ok: 'Clear order', cancel: 'Keep it', danger: true}))) return;
     uoDraft = {name: '', role: '', split: '', lines: []}; uoPicks = {}; uoRedrawForm(); return;
   }
   const status = t.closest('[data-uo-status]');
@@ -381,7 +381,7 @@ document.addEventListener('click', e => {
   const del = t.closest('[data-uo-delete]');
   if(del){
     const o = uniformOrders.find(x => x.id === del.dataset.uoDelete);
-    if(!o || !confirm(`Delete ${o.name}'s order (${uoMoney(uoTotalCents(o.lines))})?`)) return;
+    if(!o || !(await hubConfirm({title: `Delete ${o.name}’s order?`, body: `${uoMoney(uoTotalCents(o.lines))}. It can’t be undone.`, ok: 'Delete', danger: true}))) return;
     uniformOrders = uniformOrders.filter(x => x.id !== o.id);
     renderUniformsView();
     showToast('Order deleted');
@@ -481,7 +481,7 @@ function uoCatalogChanged(msg){
   saveState();
 }
 
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target && e.target.closest ? e.target : null;
   if(!t || !t.closest('#uniformCatalogRoot')) return;
   const edit = t.closest('[data-uo-edit]');
@@ -489,7 +489,7 @@ document.addEventListener('click', e => {
   if(t.closest('[data-uo-cancel]')){ uoEditId = null; renderUniformCatalogManage(); return; }
   if(t.closest('[data-uo-item-delete]')){
     const it = uniformItems().find(i => i.id === uoEditId);
-    if(!it || !confirm(`Remove ${it.name} from the order form? Orders already placed keep it.`)) return;
+    if(!it || !(await hubConfirm({title: `Remove ${it.name} from the order form?`, body: 'Orders already placed keep it.', ok: 'Remove', danger: true}))) return;
     uoEnsureOwnCatalog();
     uniformCatalog = uniformCatalog.filter(i => i.id !== it.id);
     if(it.img) uoDeletePicture(it.id);
