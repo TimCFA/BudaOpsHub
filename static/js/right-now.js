@@ -1007,6 +1007,9 @@ function rnLockedExtraHtml(){
 const RN_TIMERS_EVERY = 60 * 1000;
 let rnTimers = {at: 0, list: null};
 function rnTimersLoad(){
+  // Timers are Team Leads' and up and the store devices' (sign-in.js
+  // siTimersOpen; Tim, Dec 14 2026): any other phone has no timer lines.
+  if(!(typeof siTimersOpen === 'function' && siTimersOpen())){ rnTimers.list = null; return; }
   if(typeof TimersPage === 'undefined' || typeof TimersPage.peek !== 'function') return;
   if(typeof mgrStatusKnown !== 'undefined' && !mgrStatusKnown) return;     // not until it's known nobody is signed in (manage-and-import.js)
   if(Date.now() - rnTimers.at < RN_TIMERS_EVERY) return;

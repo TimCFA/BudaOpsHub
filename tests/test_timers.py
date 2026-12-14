@@ -45,6 +45,9 @@ class FakeRef:
         store[self.path] = value
 
 
+DEVICE = {'id': 'c0ffee00c0ffee00', 'name': 'Counter iPad'}
+
+
 class Clock:
     t = 0.0
 
@@ -95,7 +98,10 @@ class Api(unittest.TestCase):
         appmod._read_sections = lambda: {'setups': {'posAssignments': self.posa}}
         TA.time = Clock
         appmod.app.extensions['timer_store'].reset()
+        store[f'{appmod.DEVICES_PATH}/{DEVICE["id"]}'] = {'name': DEVICE['name']}
+        appmod._auth_changed()
         self.c = appmod.app.test_client()
+        self.as_()
 
     def at(self, day, hhmm):
         Clock.t = ms(day, hhmm) / 1000
@@ -103,11 +109,16 @@ class Api(unittest.TestCase):
     def lead(self, day, dp, name):
         self.posa[f'foh||2026-10-{day}||{dp}||Lead Captain'] = name
 
-    def as_(self, name=None, role=None):
+    def as_(self, name=None, role=None, device=True):
+        # The counter iPad, a shared store device, with someone signed in on it or nobody.
         with self.c.session_transaction() as s:
             s.clear()
+            if device:
+                s['device'] = dict(DEVICE)
             if name:
                 s['user'] = {'name': name, 'role': role, 'via': 'pin'}
+                if device:
+                    s['userUntil'] = int(__import__('time').time()) + 600
 
     def send(self, typ, **data):
         return self.c.post('/api/timers/events', json={'type': typ, 'data': data})
@@ -323,6 +334,44 @@ class Pause(Api):
         self.assertEqual((r.status_code, r.get_json()['error']), (400, 'It’s already a miss. Tap it when it’s done.'))
         self.at(SUN, '12:00')
         self.assertEqual(self.send('pause', timerId='restroom', minutes=15).status_code, 400)    # closed
+
+    def test_who_opens_timers(self):
+        # Tim, Dec 14 2026: "restrict team members access to timers ... iPads that are designated
+        # for specific use need access to it, as well as team leads and up".
+        self.at(WED, '09:00')
+        for name, role in (('Ben Cole', 'member'), ('Tia Fox', 'trainer'), (None, None)):
+            self.as_(name, role, device=False)                       # their own phone, or one nobody signed in on
+            self.assertEqual(self.c.get('/api/timers/state').status_code, 403, role)
+            self.assertEqual(self.send('reset', timerId='restroom').status_code, 403, role)
+        self.assertEqual(self.events('reset'), [])
+        self.as_('Maya Torres', 'lead', device=False)                # a Team Lead's own phone
+        self.assertEqual(self.c.get('/api/timers/state').status_code, 200)
+        with self.c.session_transaction() as s:                     # a director, the Admin Team, the manager PIN
+            s.clear(); s['manager'] = True
+        self.assertEqual(self.c.get('/api/timers/state').status_code, 200)
+        self.as_()                                                   # the counter iPad, nobody signed in
+        self.assertEqual(self.c.get('/api/timers/state').status_code, 200)
+        self.as_('Ben Cole', 'member')                               # a Team Member signed in on it keeps it
+        self.assertEqual(self.send('reset', timerId='restroom').status_code, 200)
+
+    def test_the_page_opens_for_the_same_people(self):
+        import json, subprocess
+        rd = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
+        si = rd('static', 'js', 'sign-in.js')
+        fn = si[si.index('function siLeadOrUp(){'):si.index('// ===== Role areas')]
+        prog = 'let launchManager = false, siIdentity = {};' + fn + """
+const cases = [[false, {name: 'Ben', role: 'member'}], [false, {name: 'Tia', role: 'trainer'}], [false, {name: '', role: ''}],
+  [true, {name: 'Maya', role: 'lead'}], [true, {name: 'Aaliyah', role: 'admin'}], [true, {name: 'Tim', role: 'director'}],
+  [true, {name: '', role: '', device: 'Counter iPad'}], [true, {name: 'Ben', role: 'member', device: 'Counter iPad'}]];
+console.log(JSON.stringify(cases.map(([want, id]) => { siIdentity = id; return siTimersOpen() === want; })));"""
+        out = subprocess.run(['node', '-e', prog], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [True] * 8)
+        self.assertIn("case 'timers': return typeof siTimersOpen === 'function' && siTimersOpen();", rd('static', 'js', 'bottom-nav.js'))
+        self.assertIn("if(view === 'timers' && !(typeof siTimersOpen === 'function' && siTimersOpen())) view = 'zonereset';", rd('static', 'js', 'navigation.js'))
+        self.assertIn("(l.view === 'timers' && !(typeof siTimersOpen === 'function' && siTimersOpen()))", rd('static', 'js', 'launch-mode.js'))
+        self.assertIn("if(!(typeof siTimersOpen === 'function' && siTimersOpen())){ rnTimers.list = null; return; }", rd('static', 'js', 'right-now.js'))
+        self.assertIn("return _lead_or_up() or bool(session.get('device'))", rd('app.py'))
+        self.assertIn('may_open=_timers_open', rd('app.py'))
 
     def test_anyone_can_pause_and_it_names_who(self):
         self.start()

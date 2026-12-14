@@ -183,6 +183,7 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': return lead();
+      case 'timers': return typeof siTimersOpen === 'function' && siTimersOpen();   // Team Leads and up and the store devices (sign-in.js)
       case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
       case 'vendors': return lead();   // Team Leads and up read it; the Admin Team keeps it (vendors.js avShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)

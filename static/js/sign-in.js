@@ -34,6 +34,15 @@ function siLeadOrUp(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return !!siIdentity.name && ['lead', 'admin', 'director', 'manager'].includes(siIdentity.role);
 }
+// Timers: Team Leads and up and the shared store devices (Manage → Team and
+// sign-in → Shared store devices: the counter iPad), never a Team Member's or
+// Trainer's own phone (Tim, Dec 14 2026: "restrict team members access to
+// timers ... iPads that are designated for specific use need access to it,
+// as well as team leads and up"). Someone signed in on a store device keeps
+// it. app.py _timers_open says the same.
+function siTimersOpen(){
+  return siLeadOrUp() || !!siIdentity.device;
+}
 // ===== Role areas (Tim, Dec 11 2026) =====
 // A Team Lead's focus on the leader list (leaderRoster, Manage → Team and
 // sign-in; only directors, the Admin Team and the manager PIN change it)
