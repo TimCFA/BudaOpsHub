@@ -19,7 +19,10 @@ class HomeOnOneScreen(unittest.TestCase):
 
     def test_header_is_one_row(self):
         self.assertIn('.hdr{flex-wrap:nowrap;', self.block)
-        self.assertIn('.va-btn:not([data-va-back="true"]) span{display:none;}', self.block)   # Back to me keeps its words
+        # The icon alone, Back to me's too: the navy bar over the page says it in
+        # words, and the header's words pushed the title under the button (Dec 13 2026).
+        self.assertIn('.va-btn span{display:none;}', self.block)
+        self.assertIn("btn.setAttribute('aria-label', back ? 'Back to me' : 'View as');", read('static/js/view-as.js'))
         self.assertIn('#initialsBadge.is-person .ib-ini{display:inline;}', self.block)
         self.assertIn('#hdrWasteOf{display:none;}', self.block)
 
