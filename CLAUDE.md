@@ -1997,8 +1997,16 @@ save). Slow-moving reads are kept in memory: the PIN lists 5 minutes
 profiles until saved here (`_profiles_all`); event stores read only what's
 new after their first read. Every database call is counted by path
 (`_fb_meter`), logged hourly as `[DOWNLOADS]` and shown in Manage → Health
-("Database downloads"). Anything new that polls the database reads only
-what changed, or keeps a copy. Tests: `tests/test_downloads.py`.
+("Database downloads", each saved-data row named by its section). Anything
+new that polls the database reads only what changed, or keeps a copy.
+The Dec 13 2026 audit (Tim: "make sure we are not getting out of control";
+143 MB a day, two thirds from saves): a quiet save got no tag back, so the
+next save read its whole section again. The server now learns Firebase's tag
+rule (a SHA-1 of the stored value) from a read and works out the tag of what
+it wrote (`_tag_rule`, `_learn_tag_rule`, `_tag_of`); no rule that matches
+falls back to the library's own conditional write. The September backup
+check in Uploads reads `appState` once a start (`_legacy_backup`), and the
+saved state is re-read every 6 hours. Tests: `tests/test_downloads.py`.
 
 ## Frozen pages
 
