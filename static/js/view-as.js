@@ -209,6 +209,7 @@ function vaDrawButton(){
     btn.dataset.vaBack = String(back);
     btn.innerHTML = back ? `${VA_BACK}<span>Back to me</span>` : `${VA_ICON}<span>View as</span>`;
     btn.title = back ? 'Back to your own view' : 'See the hub as each role sees it';
+    btn.setAttribute('aria-label', back ? 'Back to me' : 'View as');   // a phone shows the icon alone
   }
 }
 

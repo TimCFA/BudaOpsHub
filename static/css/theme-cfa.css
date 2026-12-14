@@ -2050,7 +2050,7 @@ body.locked-out .hdr-search{display:none;}
    more chip: while it shows, it takes a line of its own under the title and
    the buttons, which keep their row. */
 @media (max-width:520px){
-  .hdr:has(.hdr-unsaved:not([hidden])){flex-wrap:wrap;row-gap:8px;}
+  .hdr:has(.hdr-unsaved:not([hidden])){flex-wrap:wrap;row-gap:8px;column-gap:4px;}   /* the buttons' own gap, so the title keeps its room */
   .hdr-meta:has(.hdr-unsaved:not([hidden])){display:contents !important;}
   .hdr:has(.hdr-unsaved:not([hidden])) .hdr-title{flex:1 1 0;}
   .hdr-unsaved{order:9;flex:1 0 100%;justify-content:center;}
@@ -4572,13 +4572,20 @@ body.locked-out #hdrWaste{display:none !important;}
 @media (max-width:520px){
   html:not([data-theme="dark"]) .app > .hdr{padding:20px 0 9px;margin-bottom:8px;}
   .hdr{flex-wrap:nowrap;gap:8px;}
-  .hdr-title{flex:0 1 auto;min-width:0;gap:5px;}
-  .hdr-title h1{font-size:21px;}
-  .hdr-title .location{font-size:11px;}
-  .hdr-meta{flex:none;gap:6px !important;}
-  .va-btn{min-height:38px;padding:0 10px;}
-  .va-btn:not([data-va-back="true"]){width:38px;padding:0;justify-content:center;}
-  .va-btn:not([data-va-back="true"]) span{display:none;}
+  /* Room for the title beside six round buttons on Tim's iPhone (Dec 13
+     2026: "icon overlap on the top left"): a slimmer gap, the buttons all
+     38px, and a title too long for what's left is cut at its own edge,
+     never drawn under the buttons. "Buda" waits for a wider screen. */
+  .hdr-title{flex:0 1 auto;min-width:0;gap:5px;overflow:hidden;}
+  .hdr-title h1{font-size:19px;white-space:nowrap;}
+  .hdr-title .location{display:none;}   /* only its B fitted, cut off */
+  .hdr-meta{flex:none;gap:4px !important;}
+  .hdr-search{width:38px;height:38px;}
+  /* The icon alone, View as's eye or, while viewing, Back to me's arrow:
+     the navy bar over the page already says Back to me in words, and the
+     words here pushed the title under the button (Tim, Dec 13 2026). */
+  .va-btn{width:38px;min-height:38px;padding:0;justify-content:center;}
+  .va-btn span{display:none;}
   #initialsBadge{min-height:38px;padding:4px 10px !important;}
   #initialsBadge.is-person{width:38px;padding:0 !important;align-items:center;background:var(--cfa-navy) !important;border-color:var(--cfa-navy) !important;color:#FFFFFF !important;font-weight:700;letter-spacing:.02em;}
   #initialsBadge.is-person .ib-name{display:none;}

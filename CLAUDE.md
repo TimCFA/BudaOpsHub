@@ -454,7 +454,7 @@ screen, without having to scroll down, to contain all relevant
 information"; of four mock-ups he picked A, "Tightened": every piece kept,
 only smaller; mock-ups in project files, `home-one-screen/`). Phones only
 (up to 600px; the header up to 520px), CSS only ("Home on one screen" at
-the foot of theme-cfa.css): the header is one row (View as is its eye, the
+the foot of theme-cfa.css): the header is one row (View as is its eye, and while viewing its arrow alone: the navy bar already says Back to me, and the words ran over the title, Tim, Dec 13 2026; the title is cut at its own edge and "Buda" is off, the
 badge the person's initials, `ib-ini` in `renderInitialsBadge`, the waste
 chip its amount and tube without "of $100"), the greeting one line with the
 day where the logo was, the quote a two-line card, the kicker over the
