@@ -1,4 +1,9 @@
-// ===== CHANGE ORDER (Safe Count page, directors) =====
+// ===== CHANGE ORDER (Admin → Change Fund; the Safe Count page until Dec 14 2026) =====
+// Tim, Dec 14 2026: "simplify the team lead facing one and move the ordering
+// piece to the admin tab". The card below is drawn on Admin → Change Fund
+// (#changefundView); the Safe Count page keeps one card at its top for
+// everyone who counts: the order on its way, and a small ask for an
+// emergency order (change-fund.js), renderSafeOrderStatus below.
 // Aaliyah orders the change fund's bills and coin from the bank (Tim, Oct
 // 20 2026). The leaders' counts already say how many of each bill and roll
 // the safe holds; this card turns them into her order:
@@ -225,6 +230,7 @@ document.getElementById('safeOrderRoot').addEventListener('click', async e => {
     soPlacing = false;
     renderSafeOrder();
     await saveState();
+    if(typeof chfAnswerOpen === 'function') chfAnswerOpen();   // an emergency ask waiting is answered by this order (change-fund.js)
     showToast(changed ? 'Change order marked as ordered, with your amounts' : 'Change order marked as ordered');
     return;
   }
@@ -296,7 +302,8 @@ function soLessOpen(m, open){
 }
 
 // The banner: on its way (or arrived lately). `canMark`: show "It arrived".
-function soStatusHtml(o, canMark){
+// `compact`: what's coming as one line, not a row a bill (the Safe Count's card).
+function soStatusHtml(o, canMark, compact){
   if(!o) return '';
   // Bills then coin, smallest first, whatever order they came back in.
   const rank = k => { const i = SO_ITEMS.findIndex(x => x.key === k); return i === -1 ? 99 : i; };
@@ -328,7 +335,7 @@ function soStatusHtml(o, canMark){
       <small>${placed}</small>
       ${o.note ? `<small class="so-status-note">${escapeHtml(o.note)}</small>` : ''}
     </div>
-    ${lines ? `<ul class="so-lines">${lines}</ul>` : ''}
+    ${!lines ? '' : compact && !(soArriving && soArriving.id === o.id) ? `<p class="so-status-items">${soOrderedLines(o).map(([, item, v]) => `${escapeHtml(item.label)} <b>${soMoney(v)}</b>`).join(' · ')}</p>` : `<ul class="so-lines">${lines}</ul>`}
     ${canMark ? soArriveHtml(o) : ''}
   </div>`;
 }
@@ -375,11 +382,11 @@ function soArriveHtml(o){
 }
 function soArriveGot(){
   const lines = {};
-  document.querySelectorAll('#safecountView [data-so-got]').forEach(inp => { const n = Math.round(Number(inp.value) * 100) / 100; lines[inp.dataset.soGot] = n > 0 ? n : 0; });
+  document.querySelectorAll('.view.active [data-so-got]').forEach(inp => { const n = Math.round(Number(inp.value) * 100) / 100; lines[inp.dataset.soGot] = n > 0 ? n : 0; });
   return lines;
 }
 function soArriveSumText(o){
-  const got = document.querySelector('#safecountView [data-so-got]') ? Object.values(soArriveGot()).reduce((s, v) => s + v, 0) : Number(o.total) || 0;
+  const got = document.querySelector('.view.active [data-so-got]') ? Object.values(soArriveGot()).reduce((s, v) => s + v, 0) : Number(o.total) || 0;
   const want = Number(o.total) || 0;
   return got === want ? `${soMoney(got)}, the whole order` : `${soMoney(got)} of ${soMoney(want)} ordered: ${got < want ? soMoney(want - got) + ' short' : soMoney(got - want) + ' over'}`;
 }
@@ -484,12 +491,25 @@ document.getElementById('safeOrderRoot').addEventListener('input', e => {
   if(btn) btn.textContent = `Mark ${soMoney(soPlaceOrder(rows, soPlacing.amounts).total)} as ordered`;
 });
 
-// A Team Lead's Safe Count page: the latest order from their counts' reply.
+// The change fund card at the top of the Safe Count page (Tim, Dec 14 2026):
+// "Team leads should still see a card notifying them on that page when
+// change fund has been ordered and is en route to the restaurant, and also
+// should have a small request button if we are short on change fund and
+// need an emergency order." The order on its way (or arrived in the last
+// SO_LEAD_SHOW_DAYS), then the ask (change-fund.js chfLeadHtml). A Team
+// Lead's order comes with their counts' reply; a manager session has them all.
+const SO_LEAD_SHOW_DAYS = 2;
 function renderSafeOrderStatus(){
   const root = document.getElementById('safeOrderStatusRoot');
   if(!root) return;
-  const manager = typeof launchManager !== 'undefined' && launchManager;
-  root.innerHTML = !manager && typeof scIsLead === 'function' && scIsLead() ? soStatusHtml(safeOrderLead, true) : '';
+  const manager = typeof launchManager !== 'undefined' && !!launchManager;
+  const lead = !manager && typeof scIsLead === 'function' && scIsLead();
+  if(!manager && !lead){ root.innerHTML = ''; return; }
+  let o = manager ? soLatestOrder(safeOrders) : safeOrderLead;
+  if(o && o.status === 'received' && (!o.receivedAt || Date.now() - o.receivedAt > SO_LEAD_SHOW_DAYS * SO_DAY_MS)) o = null;
+  const status = soStatusHtml(o, true, true);
+  const ask = typeof chfLeadHtml === 'function' ? chfLeadHtml({manager, coming: !!(o && o.status !== 'received')}) : '';
+  root.innerHTML = status || ask ? `<section class="chf-card"><div class="chf-kicker">Change fund</div>${status}${ask}</section>` : '';
 }
 
 async function soMarkArrived(id, got){
@@ -510,23 +530,29 @@ async function soMarkArrived(id, got){
 function soArriveTotal(id){ const o = soArriveOrder(id); return o ? Number(o.total) || 0 : 0; }
 function soArriveRender(){ renderSafeOrder(); renderSafeOrderStatus(); }
 
-document.getElementById('safecountView').addEventListener('click', e => {
+function soArriveClick(e){
   const t = e.target.closest && e.target.closest('button');
   if(!t) return;
   const d = t.dataset;
   if(d.soArrived){ soArriving = {id: d.soArrived, custom: false}; soArriveRender(); }
   else if(d.soAll){ t.disabled = true; soMarkArrived(d.soAll); }
-  else if(d.soDiff){ soArriving = {id: d.soDiff, custom: true}; soArriveRender(); const first = document.querySelector('#safecountView [data-so-got]'); if(first) first.select(); }
+  else if(d.soDiff){ soArriving = {id: d.soDiff, custom: true}; soArriveRender(); const first = document.querySelector('.view.active [data-so-got]'); if(first) first.select(); }
   else if(t.hasAttribute('data-so-arrive-cancel')){ soArriving = null; soArriveRender(); }
   else if(d.soArriveSave){
-    const note = document.querySelector('#safecountView [data-so-got-note]');
+    const note = document.querySelector('.view.active [data-so-got-note]');
     t.disabled = true;
     soMarkArrived(d.soArriveSave, {lines: soArriveGot(), note: note ? note.value.trim().slice(0, 140) : ''});
   }
-});
+}
 // The total under the amounts follows what's typed.
-document.getElementById('safecountView').addEventListener('input', e => {
+function soArriveInput(e){
   if(!e.target.matches || !e.target.matches('[data-so-got]')) return;
   const form = e.target.closest('[data-so-form]'), sum = form && form.querySelector('[data-so-sum]'), o = form && soArriveOrder(form.dataset.soForm);
   if(sum && o) sum.textContent = soArriveSumText(o);
+}
+['safecountView', 'changefundView'].forEach(id => {
+  const v = document.getElementById(id);
+  if(!v) return;
+  v.addEventListener('click', soArriveClick);
+  v.addEventListener('input', soArriveInput);
 });

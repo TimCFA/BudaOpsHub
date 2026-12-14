@@ -582,6 +582,10 @@
   <!-- Daily Safe Count View -->
   <div class="view" id="safecountView">
     <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
+    <!-- The change fund for a Team Lead (Tim, Dec 14 2026): the order on its way and a small
+         ask for an emergency order (safe-order.js renderSafeOrderStatus, change-fund.js). The
+         ordering itself is Admin → Change Fund. -->
+    <div id="safeOrderStatusRoot"></div>
     <div class="standup-card fohoe-card fohoe-green">
       <h3>Daily Safe Count <span class="sub"><i>Conteo Diario de Caja Fuerte</i></span></h3>
       <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Pick which count you're doing</p>
@@ -653,10 +657,6 @@
       </div>
     </div>
 
-    <!-- The change order for the bank, from the counts (safe-order.js). Directors only. -->
-    <div id="safeOrderRoot"></div>
-    <!-- A Team Lead's view of the change order on its way (safe-order.js renderSafeOrderStatus). -->
-    <div id="safeOrderStatusRoot"></div>
     <div class="standup-card fohoe-card fohoe-red">
       <h3>Safe Count Log <span class="sub"><i>Registro de Conteos</i></span></h3>
       <div id="safeCountLogContainer"></div>
@@ -963,6 +963,15 @@
 
   <!-- Points (points.js; Admin → Points since Dec 12 2026, Directors → Points before): the Admin Team's, directors to look. -->
   <div class="view" id="pointsView"><div class="acp-wrap" id="pointsRoot"></div></div>
+
+  <!-- Change Fund (Admin → Change Fund; Tim, Dec 14 2026: "move the ordering piece to the admin tab"):
+       the leaders' emergency asks (change-fund.js) over the change order for the bank (safe-order.js). -->
+  <div class="view" id="changefundView"><div class="chf-wrap">
+    <div class="hub-head"><h2 class="hub-title">Change Fund <span>Fondo de Cambio</span></h2></div>
+    <p class="talent-sub">What to order from the bank, from the leaders’ safe counts.</p>
+    <div id="chfAsksRoot"></div>
+    <div id="safeOrderRoot"></div>
+  </div></div>
 
   <div class="view" id="manageView">
     <div id="pinGate" class="pin-gate">
@@ -1330,6 +1339,7 @@
 <script src="/static/js/zone-page.js" defer></script>
 <script src="/static/js/fohoe-and-safecount.js" defer></script>
 <script src="/static/js/safe-order.js" defer></script>
+<script src="/static/js/change-fund.js" defer></script>
 <script src="/static/js/food-safety.js" defer></script>
 <script src="/static/js/truck.js" defer></script>
 <script src="/static/js/uniform-orders.js" defer></script>

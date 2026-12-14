@@ -214,6 +214,7 @@ function scSyncVisibility(){
   if(hide && document.getElementById('safecountView').classList.contains('active') && typeof launchShowTab === 'function') launchShowTab('home');
   // The change order on its way leaves a device with its Team Lead.
   if(typeof safeOrderLead !== 'undefined' && !scIsLead()){ safeOrderLead = null; renderSafeOrderStatus(); }
+  if(typeof chfLoad === 'function') chfLoad(true);   // the emergency asks follow the sign-in (change-fund.js)
   // Know the Numbers and the Tools pills follow the sign-in too.
   const tools = ['prepboard', 'knownumbers'].find(v => document.getElementById(v + 'View').classList.contains('active'));
   if(tools === 'knownumbers' && hide && typeof launchShowTab === 'function') launchShowTab('prepboard');
@@ -336,13 +337,14 @@ function renderSafeCountLog(){
   const container = document.getElementById('safeCountLogContainer');
   if(!container) return;
   if(typeof renderSafeOrder === 'function') renderSafeOrder();
+  if(typeof renderSafeOrderStatus === 'function') renderSafeOrderStatus();   // the change fund card at the top (safe-order.js)
   // Safe counts reach manager sessions only (TIM-48). Other devices see
   // today's counts (fetched) plus any logged here.
   const manager = typeof launchManager !== 'undefined' && launchManager;
   const week = !manager && safeCountsDays > 1;
   const note = manager ? '' : week
-    ? `<div class="safe-log-private">The last ${safeCountsDays} days of counts. The full history and the change order are for directors.</div>`
-    : '<div class="safe-log-private">🔒 Today\'s counts. The full history is for managers (sign in on Manage).</div>';
+    ? `<div class="safe-log-private">The last ${safeCountsDays} days of counts. Tap one for its bills and coin.</div>`
+    : '<div class="safe-log-private">Today\'s counts. The full history is for managers (sign in on Manage).</div>';
   let list = safeCounts;
   if(!manager){
     const seen = new Set();
@@ -362,21 +364,22 @@ function renderSafeCountLog(){
   container.innerHTML = note + sorted.map(entry => {
     const variance = Number(entry.variance) || 0;
     const varClass = Math.abs(variance) < 0.01 ? 'balanced' : (variance > 0 ? 'over' : 'short');
-    const varText = Math.abs(variance) < 0.01 ? '✓ Balanced' : (variance > 0 ? `+$${variance.toFixed(2)} over` : `-$${Math.abs(variance).toFixed(2)} short`);
+    const varText = Math.abs(variance) < 0.01 ? 'Balanced' : (variance > 0 ? `+$${variance.toFixed(2)} over` : `-$${Math.abs(variance).toFixed(2)} short`);
+    // One row a count, a tap for what it held (Tim, Dec 14 2026: "simplify the
+    // team lead facing one"; the log was a long column of full cards).
+    const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
     return `
-      <div class="safe-log-entry">
-        <div class="safe-log-top">
-          <span class="safe-log-shift">${escapeHtml(entry.shift)}</span>
-          <span class="safe-log-date">${escapeHtml(entry.date)}</span>
-        </div>
-        <div class="safe-log-total">$${(Number(entry.total) || 0).toFixed(2)}</div>
-        <div class="safe-log-variance ${varClass}">${varText}</div>
+      <details class="safe-log-entry safe-log-row">
+        <summary class="safe-log-top">
+          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml(day)}</span></span>
+          <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toFixed(2)}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
+        </summary>
         <div class="safe-log-meta">Counted by ${escapeHtml(entry.countedBy)}${entry.witness ? ' · Witnessed by ' + escapeHtml(entry.witness) : ''}</div>
         ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> $${(Number(entry.tills) || 0).toFixed(2)}</div>` : ''}
         ${entry.bills && Object.keys(entry.bills).length ? `<div class="safe-log-meta"><b>Bills:</b> ${Object.entries(entry.bills).sort((a, b) => a[0] - b[0]).map(([k,v])=>`$${escapeHtml(String(v))} in $${escapeHtml(k)}s`).join(', ')}</div>` : ''}
         ${entry.coinRolls && Object.keys(entry.coinRolls).length ? `<div class="safe-log-meta"><b>Coin rolls:</b> ${Object.entries(entry.coinRolls).sort((a, b) => SC_ROLL_ORDER.indexOf(a[0]) - SC_ROLL_ORDER.indexOf(b[0])).map(([k,v])=>`${escapeHtml(v)} ${escapeHtml(k)}`).join(', ')}</div>` : ''}
         ${entry.notes ? `<div class="safe-log-meta"><b>Notes:</b> ${escapeHtml(entry.notes)}</div>` : ''}
-      </div>
+      </details>
     `;
   }).join('');
 }

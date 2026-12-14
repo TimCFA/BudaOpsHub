@@ -1244,6 +1244,27 @@ the PIN report for the owner, the Forms inbox, Hospitality Supplies,
 Approved Vendors, Celebrate's Coming up). It shows only to someone who can
 open a row. A new admin tool is a row in `ADMIN`, not a Home card.
 
+## Change fund
+
+The change fund's order moved to Admin (Tim, Dec 14 2026: "simplify the
+team lead facing one and move the ordering piece to the admin tab"):
+Admin → Change Fund (`/admin/change-fund`, a manager session: directors,
+the manager PIN, the Admin Team) holds the change order for the bank as it
+was (safe-order.js `renderSafeOrder`, its build-tos, Copy order, Mark as
+ordered). The Safe Count keeps one card at its top for Team Leads and up
+(`renderSafeOrderStatus`): the order on its way as one line of what's
+coming with It arrived (one that arrived shows two days), and a small
+"Short on change? Ask for an emergency order" (change-fund.js, prefix
+`chf`; `change_fund_api.py`): what's short as chips, a line of note, one
+ask at a time (a second leader sees the first's), Take it back for the one
+who asked. Waiting is amber on the leaders' card; for those who order it
+is red on Needs you (`chfNeedsYou`, never Home) and on top of Change Fund,
+where Mark as ordered answers it (`chfAnswerOpen`) or "Handled another
+way" takes a line the leader sees. Events under `changeFund/events/<id>`
+in Firebase, never a saved-state section. The log is a row a count, a tap
+for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
+`tests/test_safe_order.py`.
+
 ## Accountability Points
 
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12

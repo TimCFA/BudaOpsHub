@@ -795,7 +795,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund',
     '/needs-you',
 )
 
@@ -4502,6 +4502,14 @@ week_api.register(app, me=_pass_me, ref=lambda path: db.reference(path), tz=leve
 import roster_off_api
 
 roster_off_api.register(app, me=_pass_me, ref=lambda path: db.reference(path))
+
+# ===== EMERGENCY CHANGE ORDERS (Dec 14 2026) =====
+# A Team Lead short on change asks from the Safe Count page; the ones who
+# order the change fund (Admin → Change Fund) see it on Needs you
+# (change_fund_api.py, static/js/change-fund.js). Events under changeFund/.
+import change_fund_api
+
+change_fund_api.register(app, me=_pass_me, keeper=_turnover_access, ref=lambda path: db.reference(path))
 
 # ===== SYSTEMS (Dec 9 2026) =====
 # Was each system done by its deadline (Tim: "for the sake of systems
