@@ -46,7 +46,7 @@ let pscError = '';
 let pscMode = 'people';    // 'people' | 'positions' | 'compare'
 let pscQuery = '';
 let pscOpenPos = '';       // the position whose people are open
-let pscView = 'scores';   // 'scores' | 'team' | 'raters' (pscTeamShown only)
+let pscView = 'scores';   // 'scores' | 'team' | 'raters' (pscTeamShown only) | 'notes' (pscNotesShown, pea-notes.js)
 let pscSide = (() => { try{ return localStorage.getItem(PSC_SIDE_KEY) || 'foh'; }catch(e){ return 'foh'; } })();
 
 // Compare (Tim, Dec 3 2026: "selecting certain positions, analyzing PEA
@@ -65,14 +65,22 @@ function pscShown(){ return typeof siTrainerOrUp === 'function' && siTrainerOrUp
 // manager session's in Directors). A Team Lead's are read only (team-pea.js).
 function pscTeamShown(){ return pscShown() && typeof siLeadOrUp === 'function' && siLeadOrUp() && typeof tpPeopleHtml === 'function'; }
 // One of them is on screen (team-pea.js draws into this page then).
-function pscTeamOn(){ return pscView !== 'scores' && pscTeamShown(); }
+function pscTeamOn(){ return (pscView === 'team' || pscView === 'raters') && pscTeamShown(); }
+// Notes: the PEAs with a note, Trainers and up (pea-notes.js; Tim, Dec 13 2026).
+function pscNotesShown(){ return pscShown() && typeof pnShown === 'function' && pnShown(); }
+function pscNotesOn(){ return pscView === 'notes' && pscNotesShown(); }
 const PSC_VIEWS = [
   {key: 'scores', label: 'Scores'},
   {key: 'team', label: 'Team'},
-  {key: 'raters', label: 'Raters'}
+  {key: 'raters', label: 'Raters'},
+  {key: 'notes', label: 'Notes'}
 ];
+function pscViewsOf(){
+  return PSC_VIEWS.filter(v => v.key === 'scores' || (v.key === 'notes' ? pscNotesShown() : pscTeamShown()));
+}
+function pscViewOk(){ return pscViewsOf().some(v => v.key === pscView); }
 function pscViewsHtml(){
-  return `<div class="psc-views" role="tablist" aria-label="View">${PSC_VIEWS.map(v => `<button type="button" role="tab" data-psc-view="${v.key}" aria-selected="${pscView === v.key}" class="${pscView === v.key ? 'is-on' : ''}">${v.label}</button>`).join('')}</div>`;
+  return `<div class="psc-views" role="tablist" aria-label="View">${pscViewsOf().map(v => `<button type="button" role="tab" data-psc-view="${v.key}" aria-selected="${pscView === v.key}" class="${pscView === v.key ? 'is-on' : ''}">${v.label}</button>`).join('')}</div>`;
 }
 // Open Team or Raters (and a person's profile on it) from elsewhere: an old
 // Directors link, Profiles' "Add a note".
@@ -197,7 +205,7 @@ function pscLevelsetSlot(slot, d){
 // The page opened (navigation.js).
 function pscActivate(){
   if(typeof tpLeadState !== 'undefined' && tpLeadState === 'error') tpLeadState = '';   // try the Team Lead's read again
-  if(pscView !== 'scores' && !pscTeamShown()) pscView = 'scores';
+  if(!pscViewOk()) pscView = 'scores';
   pscRender();
   if(pscShown()) pscLoad(false);
 }
@@ -560,16 +568,17 @@ function pscRender(){
     head = root.children[0]; ls = root.children[1]; main = root.children[2];
     pscLevelsetDrawn = '';
   }
-  const team = pscTeamOn();
-  if(!pscTeamShown()) pscView = 'scores';
+  if(!pscViewOk()) pscView = 'scores';
+  const team = pscTeamOn(), notes = pscNotesOn();
   head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
       ${team ? '' : `<button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button>`}</div>
-    ${pscTeamShown() && !(team && typeof tpOpen !== 'undefined' && tpOpen) ? pscViewsHtml() : ''}`;
+    ${pscViewsOf().length > 1 && !(team && typeof tpOpen !== 'undefined' && tpOpen) ? pscViewsHtml() : ''}`;
   // Levelset's board stays in its slot under Team and Raters, only hidden,
   // so coming back to Scores never reloads it.
-  ls.hidden = team;
+  ls.hidden = team || notes;
   pscLevelsetSlot(ls, d);
   if(team){ main.innerHTML = pscTeamHtml(); return; }
+  if(notes){ main.innerHTML = `<div class="pn">${pnHtml()}</div>`; return; }
   if(!PSC_BOARD_SHOWN){
     const top = d ? pscInsightsHtml(d) : body;
     main.innerHTML = `${d && d.levelsetUrl ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
@@ -647,7 +656,7 @@ document.addEventListener('click', e => {
     return pscRender();
   }
   if(e.target.closest('[data-psc-levelset]')){ pscLevelsetOpen = !pscLevelsetOpen; return pscRender(); }
-  if(e.target.closest('[data-psc-refresh]')){ pscLevelsetDrawn = ''; pscLoad(true); }
+  if(e.target.closest('[data-psc-refresh]')){ if(pscNotesOn() && typeof pnLoad === 'function'){ pnLoad(true); return; } pscLevelsetDrawn = ''; pscLoad(true); }
 });
 document.addEventListener('input', e => {
   if(e.target.id !== 'pscSearch') return;
