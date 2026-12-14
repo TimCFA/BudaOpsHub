@@ -214,7 +214,7 @@ _refresh_running = False           # a background re-read is under way
 _cache_read_at = 0.0               # time.monotonic() of the last full read
 _write_gen = 0                     # counts section writes
 _written_gen = {}                  # section name -> _write_gen of its last write
-CACHE_REFRESH_SECONDS = 2 * 60 * 60   # was 30 min: each re-read is the whole of state/, ~1 MB (Dec 3 2026)
+CACHE_REFRESH_SECONDS = 6 * 60 * 60   # was 30 min, then 2 h: each re-read is the whole of state/, ~1.2 MB, 27 MB a day with the starts (Dec 13 2026)
 BOOT_REFRESH_SECONDS = (60, 180, 600)
 _booted_at = time.monotonic()      # the first fill (a start); BOOT_REFRESH_SECONDS count from it
 _boot_refreshes_done = 0
@@ -409,6 +409,43 @@ _etags = {}
 
 _quiet_said = set()
 
+# Firebase's tag is a hash of the stored value. When a quiet write sends no
+# tag back, the next save used to read the whole section again just to get
+# one: Set Ups and the lists, both ways on every save, about two thirds of the
+# database downloads (Health, Dec 13 2026: the "Saved data, read" rows matched
+# the "written" ones to the decimal). The server learns which way of working
+# the tag out matches the one Firebase sent with a section it read, and from
+# then on works out the tag of what it wrote. A wrong tag only costs a refused
+# write, which carries the stored copy (the condition still holds); no rule
+# that matches leaves saves as they were, through the library's own write.
+_tag_rule = {'rule': None, 'tried': False}
+
+def _tag_candidates(value):
+    if not isinstance(value, str):
+        return {}
+    out = {}
+    for name, text in (('utf8', json.dumps(value, ensure_ascii=False)), ('ascii', json.dumps(value))):
+        out[name] = base64.b64encode(hashlib.sha1(text.encode('utf-8')).digest()).decode()
+    return out
+
+def _learn_tag_rule(stored, tag):
+    """Note which way of working out a tag gives the one Firebase sent with stored."""
+    if _tag_rule['rule'] or not tag or not isinstance(stored, str):
+        return
+    theirs = str(tag).strip('"')
+    for name, mine in _tag_candidates(stored).items():
+        if mine == theirs:
+            _tag_rule['rule'] = name
+            print(f'[STATE PATCH] tags worked out here ({name}): a save no longer reads its section back')
+            return
+    if not _tag_rule['tried']:
+        _tag_rule['tried'] = True
+        print('[STATE PATCH] Firebase tags could not be worked out here; saves use the plain conditional write')
+
+def _tag_of(value):
+    rule = _tag_rule['rule']
+    return _tag_candidates(value).get(rule) if rule else None
+
 def _set_if_unchanged_quiet(ref, etag, value):
     """ref.set_if_unchanged without the copy of the section Firebase sends
     back. The library's conditional write leaves out print=silent, so every
@@ -420,6 +457,10 @@ def _set_if_unchanged_quiet(ref, etag, value):
     use their own set_if_unchanged."""
     client = getattr(ref, '_client', None)
     if not isinstance(ref, db.Reference) or client is None or 'refused' in _quiet_said:
+        return ref.set_if_unchanged(etag, value)
+    if 'without' in _quiet_said and _tag_rule['tried'] and not _tag_rule['rule']:
+        # No tag comes back and none can be worked out: the library's write
+        # sends the section back with its tag, which beats reading it again.
         return ref.set_if_unchanged(etag, value)
     try:
         resp = client.request('put', ref._add_suffix(), json=value, params='print=silent',
@@ -440,6 +481,7 @@ def _set_if_unchanged_quiet(ref, etag, value):
                 stored, tag = None, None
         if tag is None:
             stored, tag = ref.get(etag=True)
+        _learn_tag_rule(stored, tag)
         return False, stored, tag
     except firebase_admin.exceptions.InvalidArgumentError as error:
         # Firebase won't take the two together: save as before, from now on.
@@ -457,11 +499,15 @@ def _write_if_unchanged(ref, name, section_dict, ops):
         # No tag yet (first save since a start): the stored copy is the base,
         # since this server's may be older than it.
         stored, etag = ref.get(etag=True)
+        _learn_tag_rule(stored, etag)
         fresh = apply_ops(_parse_section(stored) or {}, ops)
         rebuilt = canon(fresh) != canon(section_dict)
         section_dict = fresh
     for _ in range(4):
-        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, _dumps(section_dict))
+        written = _dumps(section_dict)
+        ok, stored, new_etag = _set_if_unchanged_quiet(ref, etag, written)
+        if new_etag is None and ok:
+            new_etag = _tag_of(written)
         if new_etag is None and ok:
             # No tag came back: the next save reads one (as after a start).
             _etags.pop(name, None)
@@ -3748,6 +3794,16 @@ def briefing_route():
 # can put back: data that came in through uploads.
 BACKUP_RESTORABLE = ('cemEntries', 'prepSoldEntries', 'productivityProfiles', 'peaRatings', 'dataUploadLog')
 
+# The September copy never changes (nothing writes appState but the old
+# proxy, which forgets this), so it is read once a start, not on every visit
+# to Uploads: 7 MB of database downloads a day (Health, Dec 13 2026).
+_legacy_copy = {}
+
+def _legacy_backup():
+    if 'data' not in _legacy_copy:
+        _legacy_copy['data'] = _parse_section(db.reference(APP_STATE_PATH).get())
+    return _legacy_copy['data']
+
 @app.route('/api/state/backup', methods=['POST'])
 def state_backup():
     """The upload data held in the pre-split backup, so Manage can offer to
@@ -3755,7 +3811,7 @@ def state_backup():
     if not session.get('manager'):
         return jsonify({'error': 'Manager sign-in required'}), 403
     try:
-        legacy = _parse_section(db.reference(APP_STATE_PATH).get())
+        legacy = _legacy_backup()
     except Exception as e:
         print(f"[STATE BACKUP ERROR] {e}")
         return jsonify({'error': 'Could not read the backup'}), 500
@@ -3941,6 +3997,7 @@ def firebase_write():
             return jsonify({'success': True})
 
         db.reference(path).set(value)
+        _legacy_copy.clear()
         print(f"[FIREBASE WRITE] Path: {path}, OK")
         if ignored_fields:
             print(f"[FIREBASE WRITE] Kept stored manager-only fields (no manager session): {ignored_fields}")
