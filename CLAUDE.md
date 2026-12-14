@@ -42,7 +42,9 @@ the source. One quote a day, the same on every device in the store
 (`homeQuoteOfDay`; it was a new one at every load), a tap shows another
 until the next load. No quote over 200 characters (`HOME_QUOTE_MAX`); ten
 that were long or needed their context went that night. Tests: `TheQuote`
-in `tests/test_right_now.py`.
+in `tests/test_right_now.py`. On a phone it is smaller since Dec 13 2026
+(see Home on one screen): two lines at most on its card, who said it on one
+line.
 
 The list was audited on Dec 8 2026 (Tim: "Are they the most impactful? Are
 they the most succinct and clear?"): 28 kept, 23 cut (lines that need their
@@ -405,6 +407,22 @@ the zone handoff (never red); the kitchen iPad: prep still to make, the
 Food Safety walkthrough, all prep made. A break and one's own zone stay
 first for the team. A line the banner says leaves the rows (`drop`;
 `rnBannerFor`). Tests: the Banner tests in `tests/test_home_lines.py`.
+
+Home on one screen (Tim, Dec 13 2026: "I would love for the initial
+screen, without having to scroll down, to contain all relevant
+information"; of four mock-ups he picked A, "Tightened": every piece kept,
+only smaller; mock-ups in project files, `home-one-screen/`). Phones only
+(up to 600px; the header up to 520px), CSS only ("Home on one screen" at
+the foot of theme-cfa.css): the header is one row (View as is its eye, the
+badge the person's initials, `ib-ini` in `renderInitialsBadge`, the waste
+chip its amount and tube without "of $100"), the greeting one line with the
+day where the logo was, the quote a two-line card, the kicker over the
+banner gone (the kitchen iPad's switch stays), a slimmer banner without its
+bar, small-caps group headings, shorter boxes (Breaks left's Front and
+Kitchen side by side; who's next waits for the tap; a box with a tag hides
+its detail line; a box alone on its row reads across). On Tim's iPhone
+size a director's Monday-lunch Home fits above the bar; a small iPhone (SE)
+still scrolls for the last rows. iPad and computer are as they were.
 
 ## Edit Home
 
