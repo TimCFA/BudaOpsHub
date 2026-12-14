@@ -1004,7 +1004,7 @@ The saved ratings (`peaRatings`) always save whole, never change by change
 2026): each row points at its person, rater, role and position by their place
 in the lists beside it, and merging two phones' item-by-item changes left rows
 pointing at the wrong people. A list that points into another by position goes
-on those keys too. Tests: `tests/test_pea_whole_save.py`.
+on those keys too. A whole copy never wipes ratings another device saved since the page last heard (Dec 14 2026: Manage → Uploads kept offering "Found in the backup, missing now" because a second director device, open since before a restore, synced Levelset and saved its older copy over the restored ratings): the page sends what it took out itself (`gone`, `stateWholeGone` in state-patch.js; 'all' for Clear all) and the server keeps every other rating it holds (`merge_whole_pea` in state_patch.py) and sends the section back. The backup check counts a rating as saved the way a sync does (`peaLooseKey`) and skips ones older than the year kept. Tests: `tests/test_pea_whole_save.py`.
 
 ## PEAs
 
