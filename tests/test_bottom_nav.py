@@ -264,8 +264,8 @@ class HubLayout(unittest.TestCase):
         placed = [v for vs in g.values() for v in vs]
         self.assertEqual(len(placed), len(set(placed)))
         # The bar's own pages, the Talent page (its pages are rows) and Manage (the foot) aren't rows.
-        foot = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage']
-        self.assertIn("const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];", self.js)
+        foot = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou']
+        self.assertIn("const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];", self.js)
         # Every scoreboard in Scoreboards, and only there.
         self.assertEqual(g['scoreboards'], ['scoreboard', 'knownumbers', 'cem'])
         self.assertEqual(sorted(set(self.pages) - set(foot)), sorted(placed))

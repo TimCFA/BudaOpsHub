@@ -31,7 +31,7 @@
   --ps-navy-soft:var(--info-fill);
   --ps-paper:#FFFFFF; --ps-paper-2:#EEF2F6; --ps-paper-ink:#14171C; --ps-paper-muted:#596170; --ps-paper-rule:#D3DAE2;
   --ps-display:var(--font-display,'Zilla Slab',Georgia,serif);
-  --ps-ui:var(--font-ui,'Figtree','DM Sans',system-ui,sans-serif);
+  --ps-ui:var(--font-ui,'Figtree',system-ui,sans-serif);
   --ps-safe-b:env(safe-area-inset-bottom,0px);
   font-family:var(--ps-ui);color:var(--ps-ink);
 }

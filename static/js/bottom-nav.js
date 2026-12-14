@@ -73,6 +73,8 @@
     home: {label: 'Home', es: 'Inicio', about: "Your day at a glance"},
     positions: {label: 'Set Ups', es: 'Configuración', about: "Who's on which position, and breaks"},
     hub: {label: 'Hub', es: 'Todo', about: "Every page in one place"},
+    // Needs you (Tim, Dec 13 2026): what's waiting on you, in one list (needs-you.js). Its way in is the row atop Hub.
+    needsyou: {label: 'Needs you', es: 'Te necesitan', find: 'to do todo waiting alerts attention open spots requests inbox', about: "What's waiting on you, in one list"},
     zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff', about: "Each handoff's zones and their checklists"},
     timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe', about: "Recurring tasks on the clock"},
     huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe', about: "Pre- and post-shift huddles for leaders"},
@@ -83,7 +85,7 @@
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
     prepboard: {label: 'Prep Board', es: 'Preparación', bar: 'Prep', barEs: 'Prep', group: 'shift', find: 'kitchen tools', about: "What to prep now, from sales"},
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
-    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working', about: "Who's working, by day"},
+    schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working my schedule my shift hours time off availability release pick up swap', about: "Who's working, by day"},
     builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
     calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
     headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list tenure seniority time with us how long first 90 days anniversary', about: "Everyone on the team, one by one"},
@@ -109,7 +111,7 @@
     gx: {label: 'GX', es: 'Experiencia', group: 'numbers', find: 'guest obsession gx experience wave theory', about: "Wave Theory and guest experience"},
     tx: {label: 'TX', es: 'Talento', group: 'talent', find: 'experience levelset talent training guides eoi next role', about: "Talent experience: next roles and events"},
     lx: {label: 'LX', es: 'Liderazgo', group: 'numbers', find: 'experience leadership playbook', about: "Leadership playbook and pillars"},
-    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request', about: "Requests, orders and submissions"},
+    forms: {label: 'Forms', es: 'Formularios', group: 'admin', find: 'uniform orders request time punch missed punch broken repair supplies hr ask feedback ticket', about: "Requests, orders and submissions"},
     manage: {label: 'Manage', es: 'Gestionar', group: 'admin', find: 'settings uploads sign in pin', about: "Uploads, settings and store setup"}
   };
   // PAGES' groups: Manage's sections follow them (manage-and-import.js). The
@@ -172,6 +174,8 @@
     {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate'), open: () => go('celebrate')}
   ];
   const adminShown = a => a.shown ? a.shown() : can(a.key);
+  // Admin's counts for Needs you (needs-you.js): Points' To do, today.
+  window.hubAdminCounts = () => ADMIN.filter(a => a.count && adminShown(a)).map(a => ({key: a.key, label: a.label || PAGES[a.key].label, about: a.about, n: a.count(), open: a.open || (() => go(a.key))})).filter(a => a.n > 0);
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
     if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
@@ -195,6 +199,7 @@
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
       case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
       case 'admin': return ADMIN.some(adminShown);
+      case 'needsyou': return typeof nyWho === 'function' && !!nyWho();   // someone signed in by name, or a manager session (needs-you.js)
       case 'talent': return Object.keys(PAGES).some(v => v !== 'talent' && PAGES[v].group === 'talent' && can(v));
       default: return true;
     }
@@ -225,11 +230,13 @@
     if(LISTS.includes(view) && items.includes('zonereset')) return 'zonereset';
     return 'hub';
   }
+  // How many things wait on the person holding the phone (needs-you.js): the Hub tab's count.
+  const needCount = () => typeof nyCount === 'function' && role() !== 'locked' ? nyCount() : 0;
   function sync(){
     const items = barFor(role());
     const key = barKey(currentView(), items);
     const html = items.concat('hub').map(v => {
-      const p = PAGES[v], n = badge(v);
+      const p = PAGES[v], n = v === 'hub' ? needCount() : badge(v);
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
@@ -237,7 +244,7 @@
     menus();   // the computer's menus
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
-    if(dot) dot.hidden = !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
+    if(dot) dot.hidden = !!needCount() || !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
   }
 
   bar.addEventListener('click', e => {
@@ -276,7 +283,7 @@
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
-  const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage'];
+  const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];
   // Inside Scoreboards, each board has a line of its own in the computer's
   // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
   // are the full site's, as the page has them.
@@ -365,16 +372,24 @@
     return `<button type="button" class="hub-go" data-hub-go="${view}"><span class="hub-go-ic">${svg(view, 22)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}</span><span class="hub-go-lb">${esc(PAGES[view].label)}</span></button>`;
   }
   function hubList(){
-    const q = query.trim().toLowerCase();
+    const q = hubFold(query.trim());
     if(q){
-      const hits = Object.keys(PAGES).filter(v => v !== 'hub' && can(v) &&
-        (PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || '')).toLowerCase().includes(q));
+      // Every word typed has to be somewhere in the page's words, in any
+      // order ("time punch", "my schedule"); capitals and accents don't count.
+      const words = q.split(/\s+/);
+      const hits = Object.keys(PAGES).filter(v => {
+        if(v === 'hub' || !can(v)) return false;
+        const hay = hubFold(PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || ''));
+        return words.every(w => hay.includes(w));
+      });
       return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     const gos = goTos(who, mine);
+    // Needs you (needs-you.js): one row on top, only while something waits.
+    if(typeof nyHubRow === 'function') html += nyHubRow();
     if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
     const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
     if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
@@ -389,6 +404,27 @@
     html += `<div class="hub-foot">${foot}</div>`;
     return html;
   }
+  const hubFold = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  // Search from any screen (Tim, Dec 13 2026: "Yes if it doesn't add much
+  // clutter"): one search button in the header, and "/" on a computer, open
+  // Hub with its Find box ready to type in. One search, Hub's, never a second.
+  function hubOpenSearch(){
+    go('hub');
+    renderHub();
+    const input = document.getElementById('hubSearch');
+    if(input){ input.focus(); input.select(); }
+  }
+  window.hubOpenSearch = hubOpenSearch;
+  const hdrSearch = document.getElementById('hdrSearch');
+  if(hdrSearch) hdrSearch.addEventListener('click', hubOpenSearch);
+  document.addEventListener('keydown', e => {
+    if(e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if(document.body.classList.contains('locked-out')) return;
+    e.preventDefault();
+    hubOpenSearch();
+  });
   function renderHub(){
     const root = document.getElementById('hubRoot');
     if(!root) return;
@@ -535,6 +571,7 @@
       if(now === 'hub') renderHub();
       if(now === 'talent') renderTalent();
       if(now === 'admin') renderAdmin();
+      if(now === 'needsyou' && typeof renderNeedsYou === 'function') renderNeedsYou();
       if(now !== was) noteVisit(now);
       if(LISTS.includes(now)) try{ localStorage.setItem(LAST_LIST_KEY, now); }catch(e){ /* this visit only */ }
       if(now !== was){
