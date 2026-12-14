@@ -348,6 +348,27 @@ class TheLook(unittest.TestCase):
         self.assertIn('.rn-hero.is-bad{background:var(--cfa-red);', css)
         self.assertIn('.rn-hero.is-ok{background:#2E7D45;', css)
 
+    def test_leaders_on_never_runs_off_the_box(self):
+        # Tim, Dec 14 2026 ("Leaders names trailing off"): five on, four circles and
+        # "Jason, Nestor" cut at the half-width box's edge on his phone.
+        got = run({'op': """c => { const es = () => '', go = () => '';
+            const five = rnWith(rnRow('5', 'leaders on: Jason, Nestor, Dana, Luke…', '', '', ''), {people: ['Jason', 'Nestor', 'Dana', 'Luke', 'Eric']});
+            const two = rnRow('2', 'leaders on: Marcus, Ethan', '', '', '');
+            return [rnBoxHtml(five, {rows: []}, es, go), rnBoxHtml(two, {rows: []}, es, go), rnBoxOf(rnRow('5', 'leaders on: A, B, C, D…', '', '', ''), {rows: []}).who]; }"""})[0]
+        five, two, parsed = got
+        self.assertEqual(five.count('<i title='), 3)                 # three circles, then +2
+        self.assertIn('<i class="is-more">+2</i>', five)
+        self.assertIn('<small>Jason, Nestor, Dana, Luke, Eric</small>', five)   # every name, none cut
+        self.assertEqual(two.count('<i title='), 2)
+        self.assertNotIn('is-more', two)
+        self.assertEqual(parsed, ['A', 'B', 'C', 'D'])               # an old line: no stray "…"
+        js = read('static', 'js', 'right-now.js')
+        self.assertIn('{people: leaders.map(suDisplayName)}', js)
+        css = read('static', 'css', 'theme-cfa.css')
+        phone = css[css.index('.rn-box-who{gap:3px;'):]
+        self.assertIn('-webkit-line-clamp:2', phone[:600])           # names wrap, two lines at most
+        self.assertNotIn('white-space:nowrap', phone[:phone.index('.rn-top:not')])
+
     def test_a_box_says_what_it_is_before_its_number(self):
         # Tim, Dec 12 2026: "I have to start reading the numbers to get context".
         got = run({'op': """c => { const card = {rows: []}, box = (n, text, tone, go) => rnBoxOf({n, text, tone: tone || '', go: go || ''}, card);

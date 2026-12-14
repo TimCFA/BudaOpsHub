@@ -205,6 +205,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .rn-row.is-bad .rn-v{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .rn-row.is-go:hover .rn-go{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .rn-box-name{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .rn-box-who i.is-more{color:var(--ink-navy);}
 @media (hover:hover){
   :where(html[data-theme="dark"]) .rn-box.is-go:hover .rn-box-go,:where(html[data-theme="dark"]) .rn-box-part.is-go:hover .rn-box-part-go{color:var(--ink-navy);}
 }
