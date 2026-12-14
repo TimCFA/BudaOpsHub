@@ -237,7 +237,7 @@ function phSparkHtml(name, mine, pos){
 }
 
 // ----- taps -----
-document.addEventListener('click', e => {
+if(typeof document !== 'undefined') document.addEventListener('click', e => {
   const t = e.target.closest('[data-ph-open], [data-ph-pos], [data-ph-more], [data-ph-note], [data-ph-retry], [data-ph-mate], [data-ph-mate-close]');
   if(!t) return;
   const key = t.dataset.phKey || '';
@@ -252,7 +252,7 @@ document.addEventListener('click', e => {
   if(typeof pfRenderIfShown === 'function') pfRenderIfShown();
 });
 // Typing redraws the names under the box, never the box.
-document.addEventListener('input', e => {
+if(typeof document !== 'undefined') document.addEventListener('input', e => {
   if(!e.target || e.target.id !== 'phMateFind') return;
   phMateQuery = e.target.value;
   const mine = phCache[''] && phCache[''].data;

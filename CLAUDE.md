@@ -1127,6 +1127,29 @@ Nothing is kept: the picks and period live in memory; Copy copies the
 screen. Same ratings and same people as Raters (Team Leads read only).
 Tests: Compare in `tests/test_team_pea.py`.
 
+## My PEAs
+
+Every rating of one person on their profile's Growth tab (Tim, Dec 13
+2026: "Do we have functionality for team members to deep dive on all their
+own personal PEAs"; `static/js/pea-history.js`, prefix `ph`,
+`static/css/pea-history.css`, app.py `/api/pea/history`,
+`pea_mine.history_for`): newest first with the date, position, overall and
+who gave it (Tim: "Yes see who rated them"), position chips, a tap for the
+five steps under Levelset's step names with the weakest marked, a
+position's trend, and a small trend on each PEA by position row. The
+rater's note (Tim: "no on team members viewing notes, but fellow trainers
+should be able to read notes submitted"): Trainers and up
+(`PEA_NOTE_ROLES`, `_pea_reads_notes`) on someone else's ratings, never on
+your own; a Trainer finds a teammate from their own card (the server sends
+`people` to a Trainer only); Team Leads and up open anyone's profile. Under
+View as it answers as the person viewed (`vaUrl`, `_seen_me`). Read from
+the saved ratings plus Levelset's live read (kept 90 s, its notes kept in
+memory and never sent with the board); the saved `levelsetNotes` at most
+every 15 minutes (`PEA_NOTES_FRESH`), and only for a reader. A note is
+drawn as paragraphs and folds past `PH_NOTE_FOLD`, so a longer write-up
+fits. Nothing kept on the phone. English, with the kitchen's Spanish on a
+kitchen team member's own card. Tests: `tests/test_pea_history.py`.
+
 ## Admin
 
 The Admin Team's tools in one place (Tim, Dec 12 2026: Points "will be an

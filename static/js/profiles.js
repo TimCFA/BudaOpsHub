@@ -508,6 +508,7 @@ function pfPeaHtml(d){
       ${rows.length ? rows.map(p => `<div class="pf-pea is-${PF_TIER_TONE[p.tier] || 'quiet'}">
           <span class="pf-pos">${pfH(p.position)}<small>${pfH(p.tierLabel || '')} · ${p.n} rating${p.n === 1 ? '' : 's'}${p.last ? ` · last ${pfH(mpDateSafe(p.last))}` : ''}</small></span>
           <span class="pf-bar"><i style="width:${Math.max(4, Math.min(100, Number(p.avg) / 3 * 100)).toFixed(0)}%"></i><s></s></span>
+          ${typeof phSparkHtml === 'function' ? phSparkHtml(d.name, pfIsMine(d.name), p.position) : ''}
           <span class="pf-score">${Number(p.avg).toFixed(2)}</span></div>`).join('')
         : `<p class="pf-note pf-pad">No PEA ratings yet.${pfEs('No PEA ratings yet')}</p>`}
       ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEAs</button></div>` : ''}
@@ -570,7 +571,7 @@ function pfLeadingHtml(d){
   return html ? `<section class="pf-card pf-mp">${html}</section>` : '';
 }
 function pfGrowthHtml(d){
-  return `${pfPeaHtml(d)}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
+  return `${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
 }
 
 // Record: directors and the Admin Team. Our Team's own forms, in place.
