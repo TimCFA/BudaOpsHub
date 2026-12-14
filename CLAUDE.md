@@ -84,6 +84,47 @@ grotesque body (Figtree); both fonts stand in for Caecilia and Apercu until the
 brand fonts are licensed (swap `--font-display` / `--font-ui`). Line icons (inline
 SVG), never emoji. New components go in the theme's conventions.
 
+Design rules (Tim, Dec 13 2026, from the outside design review he said yes
+to; `tests/test_design_rules.py`): two typefaces, always through their
+tokens (`var(--font-display)`, `var(--font-ui)`; never a font's name in a
+rule, a script or the page), and the page downloads those two from Google
+Fonts and nothing else (Outfit, Inter, Fraunces, JetBrains Mono and DM Sans
+went that night; numbers in a monospace use the system's). A token never
+names itself. Colour by meaning only, from the tokens below. Corners: pills
+and round buttons 999px, cards 12-14px, rows and fields inside a card 10px,
+small chips 6-8px; the stylesheets still hold older values, so match the
+nearest of these rather than adding a new one. Touch targets 44px.
+
+"Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
+while a change hasn't reached the server, a save that failed and waits to
+try again or one out over eight seconds (`saveSignalSync` in storage.js,
+fed by `saveState`, never a timer reading the whole state); a tap sends
+again and says it goes by itself once the signal is back, and the phone
+coming back online sends at once. Kitchen side carries "Sin guardar". It
+covers the saved state (Set Ups, lists, waste, everything through
+`/api/state`), not the event stores that keep their own outboxes.
+
+Search from any screen (Tim, Dec 13 2026: "Yes if it doesn't add much
+clutter"): one round search button in the header, and "/" on a computer,
+open Hub with its Find box ready (`hubOpenSearch` in bottom-nav.js). One
+search, Hub's; it matches every word typed in any order, accents ignored,
+across a page's name, Spanish, `about` and `find` words, so a common way of
+saying it ("time punch", "my schedule") goes in `find`.
+
+Needs you (Tim, Dec 13 2026: "5. Yes", then "Build it as mocked up";
+`static/js/needs-you.js`, prefix `ny`, "Needs you" in theme-cfa.css): one
+list of what waits on the person holding the phone, `/needs-you`. Nothing
+new on Home: the way in is one row atop Hub while something waits
+(`nyHubRow`, red on its edge when something is red) and its count on the
+bar's Hub tab (`needCount` in bottom-nav.js). No new data: Home's own card
+(`rnCardFor`: a red or amber banner, lines with an `RN_NEEDS` tone, a
+leader's zones with nobody, the orderers' hospitality order), the Admin
+Team's Forms inbox count (`hlFormsWaiting`), Admin's counts
+(`hubAdminCounts`: Points' To do) and schedule requests for those who
+answer them. Right now (red) then Waiting on you; a tap goes where Home's
+line goes (`rnGo`). A shared store device has no list. Tests:
+`tests/test_needs_you.py`.
+
 ## Tab bar and header
 
 On a touch screen (phones and every tablet) the tabs are a bar at the bottom
@@ -1206,6 +1247,15 @@ a tap on a name starts the view, "Find someone" narrows it past six people
 (typing redraws the list, never the box), the one being viewed is marked, and while it's on the
 header's button is "Back to me", one tap from any view (the bar's Change
 opens the sheet). Tests: `tests/test_view_as.py`.
+
+Never the sign-in sheet while viewing (Tim, Dec 13 2026: View as "keeps
+causing a freeze of the app"): a save put back under View as opened it over
+the page, Sign out and all, so `siOpen` shows its reason as a line instead.
+The sheet's person or View starts through `vaGo`, which lets a save of the
+viewer's own that is out or waiting finish first (4 seconds at most), so it
+isn't put back. Scoreboards → Waste (a team member's first tab) asked for
+`/api/waste/rows` on every draw when the read failed: a failed read waits a
+minute (`wpFailedAt`). Tests: `tests/test_view_as_freeze.py`.
 
 ## Active employees only
 

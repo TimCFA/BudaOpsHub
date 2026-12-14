@@ -39,6 +39,11 @@ const WP_VIEWS = [['items', 'Items'], ['cats', 'Categories'], ['parts', 'Daypart
 let wpMode = 'day', wpAnchor = '', wpSide = 'all', wpView = 'items', wpAll = false;
 let wpFrom = '', wpTo = '';   // Custom's own dates
 let wpServer = null, wpServerAt = 0, wpServerFrom = '', wpLoading = false;
+// A read that failed waits a minute before the next (Dec 13 2026: every draw
+// asked again, so a failed read on Scoreboards → Waste was asked for dozens
+// of times a second, for as long as the page was open).
+let wpFailedAt = 0;
+const WP_RETRY_MS = 60 * 1000;
 
 (function(){
   try{
@@ -247,14 +252,17 @@ async function wpFetch(force){
   if(wpWholeLog() || wpLoading) return;
   if(typeof hubLockedOut === 'function' && hubLockedOut()) return;   // signed out, sign-in required: no waste data
   if(!force && wpServer && Date.now() - wpServerAt < WP_TTL) return;
+  if(!force && wpFailedAt && Date.now() - wpFailedAt < WP_RETRY_MS) return;
   wpLoading = true;
+  let got = false;
   try{
     const r = await fetch(`${API_BASE}/api/waste/rows`);
     if(r.ok){
       const body = await r.json();
-      if(body && Array.isArray(body.rows)){ wpServer = body.rows; wpServerAt = Date.now(); wpServerFrom = body.from || ''; }
+      if(body && Array.isArray(body.rows)){ wpServer = body.rows; wpServerAt = Date.now(); wpServerFrom = body.from || ''; got = true; }
     }
   }catch(e){ /* offline: what the device holds */ }
+  wpFailedAt = got ? 0 : Date.now();
   wpLoading = false;
   const view = document.getElementById('scoreboardView');
   if(view && view.classList.contains('active')) renderWastePeriod();

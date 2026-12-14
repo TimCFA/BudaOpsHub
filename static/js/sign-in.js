@@ -102,6 +102,14 @@ function siAskToday(){
 }
 
 function siOpen(reason){
+  // View as is a look only (view-as.js): never the sign-in sheet. It sat over
+  // the page being looked at whenever a save was put back, and its Sign out
+  // signed the viewer out for real (Dec 13 2026, "a freeze of the app"). A
+  // line says why instead.
+  if(typeof vaActive === 'function' && vaActive()){
+    if(reason && typeof showToast === 'function') showToast(reason);
+    return;
+  }
   // Opened by a change (waste, a zone check) with nobody signed in: say why.
   siReason = reason || (typeof hubLockedOut === 'function' && hubLockedOut() ? 'Sign in with your clock-in PIN to see Set Ups, the schedule and the rest of the hub.'
     : siIdentity.required && !siSignedIn() && !siIdentity.device ? 'Sign in with your clock-in PIN to make changes.' : '');

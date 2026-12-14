@@ -21,6 +21,8 @@ const ES = {
   'Refresh': 'Actualizar',
   'Checking': 'Revisando',
   'Up to date': 'Al día',
+  'Not saved yet': 'Sin guardar',
+  'Not saved yet. It sends by itself when the signal is back.': 'Sin guardar. Se envía solo cuando vuelva la señal.',
   'N spots updated': n => `${n} ${n === 1 ? 'lugar actualizado' : 'lugares actualizados'}`,
   'This Week': 'Esta semana',
   'Next Week': 'Próxima semana',
