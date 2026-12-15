@@ -72,3 +72,7 @@
 .sy-mo-v{font-variant-numeric:tabular-nums;color:var(--text-primary);}
 .sy-mo.is-on .sy-mo-k{color:var(--text-primary);font-weight:800;}
 .sy-mo.is-on .sy-mo-col{box-shadow:0 0 0 2px var(--text-primary);}
+/* The completion goal, changed by directors (Dec 15 2026) */
+.sy-goal-set{border-top:1px solid var(--border);}
+.sy-goal-in{display:inline-flex;align-items:center;gap:6px;font:700 var(--fs-lead) var(--font-ui);}
+.sy-goal-in input{width:84px;min-height:44px;padding:6px 10px;border:1px solid var(--inset-line);border-radius:10px;background:var(--inset);color:var(--text-primary);font:600 var(--fs-lead) var(--font-ui);text-align:right;}

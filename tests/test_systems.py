@@ -315,6 +315,29 @@ class CompletionApi(Api):
         self.assertEqual(body['completion']['goal'], 0.9)
         appmod.app.extensions['systems_daily'].reset()
 
+    def test_directors_change_the_goal(self):
+        self.as_('Maya Torres', 'lead')
+        self.assertEqual(self.c.post('/api/systems/events', json={'type': 'goal', 'data': {'pct': 30}}).status_code, 403)
+        self.as_('Dana Reyes', 'director')
+        for bad in (0, 101, 'lots', True, 85.5):
+            self.assertEqual(self.c.post('/api/systems/events', json={'type': 'goal', 'data': {'pct': bad}}).status_code, 400, bad)
+        with self.at(ms(TUE, '15:00')):
+            before = self.c.get(f'/api/systems?from={TUE.isoformat()}&to={TUE.isoformat()}').get_json()['completion']
+            self.assertEqual((before['goal'], before['goalSet']), (0.9, None))
+            self.assertEqual(self.c.post('/api/systems/events', json={'type': 'goal', 'data': {'pct': 30}}).status_code, 200)
+            after = self.c.get(f'/api/systems?from={TUE.isoformat()}&to={TUE.isoformat()}').get_json()
+        self.assertEqual(after['completion']['goal'], 0.3)
+        self.assertEqual(after['completion']['goalSet']['who'], 'Dana Reyes')
+        self.assertEqual(after['config']['lunch'], '14:00')      # the deadlines are untouched
+        self.as_(manager=True)
+        self.assertEqual(self.c.post('/api/systems/events', json={'type': 'goal', 'data': {'pct': '95'}}).status_code, 200)
+        self.assertEqual(SY.goal_of(appmod.app.extensions['systems_store'].events.values())[0], 0.95)
+
+    def test_the_goal_link_is_on_the_board(self):
+        js = read('static', 'js', 'systems.js')
+        for s in ('data-sy-goal-edit', "type: 'goal'", 'Change the goal', 'syToneTo(m.rate, goal)'):
+            self.assertIn(s, js)
+
     def test_the_board_draws_the_number_on_top(self):
         js = read('static', 'js', 'systems.js')
         self.assertIn('root.innerHTML = syCompletionHtml(syData.completion)', js)
