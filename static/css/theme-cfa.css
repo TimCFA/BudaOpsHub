@@ -563,8 +563,6 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .fs-title{font-family:var(--font-display);font-size:24px;font-weight:600;}
 .fs-subtitle{font-family:var(--font-display);font-style:italic;font-size:13px;}
 .fs-count{font-family:var(--font-ui);} .fs-count b{font-family:var(--font-display);font-size:28px;font-weight:700;}
-.fs-progress{background:var(--cfa-soft);}
-.fs-progress-fill{background:var(--cfa-navy);}
 .fs-chip{border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);min-height:48px;}
 .fs-chip:hover{border-color:var(--cfa-navy);}
 .fs-chip-name{font-family:var(--font-ui);font-size:13px;font-weight:600;}
@@ -1743,7 +1741,7 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .ld-ring-n{font-family:var(--font-display);font-size:22px;font-weight:700;fill:var(--text-primary);text-anchor:middle;dominant-baseline:central;}
 .ld-ring-of{font-family:var(--font-ui);font-size:8px;font-weight:600;fill:var(--text-tertiary);text-anchor:middle;dominant-baseline:central;}
 .ld-pips{display:flex;flex-wrap:wrap;align-items:center;gap:3px;}
-.ld-pips i{display:block;width:14px;height:8px;border-radius:3px;background:var(--cfa-soft);}
+.ld-pips i{display:block;width:14px;height:12px;border-radius:4px;background:var(--cfa-soft);}
 .ld-pips i.on{background:var(--cfa-navy);}
 .ld-pips b{font-size:11px;color:var(--cfa-dark-red);margin-left:2px;}
 .ld-card.is-done .ld-pips i.on{background:var(--cfa-red);}
@@ -2033,8 +2031,8 @@ button.dir-need:hover{border-color:var(--cfa-red);}
 .tp-cmp-n{grid-area:n;display:flex;align-items:baseline;gap:3px;justify-self:end;}
 .tp-cmp-n b{font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;}
 .tp-cmp-n span{font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-tertiary);}
-.tp-cmp-bar{grid-area:bar;height:6px;border-radius:3px;background:var(--inset-track,var(--cfa-light));overflow:hidden;}
-.tp-cmp-bar i{display:block;height:100%;border-radius:3px;background:var(--cfa-navy);}
+.tp-cmp-bar{grid-area:bar;height:18px;border-radius:999px;background:var(--inset-track,var(--cfa-light));overflow:hidden;}
+.tp-cmp-bar i{display:block;height:100%;border-radius:999px;background:var(--cfa-navy);}
 .tp-cmp-hint{text-align:center;margin:4px 0 14px;}
 .tp-cmp-grid{display:grid;gap:12px;align-items:start;}
 @media (min-width:760px){.tp-cmp-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));}}
@@ -2179,8 +2177,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-hero.is-text .rn-hero-big{font-size:23px;line-height:1.18;letter-spacing:0;}
 .rn-hero-sub{font-family:var(--font-ui);font-size:15.5px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.94);}
 .rn-hero .es-line{margin-top:2px;font-family:var(--font-display);font-style:italic;font-size:14px;color:rgba(255,255,255,.86);}
-.rn-hero .rn-bar{margin-top:9px;background:rgba(255,255,255,.24);}
-.rn-hero .rn-bar i{background:#FFFFFF;}
 .rn-break-left{font-family:var(--font-ui);font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}   /* the grotesque's even digits: a countdown that doesn't jump */
 .rn-hero-go{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);color:#FFFFFF;}
 .rn-hero.is-go:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px;}
@@ -2240,16 +2236,16 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-box-val small{font-size:14px;font-weight:600;color:var(--text-secondary);}
 .rn-box-d{font-size:12.5px;font-weight:500;line-height:1.35;color:var(--text-secondary);}
 .rn-box .es-line{font-family:var(--font-display);font-style:italic;font-size:12px;color:var(--text-tertiary);}
-.rn-box .rn-bar{align-self:stretch;margin-top:6px;background:var(--inset-track);}
 .rn-box-chip{margin-top:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.35;}
 .rn-box-chip.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
 .rn-box-chip.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
 .rn-box-chip.is-ok{background:var(--good-fill);color:var(--good-ink);}
 .rn-box-go{position:absolute;top:11px;right:9px;display:inline-flex;color:var(--text-tertiary);opacity:.75;}
 .rn-box-go svg{width:15px;height:15px;}
-.rn-box-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px;}
+.rn-box-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;margin-top:4px;}
 .rn-box-who i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--cfa-navy);color:#FFFFFF;font-size:11px;font-style:normal;font-weight:800;}
-.rn-box-who small{flex-basis:100%;font-size:12.5px;color:var(--text-secondary);}
+.rn-box-who small{flex-basis:100%;min-width:0;font-size:12.5px;color:var(--text-secondary);overflow-wrap:anywhere;}
+.rn-box-who i.is-more{background:var(--inset-strong);color:var(--cfa-navy);}
 .rn-box-parts{display:flex;flex-wrap:wrap;gap:6px;align-self:stretch;margin-top:6px;}
 .rn-box-part{position:relative;flex:1 1 130px;display:flex;flex-direction:column;padding:7px 26px 7px 10px;border-radius:12px;background:var(--inset);font-size:13.5px;}
 .rn-box-part b{font-weight:700;color:var(--text-primary);}
@@ -2263,11 +2259,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 }
 
 /* A count out of a total */
-.rn-bar{display:block;height:6px;margin-top:7px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
-.rn-bar i{display:block;height:100%;border-radius:999px;background:var(--cfa-navy);transform-origin:left center;}
-.rn-bar.is-bad i{background:var(--cfa-red);}
-.rn-bar.is-warn i{background:#E0A526;}
-.rn-bar.is-ok i{background:#2E7D45;}
 
 /* Tickets: stubs; the calendar: quiet (Tim, Nov 21 2026), each event by its calendar colour */
 .rn-sec-tix{padding-bottom:8px;}
@@ -2291,8 +2282,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-tile-l{padding-right:14px;font-size:13.5px;font-weight:700;line-height:1.25;color:var(--text-primary);}
 .rn-tile-d{font-size:12.5px;font-weight:500;line-height:1.3;color:var(--text-secondary);}
 .rn-tile .es-line{font-family:var(--font-display);font-style:italic;font-size:12px;color:var(--text-tertiary);}
-.rn-tile .rn-bar{margin-top:auto;background:var(--border);}
-.rn-tile .rn-bar:not(:first-child){transform:translateY(4px);}
 .rn-tile-go{position:absolute;top:10px;right:9px;display:inline-flex;color:var(--text-tertiary);opacity:.75;}
 .rn-tile-go svg{width:15px;height:15px;}
 .rn-tile.is-bad{background:#FDECEF;border-color:#F3B8C4;}
@@ -2311,7 +2300,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-new-day{display:flex;align-items:baseline;gap:7px;margin-top:2px;}
 .rn-new-day b{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.05;letter-spacing:-.01em;color:var(--cfa-navy);}
 .rn-new-day span{font-family:var(--font-ui);font-size:15px;font-weight:700;color:var(--text-secondary);}
-.rn-new .rn-bar{height:8px;margin:8px 0 2px;}
 .rn-new p{margin:9px 0 0;font-family:var(--font-ui);font-size:15px;font-weight:600;line-height:1.35;color:var(--text-primary);}
 .rn-new p .es-line{display:block;font-family:var(--font-display);font-style:italic;font-weight:400;font-size:13px;color:var(--text-tertiary);}
 .rn-new-before{margin-top:11px;padding-top:10px;border-top:1px solid var(--border);}
@@ -2450,28 +2438,33 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* Motion: the card rises in once when Home opens (.rn-enter, right-now.js),
    its bars fill, and an event that's on now pulses. None of it for someone
-   who asked their device for less motion. */
+   who asked their device for less motion. Kept short (Dec 14 2026 motion
+   audit, Tim: "a little choppy and slow"): it is all still for a second
+   look within half a second of the tap, and the pulse is a ring that fades
+   (opacity and transform only), never a shadow redrawn every frame. */
 @keyframes rnRise{from{opacity:0;transform:translateY(12px);}}
 @keyframes rnFill{from{transform:scaleX(0);}}
-@keyframes rnNow{0%,100%{box-shadow:0 0 0 0 rgba(221,0,49,.38);}50%{box-shadow:0 0 0 7px rgba(221,0,49,0);}}
+@keyframes hubRingIn{from{--p:0;}}
+@keyframes rnNow{0%{opacity:.6;transform:scale(1);}70%,100%{opacity:0;transform:scale(1.18,1.5);}}
 @media (prefers-reduced-motion:no-preference){
   .rn-hero.is-go,.rn-tile.is-go,.rn-cta{transition:transform .12s ease-out;}
   .rn-hero.is-go:active,.rn-cta:active{transform:scale(.985);}
   .rn-tile.is-go:active{transform:scale(.97);}
-  .rn-enter .rn-hero,.rn-enter .rn-col > *{animation:rnRise .44s cubic-bezier(.2,.7,.2,1) both;}
-  .rn-enter .rn-col > :nth-child(1){animation-delay:.06s;}
-  .rn-enter .rn-col > :nth-child(2){animation-delay:.12s;}
-  .rn-enter .rn-col > :nth-child(3){animation-delay:.18s;}
-  .rn-enter .rn-col > :nth-child(n+4){animation-delay:.24s;}
-  .rn-enter .rn-bar i{animation:rnFill .8s .2s cubic-bezier(.2,.7,.2,1) both;}
-  .rn-sec-cal .rn-pill.is-bad{animation:rnNow 1.8s ease-in-out infinite;}
+  .rn-enter .rn-hero,.rn-enter .rn-col > *{animation:rnRise .28s cubic-bezier(.2,.7,.2,1) both;}
+  .rn-enter .rn-col > :nth-child(1){animation-delay:.03s;}
+  .rn-enter .rn-col > :nth-child(2){animation-delay:.06s;}
+  .rn-enter .rn-col > :nth-child(3){animation-delay:.09s;}
+  .rn-enter .rn-col > :nth-child(n+4){animation-delay:.12s;}
+  .rn-enter .hub-ring::before,.zr-enter .hub-ring::before{animation:hubRingIn .45s .1s cubic-bezier(.2,.7,.2,1) both;}
+  .rn-sec-cal .rn-pill.is-bad{position:relative;}
+  .rn-sec-cal .rn-pill.is-bad::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 3px rgba(221,0,49,.5);pointer-events:none;animation:rnNow 1.8s ease-out infinite;}
 }
 
 /* ===== Zone Resets: the page (zone-page.js; Tim, Nov 23 2026) =====
    Home's language on the Lists tab: the day's five handoffs in the day's
    order, each wearing its time of day; a handoff's zones as tiles; a zone's
    list on a sheet. Built from the Right Now pieces above (.rn-hero,
-   .rn-tile, .rn-bar, .rn-ic, .rn-pea, .rn-kicker), so the two pages change
+   .rn-tile, .hub-ring, .rn-ic, .rn-pea, .rn-kicker), so the two pages change
    together. Red is "now / needs someone", green is done, navy is stats. */
 .zr-card{margin:0 0 20px;}
 .zr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px;}
@@ -2494,7 +2487,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .zr-h-meta{font-size:13.5px;font-weight:500;line-height:1.3;color:var(--text-secondary);}
 .zr-h-flag{font-size:13px;font-weight:700;line-height:1.3;color:var(--cfa-dark-red);}
 .zr-h-flag::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--cfa-red);vertical-align:1px;}
-.zr-h .rn-bar{margin-top:8px;}
 .zr-h-go{flex:none;display:inline-flex;align-items:center;padding:0 12px 0 6px;color:var(--text-tertiary);}
 .zr-h:focus-visible,.zr-back:focus-visible,.rn-tile.zr-zone:focus-visible,.zr-item:focus-visible,.zr-done:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 /* The one that's up (on now, else next) is the bigger card; nothing opens by itself */
@@ -2535,10 +2527,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .zr-zone-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;}
 .zr-zone-top .rn-ic{width:36px;height:36px;}
 .zr-zone-top .rn-ic svg{width:20px;height:20px;}
-.zr-zone-n{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
 .zr-zone .rn-tile-l{padding-right:0;font-size:15.5px;}
-.zr-zone.is-ok .zr-zone-n{color:#2E7D45;}
-.zr-zone.is-bad .zr-zone-n{color:var(--cfa-red);}
 .zr-zone.is-bad .rn-ic{background:#FBE3E4;color:var(--cfa-red);}
 .zr-zone.is-mine{border:2px solid var(--text-primary);}
 .zr-zone.is-mine .rn-tile-d{font-weight:800;color:var(--text-primary);}
@@ -2549,7 +2538,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .overlay.su-pick{border:0;border-radius:0;}
 .zr-sheet-prog{display:flex;align-items:center;gap:10px;margin:0 0 10px;}
 .zr-sheet-prog b{flex:none;font-family:var(--font-ui);font-size:13px;font-weight:800;color:var(--text-primary);}
-.zr-sheet-prog .rn-bar{flex:1;height:8px;margin-top:0;}
 .zr-sheet .zr-owners{padding:0 0 10px;font-size:13.5px;}
 .zr-sheet .zr-owners.is-none{margin-bottom:10px;padding:8px 8px 8px 12px;border-radius:12px;background:#FDECEF;}
 .zr-sheet .zr-owner{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 3px;}
@@ -2586,8 +2574,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .zr-lb-name{display:flex;flex-direction:column;min-width:0;}
 .zr-lb-name b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--font-ui);font-size:14.5px;font-weight:800;color:var(--text-primary);}
 .zr-lb-name small{font-family:var(--font-ui);font-size:12px;color:var(--text-tertiary);}
-.zr-lb-row .rn-bar{margin:0;}
-.zr-lb-pct{text-align:right;font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text-primary);font-variant-numeric:tabular-nums;}
 .zr-lb-mine{margin-top:4px;padding-top:4px;border-top:1px dashed var(--inset-line);}
 .zr-lb-me{margin:10px 0 0;font-family:var(--font-ui);font-size:14px;font-weight:700;color:var(--good-ink);}
 .zr-lb-few{margin:10px 0 0;font-family:var(--font-ui);font-size:12.5px;line-height:1.45;color:var(--text-secondary);}
@@ -2613,7 +2599,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
   /* Nine marks a card, one a zone, at the foot of each handoff */
   .zr-h-main,.zr-h.is-up .zr-h-main{flex:1;}
   .zr-h-pips{display:flex;gap:4px;margin-top:auto;padding-top:12px;}
-  .zr-h-pips i{flex:1;height:8px;border-radius:3px;background:var(--inset-track);}
+  .zr-h-pips i{flex:1;height:12px;border-radius:4px;background:var(--inset-track);}
   .zr-h-pips i.is-part{background:linear-gradient(90deg,var(--good) 50%,var(--inset-track) 50%);}
   .zr-h-pips i.is-ok{background:var(--good);}
   .zr-h-pips i.is-bad{background:var(--cfa-red);}
@@ -2640,7 +2626,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
   .zr-b-cell{-webkit-appearance:none;appearance:none;position:relative;display:flex;align-items:center;gap:5px;min-width:0;min-height:44px;margin:0;padding:6px 8px 9px;border:0;border-radius:9px;background:var(--inset-faint);color:var(--text-secondary);font-family:var(--font-ui);font-size:12.5px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer;}
   .zr-b-cell span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .zr-b-cell small{flex:none;font-size:11px;font-weight:800;color:var(--good-ink);font-variant-numeric:tabular-nums;}
-  .zr-b-cell .rn-bar{position:absolute;left:8px;right:8px;bottom:5px;height:3px;margin:0;}
   .zr-b-cell svg{flex:none;width:14px;height:14px;}
   .zr-b-cell.is-up{background:var(--inset);color:var(--text-primary);}
   .zr-b-cell.is-ok{background:var(--good-fill);color:var(--good-ink);}
@@ -2650,18 +2635,16 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
   .zr-recent-say{margin:0 0 10px;font-family:var(--font-display);font-size:16px;font-weight:600;line-height:1.3;color:var(--text-primary);}
   .zr-recent-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 38px;align-items:center;gap:8px;padding:3px 0;font-family:var(--font-ui);font-size:12.5px;font-weight:600;color:var(--text-secondary);}
   .zr-recent-row span{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-  .zr-recent-row .rn-bar{margin:0;}
   .zr-recent-row b{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-primary);}
 }
 @media (prefers-reduced-motion:no-preference){
   .zr-h,.rn-tile.zr-zone{transition:transform .12s ease-out;}
   .zr-h:active{transform:scale(.985);}
-  .zr-enter .zr-h,.zr-enter .rn-hero,.zr-enter .rn-tile,.zr-enter .zr-hist{animation:rnRise .36s cubic-bezier(.2,.7,.2,1) both;}
-  .zr-enter .zr-h:nth-child(2),.zr-enter .rn-tile:nth-child(n+3){animation-delay:.04s;}
-  .zr-enter .zr-h:nth-child(3),.zr-enter .rn-tile:nth-child(n+5){animation-delay:.08s;}
-  .zr-enter .zr-h:nth-child(4),.zr-enter .rn-tile:nth-child(n+7){animation-delay:.12s;}
-  .zr-enter .zr-h:nth-child(5),.zr-enter .zr-hist{animation-delay:.16s;}
-  .zr-enter .rn-bar i{animation:rnFill .7s .15s cubic-bezier(.2,.7,.2,1) both;}
+  .zr-enter .zr-h,.zr-enter .rn-hero,.zr-enter .rn-tile,.zr-enter .zr-hist{animation:rnRise .26s cubic-bezier(.2,.7,.2,1) both;}
+  .zr-enter .zr-h:nth-child(2),.zr-enter .rn-tile:nth-child(n+3){animation-delay:.02s;}
+  .zr-enter .zr-h:nth-child(3),.zr-enter .rn-tile:nth-child(n+5){animation-delay:.04s;}
+  .zr-enter .zr-h:nth-child(4),.zr-enter .rn-tile:nth-child(n+7){animation-delay:.06s;}
+  .zr-enter .zr-h:nth-child(5),.zr-enter .zr-hist{animation-delay:.08s;}
 }
 
 /* The one event, on its own: a sheet from the bottom on a phone, a card in
@@ -2948,7 +2931,7 @@ body.rn-evs-on{overflow:hidden;}
 .hc-chip.is-quit{background:rgba(0,79,113,.1);color:var(--cfa-navy);}
 .hc-more{margin-top:6px;}
 .hc-why{display:grid;grid-template-columns:minmax(110px,auto) 1fr 28px;align-items:center;gap:10px;padding:5px 0;font-size:14px;}
-.hc-why-bar{height:10px;border-radius:5px;background:var(--cfa-soft);overflow:hidden;}
+.hc-why-bar{height:18px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
 .hc-why-bar i{display:block;height:100%;border-radius:5px;background:var(--cfa-navy);}
 .hc-why b{text-align:right;font-variant-numeric:tabular-nums;}
 .hc-hist{display:grid;grid-template-columns:70px 44px 1fr;align-items:baseline;gap:10px;padding:6px 0;border-top:1px solid var(--border);font-size:14px;}
@@ -3085,9 +3068,9 @@ body.pea-off .tab[data-view="pea"]{display:none !important;}   /* PEAs: Trainers
    the build-to, "52 made · 32 to go", big taps for a gloved hand. */
 .pb-item-row.has-made{align-items:flex-start;}
 .pb-made{margin-top:8px;}
-.pb-made-bar{height:8px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
-.pb-made-bar i{display:block;height:100%;border-radius:999px;background:var(--cfa-red);transition:width .25s ease;}
-.pb-made.is-done .pb-made-bar i{background:var(--ok);}
+.pb-made-head{display:flex;align-items:center;gap:10px;}
+.pb-made-bar{flex:none;}
+.pb-made-head .pb-made-txt{flex:1;min-width:0;}
 .pb-made-txt{margin:6px 0 8px;font-family:var(--font-ui);font-size:14px;color:var(--text-primary);}
 .pb-made-txt b{font-weight:800;color:var(--cfa-red);}
 .pb-made.is-done .pb-made-txt{color:var(--ok);font-weight:700;}
@@ -3138,7 +3121,7 @@ button.fs-history-row:hover > span:first-child{color:var(--cfa-red);}
 .fsf-zones{display:grid;gap:6px;}
 .fsf-zone{display:grid;grid-template-columns:120px 1fr 28px;align-items:center;gap:10px;font-size:13px;}
 .fsf-zone b{text-align:right;}
-.fsf-bar{height:8px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
+.fsf-bar{height:18px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
 .fsf-bar i{display:block;height:100%;border-radius:999px;background:var(--cfa-red);}
 .fsf-times{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-secondary);}
 .fsf-times b{color:var(--text-primary);}
@@ -3737,7 +3720,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .rl-tile-stat.is-good b{color:var(--good-ink);}
 .rl-tile.is-mine .rl-tile-stat,.rl-tile.is-mine .rl-tile-stat b,.rl-tile.is-mine .rl-tile-week{color:#F4F7FA;}
 .rl-tile-week{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
-.rl-bar{flex:1;height:5px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
+.rl-bar{flex:1;height:18px;border-radius:999px;background:var(--cfa-soft);overflow:hidden;}
 .rl-bar i{display:block;height:100%;background:var(--good);}
 .rl-tile.is-mine .rl-bar{background:rgba(244,247,250,0.25);}
 .rl-hint{color:var(--text-secondary);font-size:13px;margin:12px 0 0;}
@@ -3926,8 +3909,7 @@ body.mp-on{overflow:hidden;}
 .mp-badge-lv{font:700 11px var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--text-tertiary);}
 .mp-badge:not(.is-none) .mp-badge-lv{color:var(--medal);}
 .mp-badge-what{font-size:12px;line-height:1.3;color:var(--text-secondary);}
-.mp-badge-bar{display:block;width:100%;height:5px;margin-top:4px;border-radius:999px;background:var(--border);overflow:hidden;}
-.mp-badge-bar i{display:block;height:100%;border-radius:inherit;background:var(--cfa-navy);}
+.mp-badge-ring{margin-top:4px;}
 .mp-badge-to{font-size:12px;font-weight:600;color:var(--text-secondary);}
 .mp-chip.mp-past{background:var(--cfa-white);color:var(--text-primary);border:2px solid #B07142;}
 .mp-chip.mp-past.is-silver{border-color:#8C969E;}
@@ -4452,8 +4434,6 @@ button.pf-line{width:100%;border-left:0;border-right:0;border-bottom:0;backgroun
 .pf-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--inset-strong);color:var(--cfa-navy);}
 .pf-ico.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
 .pf-ico.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
-.pf-track{display:block;position:relative;height:6px;margin-top:7px;border-radius:4px;background:var(--inset-track);}
-.pf-track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cfa-navy);}
 .pf-btn{flex:none;border:0;border-radius:20px;padding:6px 12px;background:var(--inset-strong);font:700 13px var(--font-ui);color:var(--cfa-navy);cursor:pointer;}
 .pf-btn.is-ink{background:var(--text-primary);color:var(--cfa-white);}
 .pf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 16px 12px;}
@@ -4470,9 +4450,10 @@ button.pf-line{width:100%;border-left:0;border-right:0;border-bottom:0;backgroun
 .pf-hd + .pf-pea{border-top:0;}
 .pf-pos{width:132px;flex:none;font-weight:600;font-size:15px;}
 .pf-pos small{display:block;font-size:11.5px;font-weight:500;color:var(--text-tertiary);}
-.pf-bar{flex:1;position:relative;height:8px;border-radius:5px;background:var(--inset-track);}
-.pf-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--cfa-navy);}
-.pf-bar s{position:absolute;left:83.3%;top:-3px;width:2px;height:14px;border-radius:1px;background:var(--text-tertiary);}
+/* A bold bar (Tim, Dec 14 2026: no thin lines; "Progress: rings and bold bars"). */
+.pf-bar{flex:1;position:relative;height:18px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.pf-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--cfa-navy);}
+.pf-bar s{position:absolute;left:83.3%;top:3px;bottom:3px;width:2px;border-radius:2px;background:var(--text-primary);}
 .pf-pea.is-good .pf-bar i{background:var(--good);}
 .pf-pea.is-warn .pf-bar i{background:var(--warn);}
 .pf-pea.is-bad .pf-bar i{background:var(--bad);}
@@ -4598,6 +4579,95 @@ body.locked-out #hdrWaste{display:none !important;}
 #sbZonesRoot>*+*{margin-top:14px;}
 .tabs .tab-group[data-cat] .tab-group-label .sub{display:block;margin-top:2px;font-weight:400;}
 
+/* ===== Progress: rings and bold bars (Tim, Dec 14 2026: "I don't like the
+   thin lines that we so frequently use through the site to measure progress
+   or amounts"; of four mock-ups he picked D, "By job"; project files,
+   progress-visuals/). Two pieces, one meaning each, the same on every page:
+   a ring says how much of one thing is done (6 of 9, 82% against a goal),
+   a bold bar compares rows (people, days, positions) or is one amount in a
+   list row. Never a thin line again (tests/test_progress_visuals.py).
+   Ring:  <span class="hub-ring is-warn" style="--p:82" role="img"
+          aria-label="..."><b>82%</b></span>  (6 of 9: <b>6<small>/9</small></b>)
+   Bar:   <span class="hub-meter" role="img" aria-label="..."><i style=
+          "width:67%"></i><b>14</b><s style="left:90%"></s></span>
+   Tones .is-good / .is-warn / .is-bad (navy without one); .is-sm smaller;
+   .is-on-navy on a navy or red banner (a ring is see-through in the middle);
+   a ring's goal tick is .has-goal with --g;
+   a bar under 30% is .is-low with --p, its number just past the fill. */
+.hub-ring{--p:0;--c:var(--cfa-navy);--t:var(--inset-track);--sz:64px;--w:8px;
+  position:relative;display:inline-grid;place-items:center;flex:none;width:var(--sz);height:var(--sz);border-radius:999px;}
+.hub-ring::before, .hub-ring.has-goal::after{content:'';position:absolute;inset:0;border-radius:999px;
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - var(--w)), black calc(100% - var(--w) + .5px));
+          mask:radial-gradient(farthest-side, transparent calc(100% - var(--w)), black calc(100% - var(--w) + .5px));}
+.hub-ring::before{background:conic-gradient(var(--c) calc(var(--p) * 1%), var(--t) 0);}
+.hub-ring.has-goal::after{inset:-3px;--w:14px;
+  background:conic-gradient(from calc(var(--g, 0) * 3.6deg - 1.5deg), var(--text-primary) 0 3deg, transparent 0);}
+.hub-ring.is-sm.has-goal::after{--w:10px;}
+.hub-ring > b{position:relative;display:inline-flex;align-items:baseline;font-family:var(--font-display);font-weight:700;
+  font-size:var(--fs-h4);line-height:1;color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.hub-ring > b small{font-family:var(--font-ui);font-size:var(--fs-label);font-weight:600;color:var(--text-secondary);}
+.hub-ring > b svg{width:18px;height:18px;}
+.hub-ring.is-sm{--sz:40px;--w:5px;}
+.hub-ring.is-sm > b{font-size:var(--fs-meta);}
+.hub-ring.is-sm > b small{display:none;}
+.hub-ring.is-lg{--sz:80px;--w:10px;}
+.hub-ring.is-lg > b{font-size:var(--fs-h2);}
+.hub-ring.is-good{--c:var(--good);}
+.hub-ring.is-warn{--c:var(--warn);}
+.hub-ring.is-bad{--c:var(--bad);}
+.hub-ring.is-on-navy{--c:white;--t:rgba(255,255,255,.24);}
+.hub-ring.is-on-navy > b, .hub-ring.is-on-navy > b small{color:white;}
+.hub-ring.is-on-navy.is-good{--c:var(--good-bright);}
+.hub-ring.is-on-navy.is-warn{--c:var(--warn-bright);}
+.hub-ring.is-on-navy.is-bad{--c:var(--bad-bright);}
+.hub-ring.is-on-navy.has-goal::after{background:conic-gradient(from calc(var(--g, 0) * 3.6deg - 1.5deg), white 0 3deg, transparent 0);}
+
+.hub-meter{--p:0;--c:var(--cfa-navy);position:relative;display:block;height:24px;min-width:48px;
+  border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.hub-meter > i{display:block;height:100%;border-radius:999px;background:var(--c);}
+.hub-meter > b{position:absolute;left:10px;top:0;line-height:24px;font-size:var(--fs-meta);font-weight:700;
+  color:white;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.hub-meter.is-low > b{left:calc(var(--p) * 1% + 8px);color:var(--text-primary);}
+.hub-meter > s{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;border-radius:2px;
+  background:var(--text-primary);text-decoration:none;}
+.hub-meter.is-sm{height:18px;}
+.hub-meter.is-sm > b{line-height:18px;font-size:var(--fs-label);left:8px;}
+.hub-meter.is-sm.is-low > b{left:calc(var(--p) * 1% + 6px);}
+.hub-meter.is-good{--c:var(--good);}
+.hub-meter.is-warn{--c:var(--warn);}
+.hub-meter.is-warn > b{color:var(--text-primary);}
+.hub-meter.is-bad{--c:var(--bad);}
+.hub-meter.is-on-navy{background:rgba(255,255,255,.22);--c:white;}
+.hub-meter.is-on-navy > b{color:var(--cfa-navy);}
+.hub-meter.is-on-navy.is-low > b{color:white;}
+.hub-meter.is-on-navy > s{background:white;}
+.hub-meter.is-on-navy.is-good{--c:var(--good-bright);}
+.hub-meter.is-on-navy.is-warn{--c:var(--warn-bright);}
+.hub-meter.is-on-navy.is-bad{--c:var(--bad-bright);}
+
+/* Where the rings and bold bars sit on Home and Zone Resets. */
+@property --p{syntax:'<number>';inherits:true;initial-value:0;}
+.rn-hero-ring{position:relative;z-index:1;}
+.hub-ring.rn-row-ring{--sz:44px;}
+.rn-row-ring > b svg{width:16px;height:16px;color:var(--cfa-navy);}
+.rn-box-val.has-ring{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.rn-new-day{align-items:center;}
+.rn-new-day .hub-ring{margin-left:auto;}
+.zr-h{position:relative;}
+.zr-h-ring{align-self:center;margin-right:2px;}
+.hub-ring.zr-zone-ring{--sz:44px;}
+.zr-sheet-prog .hub-ring{--sz:32px;--w:4px;}
+.zr-lb-row{grid-template-columns:22px 34px minmax(0,1fr) 96px;}
+@media (min-width:860px){
+  .zr-h .zr-h-ring{position:absolute;top:12px;right:12px;}
+  .zr-b-cell .zr-b-ring{--sz:22px;--w:4px;}
+  .zr-recent-row{grid-template-columns:minmax(0,1fr) 110px;}
+}
+@media (max-width:600px){
+  #rightNow .rn-hero .rn-hero-ring{display:none;}
+  .hub-ring.rn-row-ring, .hub-ring.zr-zone-ring{--sz:40px;}
+}
+
 /* ===== Home on one screen (Tim, Dec 13 2026: "I would love for the initial
    screen, without having to scroll down, to contain all relevant
    information"; he picked mock-up A, "Tightened") =====
@@ -4659,7 +4729,6 @@ body.locked-out #hdrWaste{display:none !important;}
   .rn-hero.is-text .rn-hero-big{font-size:18px;}
   .rn-hero-sub{font-size:13px;}
   .rn-hero .es-line{font-size:12.5px;}
-  .rn-hero .rn-bar{display:none;}
   .rn-break-left{font-size:34px;}
   .rn-hero-go{width:32px;height:32px;}
   .rn-sec-day,.rn-sec-floor,.rn-sec-people,.rn-sec-order{margin-bottom:8px;}
@@ -4679,7 +4748,6 @@ body.locked-out #hdrWaste{display:none !important;}
   .rn-box-chip{margin-top:3px;padding:2px 8px;font-size:11px;}
   /* Beside a tag a box's detail line waits for the tap (zone resets: which handoff). */
   .rn-boxes > .rn-box:not(:last-child:nth-child(odd)):has(.rn-box-chip) .rn-box-d{display:none;}
-  .rn-box .rn-bar{margin-top:4px;}
   .rn-box-go{top:8px;right:7px;}
   .rn-box-who i{width:22px;height:22px;font-size:9.5px;}
   /* Breaks left: Front and Kitchen side by side, each still its own tap;
@@ -4695,10 +4763,11 @@ body.locked-out #hdrWaste{display:none !important;}
   .rn-boxes > .rn-box:last-child:nth-child(odd) .rn-box-go{top:50%;transform:translateY(-50%);}
   .rn-boxes > .rn-box:last-child:nth-child(odd) .rn-box-d,.rn-boxes > .rn-box:last-child:nth-child(odd) .rn-box-chip{flex-basis:100%;}
   .rn-boxes > .rn-box:last-child:nth-child(odd) .rn-box-chip{flex-basis:auto;}
-  .rn-box-who{flex-wrap:nowrap;gap:3px;margin-top:2px;}
+  .rn-box-who{gap:3px;margin-top:2px;}
   .rn-boxes > .rn-box:last-child:nth-child(odd):has(.rn-box-who) .rn-box-val{display:none;}
   .rn-boxes > .rn-box:last-child:nth-child(odd) .rn-box-who{margin-top:0;}
-  .rn-box-who small{flex-basis:auto;min-width:0;margin-left:4px;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  /* The names under the circles, two lines at most: never cut at the box's edge. */
+  .rn-box-who small{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
   /* The kicker over the banner (what part of the day it is, the role) goes:
      the floor's heading says the daypart. The kitchen iPad's Front / Back
      switch stays. */
@@ -4712,3 +4781,55 @@ body.locked-out #hdrWaste{display:none !important;}
   .home-greeting{font-size:21px;}
 }
 
+
+/* ===== Change fund (Tim, Dec 14 2026: "simplify the team lead facing one and move the
+   ordering piece to the admin tab") =====
+   The Safe Count's one card at its top (safe-order.js renderSafeOrderStatus): the order on its
+   way and the emergency ask (change-fund.js); Admin → Change Fund's ask waiting, over the order. */
+#safeOrderStatusRoot:empty,#chfAsksRoot:empty{display:none;}
+.chf-card{display:grid;gap:var(--sp-sm);margin:0 0 var(--sp-lg);padding:var(--sp-md) var(--sp-lg);border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.chf-kicker{font-family:var(--font-ui);font-size:var(--fs-label);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.chf-card .so-status{margin:0;}
+.chf-small{justify-self:start;display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:44px;padding:0 var(--sp-md);border:1px solid var(--inset-line);border-radius:999px;background:var(--inset);color:var(--text-primary);font:600 var(--fs-small)/1.2 var(--font-ui);cursor:pointer;}
+.chf-small span{color:var(--text-tertiary);font-size:var(--fs-row);}
+/* Asked and waiting is amber on the leaders' page (it waits on someone else); red is the orderers' own (Needs you, Change Fund). */
+.chf-ask{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-xs) var(--sp-md);align-items:start;padding:var(--sp-md);border:1px solid var(--warn-line);border-left:4px solid var(--warn);border-radius:12px;background:var(--warn-fill);}
+.chf-ask.is-done{border-color:var(--good-line);border-left-color:var(--good);background:var(--good-fill);}
+.chf-ask-ic{color:var(--warn-ink);line-height:0;padding-top:var(--sp-2xs);}
+.chf-ask.is-done .chf-ask-ic{color:var(--good-ink);}
+.chf-ask-tx{display:grid;gap:var(--sp-2xs);}
+.chf-ask-tx b{font-size:var(--fs-row);color:var(--warn-ink);}
+.so-status-items{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.so-status-items b{color:var(--text-primary);}
+.chf-ask.is-done .chf-ask-tx b{color:var(--good-ink);}
+.chf-ask-tx small{font-size:var(--fs-small);color:var(--text-secondary);}
+.chf-ask .chf-link{grid-column:2;justify-self:start;}
+.chf-note{font-style:italic;}
+.chf-link{min-height:44px;padding:0 var(--sp-xs);border:0;background:none;color:var(--cfa-navy);font:600 var(--fs-small)/1.2 var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.chf-form{display:grid;gap:var(--sp-sm);padding:var(--sp-md);border:1px solid var(--inset-line);border-radius:12px;background:var(--inset-faint);}
+.chf-q{margin:0;font-family:var(--font-display);font-size:var(--fs-h4);font-weight:700;color:var(--text-primary);}
+.chf-chips{display:flex;flex-wrap:wrap;gap:var(--sp-sm);}
+.chf-chip{min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:600 var(--fs-body)/1 var(--font-ui);cursor:pointer;}
+.chf-chip.is-on{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.chf-field{display:grid;gap:var(--sp-xs);font-size:var(--fs-meta);font-weight:600;color:var(--text-secondary);}
+.chf-field input{min-height:44px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:400 var(--fs-lead) var(--font-ui);}
+.chf-help{margin:0;font-size:var(--fs-meta);color:var(--text-tertiary);}
+.chf-go{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-sm);}
+.chf-go .btn{width:auto;margin:0;min-height:44px;}
+.chf-wrap{max-width:720px;margin:0 auto;padding:var(--sp-lg);}
+.chf-wrap .talent-sub{margin:0 0 var(--sp-lg);}
+.chf-alert{display:grid;gap:var(--sp-xs);margin:0 0 var(--sp-lg);padding:var(--sp-lg);border:1px solid var(--bad-line);border-left:4px solid var(--bad);border-radius:14px;background:var(--bad-fill);}
+.chf-alert .chf-kicker{color:var(--bad-ink);}
+.chf-big{margin:0;font-family:var(--font-display);font-size:var(--fs-h2);font-weight:700;color:var(--text-primary);}
+.chf-sub{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.chf-alert .chf-go{margin-top:var(--sp-sm);}
+/* The safe count log as rows: one line a count, a tap for its bills and coin. */
+.safe-log-row{padding:0;}
+.safe-log-row > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);min-height:56px;margin:0;padding:var(--sp-sm) var(--sp-md);cursor:pointer;}
+.safe-log-row > summary::-webkit-details-marker{display:none;}
+.safe-log-when,.safe-log-sum{display:grid;gap:var(--sp-2xs);}
+.safe-log-sum{justify-items:end;}
+.safe-log-row .safe-log-total{font-size:var(--fs-h4);}
+.safe-log-row .safe-log-variance{margin-top:0;}
+.safe-log-row > .safe-log-meta{margin:0;padding:0 var(--sp-md) var(--sp-sm);}
+.safe-log-row[open] > summary{border-bottom:1px solid var(--inset-line);margin-bottom:var(--sp-sm);}

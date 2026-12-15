@@ -56,3 +56,4 @@ span.hs-tick{cursor:default;}
 .tr-tiles .tr-tile b small{margin-left:1px;}
 @media (min-width:600px){ #hospitalityRoot .tr-tiles{grid-template-columns:repeat(4,1fr);} }
 #hospitalityRoot .tr-seg-b{white-space:nowrap;padding:0 6px;}
+.hs-budget-bar{margin-top:10px;}

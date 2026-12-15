@@ -659,7 +659,9 @@ function rnLeadCard(v, day, store){
       if(g.open.length) later.push({side, dp, n: g.open.length});
     }));
     const leaders = sides.flatMap(side => rnRoster(side, today).filter(p => p.leader && rosterOverlaps(p, day.now, day.now + 1)).map(p => p.name));
-    rows.push(rnRow(String(leaders.length), leaders.length ? `leader${leaders.length === 1 ? '' : 's'} on: ${leaders.slice(0, 4).map(suDisplayName).join(', ')}${leaders.length > 4 ? '…' : ''}` : 'leaders on the schedule right now', '', '', leaders.length ? '' : 'bad'));
+    // Every leader on rides along as `people` (the line's words stop at four),
+    // so the box's circles and names never come up short of its count.
+    rows.push(rnWith(rnRow(String(leaders.length), leaders.length ? `leader${leaders.length === 1 ? '' : 's'} on: ${leaders.slice(0, 4).map(suDisplayName).join(', ')}${leaders.length > 4 ? '…' : ''}` : 'leaders on the schedule right now', '', '', leaders.length ? '' : 'bad'), {people: leaders.map(suDisplayName)}));
     const more = r => { r.more = true; rows.push(r); };
     if(later.length) more(rnRow(String(later.reduce((s, x) => s + x.n, 0)), `open later today: ${later.slice(0, 3).map(x => `${rnShort(x.dp.name)} ${x.side.toUpperCase()} ${x.n}`).join(', ')}`, '', `setups:${later[0].side}|${today}|${later[0].dp.name}`, 'warn'));
     // Waste is off Home (Tim, Dec 6 2026): it has the chip in the header and its own scoreboard.
@@ -1212,7 +1214,7 @@ function rnNewHireHtml(nh, boh){
   const esLine = t => boh && t ? esSpan(t, true) : '';
   return `<section class="rn-sec rn-new" aria-label="Your first ${nh.of} days">
       <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>Your first ${nh.of} days${es(esText('Your first 30 days'))}</span></h3>
-      ${nh.day ? `<div class="rn-new-day"><b>Day ${nh.day}</b><span>of ${nh.of}${es(esText('Day N of M', nh.day, nh.of))}</span></div>${rnBarHtml(nh.day / nh.of)}` : ''}
+      ${nh.day ? `<div class="rn-new-day"><b>Day ${nh.day}</b><span>of ${nh.of}${es(esText('Day N of M', nh.day, nh.of))}</span>${rnRingHtml(nh.day / nh.of)}</div>` : ''}
       ${rnNewHireCheer(nh, esLine)}
       ${nh.before ? `<div class="rn-new-before"><h4>Before your shift${es(esText('Before your shift'))}</h4><ul>${nh.before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${nh.before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}
     </section>`;
@@ -1791,9 +1793,14 @@ function rnBarOf(r){
   const m = /^(\d+)\/(\d+)$/.exec(r.n);
   return m && Number(m[2]) ? Number(m[1]) / Number(m[2]) : null;
 }
-function rnBarHtml(part, tone, attrs){
+// A ring for how much of one thing is done (Tim, Dec 14 2026: no more thin
+// lines; he picked "By job": a ring for done-of-total, a bold bar to compare;
+// "Progress: rings and bold bars" in theme-cfa.css). `inner` is what sits in
+// its middle (the count, an icon), `cls` its size and look.
+function rnRingHtml(part, tone, attrs, inner, cls){
   const pct = Math.round(Math.max(0, Math.min(1, part)) * 100);
-  return `<span class="rn-bar${tone && tone !== 'flag' ? ' is-' + tone : ''}"${attrs || ''} aria-hidden="true"><i style="width:${pct}%"></i></span>`;
+  const t = tone === 'ok' ? ' is-good' : tone && tone !== 'flag' ? ' is-' + tone : '';
+  return `<span class="hub-ring ${cls || 'is-sm'}${t}" style="--p:${pct}"${attrs || ''} aria-hidden="true"><b>${inner || ''}</b></span>`;
 }
 // A break's share left, of the break's length (break-planner.js BREAK_LEN).
 function rnBreakPart(until){
@@ -1804,13 +1811,15 @@ function rnHeroHtml(f, boh, es, go){
   const onBreak = !!f.until;
   const big = onBreak ? `<b class="rn-break-left" data-rn-break-until="${Number(f.until)}">${rnBreakLeft(f.until)}</b>` : escapeHtml(f.big || f.text);
   const sub = onBreak ? `left · ${f.sub}` : f.sub;
-  const bar = onBreak ? rnBarHtml(rnBreakPart(f.until), '', ` data-rn-break-bar="${Number(f.until)}"`) : typeof f.bar === 'number' ? rnBarHtml(f.bar) : '';
+  const ring = onBreak ? rnRingHtml(rnBreakPart(f.until), '', ` data-rn-break-bar="${Number(f.until)}"`, '', 'is-on-navy rn-hero-ring')
+    : typeof f.bar === 'number' ? rnRingHtml(f.bar, '', '', '', 'is-on-navy rn-hero-ring') : '';
   return `<div class="rn-hero${f.tone ? ' is-' + f.tone : ''}${f.big || onBreak ? '' : ' is-text'}${f.go ? ' is-go' : ''}"${go(f.go)}>
       <span class="rn-hero-b">
         <small>${escapeHtml(f.k || 'First thing')}${boh && !f.k ? `<span class="es" lang="es"> · ${escapeHtml(esText('First thing'))}</span>` : ''}</small>
         <span class="rn-hero-big">${big}</span>
-        ${sub ? `<span class="rn-hero-sub">${escapeHtml(sub)}</span>` : ''}${bar}${es(f.es)}
+        ${sub ? `<span class="rn-hero-sub">${escapeHtml(sub)}</span>` : ''}${es(f.es)}
       </span>
+      ${ring}
       ${f.go ? `<span class="rn-hero-go">${RN_ICON_GO}</span>` : ''}
     </div>`;
 }
@@ -1818,16 +1827,20 @@ function rnLineHtml(r, es, go){
   if(r.chips) return rnPeaChipsHtml(r, es);
   const p = rnParts(r.text), tone = r.tone && r.tone !== 'flag' ? ' is-' + r.tone : '';
   const done = r.go === 'tickets' && r.tone === 'ok';     // nothing waiting on them: a tick, not a zero
-  const lead = done ? `<i class="rn-ic is-ok">${RN_ICONS.check}</i>`
+  const bar = rnBarOf(r);
+  // A count out of a total is a ring with the count in its middle; a share
+  // with no count (a shift's time left) rings the row's own icon.
+  const ring = bar === null || done || String(r.n).length > 5 ? ''
+    : rnRingHtml(bar, r.tone, '', r.n !== '' ? escapeHtml(r.n) : RN_ICONS[r.icon] || '', 'is-sm rn-row-ring');
+  const lead = ring || (done ? `<i class="rn-ic is-ok">${RN_ICONS.check}</i>`
     : r.n !== '' ? `<b class="rn-pill${tone}">${escapeHtml(r.n)}</b>`
     : r.color ? `<i class="rn-dot" style="--dot:${escapeHtml(r.color)}"></i>`
     : r.who ? `<i class="rn-ic rn-av">${escapeHtml(rnInitials(r.who))}</i>`
-    : RN_ICONS[r.icon] ? `<i class="rn-ic">${RN_ICONS[r.icon]}</i>` : '<i class="rn-dot"></i>';
+    : RN_ICONS[r.icon] ? `<i class="rn-ic">${RN_ICONS[r.icon]}</i>` : '<i class="rn-dot"></i>');
   const detail = [p.detail, r.note].filter(Boolean).join(' · ');
-  const bar = rnBarOf(r);
   return `<div class="rn-row${tone}${r.go ? ' is-go' : ''}"${go(r.go)}>
           <span class="rn-n"${r.n !== '' && !done ? '' : ' aria-hidden="true"'}>${lead}</span>
-          <span class="rn-t">${p.kicker ? `<small class="rn-k">${escapeHtml(p.kicker)}</small>` : ''}<b class="rn-v">${escapeHtml(rnCap(p.value))}</b>${detail ? `<span class="rn-d">${escapeHtml(detail)}</span>` : ''}${bar === null ? '' : rnBarHtml(bar, r.tone)}${es(r.es)}</span>
+          <span class="rn-t">${p.kicker ? `<small class="rn-k">${escapeHtml(p.kicker)}</small>` : ''}<b class="rn-v">${escapeHtml(rnCap(p.value))}</b>${detail ? `<span class="rn-d">${escapeHtml(detail)}</span>` : ''}${es(r.es)}</span>
           ${r.go ? `<span class="rn-go">${RN_ICON_GO}</span>` : ''}
         </div>`;
 }
@@ -1908,7 +1921,8 @@ function rnBoxOf(r, card){
   } else if(k === 'scoreboard'){
     Object.assign(box, {icon: 'trophy', name: 'Lead measures', unit: frac ? `of ${frac[2]} on track` : 'on track', detail: after(t)});
   } else if(k === 'leaders'){
-    const names = (p.detail ? '' : p.value).split(', ').filter(x => x && !/^leaders?/.test(x));
+    const names = Array.isArray(r.people) ? r.people.filter(Boolean)
+      : (p.detail ? '' : p.value).split(', ').map(x => x.replace(/…$/, '')).filter(x => x && !/^leaders?/.test(x));
     Object.assign(box, {icon: 'leaders', name: 'Leaders on', unit: 'on the floor', detail: '', who: names});
     if(!Number(n)) Object.assign(box, {unit: '', chip: ['bad', 'No leader on']});
   } else if(k === 'unplaced'){
@@ -1947,14 +1961,18 @@ function rnBreaksBoxHtml(rows, es, go){
           <span class="rn-box-parts">${parts}</span>${rows.map(r => es(r.es)).join('')}
         </div>`;
 }
+const RN_WHO_CIRCLES = 4;
 function rnBoxHtml(r, card, es, go){
   const b = rnBoxOf(r, card), tone = b.chip ? b.chip[0] : r.tone === 'flag' ? 'bad' : r.tone || b.edge || '';
-  const bar = rnBarOf(r);
-  const who = b.who && b.who.length ? `<span class="rn-box-who">${b.who.slice(0, 4).map(w => `<i title="${escapeHtml(w)}">${escapeHtml(rnInitials(w))}</i>`).join('')}<small>${escapeHtml(b.who.join(', '))}</small></span>` : '';
+  const bar = b.chip ? null : rnBarOf(r);
+  // Who: four circles at most, then "+N" for the rest, and every name under
+  // them, wrapping rather than running off the box's edge (Tim, Dec 14 2026).
+  const more = b.who ? b.who.length - RN_WHO_CIRCLES : 0;
+  const who = b.who && b.who.length ? `<span class="rn-box-who">${b.who.slice(0, more > 0 ? RN_WHO_CIRCLES - 1 : RN_WHO_CIRCLES).map(w => `<i title="${escapeHtml(w)}">${escapeHtml(rnInitials(w))}</i>`).join('')}${more > 0 ? `<i class="is-more">+${more + 1}</i>` : ''}<small>${escapeHtml(b.who.join(', '))}</small></span>` : '';
   return `<div class="rn-box${tone ? ' is-' + tone : ''}${r.go ? ' is-go' : ''}"${go(r.go)}>
           <span class="rn-box-name">${RN_BOX_ICONS[b.icon] || RN_BOX_ICONS.dot}<span>${escapeHtml(b.name)}</span></span>
-          <span class="rn-box-val"><b>${escapeHtml(b.val)}</b>${b.unit ? ` <small>${escapeHtml(b.unit)}</small>` : ''}</span>
-          ${b.detail ? `<small class="rn-box-d">${escapeHtml(rnCap(b.detail))}</small>` : ''}${who}${es(r.es)}${bar === null || b.chip ? '' : rnBarHtml(bar, r.tone)}
+          <span class="rn-box-val${bar === null ? '' : ' has-ring'}"><span><b>${escapeHtml(b.val)}</b>${b.unit ? ` <small>${escapeHtml(b.unit)}</small>` : ''}</span>${bar === null ? '' : rnRingHtml(bar, r.tone)}</span>
+          ${b.detail ? `<small class="rn-box-d">${escapeHtml(rnCap(b.detail))}</small>` : ''}${who}${es(r.es)}
           ${b.chip ? `<span class="rn-box-chip is-${b.chip[0]}">${escapeHtml(b.chip[1])}</span>` : ''}
           ${r.go ? `<span class="rn-box-go">${RN_ICON_GO}</span>` : ''}
         </div>`;
@@ -2089,8 +2107,8 @@ setInterval(() => {
   if(!els.length || document.visibilityState !== 'visible') return;
   let over = false;
   els.forEach(el => { const until = Number(el.dataset.rnBreakUntil); el.textContent = rnBreakLeft(until); if(until <= serverNow()) over = true; });
-  document.querySelectorAll('#rightNow [data-rn-break-bar] i').forEach(i => {
-    i.style.width = Math.round(Math.max(0, Math.min(1, rnBreakPart(Number(i.parentNode.dataset.rnBreakBar)))) * 100) + '%';
+  document.querySelectorAll('#rightNow [data-rn-break-bar]').forEach(el => {
+    el.style.setProperty('--p', Math.round(Math.max(0, Math.min(1, rnBreakPart(Number(el.dataset.rnBreakBar)))) * 100));
   });
   if(over) renderRightNow();
 }, 1000);

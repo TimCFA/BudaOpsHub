@@ -272,3 +272,16 @@ class OrdererAmounts(unittest.TestCase):
         js_src = read('static', 'js', 'safe-order.js')
         self.assertIn('changed ? {suggested} : {}', js_src)                 # only kept when it differs
         self.assertNotIn("'suggested'", read('app.py').split('SAFE_ORDER_SHOWN = (')[1].split(')')[0])   # the leads' copy never carries it
+
+
+class TillsAlwaysSetTest(unittest.TestCase):
+    """The cashier tills are always $2,400 (Tim, Dec 15 2026): shown, never typed."""
+
+    def test_tills_fixed(self):
+        page = read('cfa-buda-ops-hub-complete.html')
+        js = read('static', 'js', 'fohoe-and-safecount.js')
+        self.assertIn('id="safeCountTills" value="2,400.00" readonly', page)
+        self.assertIn('const SC_TILLS = 2400;', js)
+        self.assertIn('total += SC_TILLS;', js)
+        self.assertIn('tills: SC_TILLS,', js)
+        self.assertNotIn("getElementById('safeCountTills').value", js)

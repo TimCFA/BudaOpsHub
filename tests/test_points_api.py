@@ -174,7 +174,7 @@ class Wiring(unittest.TestCase):
     def test_admin_category_and_pages(self):
         nav = read('static', 'js', 'bottom-nav.js')
         self.assertIn("{key: 'admin', label: 'Admin'", nav)
-        self.assertIn("views: ['admin', 'points']", nav)
+        self.assertIn("views: ['admin', 'points', 'changefund']", nav)
         links = read('static', 'js', 'page-links.js')
         self.assertIn("admin: '/admin'", links)
         self.assertIn("points: '/admin/points'", links)

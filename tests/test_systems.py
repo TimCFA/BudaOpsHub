@@ -223,5 +223,106 @@ class Wiring(unittest.TestCase):
         self.assertEqual(re.findall(r'#(?!fff\b)[0-9A-Fa-f]{3,6}\b', css), [])
 
 
+class Completion(unittest.TestCase):
+    """Systems completion (Tim, Dec 14 2026): waste, timers and zone resets,
+    each on time over what came due, the number their plain average."""
+    TODAY = date(2026, 12, 14)
+
+    def zone(self, day, at, n):
+        return {f'item {i}': {'initials': 'AR', 'ts': ms(day, at)} for i in range(n)}
+
+    def test_handoff_ends_follow_the_zone_page(self):
+        import re
+        import huddle_api
+        js = read('static', 'js', 'zone-reset.js')
+        js = js[js.index('const zoneResetDayparts = ['):]
+        js = js[:js.index('];')]
+        self.assertEqual([h for h, _ in huddle_api.HANDOFFS], list(SY.HANDOFF_ENDS))
+        found = re.findall(r"\{name: '([^']+)', time: '(\d\d:\d\d)'", js)
+        self.assertEqual(len(found), 5)
+        for name, at in found:
+            end = SY.HANDOFF_ENDS[name]
+            if end is None:
+                self.assertEqual(name, 'Close')
+                continue
+            h, m = map(int, at.split(':'))
+            self.assertEqual(end, f'{h + 1:02d}:{m:02d}', name)
+
+    def test_late_is_not_done(self):
+        days = SY.waste_checks([entry(TUE, '13:00'), entry(TUE, '23:00'), entry(TUE, '15:00', 'boh'), entry(TUE, '21:00', 'boh')],
+                               {}, CFG, TZ, TUE, TUE, ms(TUE + timedelta(days=1), '04:00'))
+        self.assertEqual(SY.waste_day(days[0]['checks']), {'n': 2, 'd': 4})
+
+    def test_timers_by_the_day_they_came_due(self):
+        ev = [{'type': 'reset', 'data': {'timerId': 'a', 'due': ms(TUE, '10:00'), 'status': 'ontime'}},
+              {'type': 'reset', 'data': {'timerId': 'a', 'due': ms(TUE, '11:00'), 'status': 'late'}},
+              {'type': 'miss', 'data': {'timerId': 'b', 'due': ms(TUE, '12:00')}},
+              {'type': 'reset', 'data': {'timerId': 'b', 'due': ms(TUE, '12:00'), 'status': 'missed'}},
+              {'type': 'reset', 'data': {'timerId': 'c', 'due': ms(TUE + timedelta(days=1), '01:00'), 'status': 'ontime'}}]
+        self.assertEqual(SY.timers_by_day(ev, TZ), {TUE.isoformat(): {'n': 2, 'd': 4}})
+
+    def test_a_zone_counts_when_every_item_is_ticked_by_its_handoff(self):
+        ticks = {'Lunch to Mid (1:00pm - 2:00pm)': {'Outside': self.zone(TUE, '13:50', 8), 'The Spot': self.zone(TUE, '14:10', 3),
+                                                    'Restrooms': self.zone(TUE, '13:30', 7)},
+                 'Close': {'Final Check': self.zone(TUE, '22:20', 5), 'Outside': self.zone(TUE, '22:40', 8)}}
+        self.assertEqual(SY.zones_day(TUE, ticks, CFG, TZ), {'n': 2, 'd': 45})
+        fri = {'Close': {'Outside': self.zone(FRI, '23:20', 8)}}
+        self.assertEqual(SY.zones_day(FRI, fri, CFG, TZ)['n'], 1)          # 11:30 PM on a Friday
+        self.assertIsNone(SY.zones_day(SUN, {}, CFG, TZ))
+
+    def test_each_night_reworks_what_is_held_and_keeps_the_rest(self):
+        kept = {'2026-09-01': {'waste': {'n': 4, 'd': 4}, 'zones': {'n': 9, 'd': 45}},
+                '2026-12-01': {'waste': {'n': 1, 'd': 4}, 'zones': {'n': 3, 'd': 45}}}
+        ticks = {TUE.isoformat(): {'Close': {'Outside': self.zone(TUE, '22:00', 8)}}}
+        plan = SY.daily_plan(self.TODAY, kept, [entry(TUE, '13:00')], {}, CFG, TZ, [], ticks)
+        self.assertNotIn('2026-09-01', plan)                     # past what the hub holds: as it was
+        self.assertEqual(plan['2026-12-01']['zones'], {'n': 3, 'd': 45})   # ticks gone: zones kept
+        self.assertEqual(plan['2026-12-01']['waste'], {'n': 0, 'd': 4})    # the log still holds it
+        self.assertEqual(plan[TUE.isoformat()], {'waste': {'n': 1, 'd': 4}, 'zones': {'n': 1, 'd': 45}})
+        self.assertEqual(plan['2026-12-12']['zones'], {'n': 0, 'd': 45})   # open, nothing ticked
+        self.assertNotIn(SUN.isoformat(), plan)                            # closed
+        self.assertNotIn(self.TODAY.isoformat(), plan)                     # not finished
+        self.assertNotIn('2026-12-01', SY.daily_plan(self.TODAY, dict(kept, **plan), [entry(TUE, '13:00')], {}, CFG, TZ, [], ticks))
+
+    def test_the_number_is_the_average_of_the_three(self):
+        daily = {'2026-12-01': {'waste': {'n': 4, 'd': 4}, 'timers': {'n': 40, 'd': 50}, 'zones': {'n': 27, 'd': 45}},
+                 '2026-12-02': {'waste': {'n': 2, 'd': 4}},
+                 '2026-11-30': {'waste': {'n': 3, 'd': 4}},
+                 '2026-12-14': {'waste': {'n': 0, 'd': 4}}}
+        c = SY.completion(daily, self.TODAY)
+        m = c['month']
+        self.assertEqual((m['waste']['rate'], m['timers']['rate'], m['zones']['rate']), (0.75, 0.8, 0.6))
+        self.assertEqual(m['rate'], round((0.75 + 0.8 + 0.6) / 3, 4))
+        self.assertEqual(m['days'], 2)                                     # today isn't finished
+        self.assertEqual([x['month'] for x in c['months']], ['2026-11', '2026-12'])
+        self.assertEqual(c['months'][0]['rate'], 0.75)                     # only waste came due
+        self.assertEqual(c['year']['waste'], {'n': 9, 'd': 12, 'rate': 0.75})
+        self.assertEqual((c['goal'], c['store'], c['since']), (0.9, 'buda', '2026-11-30'))
+        self.assertIsNone(SY.completion({}, self.TODAY)['month']['rate'])
+
+
+class CompletionApi(Api):
+    def test_the_nightly_run_keeps_a_day_per_store_and_the_board_reads_it(self):
+        appmod.app.extensions['systems_daily'].reset()
+        with self.at(ms(date(2026, 12, 9), '09:00')):
+            done = appmod.app.extensions['systems_upkeep']({'waste': {'entries': [entry(TUE, '13:00')]}, 'ops': {}}, [])
+            self.assertIn(TUE.isoformat(), done)
+            self.assertEqual(store[f'systems/daily/buda/{TUE.isoformat()}'], {'waste': {'n': 1, 'd': 4}})
+            self.assertEqual(appmod.app.extensions['systems_upkeep']({'waste': {'entries': [entry(TUE, '13:00')]}, 'ops': {}}, []), [])
+            self.as_('Lee Park', 'lead')
+            body = self.c.get('/api/systems?from=2026-12-07&to=2026-12-09').get_json()
+        self.assertEqual(body['completion']['month']['waste']['n'], 1)
+        self.assertEqual(body['completion']['goal'], 0.9)
+        appmod.app.extensions['systems_daily'].reset()
+
+    def test_the_board_draws_the_number_on_top(self):
+        js = read('static', 'js', 'systems.js')
+        self.assertIn('root.innerHTML = syCompletionHtml(syData.completion)', js)
+        self.assertIn('Systems completion · ', js)
+        self.assertIn('data-sy-month', js)
+        app_src = read('app.py')
+        self.assertIn('_systems_daily_upkeep()', app_src)
+
+
 if __name__ == '__main__':
     unittest.main()

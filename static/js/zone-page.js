@@ -50,9 +50,17 @@ function zrMins(t){ const [h, m] = String(t).split(':').map(Number); return h * 
 function zrClock(min){ const h = Math.floor(min / 60) % 24, m = min % 60; return `${h % 12 || 12}:${String(m).padStart(2, '0')}`; }
 // 100 → "1 h 40 min"
 function zrDur(min){ const m = Math.max(0, Math.round(min)); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; }
-function zrBar(part, tone){
+// Progress the hub's one way (Tim, Dec 14 2026, "By job"): a ring for how
+// much of one thing is done, a bold bar to compare rows ("Progress: rings and
+// bold bars" in theme-cfa.css).
+function zrTone(tone){ return tone === 'ok' ? ' is-good' : tone ? ' is-' + tone : ''; }
+function zrRing(part, tone, inner, cls){
   const pct = Math.round(Math.max(0, Math.min(1, part)) * 100);
-  return `<span class="rn-bar${tone ? ' is-' + tone : ''}" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
+  return `<span class="hub-ring ${cls || 'is-sm'}${zrTone(tone)}" style="--p:${pct}" aria-hidden="true"><b>${inner || ''}</b></span>`;
+}
+function zrMeter(part, tone, label){
+  const pct = Math.round(Math.max(0, Math.min(1, part)) * 100);
+  return `<span class="hub-meter is-sm${zrTone(tone)}${pct < 30 ? ' is-low' : ''}" style="--p:${pct}" aria-hidden="true"><i style="width:${pct}%"></i><b>${label}</b></span>`;
 }
 // Leaders see the whole picture: Team Leads and up, and a manager session
 // (the same people the Safe Count shows to; fohoe-and-safecount.js scHidden).
@@ -142,9 +150,9 @@ function zrDayHtml(nowMin){
           <b class="zr-h-name">${escapeHtml(title)}</b>
           ${meta ? `<span class="zr-h-meta${mine.length ? ' zr-h-mine' : ''}">${meta}</span>` : ''}
           ${flags.map(f => `<span class="zr-h-flag">${escapeHtml(f)}</span>`).join('')}
-          ${h.checked && !h.done || busy ? zrBar(h.total ? h.checked / h.total : 0, behind ? 'bad' : '') : ''}
           ${zrPipsHtml(h, leader)}
         </span>
+        ${h.checked && !h.done || busy ? zrRing(h.total ? h.checked / h.total : 0, behind ? 'bad' : '', `${h.total ? Math.round(h.checked / h.total * 100) : 0}%`, 'is-sm zr-h-ring') : ''}
         <span class="zr-h-go">${ZR_ICON_GO}</span>
       </button>`;
   }).join('');
@@ -199,7 +207,7 @@ function zrBoardHtml(list, leader){
       const who = c.mine ? 'You' : names || (c.done ? 'Done' : c.none ? 'Nobody' : setUps[i] ? '' : '–');
       const n = c.checked && !c.done ? `<small>${c.checked}/${c.total}</small>` : '';
       return `<button type="button" class="zr-b-cell${c.tone ? ' is-' + c.tone : ''}${c.mine ? ' is-mine' : ''}${h.up ? ' is-up' : ''}" data-zr-cell="${escapeHtml(h.dp.name)}" data-zr-zone="${escapeHtml(zone)}" aria-label="${escapeHtml(`${zone}, ${zrHandoffParts(h.dp.name).title}: ${who || 'not set up yet'}, ${c.checked} of ${c.total}`)}">
-          ${c.done ? ZR_ICON_CHECK : ''}<span>${escapeHtml(who)}</span>${n}${c.checked && !c.done ? zrBar(c.checked / c.total) : ''}
+          ${c.done ? ZR_ICON_CHECK : ''}<span>${escapeHtml(who)}</span>${c.checked && !c.done ? zrRing(c.checked / c.total, '', '', 'zr-b-ring') : ''}${n}
         </button>`;
     }).join('');
     return `<span class="zr-b-zone"><i class="rn-ic">${ZONE_ICONS[zone] || ''}</i>${escapeHtml(zone)}</span>${cells}`;
@@ -230,7 +238,7 @@ function zrRecentHtml(){
   return `<section class="zr-recent" aria-label="Zones, the last two weeks">
       <div class="zr-b-top"><h3 class="rn-kicker">Zones · last ${days.length} open days</h3></div>
       <p class="zr-recent-say">${escapeHtml(say)}</p>
-      ${rows.map(r => `<div class="zr-recent-row"><span><i class="rn-ic">${ZONE_ICONS[r.zone] || ''}</i>${escapeHtml(r.zone)}</span>${zrBar(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '')}<b>${r.pct}%</b></div>`).join('')}
+      ${rows.map(r => `<div class="zr-recent-row"><span><i class="rn-ic">${ZONE_ICONS[r.zone] || ''}</i>${escapeHtml(r.zone)}</span>${zrMeter(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '', `${r.pct}%`)}</div>`).join('')}
     </section>`;
 }
 
@@ -304,8 +312,7 @@ function zrLbRowHtml(r, rank, mine){
       <span class="zr-lb-rank">${rank}</span>
       <i class="rn-ic rn-av zr-lb-av">${escapeHtml(zrInitials(r.name))}</i>
       <span class="zr-lb-name"><b>${escapeHtml(mine ? 'You' : suDisplayName(r.name))}</b><small>${r.finished} of ${r.resets} finished</small></span>
-      ${zrBar(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '')}
-      <b class="zr-lb-pct">${r.pct}%</b>
+      ${zrMeter(r.pct / 100, r.pct >= ZR_STAR ? 'ok' : '', `${r.pct}%`)}
     </li>`;
 }
 // The team's own line, always worded as what's next.
@@ -410,10 +417,9 @@ function zrHandoffHtml(h, nowMin){
     const who = mine ? `Your zone${others.length ? ` · with ${others.map(suDisplayName).join(', ')}` : ''}`
       : owners.all.length ? owners.all.map(suDisplayName).join(', ') : none ? 'Nobody yet · tap to pick' : !leader || setUp || done ? '' : `No ${owners.dp ? suShortDaypart(owners.dp.name) : ''} set up yet`;
     return `<button type="button" class="rn-tile zr-zone${done ? ' is-ok' : none ? ' is-bad' : ''}${mine ? ' is-mine' : ''}" data-zone="${escapeHtml(zone)}">
-        <span class="zr-zone-top"><i class="rn-ic${done ? ' is-ok' : ''}">${done ? ZR_ICON_CHECK : ZONE_ICONS[zone] || ''}</i><b class="zr-zone-n">${checked}/${total}</b></span>
+        <span class="zr-zone-top"><i class="rn-ic${done ? ' is-ok' : ''}">${done ? ZR_ICON_CHECK : ZONE_ICONS[zone] || ''}</i>${zrRing(total ? checked / total : 0, done ? 'ok' : none ? 'bad' : '', `${checked}<small>/${total}</small>`, 'is-sm zr-zone-ring')}</span>
         <span class="rn-tile-l">${escapeHtml(zone)}</span>
         ${who ? `<small class="rn-tile-d">${escapeHtml(who)}</small>` : ''}
-        ${zrBar(total ? checked / total : 0, done ? 'ok' : none ? 'bad' : '')}
       </button>`;
   }).join('');
   return `<button type="button" class="zr-back" data-zr-back>${ZR_ICON_BACK}All handoffs</button>
@@ -423,8 +429,8 @@ function zrHandoffHtml(h, nowMin){
         ${label ? `<small>${escapeHtml(label)}</small>` : ''}
         <span class="rn-hero-big">${escapeHtml(title)}</span>
         <span class="rn-hero-sub">${escapeHtml([`${h.zonesDone} of ${h.zonesTotal} zones reset`, !leader ? '' : lead ? `Lead ${suDisplayName(lead)}` : h.done ? '' : 'No Lead Captain yet'].filter(Boolean).join(' · '))}</span>
-        ${zrBar(h.total ? h.checked / h.total : 0)}
       </span>
+      ${zrRing(h.total ? h.checked / h.total : 0, '', '', 'is-on-navy rn-hero-ring')}
     </div>
     <div class="rn-tiles zr-zones">${tiles}</div>`;
 }
@@ -447,7 +453,7 @@ function zrSheetHtml(handoffName, zone){
       <div class="su-pick-titles"><span class="su-pick-kicker">${escapeHtml(title)} · reset</span><h2 id="zrSheetTitle">${escapeHtml(zone)}</h2></div>
       <button type="button" class="su-sheet-close" data-zr-sheet-close aria-label="Close">${ZR_ICON_X}</button>
     </div>
-    <div class="zr-sheet-prog"><b>${checked} of ${total}</b>${zrBar(total ? checked / total : 0, total && checked === total ? 'ok' : '')}</div>
+    <div class="zr-sheet-prog">${zrRing(total ? checked / total : 0, total && checked === total ? 'ok' : '')}<b>${checked} of ${total}</b></div>
     ${who || hand ? `<div class="zr-owners${none ? ' is-none' : ''}">${who}${hand}</div>` : ''}
     <div class="zr-items">${items.map((item, i) => {
       const entry = state[item];

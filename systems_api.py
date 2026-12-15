@@ -25,9 +25,10 @@ tapped, from NONE_OPENS_MIN before the deadline (so the close can't be
 marked at 3 PM). The deadlines, the late nights and the closed days are a setting
 directors change in Manage → Waste (a `config` event). Sundays are closed.
 
-Shaped so other systems (zone resets, food safety, PEAs a day...) can be
-added as more rows of the Systems board: `SYSTEMS` names each, and
-`/api/systems` answers each one's checks in the same shape.
+Systems completion (Dec 14 2026; see "Systems completion" below): waste,
+timers and zone resets, each day kept for good under systems/daily/, add
+up to the one number on top of the board (`completion` on /api/systems),
+by month and the year so far, against the 90% goal.
 
 Who sees it: Team Leads and up (the build's assumption until Tim says),
 with the initials on each check. The Waste page's own line reads today's
@@ -220,6 +221,223 @@ def summary(days):
     return out
 
 
+# ----- Systems completion (Tim, Dec 14 2026) ----------------------------------
+# "One of our goals for 2027 will be to end the year at a 90% systems
+# completion ... It'll likely be one of our KPIs that we look at a lot." He
+# took the definition as recommended: three systems for now (waste logging
+# by its deadlines, timers reset on time, zone resets finished by their
+# handoff; leadership transition lists come later), each the share of what
+# came due that was done by its deadline, late counted as not done, and the
+# number is the plain average of the three (equal weight: timers come due
+# dozens of times a day and zones 45, waste four). Read by month, with the
+# year so far beside it.
+#
+# Every finished open day becomes one small record kept for good under
+# systems/daily/<store>/<date>: {waste, timers, zones}, each {n: on time,
+# d: came due} or left out when the hub can't tell. The waste log is kept 90
+# days and zone ticks 14, so a day is worked out again each night while
+# what it reads is still held (a late edit counts) and kept as it stands
+# after that. The store's key is in the path so a second store's days sit
+# beside these.
+STORE_KEY = 'buda'
+DAILY = f'{ROOT}/daily/{STORE_KEY}'
+GOAL = 0.9
+KPI_SYSTEMS = (
+    ('waste', 'Waste logged by its deadlines'),
+    ('timers', 'Timers reset on time'),
+    ('zones', 'Zone resets done by their hand-off'),
+)
+DAILY_BACK = 85          # days worked out again each night (inside the 90 the waste log keeps)
+TICKS_HELD = 13          # zone ticks are kept 14 days (list_tally.KEEP_DAYS); one spare
+# When each zone reset hand-off has to be done: the end of its hour
+# (zone-reset.js zoneResetDayparts: its time + 60 minutes, zrDay), and Close
+# by the close deadline above (the waste one: 10:30 PM, 11:30 PM Fri-Sat).
+HANDOFF_ENDS = {
+    'Breakfast to Lunch (10:30am - 11:30am)': '11:30',
+    'Lunch to Mid (1:00pm - 2:00pm)': '14:00',
+    'Mid to Dinner (4:00pm - 5:00pm)': '17:00',
+    'Dinner to Late Night (7:00pm - 8:00pm)': '20:00',
+    'Close': None,
+}
+
+
+def waste_day(day_checks):
+    """{n, d} for one day's waste checks: on time over those whose deadline
+    has passed (on time, late or missed); None when none has."""
+    done = [c for c in day_checks if c['status'] in ('ok', 'late', 'miss')]
+    if not done:
+        return None
+    return {'n': sum(1 for c in done if c['status'] == 'ok'), 'd': len(done)}
+
+
+def timers_by_day(events, tz):
+    """{date iso: {n, d}}: each day's timer cycles (by when they came due,
+    the store day starting at 4 AM), on time over all of them. A cycle the
+    server wrote a miss for stays a miss (huddle_api.timer_cycles' rule)."""
+    done, missed = {}, set()
+    for e in events or ():
+        d = e.get('data') if isinstance(e, dict) else None
+        if not isinstance(d, dict):
+            continue
+        due = d.get('due')
+        if not isinstance(due, (int, float)) or isinstance(due, bool):
+            continue
+        key = (d.get('timerId'), int(due))
+        if e.get('type') == 'miss' or (e.get('type') == 'reset' and d.get('status') == 'missed'):
+            missed.add(key)
+        elif e.get('type') == 'reset' and d.get('status') in ('ontime', 'late'):
+            done[key] = d['status']
+    out = {}
+    for key in set(done) | missed:
+        day = (datetime.fromtimestamp(key[1] / 1000, tz) - timedelta(hours=DAY_STARTS)).date().isoformat()
+        v = out.setdefault(day, {'n': 0, 'd': 0})
+        v['d'] += 1
+        if key not in missed and done.get(key) == 'ontime':
+            v['n'] += 1
+    return out
+
+
+def _tick_at(mark):
+    """When an item was ticked: its `ts`, True for an old tick with no time
+    (counted as on time: the hub can't say otherwise), None when not ticked."""
+    if isinstance(mark, dict):
+        ts = mark.get('ts')
+        return int(ts) if isinstance(ts, (int, float)) and not isinstance(ts, bool) else True
+    return True if mark else None
+
+
+def zones_day(day, ticks, cfg, tz):
+    """{n, d} for one open day's zone resets: every zone at every hand-off
+    (45), done when each of its items was ticked by the hand-off's end.
+    `ticks` is that day's zoneChecklistState ({handoff: {zone: {item: mark}}})."""
+    import huddle_api                      # its zones and hand-offs are the hub's one list
+    dl = deadlines(day, cfg, tz)
+    if not dl:
+        return None
+    ticks = ticks if isinstance(ticks, dict) else {}
+    n = d = 0
+    for handoff, _ in huddle_api.HANDOFFS:
+        end = HANDOFF_ENDS.get(handoff)
+        due = _at(day, end, tz) if end else dl['close']
+        marks = ticks.get(handoff) if isinstance(ticks.get(handoff), dict) else {}
+        for zone, total in huddle_api.ZONE_ITEMS.items():
+            d += 1
+            items = marks.get(zone) if isinstance(marks.get(zone), dict) else {}
+            on_time = 0
+            for mark in items.values():
+                at = _tick_at(mark)
+                if at is True or (at is not None and at <= due):
+                    on_time += 1
+            if on_time >= total:
+                n += 1
+    return {'n': n, 'd': d}
+
+
+def daily_plan(today, kept, entries, nones, cfg, tz, timer_events, ticks):
+    """{date iso: record} to write: each finished open day of the last
+    DAILY_BACK, worked out from what the hub still holds, a part the hub
+    can no longer tell (its source trimmed) kept as it was. Only records
+    that changed. `today` is the store's date; `ticks` zoneChecklistState."""
+    kept = kept if isinstance(kept, dict) else {}
+    ticks = ticks if isinstance(ticks, dict) else {}
+    first_tick = min((k for k in ticks if isinstance(k, str) and re.match(r'^\d{4}-\d{2}-\d{2}$', k)), default=None)
+    start, end = today - timedelta(days=DAILY_BACK), today - timedelta(days=1)
+    now = int(datetime.combine(today, _time(DAY_STARTS, 0), tz).timestamp() * 1000)
+    waste = {d['date']: waste_day(d['checks']) for d in waste_checks(entries, nones, cfg, tz, start, end, now)} if start <= end else {}
+    timers = timers_by_day(timer_events, tz)
+    out = {}
+    day = start
+    while day <= end:
+        iso = day.isoformat()
+        if deadlines(day, cfg, tz):
+            old = kept.get(iso) if isinstance(kept.get(iso), dict) else {}
+            zones = None
+            if day >= today - timedelta(days=TICKS_HELD) and first_tick and iso >= first_tick:
+                zones = zones_day(day, ticks.get(iso), cfg, tz)
+            rec = {}
+            for key, got in (('waste', waste.get(iso)), ('timers', timers.get(iso)), ('zones', zones)):
+                val = got if got is not None else old.get(key)
+                if isinstance(val, dict):
+                    rec[key] = {'n': int(val.get('n') or 0), 'd': int(val.get('d') or 0)}
+            if rec and rec != {k: v for k, v in old.items() if k in ('waste', 'timers', 'zones')}:
+                out[iso] = rec
+        day += timedelta(days=1)
+    return out
+
+
+def _rate(v):
+    return round(v['n'] / v['d'], 4) if v and v.get('d') else None
+
+
+def _add_up(records):
+    """{waste, timers, zones: {n, d, rate}, rate, days} over some days' records.
+    The overall rate is the plain average of the systems that had anything
+    come due (equal weight)."""
+    out = {k: {'n': 0, 'd': 0} for k, _ in KPI_SYSTEMS}
+    days = 0
+    for rec in records:
+        days += 1
+        for k, _ in KPI_SYSTEMS:
+            v = rec.get(k)
+            if isinstance(v, dict):
+                out[k]['n'] += int(v.get('n') or 0)
+                out[k]['d'] += int(v.get('d') or 0)
+    rates = []
+    for k, _ in KPI_SYSTEMS:
+        out[k]['rate'] = _rate(out[k])
+        if out[k]['rate'] is not None:
+            rates.append(out[k]['rate'])
+    out['rate'] = round(sum(rates) / len(rates), 4) if rates else None
+    out['days'] = days
+    return out
+
+
+def completion(daily, today):
+    """The number for the board: each month on record (oldest first, the
+    last 12 at most), the current month and the year so far, finished days
+    only."""
+    daily = daily if isinstance(daily, dict) else {}
+    recs = {k: v for k, v in daily.items() if isinstance(v, dict) and isinstance(k, str) and k < today.isoformat()}
+    by_month = {}
+    for iso, rec in recs.items():
+        by_month.setdefault(iso[:7], []).append(rec)
+    months = [dict(_add_up(by_month[m]), month=m) for m in sorted(by_month)[-12:]]
+    year = str(today.year)
+    return {'goal': GOAL, 'store': STORE_KEY, 'systems': [{'key': k, 'label': l} for k, l in KPI_SYSTEMS],
+            'month': dict(_add_up(by_month.get(today.isoformat()[:7], [])), month=today.isoformat()[:7]),
+            'year': dict(_add_up([r for k, r in recs.items() if k.startswith(year)]), year=year),
+            'months': months, 'since': min(recs) if recs else None}
+
+
+class Daily:
+    """The daily records, read from Firebase once and written through."""
+
+    def __init__(self, ref):
+        self.ref = ref
+        self.lock = threading.RLock()
+        self.days = None
+
+    def reset(self):
+        self.days = None
+
+    def all(self):
+        with self.lock:
+            if self.days is None:
+                try:
+                    got = self.ref(DAILY).get()
+                except Exception as e:
+                    print(f'[SYSTEMS] daily not read: {type(e).__name__}')
+                    raise Unavailable()
+                self.days = dict(got) if isinstance(got, dict) else {}
+            return self.days
+
+    def put(self, iso, rec):
+        self.ref(f'{DAILY}/{iso}').set(rec)
+        with self.lock:
+            if self.days is not None:
+                self.days[iso] = rec
+
+
 class Store:
     """Every event in memory, read once from Firebase and written through;
     another server's events are picked up every SYNC_SECONDS."""
@@ -280,6 +498,8 @@ def register(app, me, entries, ref, tz):
     reference; `tz` the store's time zone."""
     store = Store(ref)
     app.extensions['systems_store'] = store
+    daily = Daily(ref)
+    app.extensions['systems_daily'] = daily
 
     def now_ms():
         return _now_ms()
@@ -320,9 +540,29 @@ def register(app, me, entries, ref, tz):
         now = now_ms()
         b = min(b, store_day(now))                  # days still to come have nothing to say
         days = waste_checks(entries(), nones, cfg, tz, a, b, now) if a <= b else []
+        try:
+            done = completion(daily.all(), store_day(now))
+        except Unavailable:
+            done = None                             # the board still shows the waste checks
         return jsonify({'systems': {'waste': {'label': SYSTEMS['waste']['label'], 'days': days, 'summary': summary(days)}},
                         'config': cfg, 'lateMin': LATE_MIN, 'today': store_day(now).isoformat(),
-                        'canSet': p['role'] in SETTERS})
+                        'canSet': p['role'] in SETTERS, 'completion': done})
+
+    def upkeep(sections, timer_events):
+        """One nightly run (app.py, beside the lists upkeep): each finished
+        day's record written where it changed. Returns the days written."""
+        store.ensure()
+        cfg, nones = fold(store.events.values())
+        today = store_day(now_ms())
+        sections = sections if isinstance(sections, dict) else {}
+        waste = sections.get('waste') if isinstance(sections.get('waste'), dict) else {}
+        ops = sections.get('ops') if isinstance(sections.get('ops'), dict) else {}
+        todo = daily_plan(today, daily.all(), waste.get('entries') or [], nones, cfg, tz, timer_events,
+                          ops.get('zoneChecklistState'))
+        for iso in sorted(todo):
+            daily.put(iso, todo[iso])
+        return sorted(todo)
+    app.extensions['systems_upkeep'] = upkeep
 
     @app.route('/api/systems/today')
     def systems_today():

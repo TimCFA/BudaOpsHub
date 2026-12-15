@@ -31,13 +31,13 @@ button.acp-banner{cursor:pointer;}
 .acp-zero input{width:18px;height:18px;margin:0;}
 
 /* the ladder track: 0 to 100, a mark at each step */
-.acp-track{position:relative;display:block;height:6px;margin-top:9px;border-radius:4px;background:var(--inset-track);}
-.acp-track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cfa-navy);}
+.acp-track{position:relative;display:block;height:18px;margin-top:8px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.acp-track i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--cfa-navy);}
 .acp-track.is-mid i{background:var(--warn);}
 .acp-track.is-high i{background:var(--cfa-red);}
-.acp-track s{position:absolute;top:-2px;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:var(--inset-line);}
+.acp-track s{position:absolute;top:3px;width:2px;height:12px;margin-left:-1px;border-radius:1px;background:var(--inset-line);}
 .acp-track s.is-past{background:var(--text-primary);opacity:.45;}
-.acp-track.is-on-banner{height:8px;margin-top:12px;background:rgba(255,255,255,.28);}
+.acp-track.is-on-banner{height:22px;margin-top:12px;background:rgba(255,255,255,.28);}
 .acp-track.is-on-banner i{background:#fff;}
 .acp-track.is-on-banner s{background:rgba(255,255,255,.55);}
 .acp-track.is-on-banner s.is-past{background:#fff;opacity:1;}

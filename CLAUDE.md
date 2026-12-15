@@ -145,6 +145,18 @@ came in, so it is a ratchet: no stylesheet may hold more off-scale sizes or
 spacings than it did (`BASELINE` in the test), a new stylesheet none; lower
 a file's number when a rework brings it down. New rules use the tokens.
 
+Motion (Tim, Dec 14 2026: "It's starting to feel a little choppy and
+slow"; `tests/test_motion.py`): quick and only where it helps. A page
+change is a 0.12 s fade, opacity only; Home's and Zone Resets' rise and bar
+fill are still within about half a second of the tap; a sheet slides in
+under a quarter second. Animate `transform` and `opacity` only, never
+layout or a shadow every frame (a pulse is a ring on `::after` that fades),
+never `transition:all`, and every animation sits under
+`prefers-reduced-motion:no-preference` or is switched off under `reduce`.
+Saved data that comes in while a finger is on the glass or the page is
+still scrolling waits until it is still (`stateMoving`, `stateWhenStill`
+in storage.js) before the page redraws.
+
 One way to confirm (Tim, Dec 13 2026: "Yes" to B; `static/js/confirm-sheet.js`,
 `hubConfirm`, "One way to confirm" in theme-cfa.css, prefix `cf`): every
 "Are you sure?" asks on the hub's own sheet, never the browser's
@@ -156,6 +168,17 @@ is the kitchen's (`es`). `if(!(await hubConfirm({title, body, ok, danger})))
 return;` in an async handler. A page's own in-row ask (Team and sign-in's
 `tlAsk`, Points' removal that asks why) stays. Tests:
 `tests/test_confirm_sheet.py`, which fails if a `confirm()` comes back.
+
+Progress the one way (Tim, Dec 14 2026: "I don't like the thin lines that
+we so frequently use through the site to measure progress or amounts"; of
+four mock-ups he picked D, "By job"; project files, `progress-visuals/`):
+a ring (`.hub-ring`, `--p` 0 to 100, the count or an icon in its middle)
+says how much of one thing is done, a bold bar (`.hub-meter`, the number
+inside, an optional goal mark) compares rows; both in "Progress: rings and
+bold bars" in theme-cfa.css, written inline (no helper, so a page's logic
+still runs alone in node). Tones are the status tokens; `.is-on-navy` on a
+banner. Never a bar, track or meter under 12px again
+(`tests/test_progress_visuals.py`; Scoreboards → Systems follows in #481).
 
 "Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
 while a change hasn't reached the server, a save that failed and waits to
@@ -440,6 +463,10 @@ banner's label is a tag. A new kind of count gets its name and words in
 `rnBoxOf`; one it doesn't know still shows its own words over its count.
 Only the look: rows, taps and Edit Home are as they were. Tests: TheLook in
 `tests/test_right_now.py`.
+Leaders on (Tim, Dec 14 2026: "Leaders names trailing off"): every leader
+on rides on the row as `people`, so the box shows four circles at most
+(three and "+N" past four) and every name under them, wrapping to two
+lines on a phone, never cut at the box's edge.
 
 What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
 like to be really intentional with the home page"; he answered a list of 21,
@@ -926,6 +953,24 @@ record each, never a saved-state section; the waste entries are read only.
 A later system (zone resets, food safety, PEAs a day) is another row in
 `SYSTEMS`. Tests: `tests/test_systems.py`.
 
+Systems completion (Tim, Dec 14 2026: "end the year at a 90% systems
+completion ... one of our KPIs that we look at a lot"; he took the
+recommended definition): the number on top of Scoreboards → Systems. Three
+systems for now: waste logged by its deadlines, timers reset on time, zone
+resets done by their hand-off (every item of a zone ticked by the end of
+its hand-off's hour, `HANDOFF_ENDS`, Close by the close deadline; 45 a
+day). Leadership transition lists are left out until Tim defines them.
+Each is on time over what came due, late counts as not done, and the
+number is the plain average of the three (equal weight, never pooled by
+count). By month (this one so far, a tapped month), the year so far beside
+it, the months as bars against 90%. Each finished open day is one record
+kept for good under `systems/daily/<store>/<date>` (`STORE_KEY`, so a
+second store's days sit beside), written beside the lists upkeep and
+worked out again while its sources are held (`daily_plan`: the waste log's
+90 days, zone ticks' 14); a part the hub can no longer tell keeps what was
+written. Read once and kept in memory (`Daily`). Tests: Completion in
+`tests/test_systems.py`.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's
@@ -1243,6 +1288,27 @@ by its own page's rule (Points with its To do count, Add a team member,
 the PIN report for the owner, the Forms inbox, Hospitality Supplies,
 Approved Vendors, Celebrate's Coming up). It shows only to someone who can
 open a row. A new admin tool is a row in `ADMIN`, not a Home card.
+
+## Change fund
+
+The change fund's order moved to Admin (Tim, Dec 14 2026: "simplify the
+team lead facing one and move the ordering piece to the admin tab"):
+Admin → Change Fund (`/admin/change-fund`, a manager session: directors,
+the manager PIN, the Admin Team) holds the change order for the bank as it
+was (safe-order.js `renderSafeOrder`, its build-tos, Copy order, Mark as
+ordered). The Safe Count keeps one card at its top for Team Leads and up
+(`renderSafeOrderStatus`): the order on its way as one line of what's
+coming with It arrived (one that arrived shows two days), and a small
+"Short on change? Ask for an emergency order" (change-fund.js, prefix
+`chf`; `change_fund_api.py`): what's short as chips, a line of note, one
+ask at a time (a second leader sees the first's), Take it back for the one
+who asked. Waiting is amber on the leaders' card; for those who order it
+is red on Needs you (`chfNeedsYou`, never Home) and on top of Change Fund,
+where Mark as ordered answers it (`chfAnswerOpen`) or "Handled another
+way" takes a line the leader sees. Events under `changeFund/events/<id>`
+in Firebase, never a saved-state section. The log is a row a count, a tap
+for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
+`tests/test_safe_order.py`.
 
 ## Accountability Points
 

@@ -97,8 +97,7 @@ function phStepsHtml(r, labels, es){
     return `<li class="ph-step is-${phTier(v)}${isWeak ? ' is-weak' : ''}">
         <span class="ph-step-n">${i + 1}</span>
         <span class="ph-step-name">${phH(names ? names[i] : `Step ${i + 1}`)}${isWeak ? ` <span class="ph-weak">Weakest step${es('Weakest step')}</span>` : ''}</span>
-        <span class="ph-step-bar"><i style="width:${pct.toFixed(0)}%"></i></span>
-        <span class="ph-step-v">${Number(v).toFixed(Number(v) % 1 ? 2 : 0)}</span>
+        <span class="hub-meter is-sm ph-step-bar${pct < 30 ? ' is-low' : ''}" style="--p:${pct.toFixed(0)}"><i style="width:${pct.toFixed(0)}%"></i><b>${Number(v).toFixed(Number(v) % 1 ? 2 : 0)}</b></span>
       </li>`;
   }).join('')}</ol>`;
 }
