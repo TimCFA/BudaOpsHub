@@ -51,6 +51,11 @@ function syInitials(name){
   return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[w.length - 1][0]).toUpperCase();
 }
 function syPct(r){ return r == null ? '–' : Math.floor(r * 100 + 1e-9) + '%'; }
+// A bold bar with its share inside (Progress: rings and bold bars, theme-cfa.css).
+function syMeter(r, goal, label){
+  const p = r == null ? 0 : Math.max(0, Math.min(100, Math.round(r * 100)));
+  return `<span class="hub-meter is-${syTone(r)}${p < 30 ? ' is-low' : ''}" style="--p:${p}" role="img" aria-label="${syEsc((label ? label + ': ' : '') + syPct(r))}"><i style="width:${p}%"></i><b>${syEsc(syPct(r))}</b>${goal ? `<s style="left:${Math.round(goal * 100)}%"></s>` : ''}</span>`;
+}
 function syTone(r){ return r == null ? 'none' : r >= 0.9 ? 'good' : r >= 0.75 ? 'warn' : 'bad'; }
 
 // The period's first and last day (store weeks are Monday to Sunday).
@@ -182,7 +187,7 @@ function syCount(key, v){
 function syCompletionHtml(c){
   if(!c){
     return `<div class="tr-banner is-navy sy-banner sy-kpi"><span class="tr-banner-k">Systems completion</span>
-      <span class="tr-banner-big sy-big">–</span><span class="tr-banner-sub">${syEsc(syData ? 'Couldn’t read the days kept. Try again in a moment.' : 'Loading…')}</span></div>`;
+      <span class="tr-banner-sub">${syEsc(syData ? 'Couldn’t read the days kept. Try again in a moment.' : 'Loading…')}</span></div>`;
   }
   const months = c.months || [];
   const cur = c.month || {};
@@ -195,15 +200,15 @@ function syCompletionHtml(c){
   const sub = m.rate == null
     ? (c.since ? 'Nothing has come due yet this month.' : 'The first days are counted tonight.')
     : `Goal ${goalPct}%${year.rate != null ? ` · ${syEsc(year.year)} so far ${syPct(year.rate)}` : ''}`;
+  const p = m.rate == null ? 0 : Math.round(m.rate * 100);
   const banner = `<div class="tr-banner is-navy sy-banner sy-kpi"><span class="tr-banner-k">Systems completion · ${syEsc(label)}</span>
-    <span class="tr-banner-big sy-big">${syEsc(syPct(m.rate))}</span><span class="tr-banner-sub">${sub}</span>
-    ${m.rate != null ? `<span class="tr-banner-bar sy-kpi-bar"><i style="width:${Math.round(m.rate * 100)}%"></i><em style="left:${goalPct}%" aria-hidden="true"></em></span>` : ''}</div>`;
+    <span class="sy-kpi-row"><span class="hub-ring is-lg is-on-navy has-goal${m.rate != null ? ' is-' + syTone(m.rate) : ''}" style="--p:${p};--g:${goalPct}" role="img" aria-label="${syEsc(`${syPct(m.rate)} against a ${goalPct}% goal`)}"><b>${syEsc(syPct(m.rate))}</b></span>
+    <span class="tr-banner-sub">${sub}</span></span></div>`;
   const rows = (c.systems || []).map(({key, label: name}) => {
     const v = m[key] || {};
     return `<div class="tr-row sy-sys is-${syTone(v.rate)}"><span class="tr-grow"><b>${syEsc(name)}</b>
       <span class="sy-sub">${syEsc(syCount(key, v))}</span>
-      <span class="sy-bar" aria-hidden="true"><i style="width:${Math.round((v.rate || 0) * 100)}%"></i></span></span>
-      <span class="sy-pct">${syEsc(syPct(v.rate))}</span></div>`;
+      ${syMeter(v.rate, goal, name)}</span></div>`;
   }).join('');
   const card = `<section class="tr-card"><h3 class="tr-eyebrow">The systems <span class="tr-count">${syEsc(label)}</span></h3>${rows}
     <p class="sy-foot">Each is the share of what came due that was done by its deadline; late counts as not done. The number is the average of the three, so each counts the same. Leadership transition lists join once they’re set.</p></section>`;
@@ -241,12 +246,11 @@ function syRender(){
     const when = k === 'lunch' ? 'Front and Kitchen' : `${syClock(cfg.close)}${lateNights ? `, ${syClock(cfg.closeLate)} ${lateNights}` : ''}`;
     return `<div class="tr-row sy-sys is-${tone}"><span class="tr-grow"><b>${syEsc(name)}</b>
       <span class="sy-sub">${syEsc(when)} · ${v.checks ? `${v.ok} of ${v.checks} on time` : 'nothing to count yet'}</span>
-      <span class="sy-bar" aria-hidden="true"><i style="width:${Math.round((v.rate || 0) * 100)}%"></i></span></span>
-      <span class="sy-pct">${syEsc(syPct(v.rate))}</span></div>`;
+      ${syMeter(v.rate, 0, name)}</span></div>`;
   }).join('');
   const sysCard = `<section class="tr-card"><h3 class="tr-eyebrow">Waste logged <span class="tr-count">${syEsc(syPeriodWord())}</span></h3>
-    <div class="tr-row sy-sys is-${syTone(all.rate)} sy-all"><span class="tr-grow"><b>On time, both deadlines</b><span class="sy-sub">${syEsc(wasteSub)}</span></span>
-      <span class="sy-pct">${syEsc(syPct(all.rate))}</span></div>${rows}</section>`;
+    <div class="tr-row sy-sys is-${syTone(all.rate)} sy-all"><span class="hub-ring is-${syTone(all.rate)}" style="--p:${Math.round((all.rate || 0) * 100)}" role="img" aria-label="${syEsc('On time: ' + syPct(all.rate))}"><b>${syEsc(syPct(all.rate))}</b></span>
+      <span class="tr-grow"><b>On time, both deadlines</b><span class="sy-sub">${syEsc(wasteSub)}</span></span></div>${rows}</section>`;
   const head = `<tr><th scope="col"></th>${SY_SIDES.map(([, sl]) => SY_WINDOWS.map(([wk]) => `<th scope="col">${sl}<br>${wk === 'lunch' ? syEsc(syClock(cfg.lunch).replace(':00', '')) : 'close'}</th>`).join('')).join('')}</tr>`;
   const body = w.days.slice().reverse().map(d => {
     const by = {}; d.checks.forEach(c => { by[c.side + c.window] = c; });

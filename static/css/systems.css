@@ -8,17 +8,15 @@
 .sy-step{flex:none;width:46px;min-height:46px;border:1px solid var(--inset-line);border-radius:14px;background:var(--cfa-white);color:var(--text-primary);font:600 24px/1 var(--font-ui);cursor:pointer;}
 .sy-step:disabled{opacity:.35;cursor:default;}
 .sy-when{flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:14px;background:var(--inset);font:700 17px/1.15 var(--font-display);color:var(--text-primary);text-align:center;}
-.tr-banner .sy-big{font-size:44px;line-height:1;}
 .sy-note{margin:0;font-size:14px;color:var(--text-secondary);line-height:1.45;}
 .sy-foot{margin:0;padding:8px 16px 14px;font-size:12.5px;color:var(--text-secondary);line-height:1.4;}
 .sy-sub{display:block;font-size:13px;color:var(--text-secondary);margin-top:2px;}
 .sy-sys{cursor:default;}
 .sy-sys b{font-size:15px;}
-.sy-pct{flex:none;font:700 24px/1 var(--font-display);color:var(--text-primary);font-variant-numeric:tabular-nums;}
-.sy-bar{display:block;height:6px;margin-top:8px;border-radius:4px;background:var(--inset-track);}
-.sy-bar i{display:block;height:100%;border-radius:4px;background:var(--good);}
-.sy-sys.is-warn .sy-bar i{background:var(--warn);}
-.sy-sys.is-bad .sy-bar i{background:var(--bad);}
+.sy-sys .hub-meter{margin-top:8px;}
+.sy-all{gap:14px;}
+.sy-kpi-row{display:flex;align-items:center;gap:16px;margin-top:6px;}
+.sy-kpi-row .tr-banner-sub{flex:1;min-width:0;}
 .sy-scroll{overflow-x:auto;padding:0 10px;}
 .sy-grid{width:100%;border-collapse:collapse;font-size:13px;}
 .sy-grid th{padding:4px 2px;font-size:11.5px;font-weight:600;color:var(--text-secondary);text-align:center;line-height:1.2;}
@@ -62,8 +60,6 @@
 /* Systems completion (Dec 14 2026): the number on top of the board, its
    three systems, and month by month against the goal. */
 .sy-kpi{margin-bottom:14px;}
-.sy-kpi-bar{position:relative;height:8px;}
-.sy-kpi-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:#fff;opacity:.9;}
 .sy-h{margin:22px 2px 10px;font:700 var(--fs-h4)/1.2 var(--font-display);color:var(--text-primary);}
 .sy-all{border-bottom:1px solid var(--border);}
 .sy-months{display:flex;align-items:flex-end;gap:6px;height:150px;margin:4px 14px 0;}

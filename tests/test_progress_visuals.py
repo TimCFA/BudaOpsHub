@@ -17,9 +17,9 @@ JS = os.path.join(ROOT, 'static', 'js')
 
 # Not progress or amounts: a shift's span on the Schedule Builder's day line.
 NOT_PROGRESS = {'.sd-track'}
-# Scoreboards → Systems is reworked in its own pull request (#481), which
-# brings .sy-bar onto the ring and the bold bar.
-ELSEWHERE = {'systems.css'}
+# Every stylesheet is held to it (Scoreboards → Systems came onto the ring
+# and the bold bar with #481).
+ELSEWHERE = set()
 MIN_PX = 12
 
 
