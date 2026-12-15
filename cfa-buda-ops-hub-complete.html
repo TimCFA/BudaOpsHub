@@ -613,7 +613,8 @@
 
         <div class="eoi-field">
           <label>Cashier Tills Total ($)</label>
-          <input type="number" min="0" step="0.01" id="safeCountTills" value="0" placeholder="Combined total from all cashier tills">
+          <input type="text" id="safeCountTills" value="2,400.00" readonly aria-describedby="safeCountTillsNote" style="background:var(--cfa-light);color:var(--text-secondary);cursor:not-allowed;">
+          <p id="safeCountTillsNote" style="font-size:var(--fs-meta);color:var(--text-secondary);margin:4px 0 0;">The tills are always set to $2,400.</p>
         </div>
 
         <div class="gx-section-subtitle" style="margin:4px 0 10px;">Coin Rolls</div>

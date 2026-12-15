@@ -242,6 +242,10 @@ async function scLoadToday(){
 // Smallest first on the form and in the log (Tim, Oct 21 2026).
 const SC_ROLL_ORDER = ['Nickels', 'Dimes', 'Quarters'];
 
+// The cashier tills are always set to $2,400 (Tim, Dec 15 2026), so the
+// form shows it and nobody types it.
+const SC_TILLS = 2400;
+
 function scBillRow(inp){
   const amount = parseFloat(inp.value) || 0;
   const val = parseFloat(inp.dataset.value);
@@ -252,8 +256,7 @@ function scBillRow(inp){
 
 function calcSafeCountTotal(){
   let total = 0;
-  const tills = parseFloat(document.getElementById('safeCountTills').value) || 0;
-  total += tills;
+  total += SC_TILLS;
   document.querySelectorAll('.denom-input').forEach(inp=>{
     const row = scBillRow(inp);
     total += row.amount;
@@ -311,7 +314,7 @@ document.getElementById('safeCountForm').addEventListener('submit', async (e)=>{
     shift: document.getElementById('safeCountShift').value,
     countedBy: document.getElementById('safeCountBy').value,
     witness: document.getElementById('safeCountWitness').value,
-    tills: parseFloat(document.getElementById('safeCountTills').value) || 0,
+    tills: SC_TILLS,
     denoms,
     bills,
     coinRolls,
