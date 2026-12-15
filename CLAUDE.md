@@ -463,6 +463,10 @@ banner's label is a tag. A new kind of count gets its name and words in
 `rnBoxOf`; one it doesn't know still shows its own words over its count.
 Only the look: rows, taps and Edit Home are as they were. Tests: TheLook in
 `tests/test_right_now.py`.
+Leaders on (Tim, Dec 14 2026: "Leaders names trailing off"): every leader
+on rides on the row as `people`, so the box shows four circles at most
+(three and "+N" past four) and every name under them, wrapping to two
+lines on a phone, never cut at the box's edge.
 
 What each tier sees was gone through line by line (Tim, Dec 6 2026: "I'd
 like to be really intentional with the home page"; he answered a list of 21,

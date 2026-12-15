@@ -659,7 +659,9 @@ function rnLeadCard(v, day, store){
       if(g.open.length) later.push({side, dp, n: g.open.length});
     }));
     const leaders = sides.flatMap(side => rnRoster(side, today).filter(p => p.leader && rosterOverlaps(p, day.now, day.now + 1)).map(p => p.name));
-    rows.push(rnRow(String(leaders.length), leaders.length ? `leader${leaders.length === 1 ? '' : 's'} on: ${leaders.slice(0, 4).map(suDisplayName).join(', ')}${leaders.length > 4 ? '…' : ''}` : 'leaders on the schedule right now', '', '', leaders.length ? '' : 'bad'));
+    // Every leader on rides along as `people` (the line's words stop at four),
+    // so the box's circles and names never come up short of its count.
+    rows.push(rnWith(rnRow(String(leaders.length), leaders.length ? `leader${leaders.length === 1 ? '' : 's'} on: ${leaders.slice(0, 4).map(suDisplayName).join(', ')}${leaders.length > 4 ? '…' : ''}` : 'leaders on the schedule right now', '', '', leaders.length ? '' : 'bad'), {people: leaders.map(suDisplayName)}));
     const more = r => { r.more = true; rows.push(r); };
     if(later.length) more(rnRow(String(later.reduce((s, x) => s + x.n, 0)), `open later today: ${later.slice(0, 3).map(x => `${rnShort(x.dp.name)} ${x.side.toUpperCase()} ${x.n}`).join(', ')}`, '', `setups:${later[0].side}|${today}|${later[0].dp.name}`, 'warn'));
     // Waste is off Home (Tim, Dec 6 2026): it has the chip in the header and its own scoreboard.
@@ -1919,7 +1921,8 @@ function rnBoxOf(r, card){
   } else if(k === 'scoreboard'){
     Object.assign(box, {icon: 'trophy', name: 'Lead measures', unit: frac ? `of ${frac[2]} on track` : 'on track', detail: after(t)});
   } else if(k === 'leaders'){
-    const names = (p.detail ? '' : p.value).split(', ').filter(x => x && !/^leaders?/.test(x));
+    const names = Array.isArray(r.people) ? r.people.filter(Boolean)
+      : (p.detail ? '' : p.value).split(', ').map(x => x.replace(/…$/, '')).filter(x => x && !/^leaders?/.test(x));
     Object.assign(box, {icon: 'leaders', name: 'Leaders on', unit: 'on the floor', detail: '', who: names});
     if(!Number(n)) Object.assign(box, {unit: '', chip: ['bad', 'No leader on']});
   } else if(k === 'unplaced'){
@@ -1958,10 +1961,14 @@ function rnBreaksBoxHtml(rows, es, go){
           <span class="rn-box-parts">${parts}</span>${rows.map(r => es(r.es)).join('')}
         </div>`;
 }
+const RN_WHO_CIRCLES = 4;
 function rnBoxHtml(r, card, es, go){
   const b = rnBoxOf(r, card), tone = b.chip ? b.chip[0] : r.tone === 'flag' ? 'bad' : r.tone || b.edge || '';
   const bar = b.chip ? null : rnBarOf(r);
-  const who = b.who && b.who.length ? `<span class="rn-box-who">${b.who.slice(0, 4).map(w => `<i title="${escapeHtml(w)}">${escapeHtml(rnInitials(w))}</i>`).join('')}<small>${escapeHtml(b.who.join(', '))}</small></span>` : '';
+  // Who: four circles at most, then "+N" for the rest, and every name under
+  // them, wrapping rather than running off the box's edge (Tim, Dec 14 2026).
+  const more = b.who ? b.who.length - RN_WHO_CIRCLES : 0;
+  const who = b.who && b.who.length ? `<span class="rn-box-who">${b.who.slice(0, more > 0 ? RN_WHO_CIRCLES - 1 : RN_WHO_CIRCLES).map(w => `<i title="${escapeHtml(w)}">${escapeHtml(rnInitials(w))}</i>`).join('')}${more > 0 ? `<i class="is-more">+${more + 1}</i>` : ''}<small>${escapeHtml(b.who.join(', '))}</small></span>` : '';
   return `<div class="rn-box${tone ? ' is-' + tone : ''}${r.go ? ' is-go' : ''}"${go(r.go)}>
           <span class="rn-box-name">${RN_BOX_ICONS[b.icon] || RN_BOX_ICONS.dot}<span>${escapeHtml(b.name)}</span></span>
           <span class="rn-box-val${bar === null ? '' : ' has-ring'}"><span><b>${escapeHtml(b.val)}</b>${b.unit ? ` <small>${escapeHtml(b.unit)}</small>` : ''}</span>${bar === null ? '' : rnRingHtml(bar, r.tone)}</span>
