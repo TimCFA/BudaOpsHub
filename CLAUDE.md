@@ -157,6 +157,17 @@ return;` in an async handler. A page's own in-row ask (Team and sign-in's
 `tlAsk`, Points' removal that asks why) stays. Tests:
 `tests/test_confirm_sheet.py`, which fails if a `confirm()` comes back.
 
+Progress the one way (Tim, Dec 14 2026: "I don't like the thin lines that
+we so frequently use through the site to measure progress or amounts"; of
+four mock-ups he picked D, "By job"; project files, `progress-visuals/`):
+a ring (`.hub-ring`, `--p` 0 to 100, the count or an icon in its middle)
+says how much of one thing is done, a bold bar (`.hub-meter`, the number
+inside, an optional goal mark) compares rows; both in "Progress: rings and
+bold bars" in theme-cfa.css, written inline (no helper, so a page's logic
+still runs alone in node). Tones are the status tokens; `.is-on-navy` on a
+banner. Never a bar, track or meter under 12px again
+(`tests/test_progress_visuals.py`; Scoreboards → Systems follows in #481).
+
 "Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
 while a change hasn't reached the server, a save that failed and waits to
 try again or one out over eight seconds (`saveSignalSync` in storage.js,

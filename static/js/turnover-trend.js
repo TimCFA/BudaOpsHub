@@ -233,7 +233,7 @@ function ttRetainHtml(t){
         <li class="tt-ret">
           <span class="tt-m">${ttMonthName(m.ym)}<small>${m.ym.slice(0, 4)}</small></span>
           <span class="tt-d">${m.hired} hired · ${m.stayed} still here${m.done ? '' : ` · day ${TT_RETAIN_DAYS} by ${escapeHtml(ttShortDate(m.due))}`}
-            <span class="tt-track"><i class="${m.done ? '' : 'is-pending'}" style="width:${(m.stayed / m.hired * 100).toFixed(1)}%"></i></span></span>
+            <span class="hub-meter is-sm tt-track${m.done ? ' is-good' : ' is-pending'}${m.stayed / m.hired < .3 ? ' is-low' : ''}" style="--p:${(m.stayed / m.hired * 100).toFixed(1)}"><i style="width:${(m.stayed / m.hired * 100).toFixed(1)}%"></i><b>${m.stayed} of ${m.hired}</b></span></span>
           ${m.done ? `<span class="tt-pill ${m.pct >= 75 ? 'is-good' : 'is-warn'}">${Math.round(m.pct)}%</span>` : '<span class="tt-pct is-quiet"><small>not yet</small></span>'}
         </li>`).join('')}</ul>
     </section>`;

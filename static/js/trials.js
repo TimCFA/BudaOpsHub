@@ -212,7 +212,7 @@ function trPill(t){
 }
 function trBar(t){
   const done = t.total ? t.done / t.total * 100 : 0, due = t.total ? Math.min(100, t.expected / t.total * 100) : 0;
-  return `<div class="tr-track" role="img" aria-label="${t.done} of ${t.total} signed off; ${t.expected} expected by now"><i style="width:${done.toFixed(1)}%"></i><s style="left:${due.toFixed(1)}%"></s></div>`;
+  return `<div class="hub-meter is-sm tr-track${done < 30 ? ' is-low' : ''}" style="--p:${done.toFixed(1)}" role="img" aria-label="${t.done} of ${t.total} signed off; ${t.expected} expected by now"><i style="width:${done.toFixed(1)}%"></i><b>${t.done} of ${t.total}</b><s style="left:${due.toFixed(1)}%"></s></div>`;
 }
 function trWhere(t){
   const p = trPeriod(t.kind, t.period);
@@ -252,7 +252,7 @@ function trBanner(tone, label, big, detail, bar){
     <span class="tr-banner-k">${trEsc(label)}</span>
     <span class="tr-banner-big">${trEsc(big)}</span>
     ${detail ? `<span class="tr-banner-sub">${trEsc(detail)}</span>` : ''}
-    ${bar !== undefined ? `<span class="tr-banner-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%"></i></span>` : ''}
+    ${bar !== undefined ? `<span class="hub-ring is-on-navy tr-banner-ring" style="--p:${Math.round(Math.max(0, Math.min(1, bar)) * 100)}" aria-hidden="true"><b>${Math.round(Math.max(0, Math.min(1, bar)) * 100)}%</b></span>` : ''}
   </section>`;
 }
 

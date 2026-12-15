@@ -477,7 +477,7 @@ function pfStuffHtml(d){
   lines.push(pfPermitLine(d));
   if(d.pto && d.pto.allowance && !d.pto.off){
     const used = d.pto.allowance ? Math.min(100, d.pto.used / d.pto.allowance * 100) : 0;
-    lines.push(`<div class="pf-line"><span class="pf-ico">${pfSvg('pto')}</span><span class="pf-grow"><span class="pf-k">PTO ${pfH(d.year)}${pfEs('PTO')}</span><span class="pf-v">${pfH(d.pto.left)} h left of ${pfH(d.pto.allowance)}${d.pto.basis ? ` · as ${pfH(d.pto.basis)}` : ''}</span><span class="pf-track"><i style="width:${used.toFixed(0)}%"></i></span></span></div>`);
+    lines.push(`<div class="pf-line"><span class="pf-ico">${pfSvg('pto')}</span><span class="pf-grow"><span class="pf-k">PTO ${pfH(d.year)}${pfEs('PTO')}</span><span class="pf-v">${pfH(d.pto.left)} h left of ${pfH(d.pto.allowance)}${d.pto.basis ? ` · as ${pfH(d.pto.basis)}` : ''}</span></span>${pfRing(used.toFixed(0))}</div>`);
   }
   if(d.credit) lines.push(`<button type="button" class="pf-line is-go" data-pf-go="credit"><span class="pf-ico">${pfSvg('shirt')}</span><span class="pf-grow"><span class="pf-k">Uniform credit ${pfH(d.year)}</span><span class="pf-v">$${pfH(d.credit.left)} left${d.credit.pending ? `, $${pfH(d.credit.pending)} waiting` : ''}</span></span><span class="pf-chev">${pfSvg('chev')}</span></button>`);
   if(d.orders && d.orders.length) lines.push(`<div class="pf-line"><span class="pf-ico">${pfSvg('shirt')}</span><span class="pf-grow"><span class="pf-k">Uniform orders${pfEs('Uniform orders')}</span><span class="pf-v">${d.orders.map(o => `${pfH(mpDateSafe(String(o.at || '').slice(0, 10)))}: ${o.items} item${o.items === 1 ? '' : 's'}, ${pfH(o.status)}`).join('<br>')}</span></span></div>`);
@@ -523,16 +523,22 @@ function pfTrialHtml(){
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">${pfH(label)}${pfEs('Your trial')}</span><small>${t.coach ? `coach: ${pfH(t.coach)}` : ''}</small></div>
       <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${Math.max(1, Math.min(t.day, t.length))} of ${t.length} · ${t.done} of ${t.total} signed off${behind ? ` · <b class="is-bad">${behind} behind</b>` : ''}</span>
-        <span class="pf-track"><i style="width:${pct}%"></i></span></span></div>
+        </span>${pfRing(pct)}</div>
       <div class="pf-foot"><button type="button" class="ld-link" data-pf-trial="${pfH(t.id || '')}">Open the trial</button></div>
     </section>`;
+}
+// One thing's progress is a ring beside its line (Tim, Dec 14 2026, "By
+// job"; "Progress: rings and bold bars" in theme-cfa.css).
+function pfRing(pct){
+  const p = Math.round(Math.max(0, Math.min(100, Number(pct) || 0)));
+  return `<span class="hub-ring is-sm" style="--p:${p}" aria-hidden="true"><b>${p}%</b></span>`;
 }
 function pfNewHireHtml(d){
   const day = pfDayOf(d.hireDate);
   if(day === null || day > PF_NEW_DAYS) return '';
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">First 60 days</span><small>Day ${day}</small></div>
-      <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${day} of ${PF_NEW_DAYS}</span><span class="pf-track"><i style="width:${Math.round(day / PF_NEW_DAYS * 100)}%"></i></span></span></div>
+      <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${day} of ${PF_NEW_DAYS}</span></span>${pfRing(Math.round(day / PF_NEW_DAYS * 100))}</div>
       ${pfFull() || pfTalent() ? pfNewHirePeaHtml(d) : ''}
       ${pfFull() || pfTalent() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="newhires">Their plan and hours in New Hires</button></div>` : ''}
     </section>`;

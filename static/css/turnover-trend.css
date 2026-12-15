@@ -54,9 +54,9 @@ i.tt-j{background:var(--info-line);}
 .tt-person{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:13px;}
 .tt-person small{color:var(--text-tertiary);white-space:nowrap;}
 .tt-more{margin-top:6px;}
-.tt-track{display:block;height:8px;margin-top:5px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
-.tt-track i{display:block;height:100%;border-radius:999px;background:var(--good);}
-.tt-track i.is-pending{background:var(--info-line);}
+.tt-track{margin-top:6px;}
+.tt-track.is-pending{--c:var(--info-line);}
+.tt-track.is-pending > b{color:var(--text-primary);}
 .tt-pill{justify-self:end;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;}
 .tt-pill.is-good{background:var(--good-fill);color:var(--good-ink);}
 .tt-pill.is-warn{background:var(--warn-fill);color:var(--warn-ink);}

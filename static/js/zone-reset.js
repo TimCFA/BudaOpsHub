@@ -20,8 +20,7 @@ function renderChecklistTiles(containerId, tiles, onClickFn, emptyMessage){
           <span class="checklist-tile-check">✓</span>
         </div>
         <div class="checklist-tile-name">${escapeHtml(t.name)}</div>
-        <div class="checklist-tile-progress-track"><div class="checklist-tile-progress-fill" style="width:${pct}%"></div></div>
-        <div class="checklist-tile-count">${t.checked}/${t.total}</div>
+        <span class="hub-ring is-sm checklist-tile-ring${done ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${t.checked} of ${t.total}"><b>${t.checked}<small>/${t.total}</small></b></span>
       </button>
     `;
   }).join('');
