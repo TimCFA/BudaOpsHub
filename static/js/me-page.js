@@ -80,7 +80,7 @@ function mpBadgeTile(b){
       <b>${mpH(b.name)}${mpEs(b.name)}</b>
       <small class="mp-badge-lv">${earned ? mpH(b.levelName) : b.kind === 'season' ? 'This quarter' : 'Not yet'}</small>
       <small class="mp-badge-what">${mpH(b.what)}</small>
-      ${b.next ? `<span class="mp-badge-bar" aria-hidden="true"><i style="width:${Math.round(pct * 100)}%"></i></span>` : ''}
+      ${b.next ? `<span class="hub-ring is-sm mp-badge-ring" style="--p:${Math.round(pct * 100)}" aria-hidden="true"><b>${Math.round(pct * 100)}%</b></span>` : ''}
       <small class="mp-badge-to">${mpH(progress)}</small>
     </li>`;
 }

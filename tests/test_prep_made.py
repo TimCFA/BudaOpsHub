@@ -81,7 +81,7 @@ class MadeSoFar(unittest.TestCase):
         })()""")
         going, done = out
         self.assertIn('52 made · <b>32</b> to go', going)
-        self.assertIn('<i style="width:62%"></i>', going)
+        self.assertIn('style="--p:62"', going)
         self.assertIn('data-pb-made="Cobb Salad" data-delta="1"', going)
         self.assertIn('data-pb-made="Cobb Salad" data-delta="5"', going)
         self.assertIn('data-pb-made="Cobb Salad" data-delta="-1"', going)

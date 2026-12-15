@@ -169,6 +169,17 @@ return;` in an async handler. A page's own in-row ask (Team and sign-in's
 `tlAsk`, Points' removal that asks why) stays. Tests:
 `tests/test_confirm_sheet.py`, which fails if a `confirm()` comes back.
 
+Progress the one way (Tim, Dec 14 2026: "I don't like the thin lines that
+we so frequently use through the site to measure progress or amounts"; of
+four mock-ups he picked D, "By job"; project files, `progress-visuals/`):
+a ring (`.hub-ring`, `--p` 0 to 100, the count or an icon in its middle)
+says how much of one thing is done, a bold bar (`.hub-meter`, the number
+inside, an optional goal mark) compares rows; both in "Progress: rings and
+bold bars" in theme-cfa.css, written inline (no helper, so a page's logic
+still runs alone in node). Tones are the status tokens; `.is-on-navy` on a
+banner. Never a bar, track or meter under 12px again
+(`tests/test_progress_visuals.py`; Scoreboards → Systems follows in #481).
+
 "Not saved yet" (Tim, Dec 13 2026): an amber chip at the head of the header
 while a change hasn't reached the server, a save that failed and waits to
 try again or one out over eight seconds (`saveSignalSync` in storage.js,
@@ -937,6 +948,24 @@ side carries Spanish. Events under `systems/events/<id>` in Firebase, one
 record each, never a saved-state section; the waste entries are read only.
 A later system (zone resets, food safety, PEAs a day) is another row in
 `SYSTEMS`. Tests: `tests/test_systems.py`.
+
+Systems completion (Tim, Dec 14 2026: "end the year at a 90% systems
+completion ... one of our KPIs that we look at a lot"; he took the
+recommended definition): the number on top of Scoreboards → Systems. Three
+systems for now: waste logged by its deadlines, timers reset on time, zone
+resets done by their hand-off (every item of a zone ticked by the end of
+its hand-off's hour, `HANDOFF_ENDS`, Close by the close deadline; 45 a
+day). Leadership transition lists are left out until Tim defines them.
+Each is on time over what came due, late counts as not done, and the
+number is the plain average of the three (equal weight, never pooled by
+count). By month (this one so far, a tapped month), the year so far beside
+it, the months as bars against 90%. Each finished open day is one record
+kept for good under `systems/daily/<store>/<date>` (`STORE_KEY`, so a
+second store's days sit beside), written beside the lists upkeep and
+worked out again while its sources are held (`daily_plan`: the waste log's
+90 days, zone ticks' 14); a part the hub can no longer tell keeps what was
+written. Read once and kept in memory (`Daily`). Tests: Completion in
+`tests/test_systems.py`.
 
 ## Timers
 

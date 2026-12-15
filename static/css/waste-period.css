@@ -79,8 +79,7 @@
 .wp-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transform:translateY(-1px);}
 .wp-m{flex:none;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);}
 .wp-row-bot{display:flex;align-items:center;gap:10px;margin-top:5px;}
-.wp-track{flex:1;height:7px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
-.wp-track i{display:block;height:100%;border-radius:999px;background:var(--c, var(--cfa-navy));}
+.wp-track{flex:1;}
 .wp-sub{flex:none;min-width:64px;text-align:right;font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
 .wp-more{display:block;width:100%;min-height:42px;margin-top:8px;border:1px solid var(--inset-line);border-radius:12px;background:var(--cfa-white);color:var(--cfa-navy);font:700 14px var(--font-ui);cursor:pointer;}
 .wp-empty{padding:18px 4px;text-align:center;font-size:14px;color:var(--text-secondary);}

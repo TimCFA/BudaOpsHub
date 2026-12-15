@@ -3013,6 +3013,12 @@ def _lists_upkeep_if_due():
         except Exception as e:
             print(f"[LISTS] upkeep not done: {type(e).__name__}: {e}")
         try:
+            done = _systems_daily_upkeep()            # its own try, like the hours below
+            if done:
+                print(f"[SYSTEMS] daily: {len(done)} day(s) written")
+        except Exception as e:
+            print(f"[SYSTEMS] daily not written: {type(e).__name__}: {e}")
+        try:
             written = _trainee_hours_upkeep(today)    # its own try: never holds up the tally
             if written:
                 print(f"[TRAINEE HOURS] {len(written)} day(s) written")
@@ -4524,6 +4530,14 @@ def _systems_waste_entries():
 
 systems_api.register(app, me=_pass_me, entries=_systems_waste_entries, ref=lambda path: db.reference(path),
                      tz=levelset_sync.STORE_TZ)
+
+# Systems completion (Tim, Dec 14 2026: "end the year at a 90% systems
+# completion"): each finished day's waste, timers and zone resets, kept for
+# good under systems/daily/, written once a day beside the lists upkeep.
+def _systems_daily_upkeep():
+    with _state_lock:
+        sections = {name: (_cache.get(name) or {}).get('data') or {} for name in ('ops', 'waste')}
+    return app.extensions['systems_upkeep'](sections, _huddle_timer_events())
 
 # ===== CELEBRATE (Dec 4 2026) =====
 # Birthdays and work anniversaries from Profiles, and shout-outs

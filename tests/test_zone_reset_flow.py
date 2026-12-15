@@ -180,10 +180,9 @@ class AHandoffAndAZone(unittest.TestCase):
         tiles = {t.split('data-zone="')[1].split('"')[0]: t for t in html.split('<button type="button" class="rn-tile zr-zone')[1:]}
         self.assertEqual(len(tiles), 9)
         self.assertTrue(tiles['Dining Room'].startswith(' is-ok"'))
-        self.assertIn('<b class="zr-zone-n">10/10</b>', tiles['Dining Room'])
+        self.assertIn('style="--p:100" aria-hidden="true"><b>10<small>/10</small></b>', tiles['Dining Room'])
         self.assertIn('<small class="rn-tile-d">Theo</small>', tiles['Dining Room'])
-        self.assertIn('<b class="zr-zone-n">2/10</b>', tiles['Front Counter'])
-        self.assertIn('width:20%', tiles['Front Counter'])
+        self.assertIn('style="--p:20" aria-hidden="true"><b>2<small>/10</small></b>', tiles['Front Counter'])
         self.assertIn('Wyatt, Zoe', tiles['Front Counter'])
         self.assertTrue(tiles['Restrooms'].startswith(' is-bad"'))               # set up exists, nobody on its positions
         self.assertIn('Nobody yet · tap to pick', tiles['Restrooms'])
@@ -250,7 +249,7 @@ class TheTeamsPage(unittest.TestCase):
         lead, team, out = run({'op': f"c => {{ {setup} return zrDayHtml(nowMin()); }}", 'at': '2026-11-23T16:20:00-06:00'},
                               {'op': f"c => {{ {setup} {MAYA} return zrDayHtml(nowMin()); }}", 'at': '2026-11-23T16:20:00-06:00'},
                               {'op': f"c => {{ {setup} acUser = null; return zrDayHtml(nowMin()); }}", 'at': '2026-11-23T16:20:00-06:00'})
-        for red in ('is-behind', 'rn-bar is-bad', '<span class="zr-h-flag">No Lead Captain yet</span>', 'zones with nobody', 'zr-pct'):
+        for red in ('is-behind', 'zr-h-ring is-bad', '<span class="zr-h-flag">No Lead Captain yet</span>', 'zones with nobody', 'zr-pct'):
             self.assertIn(red, lead)
             self.assertNotIn(red, team)
             self.assertNotIn(red, out)

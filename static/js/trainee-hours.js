@@ -50,6 +50,16 @@ let thData = null, thAt = 0, thLoading = false, thError = '';
 const thPlanOpen = new Set();   // whose training plan is unfolded
 let thEdit = null;   // {name, side, weeks, saving, error} while a plan is being changed
 
+// Progress the hub's one way (Tim, Dec 14 2026, "By job"; "Progress: rings
+// and bold bars" in theme-cfa.css): a ring for how much is done, a bold bar
+// to compare positions.
+function thRing(part, tone, inner, cls){
+  const pct = Math.round(Math.max(0, Math.min(1, part || 0)) * 100);
+  return `<span class="hub-ring is-sm${tone ? ' ' + tone : ''}${cls ? ' ' + cls : ''}" style="--p:${pct}" aria-hidden="true"><b>${inner || ''}</b></span>`;
+}
+function thMeter(pct, label){
+  return `<span class="hub-meter is-sm th-track${pct < 30 ? ' is-low' : ''}" style="--p:${pct}" aria-hidden="true"><i style="width:${pct}%"></i><b>${thEsc(label)}</b></span>`;
+}
 function thShown(){ return typeof hcTalentFull === 'function' && hcTalentFull(); }   // a Talent Leader too (Dec 11 2026)
 function thEsc(s){ return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s); }
 function thInitials(name){
@@ -105,8 +115,8 @@ function thPositionRows(p){
     const have = new Set(worked[side].map(x => x.position));
     const rows = worked[side].map(x => `<li class="th-pos">
         <span class="th-pos-name">${thEsc(x.position)}</span>
-        <span class="th-track" aria-hidden="true"><i style="width:${Math.max(4, Math.round(x.minutes / max * 100))}%"></i></span>
-        <span class="th-pos-val"><b>${thHours(x.minutes)}</b><small>${thPlural(x.days, 'shift')}${x.estMinutes ? ' · est.' : ''}</small></span>
+        ${thMeter(Math.max(4, Math.round(x.minutes / max * 100)), thHours(x.minutes))}
+        <span class="th-pos-val"><small>${thPlural(x.days, 'shift')}${x.estMinutes ? ' · est.' : ''}</small></span>
       </li>`);
     const gaps = TH_CORE[side].filter(pos => !have.has(pos));
     return `<div class="th-side">
@@ -350,7 +360,7 @@ function thPeaSheetHtml(p){
       <div><h2 class="th-ps-title">${thEsc(p.name)}</h2><div class="th-ps-when">Day ${p.day} · PEAs on ${done} of ${thPlural(total, 'shift')}</div></div>
       <button type="button" class="th-ps-x" data-th-peas-close aria-label="Close">×</button>
     </div>
-    <div class="th-ps-banner ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${p.peaMissing ? thPlural(p.peaMissing, 'shift') + ' without a PEA' : 'A PEA every shift'}</b><span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / Math.max(total, 1) * 100)}%"></i></span></div>
+    <div class="th-ps-banner ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${p.peaMissing ? thPlural(p.peaMissing, 'shift') + ' without a PEA' : 'A PEA every shift'}</b>${thRing(done / Math.max(total, 1), p.peaMissing ? '' : 'is-good', `${done}<small>/${total}</small>`)}</div>
     ${thPeaCalHtml(p, pick)}
     <div class="th-ps-day" aria-live="polite">${pick ? thPeaDayHtml(p, pick) : '<p class="th-ps-hint">Tap a day to see what happened.</p>'}</div>
     ${p.peaShifts.length ? `<div class="ro-eyebrow">Who was training them</div><ul class="th-ps-trainers">${trainerRows}</ul>` : ''}
@@ -502,7 +512,7 @@ function thStatsHtml(p){
     // green still marks every shift covered.
     tiles.push(`<button type="button" class="th-stat is-tap${p.peaMissing ? '' : ' is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="PEAs: ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
       <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}<span class="th-stat-go" aria-hidden="true">›</span></span>
-      <span class="th-track" aria-hidden="true"><i style="width:${Math.round(done / total * 100)}%"></i></span></button>`);
+      ${thRing(done / total, p.peaMissing ? '' : 'is-good', '', 'th-stat-ring')}</button>`);
   }
   tiles.push(`<div class="th-stat"><span class="th-stat-k">Hours</span><b>${thHours(p.minutes)}</b>
     <span class="th-stat-v">${thPlural(p.shifts, 'shift')}</span></div>`);

@@ -781,8 +781,8 @@ function pbMadeHtml(it){
   const textEs = done ? esText('Done · N made', made) + (made > need ? ' · ' + esText('N over', made - need) : '') : esText('N made · M to go', made, left);
   return `
     <div class="pb-made${done ? ' is-done' : ''}">
-      <div class="pb-made-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div>
+      <div class="pb-made-head"><span class="hub-ring is-sm pb-made-bar ${done ? 'is-good' : 'is-bad'}" style="--p:${pct}" aria-hidden="true"><b>${pct}%</b></span>
+      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div></div>
       <div class="pb-made-ctl">
         <button type="button" class="pb-made-btn" data-pb-made="${item}" data-delta="-1" aria-label="One less made">−1</button>
         <label class="pb-made-num"><span class="sr-only">Made so far</span><input type="number" inputmode="numeric" min="0" value="${made}" data-pb-made-set="${item}"></label>

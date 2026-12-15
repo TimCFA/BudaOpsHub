@@ -133,7 +133,7 @@ html[data-theme="dark"] .tm-root,html[data-theme="dark"] .tm-layer{--tm-dark-red
 .tm-table .n{text-align:right;font-variant-numeric:tabular-nums;}
 .tm-rank{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--tm-soft);margin-right:6px;}
 .tm-rank.r1{background:var(--tm-navy);color:#F4F7FA;}
-.tm-bar{display:inline-block;width:90px;height:8px;border-radius:6px;background:var(--tm-soft);overflow:hidden;vertical-align:middle;}
+.tm-bar{display:inline-block;width:90px;height:18px;border-radius:999px;background:var(--tm-soft);overflow:hidden;vertical-align:middle;}
 .tm-bar i{display:block;height:100%;border-radius:6px;}
 .tm-bar i.ok{background:var(--tm-ok);}.tm-bar i.warn{background:var(--tm-heat);}.tm-bar i.bad{background:var(--tm-red);}
 .tm-score{display:inline-block;width:32px;text-align:right;}
