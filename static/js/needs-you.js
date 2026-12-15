@@ -95,6 +95,8 @@ function nyItems(){
     // The orderers' hospitality order coming due, or asks waiting to be ordered.
     if(r.go === 'hospitality' && /^hospitality (order|asks? waiting)/.test(r.text || '')) add(nyFromLine(r, card, false));
   });
+  // A leader's emergency change order, for those who order the change fund (change-fund.js).
+  if(typeof chfNeedsYou === 'function') chfNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();

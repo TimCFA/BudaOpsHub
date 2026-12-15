@@ -13,6 +13,8 @@ function activateView(view){
   // Points: the Admin Team and the owner, directors to look (points.js ptCanSee); Admin: whoever can open one of its rows.
   if(view === 'points' && !(typeof ptCanSee === 'function' && ptCanSee())) view = 'home';
   if(view === 'admin' && typeof window.bnavCan === 'function' && !window.bnavCan('admin')) view = 'home';
+  // Change Fund (Admin; Tim, Dec 14 2026): those who order it, a manager session (safe-order.js).
+  if(view === 'changefund' && !(typeof launchManager !== 'undefined' && launchManager)) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).

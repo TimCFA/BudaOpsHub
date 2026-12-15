@@ -4716,3 +4716,55 @@ body.locked-out #hdrWaste{display:none !important;}
   .home-greeting{font-size:21px;}
 }
 
+
+/* ===== Change fund (Tim, Dec 14 2026: "simplify the team lead facing one and move the
+   ordering piece to the admin tab") =====
+   The Safe Count's one card at its top (safe-order.js renderSafeOrderStatus): the order on its
+   way and the emergency ask (change-fund.js); Admin → Change Fund's ask waiting, over the order. */
+#safeOrderStatusRoot:empty,#chfAsksRoot:empty{display:none;}
+.chf-card{display:grid;gap:var(--sp-sm);margin:0 0 var(--sp-lg);padding:var(--sp-md) var(--sp-lg);border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.chf-kicker{font-family:var(--font-ui);font-size:var(--fs-label);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.chf-card .so-status{margin:0;}
+.chf-small{justify-self:start;display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:44px;padding:0 var(--sp-md);border:1px solid var(--inset-line);border-radius:999px;background:var(--inset);color:var(--text-primary);font:600 var(--fs-small)/1.2 var(--font-ui);cursor:pointer;}
+.chf-small span{color:var(--text-tertiary);font-size:var(--fs-row);}
+/* Asked and waiting is amber on the leaders' page (it waits on someone else); red is the orderers' own (Needs you, Change Fund). */
+.chf-ask{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-xs) var(--sp-md);align-items:start;padding:var(--sp-md);border:1px solid var(--warn-line);border-left:4px solid var(--warn);border-radius:12px;background:var(--warn-fill);}
+.chf-ask.is-done{border-color:var(--good-line);border-left-color:var(--good);background:var(--good-fill);}
+.chf-ask-ic{color:var(--warn-ink);line-height:0;padding-top:var(--sp-2xs);}
+.chf-ask.is-done .chf-ask-ic{color:var(--good-ink);}
+.chf-ask-tx{display:grid;gap:var(--sp-2xs);}
+.chf-ask-tx b{font-size:var(--fs-row);color:var(--warn-ink);}
+.so-status-items{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.so-status-items b{color:var(--text-primary);}
+.chf-ask.is-done .chf-ask-tx b{color:var(--good-ink);}
+.chf-ask-tx small{font-size:var(--fs-small);color:var(--text-secondary);}
+.chf-ask .chf-link{grid-column:2;justify-self:start;}
+.chf-note{font-style:italic;}
+.chf-link{min-height:44px;padding:0 var(--sp-xs);border:0;background:none;color:var(--cfa-navy);font:600 var(--fs-small)/1.2 var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.chf-form{display:grid;gap:var(--sp-sm);padding:var(--sp-md);border:1px solid var(--inset-line);border-radius:12px;background:var(--inset-faint);}
+.chf-q{margin:0;font-family:var(--font-display);font-size:var(--fs-h4);font-weight:700;color:var(--text-primary);}
+.chf-chips{display:flex;flex-wrap:wrap;gap:var(--sp-sm);}
+.chf-chip{min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:600 var(--fs-body)/1 var(--font-ui);cursor:pointer;}
+.chf-chip.is-on{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.chf-field{display:grid;gap:var(--sp-xs);font-size:var(--fs-meta);font-weight:600;color:var(--text-secondary);}
+.chf-field input{min-height:44px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:400 var(--fs-lead) var(--font-ui);}
+.chf-help{margin:0;font-size:var(--fs-meta);color:var(--text-tertiary);}
+.chf-go{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--sp-sm);}
+.chf-go .btn{width:auto;margin:0;min-height:44px;}
+.chf-wrap{max-width:720px;margin:0 auto;padding:var(--sp-lg);}
+.chf-wrap .talent-sub{margin:0 0 var(--sp-lg);}
+.chf-alert{display:grid;gap:var(--sp-xs);margin:0 0 var(--sp-lg);padding:var(--sp-lg);border:1px solid var(--bad-line);border-left:4px solid var(--bad);border-radius:14px;background:var(--bad-fill);}
+.chf-alert .chf-kicker{color:var(--bad-ink);}
+.chf-big{margin:0;font-family:var(--font-display);font-size:var(--fs-h2);font-weight:700;color:var(--text-primary);}
+.chf-sub{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.chf-alert .chf-go{margin-top:var(--sp-sm);}
+/* The safe count log as rows: one line a count, a tap for its bills and coin. */
+.safe-log-row{padding:0;}
+.safe-log-row > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);min-height:56px;margin:0;padding:var(--sp-sm) var(--sp-md);cursor:pointer;}
+.safe-log-row > summary::-webkit-details-marker{display:none;}
+.safe-log-when,.safe-log-sum{display:grid;gap:var(--sp-2xs);}
+.safe-log-sum{justify-items:end;}
+.safe-log-row .safe-log-total{font-size:var(--fs-h4);}
+.safe-log-row .safe-log-variance{margin-top:0;}
+.safe-log-row > .safe-log-meta{margin:0;padding:0 var(--sp-md) var(--sp-sm);}
+.safe-log-row[open] > summary{border-bottom:1px solid var(--inset-line);margin-bottom:var(--sp-sm);}
