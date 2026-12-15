@@ -716,6 +716,20 @@ function breakAdoptLegacy(name, day){
 function breakClockText(secs){ return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; }
 // On this tablet's clock, so it matches the time it shows.
 function breakBackAt(endMs){ return new Date(endMs - serverClockOffset).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); }
+// A finished break keeps when it ran (Tim, Dec 15 2026: "is there a way to see
+// when a break was run?"): {s, e} on the server's clock, the start the timer's
+// end less BREAK_LEN, the end when Done was tapped or the timer ran out. Older
+// breaks were kept as `true`, so they say "Break done" with no time.
+function breakDoneMark(endsAt, doneAt){
+  const e = Number(endsAt) || 0;
+  if(!e) return true;
+  return {s: e - BREAK_LEN * 60 * 1000, e: Math.min(e, doneAt || e)};
+}
+function breakRanText(mark){
+  if(!mark || typeof mark !== 'object' || !mark.s || !mark.e) return '';
+  const at = ms => { const d = new Date(ms - serverClockOffset); return suClock(d.getHours() * 60 + d.getMinutes()); };
+  return `${at(mark.s)}\u2013${at(mark.e)}`;
+}
 
 // The roster card shows everyone, or just who still has a break to take
 // (Tim): people on 6+ hours on the floor (BREAK_MIN_SHIFT, break-planner.js)
@@ -777,14 +791,16 @@ function renderRoster(){
     if(breakCountdowns[key]){
       remaining = Math.round((breakCountdowns[key] - serverNow()) / 1000);
       if(remaining <= 0){
+        completedBreaks[key] = breakDoneMark(breakCountdowns[key]);
         delete breakCountdowns[key];
-        completedBreaks[key] = true;
         expiredSomething = true;
         remaining = 0;
       }
     }
     const onBreak = remaining > 0;
     const isCompleted = !!completedBreaks[key] && !onBreak;
+    const ran = isCompleted ? breakRanText(completedBreaks[key]) : '';
+    const ranHtml = ran ? `<b class="su-break-ran">${ran}</b>` : '';
     const name = escapeHtml(person.name);
     const tags = [
       person.leader || leaderListed(person.name) ? `<span class="roster-leader-badge">Team Leader${esHtml('Team Leader')}</span>` : '',
@@ -794,7 +810,7 @@ function renderRoster(){
     const plan = !simplified && !isCompleted && !onBreak ? breakFor(currentPosSection, dayName, person.name) : null;
     const planNote = plan && plan.start !== null ? ` <span class="roster-break-plan">· break ${suClock(plan.start)}–${suClock(plan.end)}</span>` : '';
     const control = !isToday ? (isCompleted ? `
-          <span class="su-break-complete is-past">${SU_ICON_CHECK}<span>Break done${esLine('Break done')}</span></span>` : '')
+          <span class="su-break-complete is-past">${SU_ICON_CHECK}<span>Break done${esLine('Break done')}</span>${ranHtml}</span>` : '')
       : onBreak ? `
           <div class="su-break-live" role="timer" aria-live="off">
             <span class="su-break-k">On break${esLine('On break')}</span>
@@ -803,7 +819,7 @@ function renderRoster(){
             <button type="button" class="su-break-done" data-break-done="${name}">Done${esLine('Done')}</button>
           </div>`
       : isCompleted ? `
-          <button type="button" class="su-break-complete" data-break-undo="${name}" title="Tap to undo">${SU_ICON_CHECK}<span>Break done${esLine('Break done')}</span><em>undo${esHtml('undo')}</em></button>`
+          <button type="button" class="su-break-complete" data-break-undo="${name}" title="Tap to undo">${SU_ICON_CHECK}<span>Break done${esLine('Break done')}</span>${ranHtml}<em>undo${esHtml('undo')}</em></button>`
       : `
           <button type="button" class="su-break-start" data-break-start="${name}">${SU_ICON_CUP}<span>Start break${esLine('Start break')}</span></button>`;
     return `
@@ -850,8 +866,8 @@ async function breakTick(){
     if(!breakCountdowns[key]){ expired = true; return; }
     const remaining = Math.round((breakCountdowns[key] - serverNow()) / 1000);
     if(remaining <= 0){
+      completedBreaks[key] = breakDoneMark(breakCountdowns[key]);
       delete breakCountdowns[key];
-      completedBreaks[key] = true;
       expired = true;
       return;
     }
@@ -1112,8 +1128,8 @@ window.toggleBreak = async function(name){
 
 window.completeBreakNow = async function(name){
   const key = breakKeyFor(name);
+  completedBreaks[key] = breakDoneMark(breakCountdowns[key], serverNow());
   delete breakCountdowns[key];
-  completedBreaks[key] = true;
   await saveState();
   renderRoster();
   showToast('Break marked done');

@@ -246,7 +246,11 @@ async function main(){
   const problems = [];
   const allKeys = new Set([...Object.keys(expected), ...Object.keys(got)]);
   allKeys.forEach(k => { if(expected[k] !== got[k]) problems.push(`spot ${k.split('||').slice(2).join(' / ')}: expected ${expected[k] || '(empty)'}, server has ${got[k] || '(empty)'}`); });
-  Object.keys(expBreakDone).forEach(k => { if(!(s.completedBreaks || {})[k]) problems.push(`break done missing: ${k.split('||')[2]}`); });
+  Object.keys(expBreakDone).forEach(k => {
+    const mark = (s.completedBreaks || {})[k];
+    if(!mark) problems.push(`break done missing: ${k.split('||')[2]}`);
+    else if(!(mark.s > 0 && mark.e >= mark.s)) problems.push(`break done without its time: ${k.split('||')[2]}`);
+  });
   Object.keys(expBreakRunning).forEach(k => { if(!(s.breakCountdowns || {})[k]) problems.push(`break running missing: ${k.split('||')[2]}`); });
   const views = await Promise.all(phones.map(p => p.page.evaluate(() => JSON.stringify(posAssignments)).catch(() => 'gone')));
   views.forEach((v, i) => {

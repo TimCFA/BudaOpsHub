@@ -22,7 +22,8 @@ vm.createContext(ctx);
 vm.runInContext(`let today = '2026-10-11'; let currentPosSection = 'foh';
   let breakCountdowns = {}; let completedBreaks = {}; let serverClockOffset = 0;`, ctx);
 const page = js('daypicker-and-positions.js'), store = js('storage.js');
-vm.runInContext(grab(page, 'breakKeyFor') + grab(page, 'breakAdoptLegacy') + grab(store, 'serverNow') + grab(store, 'serverClockNote'), ctx);
+vm.runInContext('const BREAK_LEN = 30;' + grab(js('setup-rules.js'), 'suClock') + grab(page, 'breakKeyFor') + grab(page, 'breakAdoptLegacy')
+  + grab(page, 'breakDoneMark') + grab(page, 'breakRanText') + grab(store, 'serverNow') + grab(store, 'serverClockNote'), ctx);
 const out = vm.runInContext(`(() => {
   const keys = [breakKeyFor('Sam Lee'), breakKeyFor('Sam Lee', '2026-10-10'), breakKeyFor('Sam Lee', '2026-10-10', 'boh')];
   completedBreaks[breakKeyFor('Sam Lee', '2026-10-10', 'boh')] = true;
@@ -41,7 +42,12 @@ const out = vm.runInContext(`(() => {
   const offset = serverClockOffset, skewed = serverNow() - Date.now();
   Date.now = realNow;
   serverClockNote(undefined, 0, 0);
-  return {keys, fohSeesBoh, moved, adopted, offset, skewed, kept: serverClockOffset};
+  // When a break ran: a timer that ran out, one ended early with Done, an old `true`.
+  const at = (h, m) => new Date(2026, 11, 15, h, m).getTime();
+  const ranOut = breakDoneMark(at(14, 45)), early = breakDoneMark(at(14, 45), at(14, 32));
+  const ran = {ranOut: breakRanText(ranOut), early: breakRanText(early), old: breakRanText(true),
+    noTimer: breakDoneMark(undefined), minutes: (ranOut.e - ranOut.s) / 60000};
+  return {keys, fohSeesBoh, moved, adopted, offset, skewed, kept: serverClockOffset, ran};
 })()`, ctx);
 process.stdout.write(JSON.stringify(out));
 """
@@ -71,6 +77,22 @@ class BreaksTest(unittest.TestCase):
         self.assertEqual(self.data['skewed'], 91000)
         # A reply without the server's time leaves the offset alone.
         self.assertEqual(self.data['kept'], 91000)
+
+    def test_a_finished_break_keeps_when_it_ran(self):
+        ran = self.data['ran']
+        self.assertEqual(ran['ranOut'], '2:15\u20132:45')
+        self.assertEqual(ran['minutes'], 30)
+        # Done tapped early: it ended when Done was tapped.
+        self.assertEqual(ran['early'], '2:15\u20132:32')
+        # A break kept before times were (true) shows no time.
+        self.assertEqual(ran['old'], '')
+        self.assertIs(ran['noTimer'], True)
+
+    def test_the_roster_shows_it_on_the_chip(self):
+        with open(os.path.join(ROOT, 'static', 'js', 'daypicker-and-positions.js')) as f:
+            page = f.read()
+        self.assertIn('su-break-ran', page)
+        self.assertNotIn('completedBreaks[key] = true', page)
 
 
 if __name__ == '__main__':
