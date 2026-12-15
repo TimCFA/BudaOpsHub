@@ -209,7 +209,7 @@ textarea.ps-in.short{min-height:56px;margin-top:8px;}
 .ps-warn{margin-top:8px;padding:9px 12px;border-radius:10px;background:var(--ps-red-soft);color:var(--ps-dark-red);font-size:14px;}
 .ps-clarity{position:sticky;bottom:calc(-24px - var(--ps-safe-b));margin:18px -18px 0;padding:12px 18px calc(12px + var(--ps-safe-b));background:var(--ps-ground);border-top:1px solid var(--ps-line);}
 .ps-meter{display:flex;gap:4px;margin-bottom:8px;}
-.ps-meter i{flex:1;height:7px;border-radius:4px;background:var(--ps-line);transition:background .2s;}
+.ps-meter i{flex:1;height:18px;border-radius:999px;background:var(--ps-line);transition:background .2s;}
 .ps-meter i.on{background:var(--ps-ok);}
 .ps-clarity .row{display:flex;align-items:center;gap:12px;}
 .ps-clarity .msg{flex:1;font-size:13px;color:var(--ps-muted);}

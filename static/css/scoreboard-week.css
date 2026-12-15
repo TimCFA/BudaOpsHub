@@ -13,9 +13,9 @@
 .sbw-wig-k{font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;opacity:.85;}
 .sbw-wig-big{font-family:var(--font-display);font-weight:700;font-size:36px;line-height:1.05;}
 .sbw-wig-big small{font:600 16px var(--font-ui);opacity:.88;}
-.sbw-wig-bar{position:relative;display:block;height:10px;margin:10px 0 4px;border-radius:6px;background:rgba(255,255,255,.18);}
-.sbw-wig-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#fff;}
-.sbw-wig-bar s{position:absolute;top:-4px;width:2px;height:18px;margin-left:-1px;background:var(--bad-bright);}
+.sbw-wig-bar{position:relative;display:block;height:18px;margin:10px 0 4px;border-radius:999px;background:rgba(255,255,255,.18);overflow:visible;}
+.sbw-wig-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#fff;}
+.sbw-wig-bar s{position:absolute;top:-3px;width:2px;height:24px;margin-left:-1px;background:var(--bad-bright);}
 .sbw-wig-det{font-size:14.5px;line-height:1.4;opacity:.95;}
 .sbw-wig-old{color:var(--bad-bright);font-weight:700;}
 .sbw-wig-asof{opacity:.75;}
@@ -77,11 +77,11 @@
 .sbq-zone-pct{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1;color:var(--eyebrow);}
 .sbq-zone.is-good .sbq-zone-pct{color:var(--good-ink);}
 .sbq-zone.is-bad .sbq-zone-pct{color:var(--bad-ink);}
-.sbq-zone-bar{position:relative;display:block;height:8px;border-radius:5px;background:var(--inset-track);}
-.sbq-zone-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--cfa-navy);}
+.sbq-zone-bar{position:relative;display:block;height:18px;border-radius:999px;background:var(--inset-track);overflow:hidden;}
+.sbq-zone-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--cfa-navy);}
 .sbq-zone.is-good .sbq-zone-bar i{background:var(--good);}
 .sbq-zone.is-bad .sbq-zone-bar i{background:var(--cfa-red);}
-.sbq-zone-bar s{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--text-secondary);}
+.sbq-zone-bar s{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;border-radius:2px;background:var(--text-primary);}
 .sbq-zone-det{font-size:13px;color:var(--text-secondary);}
 .sbq-zone.is-bad .sbq-zone-det{color:var(--bad-ink);}
 @media (min-width:860px){
