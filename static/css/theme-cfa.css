@@ -2450,21 +2450,25 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* Motion: the card rises in once when Home opens (.rn-enter, right-now.js),
    its bars fill, and an event that's on now pulses. None of it for someone
-   who asked their device for less motion. */
+   who asked their device for less motion. Kept short (Dec 14 2026 motion
+   audit, Tim: "a little choppy and slow"): it is all still for a second
+   look within half a second of the tap, and the pulse is a ring that fades
+   (opacity and transform only), never a shadow redrawn every frame. */
 @keyframes rnRise{from{opacity:0;transform:translateY(12px);}}
 @keyframes rnFill{from{transform:scaleX(0);}}
-@keyframes rnNow{0%,100%{box-shadow:0 0 0 0 rgba(221,0,49,.38);}50%{box-shadow:0 0 0 7px rgba(221,0,49,0);}}
+@keyframes rnNow{0%{opacity:.6;transform:scale(1);}70%,100%{opacity:0;transform:scale(1.18,1.5);}}
 @media (prefers-reduced-motion:no-preference){
   .rn-hero.is-go,.rn-tile.is-go,.rn-cta{transition:transform .12s ease-out;}
   .rn-hero.is-go:active,.rn-cta:active{transform:scale(.985);}
   .rn-tile.is-go:active{transform:scale(.97);}
-  .rn-enter .rn-hero,.rn-enter .rn-col > *{animation:rnRise .44s cubic-bezier(.2,.7,.2,1) both;}
-  .rn-enter .rn-col > :nth-child(1){animation-delay:.06s;}
-  .rn-enter .rn-col > :nth-child(2){animation-delay:.12s;}
-  .rn-enter .rn-col > :nth-child(3){animation-delay:.18s;}
-  .rn-enter .rn-col > :nth-child(n+4){animation-delay:.24s;}
-  .rn-enter .rn-bar i{animation:rnFill .8s .2s cubic-bezier(.2,.7,.2,1) both;}
-  .rn-sec-cal .rn-pill.is-bad{animation:rnNow 1.8s ease-in-out infinite;}
+  .rn-enter .rn-hero,.rn-enter .rn-col > *{animation:rnRise .28s cubic-bezier(.2,.7,.2,1) both;}
+  .rn-enter .rn-col > :nth-child(1){animation-delay:.03s;}
+  .rn-enter .rn-col > :nth-child(2){animation-delay:.06s;}
+  .rn-enter .rn-col > :nth-child(3){animation-delay:.09s;}
+  .rn-enter .rn-col > :nth-child(n+4){animation-delay:.12s;}
+  .rn-enter .rn-bar i{animation:rnFill .45s .1s cubic-bezier(.2,.7,.2,1) both;}
+  .rn-sec-cal .rn-pill.is-bad{position:relative;}
+  .rn-sec-cal .rn-pill.is-bad::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 3px rgba(221,0,49,.5);pointer-events:none;animation:rnNow 1.8s ease-out infinite;}
 }
 
 /* ===== Zone Resets: the page (zone-page.js; Tim, Nov 23 2026) =====
@@ -2656,12 +2660,12 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 @media (prefers-reduced-motion:no-preference){
   .zr-h,.rn-tile.zr-zone{transition:transform .12s ease-out;}
   .zr-h:active{transform:scale(.985);}
-  .zr-enter .zr-h,.zr-enter .rn-hero,.zr-enter .rn-tile,.zr-enter .zr-hist{animation:rnRise .36s cubic-bezier(.2,.7,.2,1) both;}
-  .zr-enter .zr-h:nth-child(2),.zr-enter .rn-tile:nth-child(n+3){animation-delay:.04s;}
-  .zr-enter .zr-h:nth-child(3),.zr-enter .rn-tile:nth-child(n+5){animation-delay:.08s;}
-  .zr-enter .zr-h:nth-child(4),.zr-enter .rn-tile:nth-child(n+7){animation-delay:.12s;}
-  .zr-enter .zr-h:nth-child(5),.zr-enter .zr-hist{animation-delay:.16s;}
-  .zr-enter .rn-bar i{animation:rnFill .7s .15s cubic-bezier(.2,.7,.2,1) both;}
+  .zr-enter .zr-h,.zr-enter .rn-hero,.zr-enter .rn-tile,.zr-enter .zr-hist{animation:rnRise .26s cubic-bezier(.2,.7,.2,1) both;}
+  .zr-enter .zr-h:nth-child(2),.zr-enter .rn-tile:nth-child(n+3){animation-delay:.02s;}
+  .zr-enter .zr-h:nth-child(3),.zr-enter .rn-tile:nth-child(n+5){animation-delay:.04s;}
+  .zr-enter .zr-h:nth-child(4),.zr-enter .rn-tile:nth-child(n+7){animation-delay:.06s;}
+  .zr-enter .zr-h:nth-child(5),.zr-enter .zr-hist{animation-delay:.08s;}
+  .zr-enter .rn-bar i{animation:rnFill .45s .08s cubic-bezier(.2,.7,.2,1) both;}
 }
 
 /* The one event, on its own: a sheet from the bottom on a phone, a card in

@@ -877,8 +877,33 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 window.addEventListener('focus', stateReloadIfNewDay);
 window.addEventListener('online', stateReloadIfNewDay);
 
+// A finger on the glass or a page still scrolling: a redraw now would hitch
+// the scroll (Set Ups takes a tenth of a second to draw on an older iPad),
+// so saved data that came in waits until the page is still (Dec 14 2026
+// motion audit). A touch that never said it ended counts for ten seconds at
+// most, so a redraw is never held for long.
+let stateScrollAt = 0, stateTouchAt = 0, stateStillTimer = null;
+function stateMoving(){
+  const now = Date.now();
+  return now - stateScrollAt < 400 || (stateTouchAt > 0 && now - stateTouchAt < 10000);
+}
+function stateWhenStill(){
+  clearTimeout(stateStillTimer);
+  stateStillTimer = setTimeout(() => {
+    if(stateMoving()){ stateWhenStill(); return; }
+    if(stateRerenderPending) stateRerender();
+  }, 450);
+}
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('scroll', () => { stateScrollAt = Date.now(); if(stateRerenderPending) stateWhenStill(); }, {capture: true, passive: true});
+  document.addEventListener('touchstart', () => { stateTouchAt = Date.now(); }, {capture: true, passive: true});
+  const lift = () => { stateTouchAt = 0; if(stateRerenderPending) stateWhenStill(); };
+  document.addEventListener('touchend', lift, {capture: true, passive: true});
+  document.addEventListener('touchcancel', lift, {capture: true, passive: true});
+}
 function stateRerender(){
   if(stateUserBusy()){ stateRerenderPending = true; return; }
+  if(stateMoving()){ stateRerenderPending = true; stateWhenStill(); return; }
   stateRerenderPending = false;
   const view = document.querySelector('.view.active');
   if(view && typeof activateView === 'function') activateView(view.id.replace(/View$/, ''));
@@ -956,8 +981,10 @@ function getTodayTotal(){
 }
 
 function updateClock(){
+  const el = document.getElementById('clock');
+  if(!el || getComputedStyle(el).display === 'none') return;   // the header shows no clock (theme-cfa.css): nothing to tick
   const now = new Date();
-  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  el.textContent = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 }
 setInterval(updateClock, 1000);
 updateClock();

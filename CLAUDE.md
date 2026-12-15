@@ -145,6 +145,18 @@ came in, so it is a ratchet: no stylesheet may hold more off-scale sizes or
 spacings than it did (`BASELINE` in the test), a new stylesheet none; lower
 a file's number when a rework brings it down. New rules use the tokens.
 
+Motion (Tim, Dec 14 2026: "It's starting to feel a little choppy and
+slow"; `tests/test_motion.py`): quick and only where it helps. A page
+change is a 0.12 s fade, opacity only; Home's and Zone Resets' rise and bar
+fill are still within about half a second of the tap; a sheet slides in
+under a quarter second. Animate `transform` and `opacity` only, never
+layout or a shadow every frame (a pulse is a ring on `::after` that fades),
+never `transition:all`, and every animation sits under
+`prefers-reduced-motion:no-preference` or is switched off under `reduce`.
+Saved data that comes in while a finger is on the glass or the page is
+still scrolling waits until it is still (`stateMoving`, `stateWhenStill`
+in storage.js) before the page redraws.
+
 One way to confirm (Tim, Dec 13 2026: "Yes" to B; `static/js/confirm-sheet.js`,
 `hubConfirm`, "One way to confirm" in theme-cfa.css, prefix `cf`): every
 "Are you sure?" asks on the hub's own sheet, never the browser's
