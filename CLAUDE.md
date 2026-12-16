@@ -985,7 +985,12 @@ day). Leadership transition lists are left out until Tim defines them.
 Each is on time over what came due, late counts as not done, and the
 number is the plain average of the three (equal weight, never pooled by
 count). By month (this one so far, a tapped month), the year so far beside
-it, the months as bars against 90%. Each finished open day is one record
+it, the months as bars against the goal. The goal is 90% to start, and
+directors and the manager PIN change it on the board (Tim, Dec 15 2026: "Yes
+directors should be able to change the goal"; "Change the goal" under the
+systems, a whole percent 1 to 100, a `goal` event, `goal_of`; never under
+View as). It counts for every month shown, past ones too, and the colours
+go by it (`syToneTo`: green at the goal, amber within 15 points). Each finished open day is one record
 kept for good under `systems/daily/<store>/<date>` (`STORE_KEY`, so a
 second store's days sit beside), written beside the lists upkeep and
 worked out again while its sources are held (`daily_plan`: the waste log's

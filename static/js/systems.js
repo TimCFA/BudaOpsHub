@@ -10,7 +10,8 @@
 //
 // Two places, prefix `sy`:
 //   - the board, Scoreboards → Systems, Team Leads and up (`syShown`): on
-//     top, systems completion against the 90% goal (Dec 14 2026, below);
+//     top, systems completion against its goal (90% to start; directors
+//     change it there, Dec 15 2026) (Dec 14 2026, below);
 //     then waste's share on time for a week, month or quarter, each window a row, the
 //     days as a grid, the misses and late ones, and the deadlines (directors
 //     change them there).
@@ -29,6 +30,7 @@ let syPeriod = 'week';           // week | month | quarter
 let syBack = 0;                  // periods back from this one
 let syData = null, syAt = 0, syKey = '', syLoading = false, syError = '';
 let syEditing = false;
+let syGoalEditing = false;       // a director changing the completion goal
 let syCmpMonth = null;           // a month tapped in Month by month (null: this one)
 let syToday = null, syTodayAt = 0, syTodayLoading = false;
 
@@ -54,8 +56,10 @@ function syPct(r){ return r == null ? '–' : Math.floor(r * 100 + 1e-9) + '%'; 
 // A bold bar with its share inside (Progress: rings and bold bars, theme-cfa.css).
 function syMeter(r, goal, label){
   const p = r == null ? 0 : Math.max(0, Math.min(100, Math.round(r * 100)));
-  return `<span class="hub-meter is-${syTone(r)}${p < 30 ? ' is-low' : ''}" style="--p:${p}" role="img" aria-label="${syEsc((label ? label + ': ' : '') + syPct(r))}"><i style="width:${p}%"></i><b>${syEsc(syPct(r))}</b>${goal ? `<s style="left:${Math.round(goal * 100)}%"></s>` : ''}</span>`;
+  return `<span class="hub-meter is-${goal ? syToneTo(r, goal) : syTone(r)}${p < 30 ? ' is-low' : ''}" style="--p:${p}" role="img" aria-label="${syEsc((label ? label + ': ' : '') + syPct(r))}"><i style="width:${p}%"></i><b>${syEsc(syPct(r))}</b>${goal ? `<s style="left:${Math.round(goal * 100)}%"></s>` : ''}</span>`;
 }
+// Against the completion goal: green at it or over, amber within 15 points.
+function syToneTo(r, goal){ return r == null ? 'none' : r >= goal - 1e-9 ? 'good' : r >= goal - 0.15 ? 'warn' : 'bad'; }
 function syTone(r){ return r == null ? 'none' : r >= 0.9 ? 'good' : r >= 0.75 ? 'warn' : 'bad'; }
 
 // The period's first and last day (store weeks are Monday to Sunday).
@@ -184,6 +188,25 @@ function syCount(key, v){
   return `${v.n} of ${v.d} zones done by their hand-off`;
 }
 
+// The goal (Tim, Dec 15 2026: "Yes directors should be able to change the
+// goal"): a link under the systems for directors and the manager PIN
+// (`canSet`, the deadlines' rule), never under View as; a whole percent, 1
+// to 100, kept as a `goal` event. It counts for every month shown, past ones
+// too: the days kept don't change, only what they're measured against.
+function syGoalHtml(c, goalPct){
+  const canSet = syData && syData.canSet && !(typeof vaActive === 'function' && vaActive());
+  const set = c.goalSet && c.goalSet.who
+    ? `Goal set by ${syEsc(c.goalSet.who)}${c.goalSet.at ? ` on ${syEsc(new Date(c.goalSet.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))}` : ''}.` : '';
+  if(!syGoalEditing){
+    return (set ? `<p class="sy-foot">${set}</p>` : '')
+      + (canSet ? '<button type="button" class="tr-link" data-sy-goal-edit>Change the goal</button>' : '');
+  }
+  return `<div class="sy-set sy-goal-set" id="syGoalSet">
+    <label class="sy-f"><span>Systems completion goal</span><span class="sy-goal-in"><input type="number" id="syGoal" min="1" max="100" step="1" inputmode="numeric" value="${goalPct}" aria-label="Goal in percent">%</span></label>
+    <p class="sy-foot">Every month on the board is measured against it, past months too.</p>
+    <div class="sy-actions"><button type="button" class="tr-btn is-quiet" data-sy-goal-cancel>Cancel</button><button type="button" class="tr-btn" data-sy-goal-save>Save</button></div></div>`;
+}
+
 function syCompletionHtml(c){
   if(!c){
     return `<div class="tr-banner is-navy sy-banner sy-kpi"><span class="tr-banner-k">Systems completion</span>
@@ -202,19 +225,19 @@ function syCompletionHtml(c){
     : `Goal ${goalPct}%${year.rate != null ? ` · ${syEsc(year.year)} so far ${syPct(year.rate)}` : ''}`;
   const p = m.rate == null ? 0 : Math.round(m.rate * 100);
   const banner = `<div class="tr-banner is-navy sy-banner sy-kpi"><span class="tr-banner-k">Systems completion · ${syEsc(label)}</span>
-    <span class="sy-kpi-row"><span class="hub-ring is-lg is-on-navy has-goal${m.rate != null ? ' is-' + syTone(m.rate) : ''}" style="--p:${p};--g:${goalPct}" role="img" aria-label="${syEsc(`${syPct(m.rate)} against a ${goalPct}% goal`)}"><b>${syEsc(syPct(m.rate))}</b></span>
+    <span class="sy-kpi-row"><span class="hub-ring is-lg is-on-navy has-goal${m.rate != null ? ' is-' + syToneTo(m.rate, goal) : ''}" style="--p:${p};--g:${goalPct}" role="img" aria-label="${syEsc(`${syPct(m.rate)} against a ${goalPct}% goal`)}"><b>${syEsc(syPct(m.rate))}</b></span>
     <span class="tr-banner-sub">${sub}</span></span></div>`;
   const rows = (c.systems || []).map(({key, label: name}) => {
     const v = m[key] || {};
-    return `<div class="tr-row sy-sys is-${syTone(v.rate)}"><span class="tr-grow"><b>${syEsc(name)}</b>
+    return `<div class="tr-row sy-sys is-${syToneTo(v.rate, goal)}"><span class="tr-grow"><b>${syEsc(name)}</b>
       <span class="sy-sub">${syEsc(syCount(key, v))}</span>
       ${syMeter(v.rate, goal, name)}</span></div>`;
   }).join('');
   const card = `<section class="tr-card"><h3 class="tr-eyebrow">The systems <span class="tr-count">${syEsc(label)}</span></h3>${rows}
-    <p class="sy-foot">Each is the share of what came due that was done by its deadline; late counts as not done. The number is the average of the three, so each counts the same. Leadership transition lists join once they’re set.</p></section>`;
+    <p class="sy-foot">Each is the share of what came due that was done by its deadline; late counts as not done. The number is the average of the three, so each counts the same. Leadership transition lists join once they’re set.</p>${syGoalHtml(c, goalPct)}</section>`;
   const bars = months.length ? `<section class="tr-card"><h3 class="tr-eyebrow">Month by month <span class="tr-count">goal ${goalPct}%</span></h3>
     <div class="sy-months" role="group" aria-label="Systems completion by month">
-      ${months.map(x => `<button type="button" class="sy-mo is-${syTone(x.rate)}${x.month === m.month ? ' is-on' : ''}" data-sy-month="${syEsc(x.month)}" aria-pressed="${x.month === m.month}" aria-label="${syEsc(syMonthName(x.month, true))}: ${syEsc(syPct(x.rate))}">
+      ${months.map(x => `<button type="button" class="sy-mo is-${syToneTo(x.rate, goal)}${x.month === m.month ? ' is-on' : ''}" data-sy-month="${syEsc(x.month)}" aria-pressed="${x.month === m.month}" aria-label="${syEsc(syMonthName(x.month, true))}: ${syEsc(syPct(x.rate))}">
         <span class="sy-mo-v">${syEsc(syPct(x.rate))}</span><span class="sy-mo-col"><i style="height:${Math.round((x.rate || 0) * 100)}%"></i><b class="sy-mo-goal" style="bottom:${goalPct}%" aria-hidden="true"></b></span><span class="sy-mo-k">${syEsc(syMonthName(x.month))}</span></button>`).join('')}
     </div>
     <p class="sy-foot">Tap a month to see its three systems. Counted from ${syEsc(syDay(c.since).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))}; days are added each night.</p></section>` : '';
@@ -297,6 +320,27 @@ async function sySaveConfig(){
   }
 }
 
+async function sySaveGoal(){
+  const box = document.getElementById('syGoal');
+  if(!box) return;
+  const pct = Number(box.value);
+  if(!Number.isInteger(pct) || pct < 1 || pct > 100){
+    if(typeof showToast === 'function') showToast('Pick a goal from 1% to 100%.');
+    return;
+  }
+  try{
+    const res = await fetch(`${API_BASE}/api/systems/events`, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({type: 'goal', cid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), data: {pct}})});
+    const body = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(body.error || 'Couldn’t save the goal.');
+    syGoalEditing = false;
+    if(typeof showToast === 'function') showToast(`Goal saved: ${pct}%`);
+    await syLoad(true);
+  }catch(e){
+    if(typeof showToast === 'function') showToast(e.message);
+  }
+}
+
 document.addEventListener('click', e => {
   const root = e.target.closest('#sbSystemsRoot');
   if(!root) return;
@@ -311,8 +355,14 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-sy-edit]')){ syEditing = true; syRender(); return; }
   if(e.target.closest('[data-sy-cancel]')){ syEditing = false; syRender(); return; }
   if(e.target.closest('[data-sy-save]')) sySaveConfig();
+  if(e.target.closest('[data-sy-goal-edit]')){ syGoalEditing = true; syRender(); const g = document.getElementById('syGoal'); if(g) g.focus(); return; }
+  if(e.target.closest('[data-sy-goal-cancel]')){ syGoalEditing = false; syRender(); return; }
+  if(e.target.closest('[data-sy-goal-save]')) sySaveGoal();
   const who = e.target.closest('[data-sy-who]');
   if(who && typeof showToast === 'function') showToast(who.dataset.syWho);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target && e.target.id === 'syGoal'){ e.preventDefault(); sySaveGoal(); }
 });
 
 // ----- the Waste page's line -----------------------------------------------------
