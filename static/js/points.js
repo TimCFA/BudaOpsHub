@@ -379,14 +379,19 @@ function ptTalked(tm, at){ return (ptNoteState.talked || []).find(t => t.tm === 
 const ptReplyDrafts = {};
 
 // Everything waiting on the Admin Team for one person, in the order to do it.
-function ptStepsOf(tm, sc){
+// `all` is what ptTodoList works out once for everyone (the reviews, the
+// talks owed and the messages); without it they are worked out here. Each
+// covers the whole team, so asking for them a person at a time made To do,
+// Needs you and Admin's count take a second or more (Tim, Dec 15 2026: Needs
+// you was the slowest page).
+function ptStepsOf(tm, sc, all){
   sc = sc || ptScored();
   const s = sc[tm];
   const out = [];
   ptNotesOf(tm).forEach(n => out.push({kind: 'note', note: n}));
-  ptReviewOf(tm).forEach(e => out.push({kind: 'call', e}));
-  if(s) ptTasks(sc).filter(t => t.tm === tm).sort((a, b) => a.at - b.at).forEach(t => out.push({kind: 'owed', t, talked: ptTalked(tm, t.at)}));
-  const msg = s ? ptMessageCards(sc).find(c => c.tm === tm) : null;
+  (all ? all.reviews.filter(e => e.tm === tm) : ptReviewOf(tm)).forEach(e => out.push({kind: 'call', e}));
+  if(s) (all ? all.tasks : ptTasks(sc)).filter(t => t.tm === tm).sort((a, b) => a.at - b.at).forEach(t => out.push({kind: 'owed', t, talked: ptTalked(tm, t.at)}));
+  const msg = s ? (all ? all.cards : ptMessageCards(sc)).find(c => c.tm === tm) : null;
   if(msg) out.push({kind: 'message', c: msg});
   return out;
 }
@@ -435,11 +440,12 @@ function ptRowHtml(r, chip){
 function ptTodoList(sc){
   sc = sc || ptScored();
   const recs = ptQuarterRecords();
+  const all = {reviews: ptReviewItems(), tasks: ptTasks(sc), cards: ptMessageCards(sc)};
   const tms = new Set(Object.keys(sc).filter(tm => !ptGone(tm)));
-  ptReviewItems().forEach(e => tms.add(e.tm));
+  all.reviews.forEach(e => tms.add(e.tm));
   (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm]) tms.add(n.tm); });
   return [...tms].map(tm => {
-    const steps = ptStepsOf(tm, sc);
+    const steps = ptStepsOf(tm, sc, all);
     if(!steps.length) return null;
     const rec = (sc[tm] && sc[tm].rec) || recs[tm] || {};
     return {tm, name: APS.displayName(rec.tmName || tm), total: sc[tm] ? sc[tm].score.total : 0, steps, first: steps.some(x => x.kind === 'note' || x.kind === 'call') ? 0 : 1};
