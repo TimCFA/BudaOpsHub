@@ -37,6 +37,13 @@ class TheSidebar(unittest.TestCase):
     def test_needs_you_not_twice(self):
         self.assertIn("goTos(who, BAR.concat('wastelog', 'needsyou'), SIDE_GOTOS)", self.js)
 
+    def test_lists_lights_up_as_one_row(self):
+        # Tim, Dec 15 2026: "Highlight is acting weird": the arrow had a
+        # square of its own with a text chevron off its centre.
+        self.assertIn("<span class=\"snav-chev\">${svg('chev', 16)}</span>", self.js)
+        self.assertIn('.snav-h-top:hover{background:var(--inset);}', self.css)
+        self.assertIn('.snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}', self.css)
+
     def test_a_computer_only(self):
         # Hidden by default; shown only where there is hover or a fine pointer,
         # which a phone or an iPad (hover:none and pointer:coarse) never has.

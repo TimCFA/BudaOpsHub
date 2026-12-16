@@ -39,7 +39,9 @@ body{padding-left:var(--snav-w);}
 /* A category: its name opens it in place; the one holding the page on screen is open. */
 .snav-cats{padding-top:var(--sp-sm);border-top:1px solid var(--border);}
 .snav-h{font-weight:600;color:var(--ink-navy,var(--cfa-navy));}
-.snav-chev{margin-left:auto;color:var(--text-secondary);font-size:var(--fs-h4);line-height:1;}
+.snav-chev{display:grid;place-items:center;width:16px;height:16px;margin-left:auto;color:var(--text-secondary);}
+.snav-chev svg{display:block;}
+@media (prefers-reduced-motion:no-preference){ .snav-chev{transition:transform .12s ease;} }
 .snav-cat.is-open > .snav-h .snav-chev,.snav-cat.is-open .snav-tog .snav-chev{transform:rotate(90deg);}
 .snav-items{display:none;flex-direction:column;gap:var(--sp-2xs);padding:var(--sp-2xs) 0 var(--sp-xs) var(--sp-lg);}
 .snav-cat.is-open .snav-items{display:flex;}
@@ -49,7 +51,13 @@ body{padding-left:var(--snav-w);}
 .snav-h-top .snav-it{flex:1;width:auto;}
 .snav-it.is-in{font-weight:600;}
 .snav-tog{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:transparent;font:inherit;cursor:pointer;}
-.snav-tog:hover{background:var(--inset);}
+/* Lists is one row in two buttons (its name opens the last list, the arrow
+   folds it): the row lights up as one, never a square round the arrow
+   alone (Tim, Dec 15 2026: "Highlight is acting weird") */
+.snav-h-top{border-radius:10px;}
+.snav-h-top:hover{background:var(--inset);}
+.snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}
+.snav-tog:hover .snav-chev{color:var(--text-primary);}
 
 .snav-foot{margin-top:auto;padding-top:var(--sp-sm);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2xs);}
 .snav :focus-visible{outline:2px solid var(--ink-navy,var(--cfa-navy));outline-offset:-2px;}
