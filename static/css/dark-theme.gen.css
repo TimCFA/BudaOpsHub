@@ -193,8 +193,6 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .hh-days td.is-bad{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .rn-hero::after{border:18px solid rgba(41,41,41,0.07);}
 :where(html[data-theme="dark"]) .rn-hero small{background:rgba(29,29,29,0.18);}
-:where(html[data-theme="dark"]) .rn-hero .rn-bar{background:rgba(29,29,29,0.24);}
-:where(html[data-theme="dark"]) .rn-hero .rn-bar i{background:#1D1D1D;}
 :where(html[data-theme="dark"]) .rn-hero-go{background:rgba(29,29,29,0.2);}
 :where(html[data-theme="dark"]) .rn-sec-h svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .rn-sec-tix .rn-sec-h{color:#FFB545;}
@@ -205,6 +203,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .rn-row.is-bad .rn-v{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .rn-row.is-go:hover .rn-go{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .rn-box-name{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .rn-box-who i.is-more{color:var(--ink-navy);}
 @media (hover:hover){
   :where(html[data-theme="dark"]) .rn-box.is-go:hover .rn-box-go,:where(html[data-theme="dark"]) .rn-box-part.is-go:hover .rn-box-part-go{color:var(--ink-navy);}
 }
@@ -240,8 +239,6 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .zr-hist-cell{border-top:4px solid rgba(41,41,41,0.35);background:rgba(29,29,29,0.1);}
 :where(html[data-theme="dark"]) .zr-hist-cell.is-today{background:rgba(29,29,29,0.2);}
 :where(html[data-theme="dark"]) .zr-back{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .zr-zone.is-ok .zr-zone-n{color:#78D091;}
-:where(html[data-theme="dark"]) .zr-zone.is-bad .zr-zone-n{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .zr-zone.is-bad .rn-ic{background:#3B2021;color:var(--ink-red);}
 :where(html[data-theme="dark"]) .zr-sheet .zr-owners.is-none{background:#342225;}
 :where(html[data-theme="dark"]) .zr-item.is-on{background:#262C27;border-color:#366241;}
@@ -383,3 +380,9 @@ html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-seco
 :where(html[data-theme="dark"]) .si-dev-ic{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .si-dev-del{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .si-dev-pick{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .hub-ring.is-on-navy.has-goal::after{background:conic-gradient(from calc(var(--g, 0) * 3.6deg - 1.5deg), #1D1D1D 0 3deg, transparent 0);}
+:where(html[data-theme="dark"]) .hub-meter.is-on-navy{background:rgba(29,29,29,0.22);}
+:where(html[data-theme="dark"]) .hub-meter.is-on-navy > b{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .hub-meter.is-on-navy > s{background:#1D1D1D;}
+:where(html[data-theme="dark"]) .rn-row-ring > b svg{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .chf-link{color:var(--ink-navy);}

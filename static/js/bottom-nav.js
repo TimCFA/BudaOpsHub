@@ -39,6 +39,7 @@
     roles: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M15 10h3M15 13h3"/>',
     admin: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9.5 12.5h5M12 10v5"/>',
     points: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><circle cx="16" cy="6" r="2"/>',
+    changefund: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     directors: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     gx: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
     tx: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
@@ -79,7 +80,7 @@
     timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe', about: "Recurring tasks on the clock"},
     huddle: {label: 'Huddle', es: 'Reunión', group: 'shift', find: 'pre-huddle post-huddle oe', about: "Pre- and post-shift huddles for leaders"},
     foodsafety: {label: 'Food Safety', es: 'Seguridad Alimentaria', bar: 'Food Safety', barEs: 'Seguridad', group: 'shift', find: 'walkthrough temps oe', about: "Temps and the food safety walkthrough"},
-    safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money', about: "Count the safe and order change"},
+    safecount: {label: 'Safe Count', es: 'Caja Fuerte', group: 'shift', find: 'cash money', about: "Count the safe, and the change on its way"},
     hospitality: {label: 'Hospitality Supplies', es: 'Hospitalidad', bar: 'Hospitality', barEs: 'Hospitalidad', group: 'shift', find: 'hospitality kits remarkable moments supplies order ordering cow balloons magnets plushies stickers crayons admin', about: "The kits' monthly order and leaders' asks"},
     vendors: {label: 'Approved Vendors', es: 'Proveedores', group: 'admin', find: 'vendor vendors repair maintenance broken fix call contractor service technician plumber hvac ac fryer ice machine walk-in cooler proveedor', about: "Who to call for what's broken, and what it costs"},
     wastelog: {label: 'Waste', es: 'Desperdicio', group: 'shift', find: 'log waste', about: "Log what's thrown out, by item"},
@@ -102,6 +103,9 @@
     // page for stuff like this"): the Admin Team's tools in one place, and
     // Points, which moved here from Directors.
     admin: {label: 'Admin', es: 'Administración', group: 'admin', find: 'admin team records orders aaliyah', about: "The Admin Team's tools in one place"},
+    // Change Fund (Tim, Dec 14 2026: "move the ordering piece to the admin tab"): the
+    // order for the bank, moved here from the Safe Count, and the leaders' emergency asks.
+    changefund: {label: 'Change Fund', es: 'Fondo de Cambio', group: 'admin', find: 'change order bank cash coin bills ones quarters dimes nickels emergency short safe aaliyah', about: "What to order from the bank, and leaders' asks"},
     points: {label: 'Points', es: 'Puntos', group: 'admin', find: 'accountability points aps attendance tardy call out no show write-up memo punch report', about: "Attendance points and the talks they call for"},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
     scoreboard: {label: 'Scoreboards', es: 'Tableros', group: 'numbers', find: 'scoreboard waste dashboard 4dx wig wildly important goal lead measures this week quarter business metrics guest osat speed zones zone reset leaders leaderboard', about: "Every scoreboard: waste, zones and more"},
@@ -168,6 +172,9 @@
       shown: () => typeof acOwner !== 'undefined' && !!acOwner, open: () => { go('manage'); if(typeof manageShowTab === 'function') manageShowTab('uploads', 'replace'); }},
     {key: 'forms', group: 'Requests and orders', label: 'Forms inbox', about: 'Requests waiting on a step',
       shown: () => can('forms') && typeof fmCanInbox === 'function' && fmCanInbox(), open: () => { if(typeof fmMode !== 'undefined') fmMode = 'inbox'; go('forms'); }},
+    // An emergency ask is Needs you's own red row (change-fund.js chfNeedsYou), so not counted there again (`ny: false`).
+    {key: 'changefund', group: 'Requests and orders', about: 'What to order from the bank, and the leaders’ emergency asks', ny: false,
+      count: () => typeof chfOpenCount === 'function' ? chfOpenCount() : 0},
     {key: 'hospitality', group: 'Requests and orders', label: 'Hospitality order', about: 'Next month’s kits, and what the leaders asked for',
       shown: () => can('hospitality') && typeof hsShown === 'function' && hsShown(), open: () => go('hospitality')},
     {key: 'vendors', group: 'Requests and orders', about: 'Who to call for what’s broken', shown: () => can('vendors'), open: () => go('vendors')},
@@ -175,7 +182,7 @@
   ];
   const adminShown = a => a.shown ? a.shown() : can(a.key);
   // Admin's counts for Needs you (needs-you.js): Points' To do, today.
-  window.hubAdminCounts = () => ADMIN.filter(a => a.count && adminShown(a)).map(a => ({key: a.key, label: a.label || PAGES[a.key].label, about: a.about, n: a.count(), open: a.open || (() => go(a.key))})).filter(a => a.n > 0);
+  window.hubAdminCounts = () => ADMIN.filter(a => a.count && a.ny !== false && adminShown(a)).map(a => ({key: a.key, label: a.label || PAGES[a.key].label, about: a.about, n: a.count(), open: a.open || (() => go(a.key))})).filter(a => a.n > 0);
   // Who can open a page: the same rules activateView keeps (navigation.js).
   function can(view){
     if(typeof hubViewOpen === 'function' && !hubViewOpen(view)) return false;   // signed out, sign-in required
@@ -197,6 +204,7 @@
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
+      case 'changefund': return typeof launchManager !== 'undefined' && !!launchManager;   // those who order it (safe-order.js)
       case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
       case 'admin': return ADMIN.some(adminShown);
       case 'needsyou': return typeof nyWho === 'function' && !!nyWho();   // someone signed in by name, or a manager session (needs-you.js)
@@ -279,7 +287,7 @@
     {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']},
     // Admin (Tim, Dec 12 2026): the Admin page, and Points, "an exclusively admin tool".
-    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points']}
+    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'changefund']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).

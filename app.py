@@ -795,7 +795,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund',
     '/needs-you',
 )
 
@@ -3046,6 +3046,12 @@ def _lists_upkeep_if_due():
         except Exception as e:
             print(f"[LISTS] upkeep not done: {type(e).__name__}: {e}")
         try:
+            done = _systems_daily_upkeep()            # its own try, like the hours below
+            if done:
+                print(f"[SYSTEMS] daily: {len(done)} day(s) written")
+        except Exception as e:
+            print(f"[SYSTEMS] daily not written: {type(e).__name__}: {e}")
+        try:
             written = _trainee_hours_upkeep(today)    # its own try: never holds up the tally
             if written:
                 print(f"[TRAINEE HOURS] {len(written)} day(s) written")
@@ -4536,6 +4542,14 @@ import roster_off_api
 
 roster_off_api.register(app, me=_pass_me, ref=lambda path: db.reference(path))
 
+# ===== EMERGENCY CHANGE ORDERS (Dec 14 2026) =====
+# A Team Lead short on change asks from the Safe Count page; the ones who
+# order the change fund (Admin → Change Fund) see it on Needs you
+# (change_fund_api.py, static/js/change-fund.js). Events under changeFund/.
+import change_fund_api
+
+change_fund_api.register(app, me=_pass_me, keeper=_turnover_access, ref=lambda path: db.reference(path))
+
 # ===== SYSTEMS (Dec 9 2026) =====
 # Was each system done by its deadline (Tim: "for the sake of systems
 # completion tracking, to track waste logging"): waste logged by 2:00 PM and
@@ -4549,6 +4563,14 @@ def _systems_waste_entries():
 
 systems_api.register(app, me=_pass_me, entries=_systems_waste_entries, ref=lambda path: db.reference(path),
                      tz=levelset_sync.STORE_TZ)
+
+# Systems completion (Tim, Dec 14 2026: "end the year at a 90% systems
+# completion"): each finished day's waste, timers and zone resets, kept for
+# good under systems/daily/, written once a day beside the lists upkeep.
+def _systems_daily_upkeep():
+    with _state_lock:
+        sections = {name: (_cache.get(name) or {}).get('data') or {} for name in ('ops', 'waste')}
+    return app.extensions['systems_upkeep'](sections, _huddle_timer_events())
 
 # ===== CELEBRATE (Dec 4 2026) =====
 # Birthdays and work anniversaries from Profiles, and shout-outs

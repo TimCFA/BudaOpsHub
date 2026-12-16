@@ -403,10 +403,9 @@ function renderFoodSafety(){
         <h2 class="fs-title">Food Safety Walkthrough</h2>
         <div class="fs-subtitle">Recorrido de Seguridad Alimentaria · ${escapeHtml(formatVerboseDate(today))}</div>
       </div>
-      <div class="fs-count"><b>${t.done}</b><span>/ ${t.total}</span></div>
+      <span class="hub-ring fs-count${t.complete ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${t.done} of ${t.total}"><b>${t.done}<small>/${t.total}</small></b></span>
     </div>
     ${fsRoundsHtml(round)}
-    <div class="fs-progress"><div class="fs-progress-fill ${t.complete ? 'done' : ''}" style="width:${pct}%"></div></div>
     <div class="fs-meta">${status}${t.coached ? `<span class="fs-coached-total">↺ ${t.coached} coached &amp; corrected${esHtml('N coached & corrected', t.coached)}</span>` : ''}</div>
 
     <nav class="fs-chips">${FS_SECTIONS.map(s => {

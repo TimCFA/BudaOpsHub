@@ -41,6 +41,11 @@ function lbAvHtml(name, cls){
   return `<span class="lb-av${cls ? ' ' + cls : ''}" style="background:var(--zone-${LB_AV[h % LB_AV.length]})">${lbEsc(lbInitials(name))}</span>`;
 }
 function lbValue(b, r){ return b.unit === 'pct' ? `${r.value}%` : String(r.value); }
+// A row's amount as a bold bar with the number inside (Tim, Dec 14 2026:
+// no more thin lines; "Progress: rings and bold bars" in theme-cfa.css).
+function lbMeterHtml(pct, label){
+  return `<span class="hub-meter lb-bar${pct < 30 ? ' is-low' : ''}" style="--p:${pct}" role="img" aria-label="${lbEsc(label)}"><i style="width:${pct}%"></i><b>${lbEsc(label)}</b></span>`;
+}
 
 const LB_ICON = {
   zones: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
@@ -111,8 +116,7 @@ function lbRowHtml(b, r, me, extra){
       <span class="lb-rank">${r.rank}</span>
       ${lbAvHtml(r.name)}
       <span class="lb-who"><b>${lbEsc(mine ? 'You' : lbName(r.name))}</b>${r.note || extra ? `<small>${lbEsc(extra || r.note)}</small>` : ''}</span>
-      <span class="lb-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, Math.round(100 * r.value / max)))}%"></i></span>
-      <b class="lb-v">${lbEsc(lbValue(b, r))}</b>
+      ${lbMeterHtml(Math.max(3, Math.min(100, Math.round(100 * r.value / max))), lbValue(b, r))}
     </li>`;
 }
 

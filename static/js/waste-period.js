@@ -320,8 +320,8 @@ function wpRowsHtml(list, total, opts){
     return `<li class="wp-row">
       <div class="wp-row-top"><span class="wp-nm">${r.dot ? `<i class="wp-dot" style="--c:${r.dot}"></i>` : ''}${escapeHtml(r.label)}${r.es ? ` <span class="es" lang="es">${escapeHtml(r.es)}</span>` : ''}</span>
         <span class="wp-m">${wpMoney(r.value)}</span></div>
-      <div class="wp-row-bot"><span class="wp-track"><i style="width:${width ? Math.max(1, width).toFixed(1) : 0}%;${r.dot ? `--c:${r.dot}` : ''}"></i></span>
-        <span class="wp-sub">${opts && opts.byMost ? escapeHtml(r.sub || '') : `${r.sub ? escapeHtml(r.sub) + ' · ' : ''}${share ? (share < 1 ? '<1' : Math.round(share)) + '%' : '0%'}`}</span></div>
+      <div class="wp-row-bot"><span class="hub-meter is-sm wp-track${width < 30 ? ' is-low' : ''}" style="--p:${width ? Math.max(1, width).toFixed(1) : 0};${r.dot ? `--c:${r.dot}` : ''}"><i style="width:${width ? Math.max(1, width).toFixed(1) : 0}%"></i><b>${opts && opts.byMost ? '' : `${share ? (share < 1 ? '<1' : Math.round(share)) + '%' : '0%'}`}</b></span>
+        ${(opts && opts.byMost ? r.sub : r.sub) ? `<span class="wp-sub">${escapeHtml(r.sub)}</span>` : ''}</div>
     </li>`;
   }).join('')}</ol>${opts && opts.cut && list.length > WP_TOP ? `<button type="button" class="wp-more" data-wp-all>${wpAll ? 'Show the top 10' : `Show all ${list.length}`}</button>` : ''}`;
 }

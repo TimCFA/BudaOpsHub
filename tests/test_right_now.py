@@ -101,14 +101,14 @@ class TeamMember(unittest.TestCase):
         self.assertIn('Next: Host 1 (Close)', [r[1] for r in got[0]['rows']])
         self.assertEqual(got[1]['first'], 'You’re on Drinks 1 until 8:00.')                 # a break that's over: back to the spot
         self.assertTrue(got[2][0])
-        # The banner: ON BREAK, the time left in big type, when they're back, and a bar of the break left (Nov 21 2026).
+        # The banner: ON BREAK, the time left in big type, when they're back, and a ring of the break left (Nov 21 2026; a ring since Dec 14).
         self.assertRegex(got[2][1], r'<small>On break</small>\s*<span class="rn-hero-big"><b class="rn-break-left" data-rn-break-until="\d+">12:3[34]</b></span>\s*<span class="rn-hero-sub">left · back at 5:2[23]</span>')
-        self.assertRegex(got[2][1], r'<span class="rn-bar" data-rn-break-bar="\d+" aria-hidden="true"><i style="width:42%"></i></span>')      # 12:34 of a 30 minute break
+        self.assertRegex(got[2][1], r'<span class="hub-ring is-on-navy rn-hero-ring" style="--p:42" data-rn-break-bar="\d+" aria-hidden="true"><b></b></span>')      # 12:34 of a 30 minute break
         self.assertRegex(got[2][2][2], r'^back at 5:2[23]$')
         self.assertEqual(got[2][2][:2] + got[2][2][3:], ['On break', '', ''])
         js = read('static', 'js', 'right-now.js')
         self.assertIn("document.querySelectorAll('#rightNow [data-rn-break-until]')", js)     # ticks every second
-        self.assertIn("document.querySelectorAll('#rightNow [data-rn-break-bar] i')", js)      # and its bar with it
+        self.assertIn("document.querySelectorAll('#rightNow [data-rn-break-bar]')", js)      # and its ring with it
 
     def test_their_zone_at_the_coming_handoff(self):
         got = run({'op': card('member', 'Ana Ruiz', extra="""handoff = {name: 'Dinner to Late Night (7:00pm - 8:00pm)', owners: {Restrooms: ['Ana Ruiz Lopez']}, done: {Restrooms: {checked: 1, total: 8}}};""")},
@@ -209,7 +209,7 @@ class NewHire(unittest.TestCase):
         self.assertFalse(any(t.startswith('Leading the shift') for t in texts))        # said once
         self.assertIn(['2', 'positions so far: Host, iPOS', 'mine', 'Posiciones hasta ahora'], got['rows'])   # not Wednesday's, nor tonight's yet
         self.assertLess(texts.index('Your shift: 6:00p–9:00p'), texts.index('With you on Drinks 1: Dee'))
-        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 30</span></div><span class="rn-bar" aria-hidden="true"><i style="width:17%"></i></span>', got['html'])
+        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 30</span><span class="hub-ring is-sm" style="--p:17" aria-hidden="true"><b></b></span></div>', got['html'])
         self.assertIn('<li>Park in the back row</li>', got['html'])
         self.assertNotIn('Zapatos', got['html'])                                       # FOH stays English
 
@@ -304,13 +304,15 @@ class TheLook(unittest.TestCase):
         self.assertIn('<div class="rn-hero is-text">', html)                                            # a sentence keeps the old label, with its Spanish in the kitchen
         self.assertIn('<small>First thing<span class="es" lang="es"> · Lo primero</span></small>', html)
 
-    def test_a_count_out_of_a_total_draws_a_bar(self):
-        got = run({'op': """c => [{n: '3/9'}, {n: '0/84'}, {n: '12'}, {n: '2', bar: 0.5}, {n: '$24.37', bar: 2}, {n: '1/0'}].map(r => { const b = rnBarOf(r); return b === null ? null : rnBarHtml(b, r.tone); })"""})[0]
-        self.assertEqual(got[0], '<span class="rn-bar" aria-hidden="true"><i style="width:33%"></i></span>')
-        self.assertEqual(got[1], '<span class="rn-bar" aria-hidden="true"><i style="width:0%"></i></span>')
+    def test_a_count_out_of_a_total_draws_a_ring(self):
+        # A ring, not a thin line (Tim, Dec 14 2026: "By job"; tests/test_progress_visuals.py).
+        got = run({'op': """c => [{n: '3/9'}, {n: '0/84'}, {n: '12'}, {n: '2', bar: 0.5}, {n: '$24.37', bar: 2}, {n: '1/0'}, {n: '3/9', tone: 'ok'}].map(r => { const b = rnBarOf(r); return b === null ? null : rnRingHtml(b, r.tone); })"""})[0]
+        self.assertEqual(got[0], '<span class="hub-ring is-sm" style="--p:33" aria-hidden="true"><b></b></span>')
+        self.assertEqual(got[1], '<span class="hub-ring is-sm" style="--p:0" aria-hidden="true"><b></b></span>')
         self.assertEqual([got[2], got[5]], [None, None])
-        self.assertIn('width:50%', got[3])
-        self.assertIn('width:100%', got[4])                                                             # never past the end
+        self.assertIn('--p:50', got[3])
+        self.assertIn('--p:100', got[4])                                                                # never past the end
+        self.assertIn('hub-ring is-sm is-good', got[6])                                                             # never past the end
         # A director's breaks left: the ones taken; the staffed count stays navy with its open spots flagged.
         rows = run({'op': """c => { %s breaks.foh = [{name: 'Mia Cole', start: 9 * 60, from: 6 * 60}, {name: 'Ana Ruiz Lopez', start: 12 * 60, from: 8 * 60}];
                        completedBreaks['foh||' + today + '||Mia Cole'] = true; gaps['foh|Lunch'] = {open: ['Host 2'], unplaced: [], filled: 9};
@@ -347,6 +349,27 @@ class TheLook(unittest.TestCase):
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('.rn-hero.is-bad{background:var(--cfa-red);', css)
         self.assertIn('.rn-hero.is-ok{background:#2E7D45;', css)
+
+    def test_leaders_on_never_runs_off_the_box(self):
+        # Tim, Dec 14 2026 ("Leaders names trailing off"): five on, four circles and
+        # "Jason, Nestor" cut at the half-width box's edge on his phone.
+        got = run({'op': """c => { const es = () => '', go = () => '';
+            const five = rnWith(rnRow('5', 'leaders on: Jason, Nestor, Dana, Luke…', '', '', ''), {people: ['Jason', 'Nestor', 'Dana', 'Luke', 'Eric']});
+            const two = rnRow('2', 'leaders on: Marcus, Ethan', '', '', '');
+            return [rnBoxHtml(five, {rows: []}, es, go), rnBoxHtml(two, {rows: []}, es, go), rnBoxOf(rnRow('5', 'leaders on: A, B, C, D…', '', '', ''), {rows: []}).who]; }"""})[0]
+        five, two, parsed = got
+        self.assertEqual(five.count('<i title='), 3)                 # three circles, then +2
+        self.assertIn('<i class="is-more">+2</i>', five)
+        self.assertIn('<small>Jason, Nestor, Dana, Luke, Eric</small>', five)   # every name, none cut
+        self.assertEqual(two.count('<i title='), 2)
+        self.assertNotIn('is-more', two)
+        self.assertEqual(parsed, ['A', 'B', 'C', 'D'])               # an old line: no stray "…"
+        js = read('static', 'js', 'right-now.js')
+        self.assertIn('{people: leaders.map(suDisplayName)}', js)
+        css = read('static', 'css', 'theme-cfa.css')
+        phone = css[css.index('.rn-box-who{gap:3px;'):]
+        self.assertIn('-webkit-line-clamp:2', phone[:600])           # names wrap, two lines at most
+        self.assertNotIn('white-space:nowrap', phone[:phone.index('.rn-top:not')])
 
     def test_a_box_says_what_it_is_before_its_number(self):
         # Tim, Dec 12 2026: "I have to start reading the numbers to get context".

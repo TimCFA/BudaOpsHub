@@ -198,7 +198,7 @@ function hsOrderTitle(o){ return o.kind === 'monthly' && o.kits ? `${hsMonthName
 function hsOrderCard(o, big){
   const left = o.linesLeft, all = o.lines.length;
   const head = big
-    ? (left ? `<div class="tr-banner is-navy"><span class="tr-banner-k">${hsEsc(hsOrderTitle(o))} · placed ${hsEsc(hsWhen(o.at))}</span><span class="tr-banner-big">On its way</span><span class="tr-banner-sub">${hsMoney(o.total)} · ${hsPlural(all, 'line')} · ${hsPlural(all - left, 'line')} in · placed by ${hsEsc(o.by || 'the Admin Team')}</span><span class="tr-banner-bar"><i style="width:${Math.round((all - left) / all * 100)}%"></i></span></div>`
+    ? (left ? `<div class="tr-banner is-navy"><span class="tr-banner-k">${hsEsc(hsOrderTitle(o))} · placed ${hsEsc(hsWhen(o.at))}</span><span class="tr-banner-big">On its way</span><span class="tr-banner-sub">${hsMoney(o.total)} · ${hsPlural(all, 'line')} · ${hsPlural(all - left, 'line')} in · placed by ${hsEsc(o.by || 'the Admin Team')}</span><span class="hub-ring is-on-navy tr-banner-ring" style="--p:${Math.round((all - left) / all * 100)}" aria-hidden="true"><b>${all - left}<small>/${all}</small></b></span></div>`
       : `<div class="tr-banner is-ok"><span class="tr-banner-k">${hsEsc(hsOrderTitle(o))} · placed ${hsEsc(hsWhen(o.at))}</span><span class="tr-banner-big">Everything arrived</span><span class="tr-banner-sub">${hsMoney(o.total)} · ${hsPlural(all, 'line')}</span></div>`)
     : '';
   const rows = o.lines.map((l, i) => `<div class="hs-line${l.arrived ? ' is-done' : ''}">
@@ -225,7 +225,7 @@ function hsOrderHtml(){
       <section class="tr-card tr-pad hs-budget">
         <div class="hs-budget-top"><div><span class="tr-small">This order</span><b class="hs-big">${hsMoney(planned)}</b></div>
           <div class="hs-budget-r">Budget ${hsMoney(s.budget)}<br><span class="${left < 0 ? 'hs-over' : ''}">${left < 0 ? hsMoney(-left) + ' over' : hsMoney(left) + ' left'}</span></div></div>
-        <span class="tr-track"><i style="width:${Math.round(share * 100)}%;${left < 0 ? 'background:var(--cfa-red)' : ''}"></i></span>
+        <span class="hub-meter hs-budget-bar${left < 0 ? ' is-bad' : ''}${share < .3 ? ' is-low' : ''}" style="--p:${Math.round(share * 100)}" role="img" aria-label="${Math.round(share * 100)}% of the budget"><i style="width:${Math.round(share * 100)}%"></i><b>${Math.round(share * 100)}% of budget</b></span>
         <p class="tr-quiet">Tick each line as you buy it. Tap a line to change how many or the price, or to skip it this month.</p>
       </section>`;
     const monthly = lines.filter(l => !l.ask), asks = lines.filter(l => l.ask);
