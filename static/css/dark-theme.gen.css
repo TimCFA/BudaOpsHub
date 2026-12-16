@@ -379,6 +379,7 @@ html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-seco
 :where(html[data-theme="dark"]) .pf-btn{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .si-dev-ic{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .si-dev-del{color:var(--ink-red);}
+:where(html[data-theme="dark"]) .si-dev-pick{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .hub-ring.is-on-navy.has-goal::after{background:conic-gradient(from calc(var(--g, 0) * 3.6deg - 1.5deg), #1D1D1D 0 3deg, transparent 0);}
 :where(html[data-theme="dark"]) .hub-meter.is-on-navy{background:rgba(29,29,29,0.22);}
 :where(html[data-theme="dark"]) .hub-meter.is-on-navy > b{color:var(--ink-navy);}

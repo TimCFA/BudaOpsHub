@@ -4553,7 +4553,17 @@ body.locked-out #hdrWaste{display:none !important;}
 .si-dev-form{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px;border:1px dashed var(--inset-line);border-radius:14px;}
 .si-dev-form input{flex:1;min-width:180px;min-height:44px;padding:8px 12px;border:1px solid var(--inset-line);border-radius:12px;background:var(--inset);font-family:var(--font-ui);font-size:16px;color:var(--text-primary);}
 .si-dev-form .btn{flex:none;}
-@media (max-width:520px){ .si-dev-form .si-dev-ic{display:none;} .si-dev-form .btn{width:100%;} }
+/* A store device's page (Tim, Dec 14 2026): the row's button says where it
+   stays, a tap opens the choices in the row. */
+.si-dev{flex-wrap:wrap;}
+.si-dev-pick{color:var(--cfa-navy);font-weight:700;}
+.si-dev-pick.is-unset{border-style:dashed;}
+.si-dev-ask{flex:1 1 100%;display:grid;gap:var(--sp-sm);padding:var(--sp-xs) var(--sp-xs) var(--sp-sm);}
+.si-dev-ask small{font-size:var(--fs-small);color:var(--text-secondary);}
+.si-dev-pages{display:flex;flex-wrap:wrap;gap:var(--sp-sm);}
+.si-dev-page{min-height:44px;padding:var(--sp-xs) var(--sp-lg);border:1px solid var(--inset-line);border-radius:999px;background:var(--inset);color:var(--text-primary);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;}
+.si-dev-page.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+@media (max-width:520px){ .si-dev-form .si-dev-ic{display:none;} .si-dev-form .btn{width:100%;} .si-dev-main{flex:1 1 60%;} .si-dev-pick{margin-left:auto;} }
 
 /* One way around (Tim, Dec 8 2026: "the bottom bar to be the same for all levels"; scoreboards "housed only
    in a scoreboards category"). The computer's row is the same five categories for everyone (bottom-nav.js
