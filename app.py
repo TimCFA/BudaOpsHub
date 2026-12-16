@@ -4450,8 +4450,18 @@ def _timers_setups():
     sections = _read_sections() or {}
     return (sections.get('setups') or {}).get('posAssignments') or {}
 
+def _timers_open():
+    # Timers: Team Leads and up and the shared store devices (secure/devices,
+    # made in Manage → Team and sign-in), never a Team Member's or Trainer's
+    # own phone or a device nobody made a store device (Tim, Dec 14 2026:
+    # "restrict team members access to timers ... iPads that are designated
+    # for specific use need access to it, as well as team leads and up").
+    # Someone signing in on a store device keeps it: the device is underneath.
+    # sign-in.js siTimersOpen says the same.
+    return _lead_or_up() or bool(session.get('device'))
+
 timers_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
-                    tz=levelset_sync.STORE_TZ)
+                    tz=levelset_sync.STORE_TZ, may_open=_timers_open)
 
 # ===== HUDDLE (Nov 18 2026) =====
 # The pre-huddle and post-huddle for each daypart and the store's focus for

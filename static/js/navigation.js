@@ -34,6 +34,8 @@ function activateView(view){
   if(view === 'leaderboards' && !(typeof lbShown === 'function' && lbShown())) view = 'home';
   // Schedule Builder: directors, the manager PIN and the Admin Team (schedule-builder.js sdShown).
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
+  // Timers: Team Leads and up and the shared store devices (sign-in.js siTimersOpen).
+  if(view === 'timers' && !(typeof siTimersOpen === 'function' && siTimersOpen())) view = 'zonereset';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
   // PEAs: Trainers and up (Tim, Dec 13 2026; pea-board.js pscShown).

@@ -1017,9 +1017,17 @@ time moves the cycle later by as much, and a cycle that's already a miss
 can't be paused (the rule lives in `cycle` in both
 timers_api.py and timers.js; tests/test_timers.py runs both). Events live under
 `timers/events/<id>` in Firebase, one record each, never a saved-state
-section, so it never touches `/api/state/sync`. Anyone can reset (a
-signed-out device names who did it); Team Leads and up hand off and change
-the timers. FOH only, so English only. `FOH_DAYPARTS` in timers_api.py must
+section, so it never touches `/api/state/sync`. Who opens it (Tim, Dec 14
+2026: "restrict team members access to timers ... iPads that are
+designated for specific use need access to it, as well as team leads and
+up"): Team Leads and up and the shared store devices (Manage → Team and
+sign-in → Shared store devices), never a Team Member's or Trainer's own
+phone or a device nobody made a store device (`siTimersOpen` in
+sign-in.js, which Hub, search, the Lists pills, the address and Home's
+timer lines follow; server `_timers_open` refuses both `/api/timers`
+calls). Someone signing in on a store device keeps it. On the page anyone
+can reset (a store device with nobody signed in names who did it); Team
+Leads and up hand off and change the timers. FOH only, so English only. `FOH_DAYPARTS` in timers_api.py must
 match `fohDayparts` in zone-reset.js (tests/test_timers.py checks).
 
 ## Huddle

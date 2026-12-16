@@ -384,10 +384,12 @@ def clean_config(d):
 
 # ----- routes ----------------------------------------------------------------------
 
-def register(app, me, setups, ref, tz):
+def register(app, me, setups, ref, tz, may_open=None):
     """Add /api/timers. `me()` is the signed-in person ({id, name, role}) or
     None; `setups()` today's posAssignments (Set Ups); `ref(path)` a
-    Firebase reference; `tz` the store's time zone."""
+    Firebase reference; `tz` the store's time zone; `may_open()` whether this
+    sign-in may use the timers at all (app.py _timers_open: Team Leads and up
+    and the shared store devices; None lets everyone)."""
     store = TimerStore(ref)
     app.extensions['timer_store'] = store
 
@@ -430,8 +432,17 @@ def register(app, me, setups, ref, tz):
     def is_lead(p):
         return bool(p) and p.get('role') in LEADS
 
+    def closed():
+        """Not for this sign-in (Tim, Dec 14 2026: Team Members "don't need
+        access to that")."""
+        if may_open is None or may_open():
+            return None
+        return jsonify({'error': 'Timers are for Team Leads and up and the store’s own devices.'}), 403
+
     @app.route('/api/timers/state')
     def timers_state():
+        if closed():
+            return closed()
         try:
             store.ensure()
             with store.lock:
@@ -457,6 +468,8 @@ def register(app, me, setups, ref, tz):
 
     @app.route('/api/timers/events', methods=['POST'])
     def timers_event():
+        if closed():
+            return closed()
         if (request.content_length or 0) > MAX_BODY:
             return jsonify({'error': 'Too much at once.'}), 413
         body = request.get_json(silent=True) or {}
