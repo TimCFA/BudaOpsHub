@@ -124,11 +124,19 @@ class Route(unittest.TestCase):
         self.fail = False
         levelset_sync.fetch_area = fetch
         levelset_sync.configured_token = lambda: 'TOKEN123'
-        appmod._pea_board_cache.update(at=0.0, ratings=None)
+        appmod._pea_board_cache.update(at=0.0, ratings=None, error=None, tried=0.0, refreshing=False)
+        # A refresh in the background is held here and run when the test says.
+        self._bg, self.later = appmod._pea_board_in_background, []
+        appmod._pea_board_in_background = self.later.append
 
     def tearDown(self):
         levelset_sync.fetch_area, levelset_sync.configured_token = self._fetch, self._token
-        appmod._pea_board_cache.update(at=0.0, ratings=None)
+        appmod._pea_board_in_background = self._bg
+        appmod._pea_board_cache.update(at=0.0, ratings=None, error=None, tried=0.0, refreshing=False)
+
+    def age(self, seconds):
+        appmod._pea_board_cache['at'] -= seconds
+        appmod._pea_board_cache['tried'] -= seconds
 
     def as_(self, **sess):
         with self.c.session_transaction() as s:
@@ -203,11 +211,57 @@ class Route(unittest.TestCase):
         # An answer from a while ago is shown, and said so.
         self.fail = False
         self.c.get('/api/pea/board')
-        appmod._pea_board_cache['at'] -= appmod.PEA_BOARD_FRESH + 1
+        self.age(appmod.PEA_BOARD_FRESH + 1)
         self.fail = True
+        self.c.get('/api/pea/board')
+        for fn in self.later:
+            fn()                   # Levelset doesn't answer the refresh
         body = self.c.get('/api/pea/board').get_json()
         self.assertTrue(body['stale'])
         self.assertIn('Ana Ruiz', json.dumps(body))
+
+    def test_an_older_answer_is_sent_at_once_and_read_again_behind(self):
+        # Tim, Dec 15 2026 (a video): Home, Scoreboards and PEAs were slow
+        # "each and every open", waiting on Levelset whenever its answer was
+        # over 90 seconds old. Now only a server with no answer waits.
+        self.as_(manager=True)
+        self.c.get('/api/pea/board')
+        self.assertEqual(self.calls, ['FOH', 'BOH'])     # a fresh start waits, once
+        self.age(appmod.PEA_BOARD_FRESH + 1)
+        at = appmod._pea_board_cache['at']
+        body = self.c.get('/api/pea/board').get_json()
+        self.assertIn('Ana Ruiz', json.dumps(body))
+        self.assertFalse(body['stale'])
+        self.assertEqual(self.calls, ['FOH', 'BOH'])     # sent without asking Levelset
+        self.assertEqual(len(self.later), 1)
+        self.c.get('/api/pea/board')
+        self.assertEqual(len(self.later), 1)             # one refresh at a time
+        self.later.pop()()
+        self.assertEqual(self.calls, ['FOH', 'BOH', 'FOH', 'BOH'])
+        self.assertGreater(appmod._pea_board_cache['at'], at)
+        self.c.get('/api/pea/board')
+        self.assertEqual(self.later, [])                 # fresh again
+
+    def test_a_refused_refresh_waits_before_asking_again(self):
+        self.as_(manager=True)
+        self.c.get('/api/pea/board')
+        self.age(appmod.PEA_BOARD_FRESH + 1)
+        self.fail = True
+        self.c.get('/api/pea/board')
+        self.later.pop()()
+        self.c.get('/api/pea/board')
+        self.assertEqual(self.later, [])                 # not again within PEA_BOARD_RETRY
+        self.age(appmod.PEA_BOARD_RETRY)
+        self.c.get('/api/pea/board')
+        self.assertEqual(len(self.later), 1)
+
+    def test_too_old_an_answer_waits_for_levelset(self):
+        self.as_(manager=True)
+        self.c.get('/api/pea/board')
+        self.age(appmod.PEA_BOARD_STALE_OK + 1)
+        self.fail = True
+        self.assertEqual(self.c.get('/api/pea/board').status_code, 502)
+        self.assertEqual(self.later, [])
 
     def test_not_connected(self):
         levelset_sync.configured_token = lambda: ''
