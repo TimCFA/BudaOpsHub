@@ -241,6 +241,21 @@ sign-in required differs (Home, Our Why, Guides). Lists opens the list last
 used on that device (`cfaBudaLastList`, `lastList`); a kitchen iPad that
 never opened one starts on its Prep Board.
 
+The bar's look (Tim, Dec 15 2026: "is there anything we can do to improve
+the ui"; he picked A2 of the mock-ups, project files `bottom-bar/ideas/`):
+one frosted capsule floating a little above the iPhone's home line
+(`--bnav-gap`, `--bnav-tile`, `--bnav-h` follows), every tab named, the
+open tab one ink tile (the sidebar's "selected", never red) that slides
+to the tab tapped (`.bnav-pill`, `placePill`), a press shade. Spanish
+under the names only where the screen is the kitchen's (`html.bnav-has-es`
+from `rnOpeningSide`: a kitchen iPad, or someone on the kitchen's floor
+alone today), Set Ups as "Posiciones" there (`barEs`; the rest of the hub
+still says Configuración until the kitchen team confirms). The bar hides
+while the keyboard is up (`kb-open`), and a tab tapped is back where it
+was left on it this visit (`scrolledTo`); a tap on the open tab goes to
+its top. Never put a class the bar's CSS names (`bnav-es`) on `<html>`:
+it hid the whole page once. Tests: FloatingBar in `tests/test_bottom_nav.py`.
+
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
 category"): every page is in one of eight categories with one name everywhere

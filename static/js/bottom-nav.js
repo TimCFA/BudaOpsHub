@@ -73,7 +73,7 @@
   // Every page, one name each, everywhere (the top row's menus use the same).
   const PAGES = {
     home: {label: 'Home', es: 'Inicio', about: "Your day at a glance"},
-    positions: {label: 'Set Ups', es: 'Configuración', about: "Who's on which position, and breaks"},
+    positions: {label: 'Set Ups', es: 'Configuración', barEs: 'Posiciones', about: "Who's on which position, and breaks"},
     hub: {label: 'Hub', es: 'Todo', about: "Every page in one place"},
     // Needs you (Tim, Dec 13 2026): what's waiting on you, in one list (needs-you.js). Its way in is the row atop Hub.
     needsyou: {label: 'Needs you', es: 'Te necesitan', find: 'to do todo waiting alerts attention open spots requests inbox', about: "What's waiting on you, in one list"},
@@ -232,8 +232,24 @@
   const bar = document.createElement('nav');
   bar.className = 'bnav';
   bar.setAttribute('aria-label', 'Main');
+  // The open tab's ink tile: kept, so it slides from tab to tab (theme-cfa.css, .bnav-pill).
+  bar.innerHTML = '<span class="bnav-pill" aria-hidden="true"></span>';
+  const pill = bar.firstChild;
   document.body.appendChild(bar);
   let drawn = '';
+  function placePill(){
+    const on = bar.querySelector('.bnav-btn.active');
+    if(!on || !on.offsetWidth){ pill.classList.remove('is-on'); return; }   // a computer: no bar
+    const was = pill.classList.contains('is-on');
+    pill.classList.toggle('is-sliding', was);   // the first time it just appears
+    pill.style.width = on.offsetWidth + 'px';
+    pill.style.transform = `translateX(${on.offsetLeft}px)`;
+    pill.classList.add('is-on');
+  }
+  window.addEventListener('resize', () => { pill.classList.remove('is-on'); placePill(); });
+  // The kitchen's Spanish under the names, only where the screen is the kitchen's (Tim, Dec 15 2026;
+  // the front stays English only): a kitchen iPad, or someone on the kitchen's floor alone today.
+  const kitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
 
   function barKey(view, items){
     if(items.includes(view)) return view;
@@ -249,7 +265,13 @@
       const p = PAGES[v], n = v === 'hub' ? needCount() : badge(v);
       return `<button type="button" class="bnav-btn${v === key ? ' active' : ''}" data-bnav="${v}"${v === key ? ' aria-current="page"' : ''}><span class="bnav-ic">${svg(v)}${n ? `<span class="bnav-count">${esc(n)}</span>` : ''}${v === 'hub' ? '<span class="bnav-dot" hidden></span>' : ''}</span><span class="bnav-lb">${p.bar || p.label}</span><span class="bnav-es">${p.barEs || p.es}</span></button>`;
     }).join('');
-    if(html !== drawn){ bar.innerHTML = html; drawn = html; }
+    if(html !== drawn){
+      bar.querySelectorAll('.bnav-btn').forEach(b => b.remove());
+      bar.insertAdjacentHTML('beforeend', html);
+      drawn = html;
+    }
+    document.documentElement.classList.toggle('bnav-has-es', role() !== 'locked' && kitchenSide());
+    placePill();
     document.body.classList.toggle('locked-out', typeof hubLockedOut === 'function' && hubLockedOut());   // the computer's tabs (theme-cfa.css)
     menus();   // the computer's menus
     side();    // the computer's sidebar
@@ -258,10 +280,18 @@
     if(dot) dot.hidden = !!needCount() || !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
   }
 
+  // Back on a tab, back where you were on it (Tim, Dec 15 2026): each page's place, this visit only.
+  // A tap on the open tab still goes to its top.
+  const scrolledTo = {};
   bar.addEventListener('click', e => {
     const b = e.target.closest('.bnav-btn');
     if(!b) return;
+    const from = currentView();
+    const again = b.classList.contains('active');
+    if(!again) scrolledTo[from] = window.scrollY;
     go(b.dataset.bnav === 'zonereset' ? lastList() : b.dataset.bnav);
+    const to = currentView(), y = scrolledTo[to];
+    if(!again && to !== from && y > 0) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
   });
 
   // ----- Hub -----
