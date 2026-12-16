@@ -186,6 +186,18 @@ class TasksAndMemos(unittest.TestCase):
         self.assertEqual(got['word0'], {'tone': 'is-amber', 'text': 'Write-up at 50: who has it?'})
         # A person's steps go in order: the talks owed, then their message.
         self.assertEqual(got['steps'][-1], 'message')
+    def test_to_do_reads_the_lists_once(self):
+        # Tim, Dec 15 2026: Needs you was the slowest page; To do worked out
+        # every list again for every person. Its steps match a person's own.
+        got = run("""c => { setup(); ptAssign('ruiz-ana', 50, 'Kianna Ramos');
+          let calls = 0; const real = ptTasks; ptTasks = sc => { calls++; return real(sc); };
+          const todo = ptTodoList(); const n = calls; ptTasks = real;
+          const own = todo.map(x => JSON.stringify(ptStepsOf(x.tm).map(s => s.kind)));
+          const listed = todo.map(x => JSON.stringify((x.steps || ptStepsOf(x.tm)).map(s => s.kind)));
+          return {n, people: todo.length, same: JSON.stringify(own) === JSON.stringify(listed)}; }""")
+        self.assertGreater(got['people'], 0)
+        self.assertLessEqual(got['n'], 1)
+        self.assertTrue(got['same'])
     def test_memo_closes_its_task(self):
         got = run("""c => { setup(); ptAssign('ruiz-ana', 20, 'Kianna Ramos'); ptOpenMemo('ruiz-ana', 20);
           const prefilled = Object.assign({}, ptMemoDraft.fields);

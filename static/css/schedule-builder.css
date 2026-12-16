@@ -33,7 +33,12 @@ html[data-theme="dark"] .sd-way-i{color:var(--ink-navy);}
 .sd-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:4px 2px 16px;}
 .sd-top-l{flex:1 1 320px;min-width:0;}
 .sd-top-k{display:block;margin-top:4px;}
-.sd-crumb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0;border:0;background:none;color:var(--sd-navy);font:600 14px var(--font-ui);cursor:pointer;}
+/* Back to the builder: a button you can see (Tim, Dec 15 2026: the crumb was
+   "too small and subtle to be useful") */
+.sd-crumb{display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:44px;margin-bottom:var(--sp-sm);padding:0 var(--sp-lg) 0 var(--sp-md);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);box-shadow:var(--card-shadow);color:var(--sd-navy);font:700 var(--fs-row) var(--font-ui);cursor:pointer;}
+.sd-crumb svg{width:18px;height:18px;}
+.sd-crumb:active{background:var(--inset);}
+.sd-crumb:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .sd-h1{margin:2px 0 0;font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-0.01em;color:var(--text-primary);text-transform:none;}
 .sd-sub{margin:4px 0 0;font-size:15px;color:var(--text-secondary);line-height:1.35;}
 .sd-sub b{color:var(--text-primary);}
