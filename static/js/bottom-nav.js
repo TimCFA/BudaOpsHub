@@ -58,6 +58,7 @@
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     manage: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     hub: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>',
     needsyou: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
@@ -581,8 +582,8 @@
     const open = has || sideOpen.includes(cat.key);
     // Lists sits with the bar's places: its name opens the list last used, as the bar's tab does.
     const head = top
-      ? `<div class="snav-h-top"><button type="button" class="snav-it snav-cat-go${has ? ' is-in' : ''}" data-snav-go="lists" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key], 18)}<span class="snav-lb">${esc(cat.label)}</span></button><button type="button" class="snav-tog" data-snav-cat="${cat.key}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} ${esc(cat.label)}"><span class="snav-chev" aria-hidden="true">›</span></button></div>`
-      : `<button type="button" class="snav-h" data-snav-cat="${cat.key}" aria-expanded="${open}" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key] || 'chart', 18)}<span class="snav-lb">${esc(cat.label)}</span><span class="snav-chev" aria-hidden="true">›</span></button>`;
+      ? `<div class="snav-h-top"><button type="button" class="snav-it snav-cat-go${has ? ' is-in' : ''}" data-snav-go="lists" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key], 18)}<span class="snav-lb">${esc(cat.label)}</span></button><button type="button" class="snav-tog" data-snav-cat="${cat.key}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} ${esc(cat.label)}"><span class="snav-chev">${svg('chev', 16)}</span></button></div>`
+      : `<button type="button" class="snav-h" data-snav-cat="${cat.key}" aria-expanded="${open}" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key] || 'chart', 18)}<span class="snav-lb">${esc(cat.label)}</span><span class="snav-chev">${svg('chev', 16)}</span></button>`;
     return `<section class="snav-cat${open ? ' is-open' : ''}${has ? ' has-on' : ''}${top ? ' is-top' : ''}" data-snav-key="${cat.key}">${head}<div class="snav-items"><div class="snav-fly-h">${esc(cat.label)}</div>${items}</div></section>`;
   }
   function side(){
