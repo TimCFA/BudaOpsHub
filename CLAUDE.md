@@ -226,7 +226,9 @@ the page on screen open and the ones opened kept on the device
 the foot. The title moved into it, so the header holds the badge, the
 waste chip and dark mode. Under 1100px it folds to a rail of icons, the
 go-tos left out, and a category's pages open beside it on hover or focus.
-It is drawn by the same `can()` as Hub and the bar. A touch screen
+Set Ups and the Schedule Builder, which take the screen's whole width
+from 1160px, take the width beside it (Dec 15 2026: they slid under it),
+and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. A touch screen
 (hover:none and pointer:coarse) never gets it: the bar stays. The old tab
 row stays in the page, hidden, for the code that presses its tabs
 (`launchShowTab`). English only (leaders' computers). Tests:

@@ -564,7 +564,7 @@
       html += `<button type="button" class="snav-find" data-snav-find title="Find a page (/)">${svg('search', 17)}<span class="snav-lb">Find a page</span><kbd>/</kbd></button>`;
       const n = needCount(), lists = CATS.find(c => c.key === 'lists');
       html += `<div class="snav-grp">${sideItem('home', now)}${n && can('needsyou') ? sideItem('needsyou', now, {count: n}) : ''}${sideItem('positions', now)}${sideCat(lists, now, true)}${sideItem('wastelog', now)}</div>`;
-      const gos = goTos(who, BAR.concat('wastelog'), SIDE_GOTOS);
+      const gos = goTos(who, BAR.concat('wastelog', 'needsyou'), SIDE_GOTOS);
       if(gos.length) html += `<div class="snav-grp snav-gos"><div class="snav-sec">Your go-tos</div>${gos.map(v => sideItem(v, now, {on: false})).join('')}</div>`;
       const cats = CATS.filter(c => c.key !== 'lists').map(c => sideCat(c, now)).join('');
       if(cats) html += `<div class="snav-grp snav-cats">${cats}</div>`;
