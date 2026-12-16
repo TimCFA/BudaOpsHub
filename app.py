@@ -2534,17 +2534,32 @@ def pea_levelset_sync():
 import pea_board
 import pea_insights
 import pea_notes as pea_feed   # "pea_notes" is the directors' notes route below
-PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused
+PEA_BOARD_FRESH = 90            # seconds an answer from Levelset is reused as it is
 PEA_BOARD_STALE_OK = 6 * 3600   # an older answer is shown (and said so) if Levelset won't answer
-_pea_board_cache = {'at': 0.0, 'ratings': None, 'notes': []}
-_pea_board_lock = threading.Lock()
+PEA_BOARD_RETRY = 30            # seconds between tries after Levelset didn't answer
+# Levelset's answer is kept in memory. Past PEA_BOARD_FRESH the last answer
+# is sent at once and Levelset is asked again in the background (Tim, Dec 15
+# 2026, a video of pages slow "each and every open": Home's lines, Scoreboards,
+# PEAs, Leaderboards and New Hires each waited on Levelset, two calls in a row,
+# whenever the answer was over 90 seconds old, and every other request that
+# needed it queued behind them). Only a server with no answer, or one older
+# than PEA_BOARD_STALE_OK, waits for Levelset.
+_pea_board_cache = {'at': 0.0, 'ratings': None, 'notes': [], 'error': None, 'tried': 0.0, 'refreshing': False}
+_pea_board_lock = threading.Lock()        # the cache
+_pea_board_fetching = threading.Lock()    # one Levelset read at a time
 
-def _pea_board_ratings(token, now=None):
-    """(ratings, fetched_at, error): Levelset's last 90 days, both sides."""
-    now = now or time.time()
-    with _pea_board_lock:
-        if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_FRESH:
-            return _pea_board_cache['ratings'], _pea_board_cache['at'], None
+def _pea_board_in_background(fn):
+    threading.Thread(target=fn, name='pea-board-refresh', daemon=True).start()
+
+def _pea_board_fetch(token, since=None):
+    """Read Levelset now and keep the answer; the error's words, or None.
+    With `since`, an answer kept after it (another request read Levelset
+    while this one waited its turn) is enough."""
+    with _pea_board_fetching:
+        if since is not None:
+            with _pea_board_lock:
+                if _pea_board_cache['ratings'] is not None and _pea_board_cache['at'] > since:
+                    return None
         try:
             ratings, notes = [], []
             for area in levelset_sync.AREAS:
@@ -2552,13 +2567,45 @@ def _pea_board_ratings(token, now=None):
                 found, _ = levelset_sync.normalize(people)
                 ratings += [dict(r, area=area) for r in found]
                 notes += levelset_sync.notes_of(people)    # kept in memory for My PEAs' notes, never sent with the board
-        except levelset_sync.LevelsetError as e:
-            print(f"[PEA BOARD] Levelset: {e}")
-            if _pea_board_cache['ratings'] is not None and now - _pea_board_cache['at'] < PEA_BOARD_STALE_OK:
-                return _pea_board_cache['ratings'], _pea_board_cache['at'], str(e)
-            return None, 0, str(e)
-        _pea_board_cache.update(at=now, ratings=ratings, notes=notes)
-        return ratings, now, None
+        except Exception as e:
+            err = str(e) if isinstance(e, levelset_sync.LevelsetError) else f'Levelset not read ({type(e).__name__}).'
+            print(f"[PEA BOARD] Levelset: {err}")
+            with _pea_board_lock:
+                _pea_board_cache.update(error=err, tried=time.time(), refreshing=False)
+            return err
+        with _pea_board_lock:
+            _pea_board_cache.update(at=time.time(), ratings=ratings, notes=notes, error=None, tried=time.time(), refreshing=False)
+        return None
+
+def _pea_board_ratings(token, now=None):
+    """(ratings, fetched_at, error): Levelset's last 90 days, both sides.
+    `error` says the answer is older than it should be because Levelset
+    didn't answer the last time it was asked."""
+    now = now or time.time()
+    with _pea_board_lock:
+        c = _pea_board_cache
+        held = c['ratings'] is not None and now - c['at'] < PEA_BOARD_STALE_OK
+        if held and now - c['at'] < PEA_BOARD_FRESH:
+            return c['ratings'], c['at'], None
+        refresh = held and not c['refreshing'] and now - c['tried'] >= PEA_BOARD_RETRY
+        if refresh:
+            c['refreshing'] = True
+    if held:
+        if refresh:
+            try:
+                _pea_board_in_background(lambda: _pea_board_fetch(token))
+            except Exception as e:      # no thread to be had: the answer held still stands
+                print(f'[PEA BOARD] refresh not started: {type(e).__name__}')
+                with _pea_board_lock:
+                    _pea_board_cache['refreshing'] = False
+        with _pea_board_lock:
+            return c['ratings'], c['at'], c['error']
+    # Nothing to show yet (a fresh start) or too old to show: wait for Levelset.
+    err = _pea_board_fetch(token, since=c['at'])
+    with _pea_board_lock:
+        if c['ratings'] is not None and time.time() - c['at'] < PEA_BOARD_STALE_OK:
+            return c['ratings'], c['at'], err
+    return None, 0, err
 
 def _pea_on_team(ratings, aliases):
     """The Levelset names (rated or rating) that are someone on Profiles' list

@@ -1161,7 +1161,10 @@ new hire or a signed-out or store device: `pscShown` is `siTrainerOrUp`
 `_trainer_or_up` refuses `/api/pea/board` before Levelset is asked. A Team
 Member's own scores stay theirs (Home's Your PEA, their profile). The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
-`/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
+`/api/pea/board`, kept in memory 90 seconds, then sent at once while it is read
+again in the background, so only a server with no answer waits on Levelset
+(Tim, Dec 15 2026: pages slow "each and every open"; `_pea_board_ratings`);
+never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);
 the hub's board names no rater or note. Levelset's own board (raters and notes
 included; Tim, Dec 2 2026: "Thats fine") is the first thing on the page,
