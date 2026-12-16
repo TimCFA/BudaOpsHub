@@ -4348,6 +4348,13 @@ html:not([data-theme="dark"]) .tab.active,html:not([data-theme="dark"]) .tab-gro
 html:not([data-theme="dark"]) .app > .tabs-wrap .tabs{box-shadow:none;}
 /* The band's lower edge melts into the white (Tim, Nov 23 2026): it runs 30px past the header and fades out over the last 34px, so there is no line to see and no corner to round. */
 html:not([data-theme="dark"]) .app > .tabs-wrap::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
+/* A computer has the sidebar and no tab row (Dec 15 2026), so the header alone is the band there
+   too and its lower edge melts the same way; it stopped in a hard line (Tim, Dec 15 2026: "I don't
+   love how the top bar gets chopped off like this"). Same media as side-nav.css. */
+@media (hover:hover), (pointer:fine){
+  :root{--band-gap:20px;}
+  html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
+}
 
 /* Tinted insides: the cards stay white; what sits inside them takes the pale blue. */
 /* Every other row, except one whose person isn't here yet: that row keeps its
