@@ -147,7 +147,8 @@ a file's number when a rework brings it down. New rules use the tokens.
 
 Motion (Tim, Dec 14 2026: "It's starting to feel a little choppy and
 slow"; `tests/test_motion.py`): quick and only where it helps. A page
-change is a 0.12 s fade, opacity only; Home's and Zone Resets' rise and bar
+change is a 0.12 s fade, opacity only, on a touch screen; a computer opens
+the page at once (Tim, Dec 15 2026: the fade read as a delay on each click); Home's and Zone Resets' rise and bar
 fill are still within about half a second of the tap; a sheet slides in
 under a quarter second. Animate `transform` and `opacity` only, never
 layout or a shadow every frame (a pulse is a ring on `::after` that fades),
@@ -224,7 +225,8 @@ the other categories from `CATS`, each opening in place, the one holding
 the page on screen open and the ones opened kept on the device
 (`cfaBudaSideOpen`); Scoreboards is a line a board; Manage and Feedback at
 the foot. The title moved into it, so the header holds the badge, the
-waste chip and dark mode. Under 1100px it folds to a rail of icons, the
+waste chip and dark mode. The header alone is the band there, so it melts
+into the page as a touch screen's does (Dec 15 2026: it ended in a hard line). Under 1100px it folds to a rail of icons, the
 go-tos left out, and a category's pages open beside it on hover or focus.
 Set Ups and the Schedule Builder, which take the screen's whole width
 from 1160px, take the width beside it (Dec 15 2026: they slid under it),
