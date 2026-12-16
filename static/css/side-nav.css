@@ -1,0 +1,89 @@
+/* The computer's sidebar (Tim, Dec 15 2026: the tab row and its drop-downs
+   felt "very old and archaic"; he picked the sidebar, A of three mock-ups).
+   Drawn by bottom-nav.js (side()). A computer only: a touch screen, phone
+   or iPad, keeps the bar at the bottom (hover:none and pointer:coarse,
+   theme-cfa.css), and it matches neither hover:hover nor pointer:fine, so
+   none of this reaches it. From 1100px the sidebar is open; under it, a
+   rail of icons, and a category opens beside it on hover. Tokens only:
+   sizes on the scale, colour by meaning (ink is selected, red is a count
+   that waits). */
+.snav{display:none;}
+@media (hover:hover), (pointer:fine){
+:root{--snav-w:248px;}
+.snav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:60;width:var(--snav-w);box-sizing:border-box;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-lg) var(--sp-md);overflow-y:auto;overscroll-behavior:contain;background:var(--cfa-white);border-right:1px solid var(--border);font-family:var(--font-ui);scrollbar-width:thin;}
+body{padding-left:var(--snav-w);}
+.tabs-wrap{display:none;}
+.app > .hdr .hdr-title,#hdrSearch{display:none;}
+.app > .hdr .hdr-meta{margin-left:auto;}
+
+.snav-logo{display:flex;align-items:baseline;gap:var(--sp-xs);padding:var(--sp-xs) var(--sp-sm) var(--sp-md);text-decoration:none;color:var(--ink-navy,var(--cfa-navy));}
+.snav-logo b{font-family:var(--font-display);font-weight:700;font-size:var(--fs-h1);}
+.snav-logo .snav-lb > span{font-weight:700;font-size:var(--fs-small);color:var(--cfa-dark-red);}
+.snav-mark{display:none;font-family:var(--font-display);font-weight:700;font-size:var(--fs-h4);}
+
+.snav-find{display:flex;align-items:center;gap:var(--sp-sm);min-height:44px;margin-bottom:var(--sp-sm);padding:0 var(--sp-md);border:0;border-radius:10px;background:var(--inset);color:var(--text-secondary);font:inherit;font-size:var(--fs-body);text-align:left;cursor:pointer;}
+.snav-find:hover{background:var(--inset-strong);}
+.snav-find kbd{margin-left:auto;padding:0 var(--sp-xs);border:1px solid var(--border);border-radius:6px;background:var(--cfa-white);font:inherit;font-size:var(--fs-meta);}
+
+.snav-grp{display:flex;flex-direction:column;gap:var(--sp-2xs);padding-bottom:var(--sp-sm);}
+.snav-sec{padding:var(--sp-md) var(--sp-md) var(--sp-xs);font-size:var(--fs-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);}
+
+.snav-it,.snav-h{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:40px;box-sizing:border-box;padding:0 var(--sp-md);border:0;border-radius:10px;background:transparent;color:var(--text-primary);font:inherit;font-size:var(--fs-body);font-weight:500;text-align:left;text-decoration:none;cursor:pointer;}
+.snav-it svg,.snav-h svg{color:var(--text-secondary);}
+.snav-it:hover,.snav-h:hover{background:var(--inset);}
+.snav-it.is-on{background:var(--text-primary);color:var(--cfa-white);font-weight:600;}
+.snav-it.is-on svg{color:var(--cfa-white);}
+.snav-lb{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.snav-ct{min-width:20px;box-sizing:border-box;padding:0 var(--sp-xs);border-radius:999px;background:var(--cfa-red);color:var(--cfa-white);font-size:var(--fs-meta);font-weight:700;line-height:20px;text-align:center;}
+
+/* A category: its name opens it in place; the one holding the page on screen is open. */
+.snav-cats{padding-top:var(--sp-sm);border-top:1px solid var(--border);}
+.snav-h{font-weight:600;color:var(--ink-navy,var(--cfa-navy));}
+.snav-chev{margin-left:auto;color:var(--text-secondary);font-size:var(--fs-h4);line-height:1;}
+.snav-cat.is-open > .snav-h .snav-chev,.snav-cat.is-open .snav-tog .snav-chev{transform:rotate(90deg);}
+.snav-items{display:none;flex-direction:column;gap:var(--sp-2xs);padding:var(--sp-2xs) 0 var(--sp-xs) var(--sp-lg);}
+.snav-cat.is-open .snav-items{display:flex;}
+.snav-fly-h{display:none;}
+/* Lists with the bar's places: its name opens the last list, the arrow opens its pages. */
+.snav-h-top{display:flex;align-items:center;gap:var(--sp-2xs);}
+.snav-h-top .snav-it{flex:1;width:auto;}
+.snav-it.is-in{font-weight:600;}
+.snav-tog{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:transparent;font:inherit;cursor:pointer;}
+.snav-tog:hover{background:var(--inset);}
+
+.snav-foot{margin-top:auto;padding-top:var(--sp-sm);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2xs);}
+.snav :focus-visible{outline:2px solid var(--ink-navy,var(--cfa-navy));outline-offset:-2px;}
+
+}
+
+/* A smaller laptop: a rail of icons; a category's pages open beside it on hover or focus. */
+@media (hover:hover) and (max-width:1099px), (pointer:fine) and (max-width:1099px){
+  :root{--snav-w:72px;}
+  .snav{align-items:center;padding:var(--sp-md) var(--sp-sm);overflow:visible;}
+  .snav-gos{display:none;}   /* icons alone don't say which page; the categories hold them */
+  .snav .snav-lb,.snav-sec,.snav-chev,.snav-tog,.snav-find kbd{display:none;}
+  .snav-mark{display:block;}
+  .snav-logo{padding:var(--sp-xs) 0 var(--sp-md);}
+  .snav-find{justify-content:center;width:44px;padding:0;}
+  .snav-it,.snav-h{justify-content:center;width:44px;min-height:44px;padding:0;}
+  .snav-grp{align-items:center;}
+  .snav-ct{position:absolute;top:var(--sp-2xs);right:var(--sp-2xs);min-width:16px;font-size:var(--fs-tiny);line-height:16px;}
+  .snav-it{position:relative;}
+  .snav-cat{position:relative;}
+  .snav-cat .snav-items,.snav-cat.is-open .snav-items{display:none;position:absolute;left:100%;top:0;z-index:2;width:240px;padding:var(--sp-sm);margin-left:var(--sp-xs);border-radius:12px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+  .snav-cat:hover .snav-items,.snav-cat:focus-within .snav-items{display:flex;}
+  .snav-cat .snav-items .snav-it{justify-content:flex-start;width:100%;padding:0 var(--sp-md);}
+  .snav-cat .snav-items .snav-lb{display:block;}
+  .snav-fly-h{display:block;padding:var(--sp-xs) var(--sp-md);font-size:var(--fs-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);}
+  .snav-h-top .snav-it{width:44px;flex:none;}
+  .snav-cat.has-on > .snav-h,.snav-cat.has-on .snav-cat-go{background:var(--inset);}
+}
+/* A short window: the rail scrolls rather than run off the screen. */
+@media (hover:hover) and (max-width:1099px) and (max-height:700px), (pointer:fine) and (max-width:1099px) and (max-height:700px){
+  .snav{overflow-y:auto;}
+}
+
+/* The counter tablet's full-screen Timers has no navigation at all. */
+body.tm-full .snav{display:none;}
+body.tm-full{padding-left:0;}
+@media print{ .snav{display:none;} body{padding-left:0;} }
