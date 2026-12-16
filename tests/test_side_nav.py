@@ -26,6 +26,17 @@ class TheSidebar(unittest.TestCase):
         self.assertIn('/static/css/side-nav.css', self.html)
         self.assertLess(self.html.index('/static/css/theme-cfa.css'), self.html.index('/static/css/side-nav.css'))
 
+    def test_full_width_pages_stay_beside_it(self):
+        # Set Ups and the Schedule Builder measure 100vw from 1160px; beside
+        # the sidebar they take the width it leaves (Tim, Dec 15 2026: they
+        # slid under it), and the stylesheet comes after theirs.
+        for sheet in ('main.css', 'schedule-builder.css'):
+            self.assertLess(self.html.index('/static/css/' + sheet), self.html.index('/static/css/side-nav.css'))
+        self.assertIn('#positionsView,#builderView{--snav-room:calc(100vw - var(--snav-w));width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2)', self.css)
+
+    def test_needs_you_not_twice(self):
+        self.assertIn("goTos(who, BAR.concat('wastelog', 'needsyou'), SIDE_GOTOS)", self.js)
+
     def test_a_computer_only(self):
         # Hidden by default; shown only where there is hover or a fine pointer,
         # which a phone or an iPad (hover:none and pointer:coarse) never has.

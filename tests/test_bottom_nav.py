@@ -70,7 +70,7 @@ class BottomNav(unittest.TestCase):
             self.assertNotIn('crios', text)
             self.assertNotIn('--browser-bar', text)
         touch = touch_block(self.css)
-        self.assertIn(':root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}', touch)
+        self.assertIn('--bnav-h:calc(var(--bnav-tile) + 8px + var(--bnav-gap) + var(--vv-gap,0px));', touch)
         self.assertIn('<script src="/static/js/install-tip.js" defer></script>', self.page)
         tip = read('static', 'js', 'install-tip.js')
         self.assertIn("if(!/iPhone|iPod/.test(u)) return false;", tip)
@@ -296,3 +296,37 @@ class HubLayout(unittest.TestCase):
         for bit in ('data-hub-go="manage"', 'data-hub-feedback', 'data-hub-theme role="switch"'):
             self.assertIn(bit, self.js)
         self.assertNotIn('hub-recent', self.css)
+
+
+class FloatingBar(unittest.TestCase):
+    """The phone's bar as one frosted capsule (Tim, Dec 15 2026: option A, every name kept, with the
+    floating pill's look; ChatGPT's four additions): the open tab an ink tile that slides, Spanish only
+    where the screen is the kitchen's, Posiciones for Set Ups, out of the way under the keyboard, and
+    each tab back where it was left."""
+    def setUp(self):
+        self.css = read('static', 'css', 'theme-cfa.css')
+        self.touch = touch_block(self.css)
+        self.js = read('static', 'js', 'bottom-nav.js')
+
+    def test_capsule_and_ink_tile(self):
+        self.assertIn('border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px)', self.touch)
+        self.assertIn('.bnav-pill{position:absolute;', self.touch)
+        self.assertIn('background:var(--text-primary);', self.touch.split('.bnav-pill{', 1)[1].split('}', 1)[0])
+        self.assertIn('.bnav-btn.active .bnav-lb{font-weight:700;color:var(--cfa-white);}', self.touch)
+        self.assertNotIn('#FBE3E4', self.touch)   # red is "needs someone", never "selected"
+        self.assertIn("pill.style.transform = `translateX(${on.offsetLeft}px)`;", self.js)
+
+    def test_slide_only_when_wanted(self):
+        motion = self.touch.split('@media (prefers-reduced-motion:no-preference){', 1)[1]
+        self.assertIn('.bnav-pill.is-sliding{transition:transform .18s', motion)
+
+    def test_spanish_on_the_kitchen_side_only(self):
+        self.assertIn('.bnav-es{display:none;', self.touch)
+        self.assertIn('html.bnav-has-es .bnav-es{display:block;}', self.touch)
+        self.assertIn("document.documentElement.classList.toggle('bnav-has-es', role() !== 'locked' && kitchenSide());", self.js)
+        self.assertIn("barEs: 'Posiciones'", self.js)
+
+    def test_keyboard_and_scroll(self):
+        self.assertIn('html.kb-open .bnav{display:none;}', self.touch)
+        self.assertIn('scrolledTo[from] = window.scrollY;', self.js)
+

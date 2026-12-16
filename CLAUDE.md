@@ -226,7 +226,9 @@ the page on screen open and the ones opened kept on the device
 the foot. The title moved into it, so the header holds the badge, the
 waste chip and dark mode. Under 1100px it folds to a rail of icons, the
 go-tos left out, and a category's pages open beside it on hover or focus.
-It is drawn by the same `can()` as Hub and the bar. A touch screen
+Set Ups and the Schedule Builder, which take the screen's whole width
+from 1160px, take the width beside it (Dec 15 2026: they slid under it),
+and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. A touch screen
 (hover:none and pointer:coarse) never gets it: the bar stays. The old tab
 row stays in the page, hidden, for the code that presses its tabs
 (`launchShowTab`). English only (leaders' computers). Tests:
@@ -240,6 +242,21 @@ Ups, Lists, Waste, Hub: `BAR`, `barFor`). Only a signed-out phone with
 sign-in required differs (Home, Our Why, Guides). Lists opens the list last
 used on that device (`cfaBudaLastList`, `lastList`); a kitchen iPad that
 never opened one starts on its Prep Board.
+
+The bar's look (Tim, Dec 15 2026: "is there anything we can do to improve
+the ui"; he picked A2 of the mock-ups, project files `bottom-bar/ideas/`):
+one frosted capsule floating a little above the iPhone's home line
+(`--bnav-gap`, `--bnav-tile`, `--bnav-h` follows), every tab named, the
+open tab one ink tile (the sidebar's "selected", never red) that slides
+to the tab tapped (`.bnav-pill`, `placePill`), a press shade. Spanish
+under the names only where the screen is the kitchen's (`html.bnav-has-es`
+from `rnOpeningSide`: a kitchen iPad, or someone on the kitchen's floor
+alone today), Set Ups as "Posiciones" there (`barEs`; the rest of the hub
+still says Configuración until the kitchen team confirms). The bar hides
+while the keyboard is up (`kb-open`), and a tab tapped is back where it
+was left on it this visit (`scrolledTo`); a tap on the open tab goes to
+its top. Never put a class the bar's CSS names (`bnav-es`) on `<html>`:
+it hid the whole page once. Tests: FloatingBar in `tests/test_bottom_nav.py`.
 
 One way around (Tim, Dec 8 2026: "unify the navigation and accessibility of
 items"; "Scoreboards should all be moved and housed only in a scoreboards
@@ -1161,7 +1178,10 @@ new hire or a signed-out or store device: `pscShown` is `siTrainerOrUp`
 `_trainer_or_up` refuses `/api/pea/board` before Levelset is asked. A Team
 Member's own scores stay theirs (Home's Your PEA, their profile). The server reads
 Levelset's share link when the page asks (`pea_board.py`, app.py
-`/api/pea/board`, kept in memory 90 seconds; never saved, never the saved
+`/api/pea/board`, kept in memory 90 seconds, then sent at once while it is read
+again in the background, so only a server with no answer waits on Levelset
+(Tim, Dec 15 2026: pages slow "each and every open"; `_pea_board_ratings`);
+never saved, never the saved
 `pea` section). Everyone sees every score, leaders' included (Tim's call);
 the hub's board names no rater or note. Levelset's own board (raters and notes
 included; Tim, Dec 2 2026: "Thats fine") is the first thing on the page,
