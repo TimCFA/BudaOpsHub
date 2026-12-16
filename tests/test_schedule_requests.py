@@ -750,7 +750,9 @@ class Wiring(unittest.TestCase):
         self.assertIn("h === 'requests' && typeof sqRequestsScreen === 'function' ? 'requests'", b)
         self.assertIn("sdScreen === 'requests' && typeof sqRequestsScreen === 'function' ? sqRequestsScreen()", b)
         self.assertIn('data-sd-requests', b)
-        self.assertIn('d.requests ? ` <span class="sd-pill is-bad">${d.requests}</span>`', b)      # what waits, in red, on the builder's own header
+        self.assertIn("'Time off, pick-ups, availability', d.requests || ''", b)      # what waits, in red, on the builder's own toolbar
+        self.assertIn('${count ? ` <span class="sd-pill is-bad">${count}</span>` : \'\'}', b)
+        self.assertIn('d && d.requests ? `<span class="sd-dot-n">${d.requests}</span>`', b)   # and on a phone's Tools button
         self.assertIn("if(q('[data-sd-requests]')){ sdGo('requests'); sqLoadRequests(); return; }", b)
 
     def test_an_approved_pick_up_reaches_set_ups_the_way_a_published_week_does(self):

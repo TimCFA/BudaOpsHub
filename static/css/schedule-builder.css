@@ -73,8 +73,79 @@ html[data-theme="dark"] .sd-way-i{color:var(--ink-navy);}
 .sd-err{margin:0 2px 12px;padding:11px 13px;border-radius:14px;background:var(--bad-fill);color:var(--bad-ink);font-size:14px;font-weight:600;}
 .sd-empty{grid-column:1 / -1;margin:0;padding:26px 16px;text-align:center;font-size:15px;color:var(--text-secondary);}
 
+/* One toolbar (Tim, Dec 15 2026: "first thing i want to see is the actual schedule"; computers
+   "need quick access to things like numbers, rules, copy last week"): on a computer the week's
+   numbers sit in the head's row and every tool in one row under it; on a phone a Tools button opens
+   them on a sheet and the rules check is one chip. An empty week holds its ways to start. */
+.sd-stats{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-xs) var(--sp-lg);margin:0 var(--sp-sm);font-size:var(--fs-small);color:var(--text-secondary);}
+.sd-stats b{font-size:var(--fs-lead);color:var(--text-primary);}
+.sd-stats b.is-bad{color:var(--bad-ink);}
+.sd-stats b.is-warn{color:var(--warn-ink);}
+.sd-tools{display:flex;flex-wrap:wrap;gap:var(--sp-sm);margin:0 2px var(--sp-lg);}
+.sd-tools .sd-btn{border-radius:999px;}
+.sd-tools-b{display:none;position:relative;width:44px;padding:0;border-radius:999px;}
+.sd-dot-n{position:absolute;top:-4px;right:-4px;min-width:18px;padding:0 var(--sp-xs);border-radius:999px;background:var(--cfa-red);color:#fff;font-size:var(--fs-label);line-height:18px;}
+.sd-glance{display:none;}
+.sd-glc{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 var(--sp-md);border:0;border-radius:999px;background:var(--inset);color:var(--sd-navy);font:600 var(--fs-small) var(--font-ui);}
+button.sd-glc{cursor:pointer;}
+.sd-glc i{width:8px;height:8px;border-radius:50%;background:currentColor;}
+.sd-glc.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
+.sd-glc.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
+.sd-glc.is-good{background:var(--good-fill);color:var(--good-ink);}
+.sd-start{padding:var(--sp-xl) var(--sp-lg);text-align:center;}
+.sd-start-h{margin:0;font:700 var(--fs-h3) var(--font-display);color:var(--text-primary);text-transform:none;letter-spacing:0;}
+.sd-start-p{max-width:460px;margin:var(--sp-xs) auto 0;font-size:var(--fs-body);color:var(--text-secondary);line-height:1.4;}
+.sd-start-b{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-sm);margin-top:var(--sp-lg);}
+.sd-tool-list{margin-top:var(--sp-md);}
+.sd-tool{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:56px;padding:var(--sp-sm) var(--sp-xs);border:0;border-top:1px solid var(--border);background:none;color:var(--text-primary);text-align:left;cursor:pointer;}
+.sd-tool:first-child{border-top:0;}
+.sd-tool > span:nth-child(2){flex:1;min-width:0;}
+.sd-tool b{display:block;font-size:var(--fs-lead);}
+.sd-tool small{display:block;font-size:var(--fs-small);color:var(--text-secondary);}
+.sd-tool-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--inset);color:var(--sd-navy);}
+@media (max-width:700px){ .sd-start-b{flex-direction:column;align-items:stretch;} }
+
+/* The week on a phone and a day as a time list (Tim, Dec 15 2026: "week grid, tap a day for list";
+   no bar for a shift). A row a person, six cells a day: the start over the end, ink for a Team
+   Leader's, red to fix, amber worth a look, an empty cell a dashed place to add one. */
+.sd-pw{padding:0 0 var(--sp-xs);}
+.sd-pw-h,.sd-pw-r{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(6,minmax(0,1fr));gap:4px;padding:0 var(--sp-sm);}
+.sd-pw-h{align-items:end;padding-top:var(--sp-xs);padding-bottom:var(--sp-sm);border-bottom:1px solid var(--border);}
+.sd-pw-h .sd-small{align-self:center;}
+.sd-pw-d{min-height:44px;padding:0;border:0;border-radius:10px;background:var(--inset);color:var(--text-secondary);font:600 var(--fs-meta) var(--font-ui);cursor:pointer;}
+.sd-pw-d small{display:block;font:700 var(--fs-row) var(--font-ui);color:var(--text-primary);}
+.sd-pw-d.is-today{box-shadow:inset 0 0 0 2px var(--text-primary);}
+.sd-pw-g{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-md) var(--sp-xs);}
+.sd-pw-g .sd-small{color:var(--eyebrow);}
+.sd-pw-r{padding-top:2px;padding-bottom:2px;align-items:stretch;}
+.sd-pw-n{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-left:var(--sp-xs);}
+.sd-pw-n b{overflow:hidden;font:600 var(--fs-small) var(--font-ui);white-space:nowrap;text-overflow:ellipsis;}
+.sd-pw-n small{font-size:var(--fs-label);color:var(--text-secondary);white-space:nowrap;}
+.sd-pw-n small.is-bad{color:var(--bad-ink);}
+.sd-pw-n small.is-warn{color:var(--warn-ink);}
+.sd-pw-cs{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.sd-pw-c{flex:1;min-width:0;min-height:44px;padding:var(--sp-xs) 0;border:0;border-radius:8px;background:var(--inset);color:var(--sd-navy);font:700 var(--fs-meta)/1.15 var(--font-ui);text-align:center;cursor:pointer;}
+.sd-pw-c small{display:block;font:500 var(--fs-label) var(--font-ui);color:var(--text-secondary);}
+.sd-pw-c.is-lead{background:var(--inset-strong);color:var(--text-primary);}
+.sd-pw-c.is-off{opacity:.55;}
+.sd-pw-c.is-bad{background:var(--bad-fill);color:var(--bad-ink);box-shadow:inset 0 0 0 1px var(--bad-line);}
+.sd-pw-c.is-warn{background:var(--warn-fill);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line);}
+.sd-pw-c.is-none{background:transparent;box-shadow:inset 0 0 0 1px var(--border);}
+.sd-tls{border-top:1px solid var(--border);}
+.sd-tl{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:56px;padding:var(--sp-sm) var(--sp-lg);border:0;border-top:1px solid var(--border);background:none;color:var(--text-primary);text-align:left;cursor:pointer;}
+.sd-pw-g + .sd-tl{border-top:0;}
+.sd-tl-t{flex:none;width:96px;}
+.sd-tl-t b{display:block;font:700 var(--fs-row) var(--font-ui);}
+.sd-tl-t small,.sd-tl-n small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.sd-tl-n{flex:1;min-width:0;}
+.sd-tl-n b{display:block;font:600 var(--fs-row) var(--font-ui);}
+.sd-tl.is-bad .sd-tl-n small{color:var(--bad-ink);}
+.sd-tl.is-warn .sd-tl-n small{color:var(--warn-ink);}
+.sd-tl.is-bad{box-shadow:inset 3px 0 0 var(--bad);}
+.sd-tl.is-warn{box-shadow:inset 3px 0 0 var(--warn);}
+
 /* the two columns: the week, and the rules check beside it */
-.sd-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;}
+.sd-cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;}
 .sd-main,.sd-rail{min-width:0;}
 .sd-card{border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
 .sd-card + .sd-card,.sd-banner + .sd-card{margin-top:14px;}
@@ -100,7 +171,7 @@ html[data-theme="dark"] .sd-way-i{color:var(--ink-navy);}
 
 /* the week grid */
 .sd-grid-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-.sd-grid{display:grid;grid-template-columns:200px repeat(6,minmax(106px,1fr)) 62px;min-width:900px;}
+.sd-grid{display:grid;grid-template-columns:168px repeat(6,minmax(100px,1fr)) 56px;min-width:820px;}
 .sd-gh{display:block;min-width:0;padding:10px 8px 8px;border:0;border-bottom:1px solid var(--border);background:var(--inset-faint);color:inherit;text-align:left;cursor:pointer;}
 .sd-gh-who,.sd-gh-tot{display:flex;align-items:flex-end;cursor:default;}
 .sd-gh-who{padding-left:16px;position:sticky;left:0;z-index:2;}
@@ -262,20 +333,22 @@ html[data-theme="dark"] .sd-tog.is-on::after{background:var(--cfa-bg);}
   .sd-cols{display:flex;flex-direction:column;align-items:stretch;gap:14px;}
   .sd-main,.sd-rail{display:contents;}
   .sd-cols > .sd-main > *,.sd-cols > .sd-rail > *{margin:0;order:3;}
-  .sd-cols .sd-banner{order:1;}
-  .sd-cols .sd-tiles{order:2;}
   .sd-cols .sd-main > .sd-card{order:2;}
   .sd-cols .sd-rules-link{margin:0 auto;}
 }
 @media (max-width:700px){
   .sd-h1{font-size:30px;}
-  .sd-top-r{width:100%;}
-  .sd-week{width:100%;justify-content:space-between;}
-  .sd-top-r .sd-btn{flex:1 1 30%;padding:0 10px;}
-  .sd-top-r .sd-btn.is-red{flex-basis:100%;min-height:50px;font-size:16px;}
-  /* The tools are a compact wrap on a phone, so the week shows in the first screen (Dec 13 2026). */
-  .sd-top-r .sd-btn.is-quiet{flex:1 1 auto;min-height:38px;padding:0 10px;font-size:13px;gap:6px;}
-  .sd-top-r .sd-btn.is-red{min-height:46px;}
+  /* A phone opens on the schedule: the week, Tools and Publish in one row, one line of where it stands,
+     then the week itself (Tim, Dec 15 2026). The title, the tools' row and the numbers wait on a computer. */
+  .sd-top{flex-wrap:nowrap;margin:0 0 var(--sp-sm);gap:var(--sp-sm);}
+  .sd-top-l,.sd-stats,.sd-tools,.sd-rail .sd-banner{display:none;}
+  .sd-top-r{flex:1;min-width:0;flex-wrap:nowrap;}
+  .sd-week{flex:1;min-width:0;justify-content:space-between;}
+  .sd-week > span{min-width:0;}
+  .sd-tools-b{display:inline-flex;}
+  .sd-top-r .sd-btn.sd-pub{flex:none;padding:0 var(--sp-lg);font-size:var(--fs-lead);}
+  .sd-glance{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px var(--sp-md);}
+  .sd-glance:empty{display:none;}
   .sd-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .sd-tile b{font-size:24px;}
   .sd-card-h .sd-seg{display:flex;width:100%;}

@@ -147,7 +147,8 @@ a file's number when a rework brings it down. New rules use the tokens.
 
 Motion (Tim, Dec 14 2026: "It's starting to feel a little choppy and
 slow"; `tests/test_motion.py`): quick and only where it helps. A page
-change is a 0.12 s fade, opacity only; Home's and Zone Resets' rise and bar
+change is a 0.12 s fade, opacity only, on a touch screen; a computer opens
+the page at once (Tim, Dec 15 2026: the fade read as a delay on each click); Home's and Zone Resets' rise and bar
 fill are still within about half a second of the tap; a sheet slides in
 under a quarter second. Animate `transform` and `opacity` only, never
 layout or a shadow every frame (a pulse is a ring on `::after` that fades),
@@ -224,7 +225,8 @@ the other categories from `CATS`, each opening in place, the one holding
 the page on screen open and the ones opened kept on the device
 (`cfaBudaSideOpen`); Scoreboards is a line a board; Manage and Feedback at
 the foot. The title moved into it, so the header holds the badge, the
-waste chip and dark mode. Under 1100px it folds to a rail of icons, the
+waste chip and dark mode. The header alone is the band there, so it melts
+into the page as a touch screen's does (Dec 15 2026: it ended in a hard line). Under 1100px it folds to a rail of icons, the
 go-tos left out, and a category's pages open beside it on hover or focus.
 Set Ups and the Schedule Builder, which take the screen's whole width
 from 1160px, take the width beside it (Dec 15 2026: they slid under it),
@@ -2073,6 +2075,27 @@ person's next shift is outlined in red on their week with a "Next" tag
 outline the current or next shift", not the navy banner first built), and
 an off day is a short quiet row. Tests:
 `tests/test_schedule_sharpen.py`.
+
+The schedule first (Tim, Dec 15 2026: "first thing i want to see is the
+actual schedule"; of three mock-ups he picked A, "One toolbar"; project
+files, `scheduler/declutter/`). No tiles and no "No shifts yet" banner over
+the week. A computer has the title, the week, one stats line
+(`sdStatsHtml`: hours, sales and productivity from `snStats`, else people)
+and Publish on one row, then every tool as a toolbar row (`sdToolsList`:
+Numbers, Copy last week, Bring in a schedule, Rules, Requests with its
+count), then the week with the rules check on the right. A phone opens on
+the week: the week stepper (which says published, N changes or draft:
+`sdWeekState`), a Tools button and Publish on one row, a chip for the
+rules check and one stats line (`.sd-glance`), then the schedule; the tools
+are a sheet (`sdSheet.type 'tools'`). A week with no shifts shows how to
+start inside its card (`sdEmptyHtml`: Copy last week, Bring in a schedule,
+Add a shift, and Start from Set Ups when the team already sees this week).
+A phone's week is a grid too (Tim: no bar for a shift; he picked "week
+grid, tap a day for list"): a row a person ("Jordan R."), a cell a day with
+the start over the end (`sdPhoneWeekHtml`, under `SD_ROOM`), nothing to
+scroll sideways; a day's name opens that day as a time list grouped
+Opening / Mid / Closing (`sdTimeListHtml`, `sdPartOf`). Every device opens
+on the week. Tests: `tests/test_schedule_declutter.py`.
 
 Publishing puts the week into Set Ups the one way the HotSchedules import
 does: the page hands each day still to come to `wriApplyDay`

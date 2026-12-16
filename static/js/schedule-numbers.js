@@ -194,17 +194,12 @@ function snSalesPlot(sl, small){
 const snNoShape = iso => `No 15-minute sales for a ${sdWeekday(iso)} on file yet, so the hub knows the day’s total but not when it comes.`;
 
 // ----- on the builder -----
-function snTilesHtml(){
+// The week's sales and productivity for the builder's one line of numbers (sdStats); null with no forecast.
+function snStats(){
   const n = snN();
-  if(!n || !n.week.days) return '';
-  const t = sdData.totals, w = n.week, all = sdData.days.length;
-  const vs = snVsLastYear(w.sales, w.lastYear);
-  return `<div class="sd-tiles">
-    <div class="sd-tile is-navy"><span class="sd-small">Hours scheduled</span><b>${sdHrs(t.minutes)}</b><span>Front ${sdHrs(t.foh)} · Kitchen ${sdHrs(t.boh)}${t.other ? ` · Other ${sdHrs(t.other)}` : ''}</span></div>
-    <div class="sd-tile"><span class="sd-small">Sales forecast</span><b>${snMoney(w.sales)}</b><span>${w.days < all ? `${w.days} of ${all} days have a forecast` : vs || 'for the week'}</span></div>
-    <div class="sd-tile"><span class="sd-small">Productivity</span><b class="sn-fig${snTone(w.tone)}">${snCents(w.prod)}</b><span>${w.prod == null ? 'no shifts on a forecast day yet' : `a labour hour · goal $${sdNum(n.goal)}, floor $${sdNum(n.floor)}`}</span></div>
-    <div class="sd-tile"><span class="sd-small">People</span><b>${t.people}</b><span>${sdPlural(t.shifts, 'shift')}${t.training ? ` · ${t.training} in training` : ''}</span></div>
-  </div>`;
+  if(!n || !n.week.days) return null;
+  const w = n.week, t = w.tone;
+  return {sales: snMoney(w.sales), prod: w.prod == null ? '–' : snCents(w.prod), tone: t === 'bad' ? 'bad' : t === 'warn' ? 'warn' : ''};
 }
 // Under a day's name on the week: its sales and what the day comes to (the whole store's, whichever side is open).
 function snGridHead(iso){
