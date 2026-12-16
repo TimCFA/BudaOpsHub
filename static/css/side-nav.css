@@ -54,6 +54,16 @@ body{padding-left:var(--snav-w);}
 .snav-foot{margin-top:auto;padding-top:var(--sp-sm);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2xs);}
 .snav :focus-visible{outline:2px solid var(--ink-navy,var(--cfa-navy));outline-offset:-2px;}
 
+
+/* Set Ups and the Schedule Builder take the screen's whole width from
+   1160px (main.css, schedule-builder.css) by measuring 100vw, which counts
+   the sidebar too, so they slid under it (Tim, Dec 15 2026: "difficult
+   overlapping"). Here they take the width beside it. */
+@media (min-width:1160px){
+  #positionsView,#builderView{--snav-room:calc(100vw - var(--snav-w));width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2);margin-right:calc(50% - var(--snav-room) / 2);}
+  #positionsView{padding-left:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));padding-right:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));}
+  #builderView{padding-left:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));padding-right:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));}
+}
 }
 
 /* A smaller laptop: a rail of icons; a category's pages open beside it on hover or focus. */
