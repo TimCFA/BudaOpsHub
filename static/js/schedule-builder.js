@@ -121,7 +121,9 @@ const SD_ICON = {
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  tools: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  ring: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'
 };
 function sdSvg(k, s){ return `<svg viewBox="0 0 24 24" width="${s || 18}" height="${s || 18}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SD_ICON[k]}</svg>`; }
 
@@ -403,14 +405,9 @@ function sdFlagRow(f, i){
 function sdRailHtml(){
   const d = sdData, c = d.counts || {fix: 0, look: 0, note: 0};
   const by = lv => (d.flags || []).map((f, i) => [f, i]).filter(([f]) => f.level === lv);
+  // An empty week says so inside the schedule itself (sdEmptyHtml), with its ways to start (Tim, Dec 15 2026).
   let banner;
-  // A week not built here that Set Ups already holds (a roster brought in
-  // through Uploads): the team sees that one, so the banner says so and offers
-  // it in one tap (Dec 13 2026, HotSchedules down). Publishing it here is what
-  // lets the team release and pick up its shifts.
-  const held = !d.shifts.length && d.status === 'none' && !sdWeekPast() ? sdFromRosters().length : 0;
-  if(held) banner = `<div class="sd-banner is-navy sd-held"><span class="sd-banner-k">The team already sees this week</span><span class="sd-banner-big">${sdPlural(held, 'shift')} in Set Ups</span><span class="sd-banner-sub">From the roster brought in. Start from them to change the week here and publish it; once it’s published, the team can release and pick up its shifts.</span><button type="button" class="sd-btn is-white" data-sd-from-setups>Start from those ${held} shifts</button></div>`;
-  else if(!d.shifts.length) banner = '<div class="sd-banner is-navy"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">No shifts yet</span><span class="sd-banner-sub">Bring in a schedule, copy last week, or add shifts on the grid.</span></div>';
+  if(!d.shifts.length) banner = '';
   else if(c.fix) banner = `<div class="sd-banner is-bad"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">${c.fix} to fix before you publish</span><span class="sd-banner-sub">${c.look ? `and ${c.look} worth a look. ` : ''}Tap one to go to the shift.</span></div>`;
   else if(c.look) banner = `<div class="sd-banner is-navy"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">${c.look} worth a look</span><span class="sd-banner-sub">Nothing that has to be fixed.</span></div>`;
   else banner = '<div class="sd-banner is-ok"><span class="sd-banner-k">Rules check</span><span class="sd-banner-big">Nothing to fix</span><span class="sd-banner-sub">Every rule that is switched on is met.</span></div>';
@@ -531,42 +528,85 @@ function sdStatusLine(){
   if(d.status === 'changed') return `${sdPlural(d.changes.length, 'change')} since it was published. The team still sees the published one.`;
   return `Published ${sdWhen(m.publishedAt)}${m.publishedBy ? ` by ${m.publishedBy}` : ''}. The team sees it on Schedule.`;
 }
-function sdTilesHtml(){
-  const withSales = typeof snTilesHtml === 'function' ? snTilesHtml() : '';     // a week with a sales forecast (schedule-numbers.js)
-  if(withSales) return withSales;
-  const t = sdData.totals, m = sdData.meta || {};
-  const diff = t.lastWeek === null || t.lastWeek === undefined ? null : Math.round((t.minutes - t.lastWeek) / 6) / 10;
-  return `<div class="sd-tiles">
-    <div class="sd-tile is-navy"><span class="sd-small">Hours scheduled</span><b>${sdHrs(t.minutes)}</b><span>Front ${sdHrs(t.foh)} · Kitchen ${sdHrs(t.boh)}${t.other ? ` · Other ${sdHrs(t.other)}` : ''}</span></div>
-    <div class="sd-tile"><span class="sd-small">People</span><b>${t.people}</b><span>${t.training ? `${t.training} in training` : 'on the schedule'}</span></div>
-    <div class="sd-tile"><span class="sd-small">Shifts</span><b>${t.shifts}</b><span>${sdEsc(m.source ? (/^copied/i.test(m.source) ? m.source.replace(/^C/, 'c') : `from ${m.source}`) : m.changedBy ? `last changed by ${m.changedBy}` : t.shifts ? 'this week' : 'none yet')}</span></div>
-    <div class="sd-tile"><span class="sd-small">Last week</span><b>${diff === null ? '–' : sdHrs(t.lastWeek)}</b><span>${diff === null ? 'no schedule in the hub' : !t.shifts ? 'hours scheduled' : diff === 0 ? 'the same hours' : `${sdNum(Math.abs(diff))} h ${diff > 0 ? 'more' : 'fewer'} this week`}</span></div>
-  </div>`;
+// The week in one line: hours and people, and with a forecast its sales and productivity (schedule-numbers.js).
+// It took four big tiles over the week until Dec 15 2026 (Tim: "first thing i want to see is the actual schedule").
+function sdStats(){
+  const t = sdData.totals, sales = typeof snStats === 'function' ? snStats() : null;
+  const out = [[`${sdHrs(t.minutes)} h`, 'scheduled', '']];
+  if(sales) out.push([sales.sales, 'forecast', ''], [sales.prod, 'a labour hour', sales.tone]);
+  else out.push([String(t.people), t.people === 1 ? 'person' : 'people', '']);
+  return out;
+}
+function sdStatsHtml(){
+  if(!sdData.shifts.length) return '';
+  return `<span class="sd-stats">${sdStats().map(([v, k, tone]) => `<span><b class="${tone ? 'is-' + tone : ''}">${sdEsc(v)}</b> ${sdEsc(k)}</span>`).join('')}</span>`;
+}
+// The rules check as one chip on a phone: a tap goes to the list under the week.
+function sdCheckChip(){
+  const d = sdData, c = d.counts || {fix: 0, look: 0};
+  if(!d.shifts.length) return '';
+  const [tone, text] = c.fix ? ['bad', `${c.fix} to fix`] : c.look ? ['warn', `${c.look} worth a look`] : ['good', 'Nothing to fix'];
+  return `<button type="button" class="sd-glc is-${tone}" data-sd-check><i></i>${text}</button>`;
+}
+// A week with no shifts: the ways to start sit in the empty schedule itself, and only here.
+function sdEmptyHtml(){
+  const d = sdData;
+  if(sdWeekPast()) return '<p class="sd-empty">Nothing was built here for this week.</p>';
+  // A week not built here that Set Ups already holds (a roster brought in through Uploads): the team
+  // sees that one, so say so and offer it in one tap (Dec 13 2026). Publishing it here is what lets
+  // the team release and pick up its shifts.
+  const held = d.status === 'none' ? sdFromRosters().length : 0;
+  const head = held
+    ? `<h2 class="sd-start-h">The team already sees this week</h2><p class="sd-start-p">${sdPlural(held, 'shift')} in Set Ups, from the roster brought in. Start from them to change the week here and publish it; once it’s published, the team can release and pick up its shifts.</p>`
+    : `<h2 class="sd-start-h">Nothing on ${sdEsc(sdWeekRange(d.week))} yet</h2><p class="sd-start-p">The team sees nothing from this week until you publish.</p>`;
+  return `<div class="sd-start">${head}<div class="sd-start-b">
+    ${held ? `<button type="button" class="sd-btn is-quiet" data-sd-from-setups>${sdSvg('send', 16)} Start from those ${held} shifts</button>` : ''}
+    <button type="button" class="sd-btn is-quiet" data-sd-copy>${sdSvg('copy', 16)} Copy last week</button>
+    <button type="button" class="sd-btn is-quiet" data-sd-bring>${sdSvg('up', 16)} Bring in a schedule</button>
+    <button type="button" class="sd-btn is-ghost" data-sd-add>${sdSvg('plus', 16)} Add a shift</button></div></div>`;
+}
+// Where the week stands, in two words under its dates.
+function sdWeekState(){
+  const d = sdData;
+  if(!d || d.week !== sdWeek) return '';
+  return d.status === 'published' ? 'published' : d.status === 'changed' ? sdPlural((d.changes || []).length, 'change') : d.shifts.length ? 'draft' : 'nothing yet';
 }
 function sdWeekStepHtml(){
   const off = sdWeekOff(sdWeek);
   return `<span class="sd-week"><button type="button" data-sd-step="-1" aria-label="The week before"${off <= -SD_WEEKS_BACK ? ' disabled' : ''}>${sdSvg('back', 18)}</button>
-        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc(sdWeekName(sdWeek))}</small></span>
+        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc([sdWeekName(sdWeek), sdWeekState()].filter(Boolean).join(' · '))}</small></span>
         <button type="button" data-sd-step="1" aria-label="The week after"${off >= SD_WEEKS_AHEAD ? ' disabled' : ''}>${sdSvg('chev', 18)}</button></span>`;
+}
+// The head: on a computer the week, how it stands, Publish, and every tool one click away in a row under it;
+// on a phone the week, a Tools button and Publish in one row, then a line, then the schedule (Tim, Dec 15
+// 2026: he picked "One toolbar"; the phone is for speed, the computer is the whole workspace).
+function sdToolsList(){
+  const d = sdData;
+  return [
+    typeof snScreen === 'function' ? ['data-sn-open', 'chart', 'Numbers', 'Sales, people needed, productivity', ''] : null,
+    ['data-sd-copy', 'copy', 'Copy last week', `Start from ${sdWeekRange(sdAddDays(d.week, -7))}`, ''],
+    ['data-sd-bring', 'up', 'Bring in a schedule', 'A spreadsheet, a CSV or a paste', ''],
+    ['data-sd-rules', 'rules', 'Rules', 'See or change the rules', ''],
+    typeof sqRequestsScreen === 'function' ? ['data-sd-requests', 'inbox', 'Requests', 'Time off, pick-ups, availability', d.requests || ''] : null
+  ].filter(Boolean);
 }
 function sdHeadHtml(){
   const d = sdData;
   const n = d ? (d.changes || []).length : 0;
   const publish = !d ? '' : d.status === 'published'
-    ? `<button type="button" class="sd-btn is-quiet" disabled>${sdSvg('check', 16)} Published</button>`
-    : `<button type="button" class="sd-btn is-red" data-sd-publish${d.shifts.length ? '' : ' disabled'}>${d.status === 'changed' ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}</button>`;
+    ? `<button type="button" class="sd-btn is-quiet sd-pub" disabled>${sdSvg('check', 16)} Published</button>`
+    : `<button type="button" class="sd-btn is-red sd-pub" data-sd-publish${d.shifts.length ? '' : ' disabled'}>${d.status === 'changed' ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}</button>`;
+  const waiting = d && d.requests ? `<span class="sd-dot-n">${d.requests}</span>` : '';
   return `<div class="sd-top">
     <div class="sd-top-l"><button type="button" class="sd-crumb" data-sd-schedule>${sdSvg('back', 16)} Schedule</button>
       <h1 class="sd-h1">Schedule Builder</h1><p class="sd-sub">${d ? sdEsc(sdStatusLine()) : ''}</p></div>
     <div class="sd-top-r">
       ${sdWeekStepHtml()}
-      ${d ? `${typeof snScreen === 'function' ? `<button type="button" class="sd-btn is-quiet" data-sn-open>${sdSvg('chart', 16)} Numbers</button>` : ''}
-      <button type="button" class="sd-btn is-quiet" data-sd-bring>${sdSvg('up', 16)} Bring in a schedule</button>
-      <button type="button" class="sd-btn is-quiet" data-sd-copy>${sdSvg('copy', 16)} Copy last week</button>
-      <button type="button" class="sd-btn is-quiet" data-sd-rules>${sdSvg('rules', 16)} Rules</button>
-      ${typeof sqRequestsScreen === 'function' ? `<button type="button" class="sd-btn is-quiet" data-sd-requests>${sdSvg('inbox', 16)} Requests${d.requests ? ` <span class="sd-pill is-bad">${d.requests}</span>` : ''}</button>` : ''}${publish}` : ''}
+      ${d ? `${sdStatsHtml()}<button type="button" class="sd-btn is-quiet sd-tools-b" data-sd-tools aria-label="Tools">${sdSvg('tools', 18)}${waiting}</button>${publish}` : ''}
     </div>
-  </div>`;
+  </div>
+  ${d ? `<div class="sd-tools" role="toolbar" aria-label="Tools">${sdToolsList().map(([attr, icon, label, , count]) => `<button type="button" class="sd-btn is-quiet" ${attr}>${sdSvg(icon, 16)} ${label}${count ? ` <span class="sd-pill is-bad">${count}</span>` : ''}</button>`).join('')}</div>
+  <div class="sd-glance">${sdCheckChip()}${d.shifts.length ? `<span class="sd-glc">${sdStats().map(([v, k]) => sdEsc(/^\d+$/.test(v) ? `${v} ${k}` : v)).join(' · ')}</span>` : ''}</div>` : ''}`;
 }
 function sdSeg(items, on, attr, full){
   return `<div class="sd-seg${full ? ' is-full' : ''}" role="group">${items.map(([k, label]) => `<button type="button" class="sd-seg-b${k === on ? ' is-on' : ''}" aria-pressed="${k === on}" ${attr}="${k}">${sdEsc(label)}</button>`).join('')}</div>`;
@@ -576,9 +616,9 @@ function sdWeekScreen(){
   if(!sdData) return `${sdHeadHtml()}<section class="sd-card"><p class="sd-empty">${sdError ? sdEsc(sdError) : 'Loading the schedule…'}</p>${sdError ? '<p class="sd-pad sd-center"><button type="button" class="sd-btn is-quiet" data-sd-reload>Try again</button></p>' : ''}</section>`;
   return `${sdHeadHtml()}${sdError ? `<p class="sd-err" role="alert">${sdEsc(sdError)}</p>` : ''}
     <div class="sd-cols">
-      <div class="sd-main">${sdTilesHtml()}${sdEditBandHtml()}
-        <section class="sd-card"><div class="sd-card-h">${sdSeg(SD_TABS, sdSide, 'data-sd-side')}${sdSeg([['week', 'Week'], ['day', 'Day']], sdMode, 'data-sd-mode')}</div>
-          ${sdMode === 'day' ? sdDayHtml() : sdGridHtml()}</section></div>
+      <div class="sd-main">${sdEditBandHtml()}
+        <section class="sd-card">${sdData.shifts.length ? `<div class="sd-card-h">${sdSeg(SD_TABS, sdSide, 'data-sd-side')}${sdSeg([['week', 'Week'], ['day', 'Day']], sdMode, 'data-sd-mode')}</div>
+          ${sdMode === 'day' ? sdDayHtml() : sdGridHtml()}` : sdEmptyHtml()}</section></div>
       <aside class="sd-rail" aria-label="Rules check">${sdRailHtml()}</aside>
     </div>`;
 }
@@ -727,6 +767,14 @@ function sdSheetHtml(){
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
       <button type="button" class="sd-btn is-red is-wide" data-sd-do-discard${sdBusy === 'discard' ? ' disabled' : ''}>${sdBusy === 'discard' ? 'Discarding…' : `Discard ${sdPlural(n, 'change')}`}</button>
       <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Keep them</button>`;
+  }
+  if(s.type === 'tools'){      // a phone's tools, one tap from the head
+    const c = d.counts || {fix: 0, look: 0};
+    const check = d.shifts.length ? [['data-sd-check', 'ring', 'Rules check', c.fix || c.look ? [c.fix ? `${c.fix} to fix` : '', c.look ? `${c.look} worth a look` : ''].filter(Boolean).join(', ') : 'Nothing to fix', c.fix || '']] : [];
+    return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))}</span>
+      <h2 class="sd-sheet-title" id="sdSheetTitle">Tools</h2>
+      <div class="sd-tool-list">${check.concat(sdToolsList()).map(([attr, icon, label, about, count]) => `<button type="button" class="sd-tool" ${attr}><span class="sd-tool-i">${sdSvg(icon, 18)}</span><span><b>${label}</b><small>${sdEsc(about)}</small></span>${count ? `<span class="sd-pill is-bad">${count}</span>` : ''}</button>`).join('')}</div>
+      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Close</button>`;
   }
   if(s.type === 'copy'){
     const from = sdAddDays(d.week, -7);
@@ -1225,6 +1273,9 @@ document.addEventListener('click', e => {
   if(q('[data-sd-reload]')){ sdLoad(true); return; }
   if((b = q('[data-sd-step]')) && !b.disabled){ sdWeek = sdAddDays(sdWeek, 7 * +b.dataset.sdStep); sdData = null; sdDay = ''; sdError = ''; sdEditing = ''; sdMoved = null; sdCloseSheet(); sdLoad(false); return; }
   if(!sdData) return;
+  if(inSheet && sdSheet && sdSheet.type === 'tools' && q('.sd-tool')) sdCloseSheet();     // a tool picked from the phone's sheet
+  if(q('[data-sd-tools]')){ sdSheet = {type: 'tools', error: ''}; sdDrawSheet(); return; }
+  if(q('[data-sd-check]')){ const at = document.querySelector('#builderRoot .sd-rail .sd-card, #builderRoot .sd-rail .sd-banner'); if(at) at.scrollIntoView({block: 'start', behavior: 'smooth'}); return; }
   if(q('[data-sd-rules]')){ sdGo('rules'); sdLoadRules(); return; }
   if(q('[data-sd-requests]')){ sdGo('requests'); sqLoadRequests(); return; }
   // Anything that changes a published week first asks to edit it (sdEdit).

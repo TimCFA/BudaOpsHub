@@ -47,14 +47,16 @@ class DrawnAsThem(unittest.TestCase):
 
 
 class StartFromSetUps(unittest.TestCase):
-    def test_banner_offers_the_roster_in_one_tap(self):
+    def test_empty_week_offers_the_roster_in_one_tap(self):
+        # Since Dec 15 2026 the offer sits in the empty schedule itself, not a banner over it.
         js = read('static', 'js', 'schedule-builder.js')
-        rail = js[js.index('const held = !d.shifts.length'):]
-        rail = rail[:rail.index('else if(!d.shifts.length)')]
-        self.assertIn('sdFromRosters().length', rail)
-        self.assertIn('data-sd-from-setups', rail)
-        self.assertIn("d.status === 'none'", rail)
-        self.assertIn('!sdWeekPast()', rail)
+        empty = js[js.index('function sdEmptyHtml'):]
+        empty = empty[:empty.index('\n}\n')]
+        self.assertIn('sdFromRosters().length', empty)
+        self.assertIn('data-sd-from-setups', empty)
+        self.assertIn("d.status === 'none'", empty)
+        self.assertIn('sdWeekPast()', empty)
+        self.assertIn('sdEmptyHtml()', js[js.index('function sdWeekScreen'):])
 
     def test_says_what_the_team_sees(self):
         js = read('static', 'js', 'schedule-builder.js')

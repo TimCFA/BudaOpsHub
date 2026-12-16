@@ -482,7 +482,7 @@ class Wiring(unittest.TestCase):
 
     def test_the_builder_hands_its_week_its_day_and_its_sheets_to_the_numbers(self):
         page = read('static', 'js', 'schedule-builder.js')
-        for hook in ("typeof snTilesHtml === 'function' ? snTilesHtml() : ''", "typeof snGridHead === 'function' ? snGridHead(day.iso) : ''",
+        for hook in ("typeof snStats === 'function' ? snStats() : null", "typeof snGridHead === 'function' ? snGridHead(day.iso) : ''",
                      "typeof snDayTop === 'function' ? snDayTop(day.iso, hours) : ''", "sdScreen === 'numbers' && typeof snScreen === 'function' ? snScreen()",
                      "h === 'numbers' && typeof snScreen === 'function' ? 'numbers'", "if(sdData && typeof snAfterLoad === 'function') snAfterLoad();",
                      "if(String(s.type).startsWith('sn')) return typeof snSheetHtml === 'function' ? snSheetHtml() : '';", 'data-sn-open'):
@@ -490,7 +490,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("if(v.type === 'money') return `$${sdNum(x)}`;", page)
         self.assertIn('const top = v.top ||', page)                                 # a number's own most, as the server keeps it
         js = read('static', 'js', 'schedule-numbers.js')
-        for fn in ('function snTilesHtml()', 'function snGridHead(iso)', 'function snDayTop(iso, hours)', 'function snScreen()', 'function snAfterLoad()',
+        for fn in ('function snStats()', 'function snGridHead(iso)', 'function snDayTop(iso, hours)', 'function snScreen()', 'function snAfterLoad()',
                    'function snSheetHtml()', 'function snSheetInput()', 'async function snLoadInfo()'):
             self.assertIn(fn, js)
 
