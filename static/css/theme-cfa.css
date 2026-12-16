@@ -4354,6 +4354,10 @@ html:not([data-theme="dark"]) .app > .tabs-wrap::before{bottom:-30px;background:
 @media (hover:hover), (pointer:fine){
   :root{--band-gap:20px;}
   html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
+  /* A page opens at once on a computer: the 0.12 s fade (main.css) started each page from
+     blank, which read as a lag after every click (Tim, Dec 15 2026: "do we have built in delay for the
+     computer when selecting a tab?"). Touch screens keep it. */
+  .view.active{animation:none;}
 }
 
 /* Tinted insides: the cards stay white; what sits inside them takes the pale blue. */
