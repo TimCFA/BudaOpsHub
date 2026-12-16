@@ -3960,7 +3960,11 @@ body.hub-warming::after{content:"Loading the rest… · Cargando…";position:fi
 body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
 .bnav{display:none;}
 @media (hover:none) and (pointer:coarse){
-  :root{--bnav-h:calc(72px + env(safe-area-inset-bottom,0px) + var(--vv-gap,0px));}
+  /* The bar floats as one frosted capsule (Tim, Dec 15 2026: option A with the floating pill's look, every
+     name kept): --bnav-gap is the room under it, a little above the iPhone's home line; a tab is
+     --bnav-tile tall, taller while the kitchen's Spanish is under the names (html.bnav-has-es). */
+  :root{--bnav-tile:56px;--bnav-gap:max(8px, calc(env(safe-area-inset-bottom,0px) - 10px));--bnav-h:calc(var(--bnav-tile) + 8px + var(--bnav-gap) + var(--vv-gap,0px));}
+  html.bnav-has-es{--bnav-tile:62px;}
   .tabs-wrap{display:none;}
   .hdr .hdr-theme{display:none;}
   .app{padding-bottom:calc(60px + var(--bnav-h));}
@@ -3972,24 +3976,38 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   body.hub-warming .bnav-btn:not([data-bnav="home"]):not([data-bnav="positions"]){pointer-events:none;opacity:.45;}
   body.hub-warming::after{bottom:calc(14px + var(--bnav-h));}
 
-  .bnav{display:flex;align-items:stretch;position:fixed;left:0;right:0;bottom:var(--vv-gap,0px);z-index:45;padding:6px calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px));background:var(--cfa-white);border-top:1px solid var(--border);}
-  .bnav-btn{flex:1;min-width:0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;padding:0;background:transparent;color:var(--text-secondary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-  .bnav-ic{position:relative;width:52px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;}
-  .bnav-lb{font-size:12px;font-weight:600;line-height:1.2;color:var(--text-primary);}
-  .bnav-es{font-family:var(--font-display);font-style:italic;font-size:11px;line-height:1;}
-  .bnav-btn.active{color:var(--cfa-dark-red);}
-  .bnav-btn.active .bnav-ic{background:#FBE3E4;}
-  .bnav-btn.active .bnav-lb{font-weight:700;color:var(--cfa-dark-red);}
-  .bnav-dot{position:absolute;top:2px;right:10px;width:9px;height:9px;border-radius:999px;background:var(--cfa-red);border:2px solid var(--cfa-white);}
+  .bnav{display:flex;align-items:stretch;position:fixed;left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(var(--bnav-gap) + var(--vv-gap,0px));z-index:45;padding:4px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 28px rgba(20,23,28,.14),0 0 0 .5px rgba(20,23,28,.10);}
+  /* The open tab is one ink tile (the sidebar's "selected"), drawn once and slid to the tab tapped. */
+  .bnav-pill{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:999px;background:var(--text-primary);opacity:0;pointer-events:none;}
+  .bnav-pill.is-on{opacity:1;}
+  .bnav-btn{position:relative;z-index:1;flex:1;min-width:0;min-height:var(--bnav-tile);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:999px;padding:0;background:transparent;color:var(--text-secondary);font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .bnav-btn:not(.active):active{background:var(--inset-strong);}
+  .bnav-ic{position:relative;width:28px;height:26px;display:flex;align-items:center;justify-content:center;}
+  .bnav-lb{font-size:var(--fs-meta);font-weight:600;line-height:1.2;color:var(--text-secondary);}
+  /* Spanish under the names only where the screen is the kitchen's (bottom-nav.js, rnOpeningSide). */
+  .bnav-es{display:none;font-family:var(--font-display);font-style:italic;font-size:var(--fs-label);line-height:1;}
+  html.bnav-has-es .bnav-es{display:block;}
+  .bnav-btn.active{color:var(--cfa-white);}
+  .bnav-btn.active svg{stroke-width:2.2;}
+  .bnav-btn.active .bnav-lb{font-weight:700;color:var(--cfa-white);}
+  .bnav-dot{position:absolute;top:0;right:-2px;width:8px;height:8px;border-radius:999px;background:var(--cfa-red);border:2px solid var(--cfa-white);}
   .bnav-dot[hidden]{display:none;}
-  .bnav-btn:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:-2px;border-radius:12px;}
+  .bnav-btn:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:-2px;}
+  .bnav .bnav-count{top:-6px;right:-12px;}
+  /* Out of the way while the keyboard is up (state-and-utils.js kbSync). */
+  html.kb-open .bnav{display:none;}
+  @media (prefers-reduced-motion:no-preference){
+    .bnav-pill.is-sliding{transition:transform .18s cubic-bezier(.2,.8,.2,1);}
+    .bnav-btn.active .bnav-ic,.bnav-btn.active .bnav-lb,.bnav-btn.active .bnav-es{animation:fadein .18s ease-out;}
+    .bnav-ic{transition:transform .1s ease-out;}
+    .bnav-btn:not(.active):active .bnav-ic{transform:scale(.92);}
+  }
 
   .bnav-count{position:absolute;top:-2px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--cfa-red);color:#fff;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;border:2px solid var(--cfa-white);box-sizing:content-box;}
   /* The day look (Nov 23 2026): the header alone is the navy band here, the bar floats on shadow. */
   :root{--band-gap:20px;}   /* the header alone is the band, so it carries the white gap below */
   /* "body" in the selector so it outweighs the band's base rule, which comes later in the file. */
   html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-30px;background:linear-gradient(to bottom,var(--band) calc(100% - 34px),transparent 100%);}
-  .bnav{box-shadow:0 -6px 24px rgba(20,23,28,.10);border-top-color:transparent;}
 }
 /* Add to Home Screen tip (install-tip.js; Tim, Dec 3 2026): Chrome and Safari
    on an iPhone float their toolbars over the bottom of the page and tell it
