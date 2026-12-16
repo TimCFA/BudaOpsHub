@@ -233,7 +233,7 @@ function sdTyping(){
   return !!(a && a.matches && a.matches('input, textarea, select') && a.closest('#builderRoot'));
 }
 function sdActivate(){
-  if(!sdMode) sdMode = SD_ROOM.matches ? 'week' : 'day';
+  if(!sdMode) sdMode = 'week';      // a phone opens on the week too, drawn small (Tim, Dec 15 2026)
   sdFromAddress();
   if(sdData && sdTyping()) return;          // a redraw while someone types (saved data came in) keeps their place
   sdLoad(false);
@@ -329,6 +329,7 @@ function sdShiftChip(s, other){
   return `<button type="button" class="sd-shift ${cls}" data-sd-shift="${sdEsc(s.id)}" aria-label="${sdEsc(`${s.name}, ${sdWeekday(s.date)} ${sdSpan(s)}${tag ? ', ' + tag : ''}`)}"><b>${sdSpan(s)}</b>${tag ? `<span>${sdEsc(tag)}</span>` : ''}</button>`;
 }
 function sdGridHtml(){
+  if(!SD_ROOM.matches) return sdPhoneWeekHtml();
   const d = sdData, groups = sdRowsFor(), tabName = sdTabName(), locked = sdLocked();
   const count = groups.reduce((n, g) => n + g[1].length, 0);
   let h = `<div class="sd-gh sd-gh-who"><span class="sd-small">${sdEsc(tabName)} · ${sdPlural(count, 'person', 'people')}</span></div>`;
@@ -359,6 +360,51 @@ function sdGridHtml(){
   return `<div class="sd-grid-scroll"><div class="sd-grid${locked ? ' is-locked' : ''}" role="group" aria-label="${sdEsc(tabName)} shifts, ${sdEsc(sdWeekRange(d.week))}">${h}</div></div>`;
 }
 
+// ----- the week on a phone (Tim, Dec 15 2026: he didn't like a bar for a shift; he picked "week grid,
+// tap a day for list"): a row a person, a small cell a day with the start over the end; a day's name
+// opens that day as a list. Nothing scrolls sideways and nothing is dragged: a shift moves from its sheet.
+// "Jordan Reyes" is "Jordan R." in a phone's narrow column; the full name opens with the shift.
+function sdShortName(name){ const w = String(name || '').trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : w[0] || ''; }
+const sdClockShort = min => sdClock(min).replace(':00', '');
+function sdPhoneWeekHtml(){
+  const d = sdData, groups = sdRowsFor(), tabName = sdTabName();
+  const count = groups.reduce((n, g) => n + g[1].length, 0);
+  let h = `<div class="sd-pw-h"><span class="sd-small">${sdEsc(tabName)} · ${count}</span>${d.days.map(day => `<button type="button" class="sd-pw-d${day.iso === d.today ? ' is-today' : ''}" data-sd-day="${day.iso}" aria-label="${sdEsc(sdLong(day.iso))}: open the day">${day.name}<small>${sdDate(day.iso).getDate()}</small></button>`).join('')}</div>`;
+  groups.forEach(([label, rows]) => {
+    if(label) h += `<div class="sd-pw-g"><span class="sd-small">${label} · ${rows.length}</span></div>`;
+    rows.forEach(p => {
+      const lead = p.role === 'lead' || p.role === 'director', tone = sdIdx.weekTone[p.key];
+      const sub = [p.shifts.some(s => s.training) ? 'In training' : lead ? 'TL' : '', `${sdHrs(p.minutes)} h`].filter(Boolean).join(' · ');
+      h += `<div class="sd-pw-r"><span class="sd-pw-n"><b title="${sdEsc(p.name)}">${sdEsc(sdShortName(p.name))}</b><small class="${tone === 'fix' ? 'is-bad' : tone === 'look' ? 'is-warn' : ''}">${sdEsc(sub)}</small></span>${d.days.map(day => {
+        const mine = p.shifts.filter(x => x.date === day.iso).sort((a, b) => a.start - b.start);
+        if(!mine.length) return `<button type="button" class="sd-pw-c is-none" data-sd-add data-sd-name="${sdEsc(p.name)}" data-sd-date="${day.iso}" aria-label="${sdEsc(`Add a shift for ${p.name} on ${sdWeekday(day.iso)}`)}"></button>`;
+        return `<span class="sd-pw-cs">${mine.map(x => {
+          const t = sdTone(x), other = !sdOnTab(x);
+          return `<button type="button" class="sd-pw-c${t ? ' is-' + t : other ? ' is-off' : x.leader ? ' is-lead' : ''}" data-sd-shift="${sdEsc(x.id)}" aria-label="${sdEsc(`${x.name}, ${sdWeekday(x.date)} ${sdSpan(x)}`)}"><b>${sdClockShort(x.start)}</b><small>${sdClockShort(x.end)}</small></button>`;
+        }).join('')}</span>`;
+      }).join('')}</div>`;
+    });
+  });
+  if(!count) h += `<p class="sd-empty">${sdSide === 'all' ? 'No shifts in this week yet.' : `No ${sdEsc(tabName)} shifts in this week yet.`}</p>`;
+  h += `<button type="button" class="sd-addrow" data-sd-add>${sdSvg('plus', 16)} Add someone to this week</button>`;
+  return `<div class="sd-pw" role="group" aria-label="${sdEsc(tabName)} shifts, ${sdEsc(sdWeekRange(d.week))}">${h}</div>`;
+}
+// A day on a phone: each shift as its times in words, grouped the way the floor talks about it.
+const SD_PARTS = [['open', 'Opening'], ['mid', 'Mid'], ['close', 'Closing']];
+const sdPartOf = s => s.end >= 21 * 60 && s.start >= 12 * 60 ? 'close' : s.start < 10 * 60 + 30 ? 'open' : 'mid';
+function sdTimeRow(s){
+  const t = sdTone(s), tag = sdTag(s, false, true), lead = s.leader;
+  return `<button type="button" class="sd-tl${t ? ' is-' + t : ''}" data-sd-shift="${sdEsc(s.id)}"><span class="sd-tl-t"><b>${sdClockShort(s.start)}</b><small>to ${sdClockShort(s.end)} · ${sdNum(Math.round((s.end - s.start) / 6) / 10)} h</small></span>
+    <span class="sd-ini${lead ? ' is-lead' : ''}">${sdEsc(sdInitials(s.name))}</span><span class="sd-tl-n"><b>${sdEsc(s.name)}</b>${tag ? `<small>${sdEsc(tag)}</small>` : ''}</span></button>`;
+}
+function sdTimeListHtml(shifts){
+  const sides = sdSide === 'all' ? SD_TABS.slice(1).map(([k, label]) => [label + ' · ', shifts.filter(x => sdTabOf(x.side) === k)]) : [['', shifts]];
+  return sides.filter(([, list]) => list.length).map(([pre, list]) => SD_PARTS.map(([k, label]) => {
+    const rows = list.filter(x => sdPartOf(x) === k);
+    return rows.length ? `<div class="sd-pw-g"><span class="sd-small">${pre}${label}</span><span class="sd-count">${sdPlural(new Set(rows.map(x => sdKey(x.name))).size, 'person', 'people')}</span></div>${rows.map(sdTimeRow).join('')}` : '';
+  }).join('')).join('');
+}
+
 // ----- one day -----
 function sdDayHtml(){
   const d = sdData, day = d.days.find(x => x.iso === sdDay) || d.days[0];
@@ -382,6 +428,15 @@ function sdDayHtml(){
     return `<button type="button" class="sd-bar" data-sd-shift="${sdEsc(s.id)}"><span class="sd-bar-t"><b>${sdEsc(s.name)}</b><span>${sdSpan(s)}${tag ? ' · ' + sdEsc(tag) : ''}</span></span>
         <span class="sd-track"><i class="${tone ? 'is-' + tone : s.leader ? 'is-lead' : ''}" style="left:${Math.max(0, (s.start - from * 60) / span * 100).toFixed(1)}%;width:${Math.min(100, (s.end - s.start) / span * 100).toFixed(1)}%"></i></span></button>`;
   };
+  if(!SD_ROOM.matches){
+    return `${chips}<p class="sd-day-sum"><b>${sdEsc(sdLong(day.iso))}</b> · ${hours}</p>
+      <div class="sd-tls">${sdTimeListHtml(shifts)}</div>
+      <button type="button" class="sd-addrow" data-sd-add data-sd-date="${day.iso}">${sdSvg('plus', 16)} Add someone to ${sdEsc(sdWeekday(day.iso))}</button>
+      ${flags.map(([f, i]) => sdFlagRow(f, i)).join('')}
+      ${numbers || `<div class="sd-cov-wrap"><span class="sd-small">People on, by hour</span>
+        <div class="sd-cov" role="img" aria-label="People on each hour, ${hourLabel(from)} to ${hourLabel(to)}">${cover.map(c => `<i class="${c.low ? 'is-low' : ''}" style="height:${Math.round(c.n / top * 100)}%"><s>${c.n || ''}</s></i>`).join('')}</div>
+        <div class="sd-hours" aria-hidden="true">${cover.map((c, i) => `<span>${i % 2 === 0 ? hourLabel(c.hour) : ''}</span>`).join('')}</div></div>`}`;
+  }
   return `${chips}
     ${numbers || `<p class="sd-day-sum"><b>${sdEsc(sdLong(day.iso))}</b> · ${hours}</p>
     <div class="sd-cov-wrap"><span class="sd-small">People on, by hour</span>
@@ -625,7 +680,7 @@ function sdWeekScreen(){
 function sdRender(){
   const root = document.getElementById('builderRoot');
   if(!root || !sdOnPage()) return;
-  if(!sdMode) sdMode = SD_ROOM.matches ? 'week' : 'day';
+  if(!sdMode) sdMode = 'week';      // a phone opens on the week too, drawn small (Tim, Dec 15 2026)
   root.className = `sd-page is-${sdScreen}${sdLoading ? ' is-loading' : ''}`;
   root.innerHTML = sdScreen === 'rules' ? sdRulesScreen() : sdScreen === 'requests' && typeof sqRequestsScreen === 'function' ? sqRequestsScreen()
     : sdScreen === 'numbers' && typeof snScreen === 'function' ? snScreen() : sdScreen === 'bring' && sdBring ? sdBringScreen() : sdWeekScreen();
@@ -1389,6 +1444,7 @@ document.addEventListener('keydown', e => {
   }
 });
 if(SD_WIDE.addEventListener) SD_WIDE.addEventListener('change', () => { if(sdOnPage() && !sdTyping()) sdRender(); });
+if(SD_ROOM.addEventListener) SD_ROOM.addEventListener('change', () => { if(sdOnPage() && !sdTyping()) sdRender(); });
 // The Schedule page may have been drawn before this script ran: give it its way in.
 (function(){
   const view = document.getElementById('scheduleView');

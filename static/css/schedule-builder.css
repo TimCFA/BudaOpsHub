@@ -100,8 +100,47 @@ button.sd-glc{cursor:pointer;}
 .sd-tool-i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--inset);color:var(--sd-navy);}
 @media (max-width:700px){ .sd-start-b{flex-direction:column;align-items:stretch;} }
 
+/* The week on a phone and a day as a time list (Tim, Dec 15 2026: "week grid, tap a day for list";
+   no bar for a shift). A row a person, six cells a day: the start over the end, ink for a Team
+   Leader's, red to fix, amber worth a look, an empty cell a dashed place to add one. */
+.sd-pw{padding:0 0 var(--sp-xs);}
+.sd-pw-h,.sd-pw-r{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(6,minmax(0,1fr));gap:4px;padding:0 var(--sp-sm);}
+.sd-pw-h{align-items:end;padding-top:var(--sp-xs);padding-bottom:var(--sp-sm);border-bottom:1px solid var(--border);}
+.sd-pw-h .sd-small{align-self:center;}
+.sd-pw-d{min-height:44px;padding:0;border:0;border-radius:10px;background:var(--inset);color:var(--text-secondary);font:600 var(--fs-meta) var(--font-ui);cursor:pointer;}
+.sd-pw-d small{display:block;font:700 var(--fs-row) var(--font-ui);color:var(--text-primary);}
+.sd-pw-d.is-today{box-shadow:inset 0 0 0 2px var(--text-primary);}
+.sd-pw-g{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-md) var(--sp-xs);}
+.sd-pw-g .sd-small{color:var(--eyebrow);}
+.sd-pw-r{padding-top:2px;padding-bottom:2px;align-items:stretch;}
+.sd-pw-n{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-left:var(--sp-xs);}
+.sd-pw-n b{overflow:hidden;font:600 var(--fs-small) var(--font-ui);white-space:nowrap;text-overflow:ellipsis;}
+.sd-pw-n small{font-size:var(--fs-label);color:var(--text-secondary);white-space:nowrap;}
+.sd-pw-n small.is-bad{color:var(--bad-ink);}
+.sd-pw-n small.is-warn{color:var(--warn-ink);}
+.sd-pw-cs{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.sd-pw-c{flex:1;min-width:0;min-height:44px;padding:var(--sp-xs) 0;border:0;border-radius:8px;background:var(--inset);color:var(--sd-navy);font:700 var(--fs-meta)/1.15 var(--font-ui);text-align:center;cursor:pointer;}
+.sd-pw-c small{display:block;font:500 var(--fs-label) var(--font-ui);color:var(--text-secondary);}
+.sd-pw-c.is-lead{background:var(--inset-strong);color:var(--text-primary);}
+.sd-pw-c.is-off{opacity:.55;}
+.sd-pw-c.is-bad{background:var(--bad-fill);color:var(--bad-ink);box-shadow:inset 0 0 0 1px var(--bad-line);}
+.sd-pw-c.is-warn{background:var(--warn-fill);color:var(--warn-ink);box-shadow:inset 0 0 0 1px var(--warn-line);}
+.sd-pw-c.is-none{background:transparent;box-shadow:inset 0 0 0 1px var(--border);}
+.sd-tls{border-top:1px solid var(--border);}
+.sd-tl{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:56px;padding:var(--sp-sm) var(--sp-lg);border:0;border-top:1px solid var(--border);background:none;color:var(--text-primary);text-align:left;cursor:pointer;}
+.sd-pw-g + .sd-tl{border-top:0;}
+.sd-tl-t{flex:none;width:96px;}
+.sd-tl-t b{display:block;font:700 var(--fs-row) var(--font-ui);}
+.sd-tl-t small,.sd-tl-n small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.sd-tl-n{flex:1;min-width:0;}
+.sd-tl-n b{display:block;font:600 var(--fs-row) var(--font-ui);}
+.sd-tl.is-bad .sd-tl-n small{color:var(--bad-ink);}
+.sd-tl.is-warn .sd-tl-n small{color:var(--warn-ink);}
+.sd-tl.is-bad{box-shadow:inset 3px 0 0 var(--bad);}
+.sd-tl.is-warn{box-shadow:inset 3px 0 0 var(--warn);}
+
 /* the two columns: the week, and the rules check beside it */
-.sd-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start;}
+.sd-cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start;}
 .sd-main,.sd-rail{min-width:0;}
 .sd-card{border-radius:18px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
 .sd-card + .sd-card,.sd-banner + .sd-card{margin-top:14px;}
@@ -127,7 +166,7 @@ button.sd-glc{cursor:pointer;}
 
 /* the week grid */
 .sd-grid-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
-.sd-grid{display:grid;grid-template-columns:200px repeat(6,minmax(106px,1fr)) 62px;min-width:900px;}
+.sd-grid{display:grid;grid-template-columns:168px repeat(6,minmax(100px,1fr)) 56px;min-width:820px;}
 .sd-gh{display:block;min-width:0;padding:10px 8px 8px;border:0;border-bottom:1px solid var(--border);background:var(--inset-faint);color:inherit;text-align:left;cursor:pointer;}
 .sd-gh-who,.sd-gh-tot{display:flex;align-items:flex-end;cursor:default;}
 .sd-gh-who{padding-left:16px;position:sticky;left:0;z-index:2;}
