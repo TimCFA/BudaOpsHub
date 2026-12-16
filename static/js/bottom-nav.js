@@ -58,6 +58,7 @@
     forms: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
     manage: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
     hub: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    needsyou: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -190,6 +191,7 @@
     const lead = () => !(typeof scHidden === 'function' && scHidden());
     switch(view){
       case 'huddle': case 'safecount': return lead();
+      case 'timers': return typeof siTimersOpen === 'function' && siTimersOpen();   // Team Leads and up and the store devices (sign-in.js)
       case 'hospitality': return lead();   // Team Leads and up, like the Safe Count (hospitality.js hsShown)
       case 'vendors': return lead();   // Team Leads and up read it; the Admin Team keeps it (vendors.js avShown)
       case 'tasks': return typeof tasksShown !== 'function' || tasksShown();   // off every tab for now (launch-mode.js)
@@ -250,6 +252,7 @@
     if(html !== drawn){ bar.innerHTML = html; drawn = html; }
     document.body.classList.toggle('locked-out', typeof hubLockedOut === 'function' && hubLockedOut());   // the computer's tabs (theme-cfa.css)
     menus();   // the computer's menus
+    side();    // the computer's sidebar
     // Something waiting on a page that isn't in the bar.
     const dot = bar.querySelector('.bnav-dot');
     if(dot) dot.hidden = !!needCount() || !Object.keys(BADGES).some(v => !items.includes(v) && can(v) && badge(v));
@@ -340,8 +343,8 @@
     all[view] = [Math.round((visitScore(all[view], now) + 1) * 1000) / 1000, now];
     try{ localStorage.setItem(VISITS_KEY, JSON.stringify(all)); }catch(e){ /* this visit only */ }
   }
-  function goTos(who, mine){
-    const n = GOTO_N[who] || 0, ok = v => PAGES[v] && can(v) && !mine.includes(v) && !['home', 'positions', 'hub'].includes(v);
+  function goTos(who, mine, max){
+    const n = Math.min(GOTO_N[who] || 0, max || 99), ok = v => PAGES[v] && can(v) && !mine.includes(v) && !['home', 'positions', 'hub'].includes(v);
     let picks = [];
     if(GOTOS_LEARN){
       const all = visits(), now = Date.now();
@@ -497,6 +500,122 @@
       const name = cat && `${esc(cat.label)} <span class="chevron-mini">▾</span><span class="sub"><i>${esc(cat.es)}</i></span>`;
       if(lb && name && lb.innerHTML !== name) lb.innerHTML = name;
     });
+  }
+
+  // ----- The computer's sidebar (Tim, Dec 15 2026) -----
+  // "It just feels very old and archaic": the row of thirteen tabs and their
+  // drop-down menus became a sidebar on the left (he picked A of three
+  // mock-ups; project files, computer-nav/). On a computer only (a touch
+  // screen keeps the bar; side-nav.css), open the whole time, nothing to
+  // hover: Find a page, then the bar's places (Needs you while something
+  // waits), the person's go-tos, then the categories, each opening in place.
+  // It is drawn from the same PAGES, CATS, BOARDS and can() as Hub and the
+  // bar, so the three never disagree. The category holding the page on
+  // screen is open; the ones the person opened stay open on this device
+  // (SIDE_OPEN_KEY). Under 1100px it folds to icons and a category opens
+  // beside it on hover (side-nav.css). The old tab row stays in the page,
+  // hidden, for the code that presses its tabs.
+  const SIDE_OPEN_KEY = 'cfaBudaSideOpen';
+  const CAT_ICON = {lists: 'zonereset', scoreboards: 'chart', leaderboards: 'leaderboards', talent: 'talent', plan: 'calendar', requests: 'forms', culture: 'gx', admin: 'admin'};
+  const SIDE_GOTOS = 4;
+  let sideOpen = [];
+  try{ const v = JSON.parse(localStorage.getItem(SIDE_OPEN_KEY) || '[]'); if(Array.isArray(v)) sideOpen = v.filter(k => typeof k === 'string'); }catch(e){ /* none kept */ }
+  const nav = document.createElement('nav');
+  nav.className = 'snav';
+  nav.id = 'hubSide';
+  nav.setAttribute('aria-label', 'Pages');
+  document.body.insertBefore(nav, document.body.firstChild);
+  let sideDrawn = '';
+  const sideBoard = () => typeof sbwPanel === 'function' ? sbwPanel() : '';
+  function sideItem(view, now, o){
+    o = o || {};
+    const p = PAGES[view], n = o.count != null ? o.count : badge(view);
+    const on = o.on != null ? o.on : view === now;
+    return `<button type="button" class="snav-it${on ? ' is-on' : ''}" data-snav-go="${o.go || view}"${o.board ? ` data-snav-board="${o.board}"` : ''}${on ? ' aria-current="page"' : ''} title="${esc(o.label || p.label)}">${svg(o.icon || view, 18)}<span class="snav-lb">${esc(o.label || p.label)}</span>${n ? `<span class="snav-ct">${esc(n)}</span>` : ''}</button>`;
+  }
+  function sideCat(cat, now, top){
+    let items = '', has = false;
+    hubGroupViews(cat).filter(v => can(v)).forEach(v => {
+      if(v === 'scoreboard'){
+        BOARDS.filter(boardShown).forEach(b => {
+          const on = now === 'scoreboard' && sideBoard() === b.key;
+          has = has || now === 'scoreboard';
+          items += sideItem('scoreboard', now, {board: b.key, label: b.label, icon: 'chart', on, count: ''});
+        });
+        return;
+      }
+      has = has || v === now;
+      items += sideItem(v, now);
+    });
+    if(!items) return '';
+    const open = has || sideOpen.includes(cat.key);
+    // Lists sits with the bar's places: its name opens the list last used, as the bar's tab does.
+    const head = top
+      ? `<div class="snav-h-top"><button type="button" class="snav-it snav-cat-go${has ? ' is-in' : ''}" data-snav-go="lists" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key], 18)}<span class="snav-lb">${esc(cat.label)}</span></button><button type="button" class="snav-tog" data-snav-cat="${cat.key}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} ${esc(cat.label)}"><span class="snav-chev" aria-hidden="true">›</span></button></div>`
+      : `<button type="button" class="snav-h" data-snav-cat="${cat.key}" aria-expanded="${open}" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key] || 'chart', 18)}<span class="snav-lb">${esc(cat.label)}</span><span class="snav-chev" aria-hidden="true">›</span></button>`;
+    return `<section class="snav-cat${open ? ' is-open' : ''}${has ? ' has-on' : ''}${top ? ' is-top' : ''}" data-snav-key="${cat.key}">${head}<div class="snav-items"><div class="snav-fly-h">${esc(cat.label)}</div>${items}</div></section>`;
+  }
+  function side(){
+    const who = role(), now = currentView();
+    let html = `<a class="snav-logo" href="/" data-snav-go="home" aria-label="Ops Hub Buda, go to Home"><span class="snav-lb"><b>Ops Hub</b> <span>Buda</span></span><span class="snav-mark" aria-hidden="true">OH</span></a>`;
+    if(who === 'locked'){
+      html += `<div class="snav-grp">${barFor(who).map(v => sideItem(v, now)).join('')}</div>`;
+    } else {
+      html += `<button type="button" class="snav-find" data-snav-find title="Find a page (/)">${svg('search', 17)}<span class="snav-lb">Find a page</span><kbd>/</kbd></button>`;
+      const n = needCount(), lists = CATS.find(c => c.key === 'lists');
+      html += `<div class="snav-grp">${sideItem('home', now)}${n && can('needsyou') ? sideItem('needsyou', now, {count: n}) : ''}${sideItem('positions', now)}${sideCat(lists, now, true)}${sideItem('wastelog', now)}</div>`;
+      const gos = goTos(who, BAR.concat('wastelog'), SIDE_GOTOS);
+      if(gos.length) html += `<div class="snav-grp snav-gos"><div class="snav-sec">Your go-tos</div>${gos.map(v => sideItem(v, now, {on: false})).join('')}</div>`;
+      const cats = CATS.filter(c => c.key !== 'lists').map(c => sideCat(c, now)).join('');
+      if(cats) html += `<div class="snav-grp snav-cats">${cats}</div>`;
+      let foot = '';
+      if(can('manage')) foot += sideItem('manage', now);
+      if(can('forms')) foot += `<button type="button" class="snav-it" data-snav-feedback title="Feedback">${svg('chat', 18)}<span class="snav-lb">Feedback</span></button>`;
+      if(foot) html += `<div class="snav-foot">${foot}</div>`;
+    }
+    if(html === sideDrawn) return;
+    sideDrawn = html;
+    nav.innerHTML = html;
+  }
+  nav.addEventListener('click', e => {
+    if(e.target.closest('[data-snav-find]')){ hubOpenSearch(); return; }
+    if(e.target.closest('[data-snav-feedback]')){ if(typeof fmOpenForm === 'function') fmOpenForm('hub_feedback'); return; }
+    const t = e.target.closest('[data-snav-cat]');
+    if(t){
+      const key = t.dataset.snavCat, sec = t.closest('.snav-cat');
+      const open = !(sec && sec.classList.contains('is-open'));
+      sideOpen = sideOpen.filter(k => k !== key);
+      if(open) sideOpen.push(key);
+      try{ localStorage.setItem(SIDE_OPEN_KEY, JSON.stringify(sideOpen)); }catch(err){ /* this visit only */ }
+      if(sec){ sec.classList.toggle('is-open', open); t.setAttribute('aria-expanded', String(open)); }
+      sideDrawn = '';   // drawn again next time from sideOpen
+      return;
+    }
+    const g = e.target.closest('[data-snav-go]');
+    if(!g) return;
+    if(g.tagName === 'A'){
+      if(e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;   // a new tab opens the front page
+      e.preventDefault();
+    }
+    if(g.dataset.snavBoard && typeof sbOpenBoard === 'function'){ sbOpenBoard(g.dataset.snavBoard); side(); return; }
+    go(g.dataset.snavGo === 'lists' ? lastList() : g.dataset.snavGo);
+  });
+  // On the rail a category's pages open beside it: lifted to stay on the screen.
+  const fit = e => {
+    const sec = e.target.closest && e.target.closest('.snav-cat');
+    const box = sec && sec.querySelector('.snav-items');
+    if(!box || getComputedStyle(box).position !== 'absolute') return;
+    box.style.top = '0px';
+    const r = box.getBoundingClientRect();
+    box.style.top = Math.min(0, window.innerHeight - 8 - r.bottom) + 'px';
+  };
+  nav.addEventListener('mouseover', fit);
+  nav.addEventListener('focusin', fit);
+  // Scoreboards' own tabs change the board without opening a page: the sidebar follows.
+  // (sbShowPanel is navigation.js's, which runs before this file.)
+  if(typeof sbShowPanel === 'function'){
+    const show0 = sbShowPanel;
+    sbShowPanel = function(){ const out = show0.apply(this, arguments); side(); return out; };
   }
 
   // ----- Talent (/talent; Tim, Dec 2 2026) -----

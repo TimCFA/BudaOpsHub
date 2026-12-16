@@ -28,7 +28,7 @@ directors change in Manage → Waste (a `config` event). Sundays are closed.
 Systems completion (Dec 14 2026; see "Systems completion" below): waste,
 timers and zone resets, each day kept for good under systems/daily/, add
 up to the one number on top of the board (`completion` on /api/systems),
-by month and the year so far, against the 90% goal.
+by month and the year so far, against the goal (90% to start; directors change it on the board).
 
 Who sees it: Team Leads and up (the build's assumption until Tim says),
 with the initials on each check. The Waste page's own line reads today's
@@ -44,6 +44,7 @@ once (the Pass's way), never a saved-state section, so it never touches
   POST /api/systems/events {type, cid, data}
         none    {side, window, who}   anyone (today's open window or its late time)
         config  {lunch, close, closeLate, lateDays, closedDays}   directors
+        goal    {pct}   directors: the systems completion goal (1 to 100)
 """
 import re
 import secrets
@@ -61,7 +62,7 @@ WINDOWS = ('lunch', 'close')
 SYSTEMS = {
     'waste': {'label': 'Waste logged', 'windows': {'lunch': 'by lunch', 'close': 'by close'}},
 }
-EVENT_TYPES = ('none', 'config')
+EVENT_TYPES = ('none', 'config', 'goal')
 DEFAULT_CONFIG = {'lunch': '14:00', 'close': '22:30', 'closeLate': '23:30', 'lateDays': [4, 5], 'closedDays': [6]}
 LATE_MIN = 120          # an entry this long after a deadline is late, not missed
 NONE_OPENS_MIN = 90     # Nothing to log can be tapped from this long before a deadline
@@ -140,6 +141,29 @@ def deadlines(day, cfg, tz):
     close = cfg['closeLate'] if day.weekday() in cfg.get('lateDays', []) else cfg['close']
     return {'start': _at(day, f'{DAY_STARTS:02d}:00', tz), 'lunch': _at(day, cfg['lunch'], tz), 'close': _at(day, close, tz),
             'closeAt': close}
+
+
+def clean_goal(d):
+    """The goal as a whole percent, 1 to 100 (Tim, Dec 15 2026: "Yes
+    directors should be able to change the goal")."""
+    v = d.get('pct') if isinstance(d, dict) else None
+    if isinstance(v, str) and v.strip().isdigit():
+        v = int(v.strip())
+    if not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 100:
+        raise Refused('Pick a goal from 1% to 100%.')
+    return {'pct': v}
+
+
+def goal_of(events):
+    """The goal standing (a share, 0.9 to start) and who set it last
+    ({who, at}, None while it is the starting one)."""
+    last = None
+    for e in sorted(events, key=lambda e: e['id']):
+        if e.get('type') == 'goal' and isinstance(e.get('data'), dict) and isinstance(e['data'].get('pct'), int):
+            last = e
+    if not last:
+        return GOAL, None
+    return last['data']['pct'] / 100, {'who': last.get('byName') or '', 'at': last.get('at')}
 
 
 def fold(events):
@@ -392,7 +416,7 @@ def _add_up(records):
     return out
 
 
-def completion(daily, today):
+def completion(daily, today, goal=None, goal_set=None):
     """The number for the board: each month on record (oldest first, the
     last 12 at most), the current month and the year so far, finished days
     only."""
@@ -403,7 +427,7 @@ def completion(daily, today):
         by_month.setdefault(iso[:7], []).append(rec)
     months = [dict(_add_up(by_month[m]), month=m) for m in sorted(by_month)[-12:]]
     year = str(today.year)
-    return {'goal': GOAL, 'store': STORE_KEY, 'systems': [{'key': k, 'label': l} for k, l in KPI_SYSTEMS],
+    return {'goal': GOAL if goal is None else goal, 'goalSet': goal_set, 'store': STORE_KEY, 'systems': [{'key': k, 'label': l} for k, l in KPI_SYSTEMS],
             'month': dict(_add_up(by_month.get(today.isoformat()[:7], [])), month=today.isoformat()[:7]),
             'year': dict(_add_up([r for k, r in recs.items() if k.startswith(year)]), year=year),
             'months': months, 'since': min(recs) if recs else None}
@@ -541,7 +565,7 @@ def register(app, me, entries, ref, tz):
         b = min(b, store_day(now))                  # days still to come have nothing to say
         days = waste_checks(entries(), nones, cfg, tz, a, b, now) if a <= b else []
         try:
-            done = completion(daily.all(), store_day(now))
+            done = completion(daily.all(), store_day(now), *goal_of(store.events.values()))
         except Unavailable:
             done = None                             # the board still shows the waste checks
         return jsonify({'systems': {'waste': {'label': SYSTEMS['waste']['label'], 'days': days, 'summary': summary(days)}},
@@ -597,6 +621,10 @@ def register(app, me, entries, ref, tz):
                 if not p or p['role'] not in SETTERS:
                     raise Refused('Directors set the deadlines.', 403)
                 clean = clean_config(data)
+            elif typ == 'goal':
+                if not p or p['role'] not in SETTERS:
+                    raise Refused('Directors set the goal.', 403)
+                clean = clean_goal(data)
             else:
                 side, w = data.get('side'), data.get('window')
                 if side not in SIDES or w not in WINDOWS:

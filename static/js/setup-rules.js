@@ -111,7 +111,8 @@ function suPairFor(timing, a, b){
 // looked the same whether its person worked the whole daypart or wasn't
 // scheduled at all). → [{name, shift}] for each name on the spot that isn't
 // on the roster in this daypart (shift: "3:00p–10:00p" when they're on
-// another part of the day, null when not on at all), or null. Someone taken
+// another part of the day, each part of a split shift, null when not on at
+// all), or null. Someone taken
 // off the roster has their own "Off today" tag, and a day with no roster
 // says nothing. Names match with a nickname in brackets left out
 // ("Alexander (Alex) Ovalle Amado" is "Alexander Ovalle Amado").
@@ -132,7 +133,11 @@ function suOffSchedule(section, date, timing, names){
     if(typeof rosterIsOff === 'function' && rosterIsOff(date, section, n)) return;
     if(suOnDaypart(timing, n)) return;
     const e = roster.find(r => suNameKey(r.name) === suNameKey(n));
-    out.push({name: n, shift: e && e.start && e.end ? `${e.start}–${e.end}` : null});
+    // A split shift gives each part ("7:00a–1:30p, 6:30p–10:30p"), never
+    // its first start to its last end (Tim, Dec 15 2026: Maday read as on
+    // 7:00a–10:30p, off 1:30 to 6:30).
+    const parts = e ? (e.blocks && e.blocks.length ? e.blocks : [e]).filter(b => b.start && b.end) : [];
+    out.push({name: n, shift: parts.length ? parts.map(b => `${b.start}–${b.end}`).join(', ') : null});
   });
   return out.length ? out : null;
 }

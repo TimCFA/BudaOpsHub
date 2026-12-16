@@ -212,6 +212,26 @@ line goes (`rnGo`). A shared store device has no list. Tests:
 
 ## Tab bar and header
 
+The computer's sidebar (Tim, Dec 15 2026: the tab row and its drop-downs
+felt "very old and archaic"; of three mock-ups he picked A, the sidebar;
+project files, `computer-nav/`): on a computer the tab row is gone from
+sight and a sidebar sits on the left, open the whole time (`side()` in
+bottom-nav.js, `static/css/side-nav.css`, prefix `snav`). Find a page (Hub's
+one search, "/"), then Home, Needs you (only while something waits, with
+its count), Set Ups, Lists (its name opens the last list, as the bar does;
+the arrow opens its pages), Waste; then four of the person's go-tos; then
+the other categories from `CATS`, each opening in place, the one holding
+the page on screen open and the ones opened kept on the device
+(`cfaBudaSideOpen`); Scoreboards is a line a board; Manage and Feedback at
+the foot. The title moved into it, so the header holds the badge, the
+waste chip and dark mode. Under 1100px it folds to a rail of icons, the
+go-tos left out, and a category's pages open beside it on hover or focus.
+It is drawn by the same `can()` as Hub and the bar. A touch screen
+(hover:none and pointer:coarse) never gets it: the bar stays. The old tab
+row stays in the page, hidden, for the code that presses its tabs
+(`launchShowTab`). English only (leaders' computers). Tests:
+`tests/test_side_nav.py`.
+
 On a touch screen (phones and every tablet) the tabs are a bar at the bottom
 (`static/js/bottom-nav.js`, "Bottom tab bar" in theme-cfa.css; Tim, Nov 12
 2026), the same for everyone (Tim, Dec 8 2026: "I do think we want the
@@ -236,7 +256,8 @@ computer's menu label is drawn from it. Hub shows the seven as its
 groups; the computer's tab row is Home, Set Ups, Lists, Waste, then the
 Scoreboards, Talent, Plan, Requests and Culture menus, then Manage, the same
 row for everyone: each menu is filled from `CATS` through `can()`
-(`menus()`), and a menu with nothing the person can open hides. Launch mode
+(`menus()`), and a menu with nothing the person can open hides (that row
+is hidden since Dec 15 2026; the sidebar above shows the same). Launch mode
 no longer changes how anyone gets around, only what `can()` lets them open.
 Every scoreboard is a tab of the Scoreboards page (`/scoreboards`; the old
 `/scoreboard` still opens it, `OLD_PAGE_PATHS` / `PL_OLD_PATHS`): This week,
@@ -263,7 +284,8 @@ says the same). Every page also has one line on what it is for (`about` in
 `PAGES`; Tim, Dec 6 2026, from Levelset's menu): under its name in Hub, on
 Talent and in the computer's menus, and Hub's search finds it; a new page
 needs one (tests/test_bottom_nav.py). Hub's pages are full-width rows on a
-phone, two across from 640px. A computer keeps the tab row at the top, each
+phone, two across from 640px. A computer kept the tab row at the top (the
+sidebar since Dec 15 2026), each
 tab as wide as its words and never narrower (`min-width:max-content`; Dec 12
 2026, equal shares ran Scoreboards, Leaderboards and Talent together). It
 goes by touch (`hover:none` and `pointer:coarse`), not width, so a counter
@@ -963,7 +985,12 @@ day). Leadership transition lists are left out until Tim defines them.
 Each is on time over what came due, late counts as not done, and the
 number is the plain average of the three (equal weight, never pooled by
 count). By month (this one so far, a tapped month), the year so far beside
-it, the months as bars against 90%. Each finished open day is one record
+it, the months as bars against the goal. The goal is 90% to start, and
+directors and the manager PIN change it on the board (Tim, Dec 15 2026: "Yes
+directors should be able to change the goal"; "Change the goal" under the
+systems, a whole percent 1 to 100, a `goal` event, `goal_of`; never under
+View as). It counts for every month shown, past ones too, and the colours
+go by it (`syToneTo`: green at the goal, amber within 15 points). Each finished open day is one record
 kept for good under `systems/daily/<store>/<date>` (`STORE_KEY`, so a
 second store's days sit beside), written beside the lists upkeep and
 worked out again while its sources are held (`daily_plan`: the waste log's
@@ -990,9 +1017,17 @@ time moves the cycle later by as much, and a cycle that's already a miss
 can't be paused (the rule lives in `cycle` in both
 timers_api.py and timers.js; tests/test_timers.py runs both). Events live under
 `timers/events/<id>` in Firebase, one record each, never a saved-state
-section, so it never touches `/api/state/sync`. Anyone can reset (a
-signed-out device names who did it); Team Leads and up hand off and change
-the timers. FOH only, so English only. `FOH_DAYPARTS` in timers_api.py must
+section, so it never touches `/api/state/sync`. Who opens it (Tim, Dec 14
+2026: "restrict team members access to timers ... iPads that are
+designated for specific use need access to it, as well as team leads and
+up"): Team Leads and up and the shared store devices (Manage → Team and
+sign-in → Shared store devices), never a Team Member's or Trainer's own
+phone or a device nobody made a store device (`siTimersOpen` in
+sign-in.js, which Hub, search, the Lists pills, the address and Home's
+timer lines follow; server `_timers_open` refuses both `/api/timers`
+calls). Someone signing in on a store device keeps it. On the page anyone
+can reset (a store device with nobody signed in names who did it); Team
+Leads and up hand off and change the timers. FOH only, so English only. `FOH_DAYPARTS` in timers_api.py must
 match `fohDayparts` in zone-reset.js (tests/test_timers.py checks).
 
 ## Huddle
@@ -1457,6 +1492,26 @@ saved key it reads in `OPEN_KEYS` (the tests check Our Why's). A Google
 sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
 and ends when its address comes off the Google accounts list. Tests:
 `tests/test_active_employees.py`.
+
+## A store device's page
+
+A shared store device goes back to its own page (Tim, Dec 13 2026: "Store
+iPads each have a designated purpose and should remain on their intended
+page ad Infinitum (timers iPad should always be on timers)"; Dec 14: "Store
+devices should return to their intended page after two minutes idling.
+Waste iPad theoretically should go back to the waste logging screen").
+Each device's page is picked in Manage → Team and sign-in → Shared store
+devices, on its row ("Stays on Waste" / "Set its page") or as it is made:
+Home, Set Ups, Waste, Timers, Prep Board, Zone Resets, Food Safety or No
+page (`DEVICE_PAGES` in app.py, `SI_DEVICE_PAGES` in sign-in.js, kept the
+same by the tests; `page` on the device's record under `secure/devices`,
+sent as `devicePage` with `/api/manager/status`). The device opens on it,
+and after two minutes with no tap, key or scroll on another page goes back
+(`static/js/device-home.js`, prefix `dh`, `DH_IDLE_MS`), closing a sheet
+left open. Never while someone is signed in on it by name (that goes back
+to the device after ten minutes by itself), never a phone or a device with
+no page; a changed page is picked up at the device's next reload. Front or
+Kitchen stays the device's own switch. Tests: `tests/test_device_home.py`.
 
 ## Off the roster
 

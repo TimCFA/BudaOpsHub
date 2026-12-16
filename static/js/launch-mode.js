@@ -79,7 +79,8 @@ function launchSubnavRender(view){
   // Safe Count isn't for Team Members or Trainers.
   const hidden = l => (['safecount', 'hospitality'].includes(l.view) && typeof scHidden === 'function' && scHidden())
     || offForNow(l.view)
-    || (l.leaders && typeof scHidden === 'function' && scHidden());   // Huddle: Team Leads and up
+    || (l.leaders && typeof scHidden === 'function' && scHidden())   // Huddle: Team Leads and up
+    || (l.view === 'timers' && !(typeof siTimersOpen === 'function' && siTimersOpen()));   // Team Leads and up and the store devices
   if(!group.some(l => l.view === view && !hidden(l))) return;
   const root = document.getElementById(view + 'View');
   const nav = root.querySelector('[data-launch-subnav]');

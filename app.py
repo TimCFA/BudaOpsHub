@@ -878,20 +878,51 @@ def settings_sign_in():
         print(f'[AUTH] sign-in required: {on}')
     return jsonify({'requireSignIn': _require_sign_in()})
 
-@app.route('/api/devices', methods=['GET', 'POST', 'DELETE'])
+# A store device's own page (Tim, Dec 14 2026: "Store devices should return
+# to their intended page after two minutes idling. Waste iPad theoretically
+# should go back to the waste logging screen, etc."): one of these views,
+# kept on the device's record as `page`; the page goes back to it by itself
+# (static/js/device-home.js). '' is none: the device stays where it is left.
+# static/js/sign-in.js SI_DEVICE_PAGES lists the same (tests/test_device_home.py).
+DEVICE_PAGES = ('home', 'positions', 'wastelog', 'timers', 'prepboard', 'zonereset', 'foodsafety')
+
+def _device_page():
+    """The page this session's store device goes back to, or ''."""
+    dev = session.get('device')
+    if not isinstance(dev, dict):
+        return ''
+    rec = (_auth_lists().get('devices') or {}).get(dev.get('id'))
+    page = rec.get('page') if isinstance(rec, dict) else ''
+    return page if page in DEVICE_PAGES else ''
+
+@app.route('/api/devices', methods=['GET', 'POST', 'PUT', 'DELETE'])
 def devices():
     """Shared store devices (TIM-90): a director makes the device in hand one
-    (POST {name}): it stays signed in as that device. GET lists them; DELETE
-    {id} removes one, which signs it out within a minute."""
+    (POST {name, page}): it stays signed in as that device. GET lists them;
+    PUT {id, page} sets the page a device goes back to; DELETE {id} removes
+    one, which signs it out within a minute."""
     if not session.get('manager'):
         return jsonify({'error': 'Directors only.'}), 403
     ref = db.reference(DEVICES_PATH)
+    if request.method == 'PUT':
+        body = request.get_json(silent=True) or {}
+        did, page = str(body.get('id') or ''), str(body.get('page') or '')
+        rec = (_auth_lists(force=True).get('devices') or {}).get(did) if re.fullmatch(r'[0-9a-f]{16}', did) else None
+        if not isinstance(rec, dict):
+            return jsonify({'error': 'That device is no longer on the list.'}), 404
+        if page and page not in DEVICE_PAGES:
+            return jsonify({'error': 'Pick one of the pages listed.'}), 400
+        db.reference(f'{DEVICES_PATH}/{did}').set(dict(rec, page=page))
+        _auth_changed()
     if request.method == 'POST':
-        name = re.sub(r'\s+', ' ', str((request.get_json(silent=True) or {}).get('name') or '')).strip()[:40]
+        body = request.get_json(silent=True) or {}
+        name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:40]
         if not name:
             return jsonify({'error': 'Name the device, e.g. Kitchen iPad.'}), 400
+        page = str(body.get('page') or '')
         did = secrets.token_hex(8)
-        db.reference(f'{DEVICES_PATH}/{did}').set({'name': name, 'addedAt': int(time.time()), 'by': _who_name() or 'Director'})
+        db.reference(f'{DEVICES_PATH}/{did}').set({'name': name, 'addedAt': int(time.time()), 'by': _who_name() or 'Director',
+                                                    'page': page if page in DEVICE_PAGES else ''})
         _auth_changed()
         session.clear()
         session.permanent = True
@@ -904,7 +935,8 @@ def devices():
             db.reference(f'{DEVICES_PATH}/{did}').delete()
             _auth_changed()
     devs = ref.get() or {}
-    return jsonify({'devices': sorted(({'id': k, 'name': v.get('name'), 'addedAt': v.get('addedAt'), 'by': v.get('by')}
+    return jsonify({'devices': sorted(({'id': k, 'name': v.get('name'), 'addedAt': v.get('addedAt'), 'by': v.get('by'),
+                                        'page': v.get('page') if v.get('page') in DEVICE_PAGES else ''}
                                        for k, v in devs.items() if isinstance(v, dict)), key=lambda d: str(d['name']).lower())})
 
 @app.route('/api/team/sign-out-everywhere', methods=['POST'])
@@ -933,6 +965,7 @@ def manager_status():
            'directorPinSet': manager and bool(db.reference(DIRECTOR_PIN_PATH).get()),
            'user': {k: user.get(k) for k in ('name', 'role', 'via')} if user else None,
            'device': (session.get('device') or {}).get('name') if isinstance(session.get('device'), dict) else None,
+           'devicePage': _device_page(),
            'requireSignIn': _require_sign_in()}
     if GOOGLE_CLIENT_ID:
         out['googleClientId'] = GOOGLE_CLIENT_ID   # public by design: the sign-in button needs it
@@ -4417,8 +4450,18 @@ def _timers_setups():
     sections = _read_sections() or {}
     return (sections.get('setups') or {}).get('posAssignments') or {}
 
+def _timers_open():
+    # Timers: Team Leads and up and the shared store devices (secure/devices,
+    # made in Manage → Team and sign-in), never a Team Member's or Trainer's
+    # own phone or a device nobody made a store device (Tim, Dec 14 2026:
+    # "restrict team members access to timers ... iPads that are designated
+    # for specific use need access to it, as well as team leads and up").
+    # Someone signing in on a store device keeps it: the device is underneath.
+    # sign-in.js siTimersOpen says the same.
+    return _lead_or_up() or bool(session.get('device'))
+
 timers_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
-                    tz=levelset_sync.STORE_TZ)
+                    tz=levelset_sync.STORE_TZ, may_open=_timers_open)
 
 # ===== HUDDLE (Nov 18 2026) =====
 # The pre-huddle and post-huddle for each daypart and the store's focus for

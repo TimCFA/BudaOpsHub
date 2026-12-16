@@ -29,6 +29,8 @@ vm.runInContext(`
   function suDaypartsFor(side){ return side === 'foh' ? fohDayparts : bohDayparts; }
   let today = '', fohRoster = {}, bohRoster = {}, truckShifts = {}, adminShifts = {}, posAssignments = {}, completedBreaks = {}, breakCountdowns = {}, wasteTarget = 100, wasteFoh = 0, wasteBoh = 0;
   let apMine = null, homeData = {};
+  let siIdentity = {name: '', role: '', device: ''};
+  function siTimersOpen(){ return !!launchManager || !!siIdentity.device; }   // sign-in.js: leads and up, or a store device
   let acUser = null, launchManager = false, breaks = {foh: [], boh: []}, gaps = {}, handoff = null, fsDone = null;
   function serverNow(){ return Date.now(); }
   function breakKeyFor(name, day, side){ return side + '||' + day + '||' + name; }

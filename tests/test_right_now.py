@@ -523,10 +523,15 @@ class TheQuote(unittest.TestCase):
 class CounterTimers(unittest.TestCase):
     def test_the_signed_out_front_card_shows_the_timers(self):
         """Tim, Nov 18 2026: the timers due now, else the next one coming."""
-        op = lambda lst: f"c => {{ rnTimers = {{at: Date.now(), list: {lst}}}; const card = rnCardFor(rnViewer(), rnDay()); return [card.first ? [card.first.k, card.first.big, card.first.sub, card.first.go, card.first.tone] : null].concat(card.rows.map(r => [r.n, r.text, r.go, r.tone])); }}"
+        # On the counter iPad, a shared store device (Tim, Dec 14 2026: Timers are Team Leads' and up and
+        # the store devices'); a phone nobody made one has no timer lines.
+        op = lambda lst, dev='Counter iPad': f"c => {{ siIdentity = Object.assign({{}}, siIdentity, {{device: '{dev}'}}); rnTimers = {{at: Date.now(), list: {lst}}}; const card = rnCardFor(rnViewer(), rnDay()); return [card.first ? [card.first.k, card.first.big, card.first.sub, card.first.go, card.first.tone] : null].concat(card.rows.map(r => [r.n, r.text, r.go, r.tone])); }}"
         got = run({'op': op("[{name: 'Restrooms', cls: 'late', left: -60000}, {name: 'Lot Sweep', cls: 'ok', left: 600000}, {name: 'Dining Room Touch', cls: 'missed', left: -900000}]")},
                   {'op': op("[{name: 'Restrooms', cls: 'ok', left: 720000}, {name: 'Lot Sweep', cls: 'ok', left: 3000000}, {name: 'Playground', cls: 'new'}]")},
-                  {'op': op("[{name: 'Restrooms', cls: 'off'}]")}, {'op': op('null')})
+                  {'op': op("[{name: 'Restrooms', cls: 'off'}]")}, {'op': op('null')},
+                  {'op': op("[{name: 'Restrooms', cls: 'late', left: -60000}]", dev='')})
+        self.assertEqual(got[4], [None, got[4][1]])                     # not a store device: no timers
+        got = got[:4]
         # The banner since Dec 8 2026 (Tim: every Home has one); the line it says leaves the rows.
         self.assertEqual(got[0][0], ['Timer due now', 'Restrooms', 'late · also Dining Room Touch', 'timers', 'bad'])
         self.assertEqual(got[1][0], ['Next timer', 'Restrooms', 'due in 12 min · then Lot Sweep in 50 min', 'timers', ''])

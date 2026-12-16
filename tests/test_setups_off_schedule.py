@@ -36,7 +36,8 @@ vm.runInContext(`let currentPosSection = 'foh'; let bohRoster = {}; let fohRoste
   {name: 'Ana Sample', start: '10:00a', end: '6:00p'},
   {name: 'Cris Sample', start: '3:00p', end: '10:00p'},
   {name: 'Alexander Ovalle Sample', start: '11:30a', end: '8:00p'},
-  {name: 'Bo Sample', start: '6:00a', end: '11:00a'}]};
+  {name: 'Bo Sample', start: '6:00a', end: '11:00a'},
+  {name: 'Dee Sample', start: '7:00a', end: '10:30p', blocks: [{start: '7:00a', end: '10:00a'}, {start: '6:30p', end: '10:30p'}]}]};
   function rosterIsOff(date, side, name){ return name === 'Gone Sample'; }`, ctx);
 const out = vm.runInContext(`(() => {
   const i = fohDayparts.findIndex(d => /^Lunch/.test(d.name));
@@ -46,6 +47,7 @@ const out = vm.runInContext(`(() => {
     on: f(['Ana Sample']),
     nick: f(['Alexander (Alex) Ovalle Sample']),
     later: f(['Cris Sample']),
+    split: f(['Dee Sample']),
     absent: f(['Eli Sample']),
     removed: f(['Gone Sample']),
     handoff: f(['Bo Sample', 'Eli Sample']),
@@ -75,6 +77,10 @@ class OffSchedule(unittest.TestCase):
 
     def test_on_another_part_of_the_day_gives_their_shift(self):
         self.assertEqual(self.out['later'], [{'name': 'Cris Sample', 'shift': '3:00p–10:00p'}])
+
+    def test_a_split_shift_gives_each_part(self):
+        # Tim, Dec 15 2026: "7:00a–10:30p" read as on all day.
+        self.assertEqual(self.out['split'], [{'name': 'Dee Sample', 'shift': '7:00a–10:00a, 6:30p–10:30p'}])
 
     def test_not_on_today(self):
         self.assertEqual(self.out['absent'], [{'name': 'Eli Sample', 'shift': None}])
