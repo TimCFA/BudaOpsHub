@@ -17,6 +17,16 @@ function stateCanon(v){
   return JSON.stringify(v === undefined ? null : v);
 }
 
+// A section's checksum (FNV-1a, 32 bit, over its canon as UTF-8), the same
+// as state_sum in app.py: a sync that sends changes in place of a section
+// says what the section must come to (storage.js stateTakeDeltas).
+function stateSum(text){
+  const bytes = new TextEncoder().encode(text);
+  let h = 0x811c9dc5;
+  for(let i = 0; i < bytes.length; i++){ h ^= bytes[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
 function stateIsObj(v){ return !!v && typeof v === 'object' && !Array.isArray(v); }
 function stateHas(o, k){ return Object.prototype.hasOwnProperty.call(o, k); }
 
