@@ -252,6 +252,22 @@ class Pairing(unittest.TestCase):
         self.assertIn('slots.filter(held).length + sharing', board)            # in the daypart's count
         self.assertIn('shadowing.forEach(n => placedNames.add(lo(n)))', js('setup-fill.js'))   # Fill leaves them
 
+    def test_a_paired_trainer_isnt_offered_for_another_spot(self):
+        # Tim, Dec 17 2026: Leland, paired with Samuel, could still be placed on another spot.
+        key = 'foh||2026-12-01||Lunch'
+        maria = {key + '||iPOS 3': 'Maria Lopez'}
+        op = "JSON.stringify(nhShadowingWho('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch'))"
+        r = pair([
+            {'foh': FOH, 'onShift': ON, 'pa': maria, 'pairs': {'foh||2026-12-01||maria lopez': 'Devon Hart'}, 'op': op},
+            {'foh': FOH, 'onShift': ON, 'pa': dict(maria, **{key + '||FC Bagger': 'Devon Hart'}), 'pairs': {'foh||2026-12-01||maria lopez': 'Devon Hart'}, 'op': op},
+        ])
+        self.assertEqual(json.loads(r[0]), [{'name': 'Devon Hart', 'trainees': [{'name': 'Maria Lopez', 'slot': 'iPOS 3'}]}])
+        self.assertEqual(json.loads(r[1]), [])
+        picker = js('daypicker-and-positions.js')
+        self.assertIn('eligible = eligible.filter(p => !trainingOf(p));', picker)   # off the list of free people
+        self.assertIn('data-pos-train=', picker)                                      # under "Also on today's roster", asks first
+        self.assertIn("p.training.trainees.forEach(t => nhPair(currentPosSection, date, t.name, ''))", picker)   # taking them ends today's pairing
+
     def test_day_picks_go_after_two_weeks_the_standing_one_stays(self):
         r = pair([{'foh': FOH, 'pairs': {'std||maria lopez': 'Devon Hart', 'foh||2026-11-01||maria lopez': 'Avery Brooks',
                                          'foh||2026-11-20||maria lopez': 'Avery Brooks'}, 'op': "pruneTrainPairs(); JSON.stringify(trainPairs)"}])

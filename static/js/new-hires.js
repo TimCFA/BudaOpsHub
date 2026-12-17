@@ -189,14 +189,24 @@ function nhTraineesOf(section, date, dpIndex, trainer){
 // they count as placed, the two share one spot, and Fill leaves them there.
 // `key` is the daypart's key in posAssignments.
 function nhShadowing(section, date, dpIndex, key){
+  return nhShadowingWho(section, date, dpIndex, key).map(w => w.name);
+}
+// The same trainers with whom they are training and on which spot:
+// [{name, trainees: [{name, slot}]}]. The picker keeps them out of other
+// spots (Tim, Dec 17 2026: "when we assign somebody a trainee, it allows
+// them to work a different position").
+function nhShadowingWho(section, date, dpIndex, key){
   if(!Object.keys(trainPairs).length) return [];
-  const placed = [];
-  Object.keys(posAssignments).forEach(k => { if(k.startsWith(key + '||')) suSplitNames(posAssignments[k]).forEach(n => placed.push(n)); });
+  const placed = [];   // [{name, slot}]
+  Object.keys(posAssignments).forEach(k => { if(k.startsWith(key + '||')) suSplitNames(posAssignments[k]).forEach(n => placed.push({name: n, slot: k.split('||')[3]})); });
   const out = [];
-  placed.forEach(n => {
-    if(!nhNewHireOn(section, date, n)) return;
-    const tr = nhTrainerFor(section, date, dpIndex, n);
-    if(tr && !placed.some(x => nhSame(x, tr.name)) && !out.some(x => nhSame(x, tr.name))) out.push(tr.name);
+  placed.forEach(p => {
+    if(!nhNewHireOn(section, date, p.name)) return;
+    const tr = nhTrainerFor(section, date, dpIndex, p.name);
+    if(!tr || placed.some(x => nhSame(x.name, tr.name))) return;
+    let w = out.find(x => nhSame(x.name, tr.name));
+    if(!w){ w = {name: tr.name, trainees: []}; out.push(w); }
+    w.trainees.push({name: p.name, slot: p.slot});
   });
   return out;
 }
