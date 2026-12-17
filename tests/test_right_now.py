@@ -814,6 +814,24 @@ class ScheduleFind(unittest.TestCase):
         self.assertNotIn('Type your name', got)                                       # not asked to pick a week as if it were theirs
         self.assertNotIn('class="ts-card ts-mine"', got)
 
+    def test_signed_in_with_no_shifts_the_teams_week_comes_first(self):
+        # Tim, Dec 16 2026: "Why don't I see my schedule here?" (not on that week's roster); he picked "Team's week first".
+        got = run({'op': "c => { " + self.WEEK + " launchManager = true; acUser = {name: 'Tim Lane', role: 'director'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertIn('You’re not on this week’s schedule.', got)
+        self.assertNotIn('class="ts-card ts-mine"', got)
+        self.assertLess(got.index('class="ts-not-on"'), got.index('class="ts-card ts-find is-look"'))
+        self.assertLess(got.index('class="ts-card ts-find is-look"'), got.index('id="tsWho"'))
+        # On the schedule, their own week still comes first and no line.
+        got = run({'op': "c => { " + self.WEEK + " acUser = {name: 'Ana Ruiz Lopez', role: 'member'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertNotIn('ts-not-on', got)
+        # The shared manager PIN has no name: no line.
+        got = run({'op': "c => { " + self.WEEK + " launchManager = true; acUser = {name: '', role: 'manager'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertNotIn('ts-not-on', got)
+
+    def test_requests_follow_the_teams_week_when_you_have_no_shifts(self):
+        ts = read('static', 'js', 'team-schedule.js')
+        self.assertIn('signedIn && !mineKey ? head + mine + find + who + asks + foot : head + mine + asks + find + who + foot', ts)
+
     def test_no_match_says_so(self):
         got = run({'op': "c => { " + self.WEEK + " acUser = {name: 'Ana Ruiz Lopez', role: 'member'}; tsSearch = 'zzz'; " + self.RENDER + " return root.innerHTML; }"})[0]
         self.assertIn('No one by that name on this week’s schedule.', got)

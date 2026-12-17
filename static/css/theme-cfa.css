@@ -3562,6 +3562,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ts-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;}
 .ts-card-head p{margin:2px 0 0;color:var(--text-secondary);font-size:13px;}
 .ts-mine{border-left:4px solid var(--cfa-red);}
+.ts-not-on{margin:0 0 var(--sp-md);color:var(--text-secondary);font-size:var(--fs-body);}
 .ts-days{list-style:none;margin:0;padding:0;}
 .ts-day{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--border);align-items:baseline;}
 .ts-day:first-child{border-top:none;}
