@@ -26,6 +26,12 @@
 // event: When, Where, What, Materials, the social post, Labor Needs) is read
 // too, on its own or in the zip: each column goes onto its event as the
 // event's details, a new event on the list or one already on the calendar.
+// The events sheet can also come on its own with its dates written out
+// (Tim's December 2026 Events, Dec 17 2026): "Thursday, December 10", a run
+// ("Monday, December 7 to Saturday, December 19"), "All Month in December",
+// two events stacked in a column. A run's details go on every event in it
+// named alike (all twelve 12 Days of Christmas, one row on the review), and
+// an event the calendar doesn't have yet is offered as a new one.
 // Reading isn't perfect, which is why every event can be fixed or left out
 // before it's added.
 
@@ -302,7 +308,7 @@ function eviIsDuplicate(ev, list){
 // `details` (events.js), kept apart from the calendar's short Notes.
 
 const EVI_DETAIL_DATE = /\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+(\d{1,2})\s*[\/.]\s*(\d{1,2})\s*[\/.]\s*(\d{2,4})\b/i;
-const EVI_DETAIL_LABEL = /^(when|where|what|theme|materials|labor needs|date|supplies|time|who|cost)\s*:\s*/i;
+const EVI_DETAIL_LABEL = /^(when|where|what|theme|materials|labor needs|truck needs|donation drop-off|date|supplies|time|who|cost)\s*:\s*/i;
 const EVI_DETAILS_MAX = 40;
 
 // "Friday, 11/6/26" → '2026-11-06', or null.
@@ -314,6 +320,64 @@ function eviDetailDate(text){
   if(y < 100) y += 2000;
   if(mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2020 || y > 2100) return null;
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+// The December 2026 sheet writes its headings out (Tim, Dec 17 2026):
+// "Thursday, December 10", a run over two lines ("Monday, December 7 to /
+// Saturday, December 19", "Friday, December 11 – / Thursday, December 24")
+// or "All Month in December", and it can stack two events in a column. A
+// written heading starts its line and is nothing but the date (a sentence
+// like "December 11-24! Each featured day…" isn't one); the year comes from
+// the event's own When line, else the year that month is nearest.
+const EVI_MONTH_WORD = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const EVI_WRITTEN_DATE = new RegExp(`^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?,?\\s+)?${EVI_MONTH_WORD}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'i');
+const EVI_ALL_MONTH = new RegExp(`^all\\s+month\\s+(?:in|of)\\s+${EVI_MONTH_WORD}\\b`, 'i');
+const eviMonthNo = w => EVI_MONTHS.findIndex(m => m.startsWith(String(w).toLowerCase().slice(0, 3))) + 1;
+const eviTrimEnd = s => String(s || '').replace(/^[\s,.:;!|]+|[\s,.:;!|]+$/g, '');
+
+// A heading line (and the line after, for a run) → {mo, d, end: {mo, d} or
+// null, month: true for all month, used: lines taken}, or null.
+function eviWrittenHeading(text, next){
+  const t = eviCleanText(text, true);
+  const all = t.match(EVI_ALL_MONTH);
+  if(all) return eviTrimEnd(t.slice(all[0].length)) ? null : {mo: eviMonthNo(all[1]), d: 1, end: null, month: true, used: 1};
+  const m = t.match(EVI_WRITTEN_DATE);
+  if(!m) return null;
+  const out = {mo: eviMonthNo(m[1]), d: +m[2], end: null, used: 1};
+  let rest = t.slice(m[0].length).replace(/^,?\s*20\d\d\b/, '');
+  const to = rest.match(/^\s*(?:to|through|thru|[-–—])\s*/i);
+  if(to){
+    rest = rest.slice(to[0].length);
+    const end = rest.match(EVI_WRITTEN_DATE), day = rest.match(/^(\d{1,2})(?:st|nd|rd|th)?\b/);
+    if(end){ out.end = {mo: eviMonthNo(end[1]), d: +end[2]}; rest = rest.slice(end[0].length); }
+    else if(day){ out.end = {mo: out.mo, d: +day[1]}; rest = rest.slice(day[0].length); }
+    else if(!eviTrimEnd(rest) && next){
+      const n = eviCleanText(next, true).match(EVI_WRITTEN_DATE);
+      if(n && !eviTrimEnd(eviCleanText(next, true).slice(n[0].length).replace(/^,?\s*20\d\d\b/, ''))){ out.end = {mo: eviMonthNo(n[1]), d: +n[2]}; out.used = 2; }
+    }
+    rest = rest.replace(/^,?\s*20\d\d\b/, '');
+  }
+  if(eviTrimEnd(rest)) return null;
+  if(out.mo < 1 || out.d < 1 || out.d > 31 || (out.end && (out.end.mo < 1 || out.end.d < 1 || out.end.d > 31))) return null;
+  return out;
+}
+// The year a written heading means: one printed in its own lines (the When
+// line's "December 10, 2026"), else the year that month is nearest today.
+function eviHeadingYear(h, texts, today){
+  const m = (texts || []).join(' ').match(/\b(20\d\d)\b/);
+  if(m) return +m[1];
+  const now = today || new Date();
+  const y = now.getFullYear(), diff = h.mo - (now.getMonth() + 1);
+  return diff < -6 ? y + 1 : diff > 6 ? y - 1 : y;
+}
+// A heading and its year → {date, end} ('YYYY-MM-DD'; end only for a run).
+function eviHeadingDates(h, year){
+  const iso = (y, mo, d) => `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  if(h.month) return {date: iso(year, h.mo, 1), end: iso(year, h.mo, new Date(year, h.mo, 0).getDate())};
+  const date = iso(year, h.mo, h.d);
+  if(!h.end) return {date};
+  const end = iso(h.end.mo < h.mo ? year + 1 : year, h.end.mo, h.end.d);
+  return end > date ? {date, end} : {date};
 }
 
 // An emoji read as type: "#%", "$%", "¥", "[#]", "#2", "+»". ("&", "-", "|"
@@ -331,13 +395,37 @@ const eviDetailClean = s => {
 
 // One column's OCR'd lines ({text, x0, y0}) → {date, title, details: [...],
 // from, to} (the time from its When line), or null without a date heading.
-function eviDetailFromLines(lines){
-  const ls = (lines || []).map(l => ({text: String(l.text || '').trim(), x0: +l.x0 || 0, y0: +l.y0 || 0})).filter(l => l.text).sort((a, b) => a.y0 - b.y0);
-  const iDate = ls.findIndex(l => eviDetailDate(l.text));
+const eviSortLines = lines => (lines || []).map(l => ({text: String(l.text || '').trim(), x0: +l.x0 || 0, y0: +l.y0 || 0})).filter(l => l.text).sort((a, b) => a.y0 - b.y0);
+// Where the written headings start in a column's lines: [{k, h}].
+function eviWrittenHeadings(ls){
+  const out = [];
+  for(let k = 0; k < ls.length; k++){
+    if(EVI_DETAIL_LABEL.test(eviDetailClean(ls[k].text))) continue;
+    const h = eviWrittenHeading(ls[k].text, ls[k + 1] && ls[k + 1].text);
+    if(h){ out.push({k, h}); k += h.used - 1; }
+  }
+  return out;
+}
+// A column → its events ([] for none): one a written heading, else the one
+// under its numbered date.
+function eviDetailsFromLines(lines, today){
+  const ls = eviSortLines(lines);
+  const heads = eviWrittenHeadings(ls);
+  const parts = heads.length > 1 ? heads.map((x, n) => ls.slice(x.k, n + 1 < heads.length ? heads[n + 1].k : ls.length)) : [ls];
+  return parts.map(p => eviDetailFromLines(p, today)).filter(Boolean);
+}
+function eviDetailFromLines(lines, today){
+  const ls = eviSortLines(lines);
+  const written = eviWrittenHeadings(ls)[0];
+  const iDate = written ? written.k : ls.findIndex(l => eviDetailDate(l.text));
   if(iDate < 0) return null;
-  const date = eviDetailDate(ls[iDate].text);
+  let date = written ? null : eviDetailDate(ls[iDate].text), end = null;
+  if(written){
+    const at = eviHeadingDates(written.h, eviHeadingYear(written.h, ls.map(l => l.text), today));
+    date = at.date; end = at.end || null;
+  }
   // The name: the line or two under the date, down to the first label.
-  let i = iDate + 1;
+  let i = iDate + (written ? written.h.used : 1);
   const title = [];
   while(i < ls.length && title.length < 3 && !EVI_DETAIL_LABEL.test(eviDetailClean(ls[i].text))){ title.push(eviDetailClean(ls[i].text)); i++; }
   const body = ls.slice(i);
@@ -353,6 +441,9 @@ function eviDetailFromLines(lines){
   const tail = (t, k) => (k === body.length - 1 || breakAt(k + 1)) ? t.replace(/([.!?"])\s+[A-Za-z]{1,2}$/, '$1') : t;
   body.forEach((l, k) => {
     const raw = l.text, off = l.x0 - left;
+    // Far in from the column's edge isn't its text: a QR code's caption read
+    // as noise ("EL So Scan here…"), a stray mark.
+    if(off > 60) return;
     const first = raw.split(/\s+/)[0], rest = raw.slice(first.length).trim();
     const t = tail(eviDetailClean(raw), k), restClean = tail(eviDetailClean(rest), k);
     const label = t.match(EVI_DETAIL_LABEL);
@@ -375,8 +466,9 @@ function eviDetailFromLines(lines){
       inQuote = !/["”]\s*$/.test(raw);
       return;
     }
-    const glyph = /^(?:eo|[eo*¢«»•·]|\+»|\*\])$/.test(first) || eviJunkWord(first);
-    if(glyph && rest && (off >= 6 || eviJunkWord(first))){ add(restClean, true); lastBullet = true; return; }
+    const glyph = /^(?:eo|[eo*¢«»•·+]|\+»|\*\])$/.test(first) || eviJunkWord(first);
+    // An emoji opening a paragraph after a gap ("🎄 Let's get crafty…") isn't a bullet.
+    if(glyph && rest && (off >= 6 || (eviJunkWord(first) && !breakAt(k)))){ add(restClean, true); lastBullet = true; return; }
     if(lastBullet && !breakAt(k) && (off >= 20 || /^[a-z]/.test(t))){ cur.parts[cur.parts.length - 1].t += ' ' + t; return; }
     lastBullet = false;
     if(breakAt(k) || !cur || cur.label === 'Social blurb'){ start(''); add(t); return; }
@@ -394,6 +486,7 @@ function eviDetailFromLines(lines){
   details.splice(0, details.length, ...eviMergeLines([], details));   // a line the page says twice, once
   const time = when ? eviParseTime(text(when)) : null;
   const out = {date, title: title.join(' '), details};
+  if(end) out.end = end;
   if(time){ out.from = time.from; out.to = time.to; }
   return out;
 }
@@ -411,7 +504,22 @@ function eviTitleScore(a, b){
   A.forEach(w => { if(B.has(w)) n++; });
   return n / Math.min(A.size, B.size);
 }
+// Named alike for a run: two words in common, or every word of a one-word
+// name ("End Community Drive" yes; "Community Outreach", "Christmas Eve" no).
+function eviSameName(a, b){
+  const words = s => new Set(eviKey(s).split(' ').filter(w => w && !EVI_SMALL_WORDS.has(w)));
+  const A = words(a), B = words(b);
+  let n = 0;
+  A.forEach(w => { if(B.has(w)) n++; });
+  return n >= Math.min(2, A.size, B.size) && n > 0;
+}
 function eviDetailMatches(d, events){
+  // A run (a drive, 12 Days, all month): every event in it named alike.
+  if(d.end){
+    const inRun = (events || []).map((ev, i) => ({ev, i})).filter(x => x.ev && x.ev.date && x.ev.kind !== 'goal' && x.ev.kind !== 'checklist'
+      && x.ev.date <= d.end && (x.ev.end || x.ev.date) >= d.date && eviSameName(d.title, x.ev.title));
+    if(inRun.length) return inRun.map(x => x.i);
+  }
   const day = (events || []).map((ev, i) => ({ev, i})).filter(x => x.ev && x.ev.date === d.date && x.ev.kind !== 'goal' && x.ev.kind !== 'checklist')
     .map(x => ({...x, s: eviTitleScore(d.title, x.ev.title)}));
   const good = day.filter(x => x.s >= 0.5);
@@ -650,13 +758,41 @@ async function eviPageCanvas(file){
 function eviDetailColumns(data, W, H){
   const ink = new Array(W).fill(0);
   for(let y = 0; y < H; y += 2) for(let x = 0; x < W; x++){ const i = (y * W + x) * 4; if(Math.min(data[i], data[i + 1], data[i + 2]) < 200) ink[x]++; }
+  return eviSplitWide(eviInkRuns(ink, 25), ink);
+}
+// Runs of inked x (gaps under `join` closed), each 150 wide at least.
+function eviInkRuns(ink, join){
   const runs = [];
   let s = -1;
-  for(let x = 0; x <= W; x++){
-    if(x < W && ink[x]){ if(s < 0) s = x; }
-    else if(s >= 0){ if(runs.length && s - runs[runs.length - 1][1] < 25) runs[runs.length - 1][1] = x; else runs.push([s, x]); s = -1; }
+  for(let x = 0; x <= ink.length; x++){
+    if(x < ink.length && ink[x]){ if(s < 0) s = x; }
+    else if(s >= 0){ if(runs.length && s - runs[runs.length - 1][1] < join) runs[runs.length - 1][1] = x; else runs.push([s, x]); s = -1; }
   }
   return runs.filter(([a, b]) => b - a >= 150);
+}
+// Columns set close together (the December 2026 sheet's first two sit 14 px
+// apart) read as one run twice the others' width: it's cut at its widest
+// clear gaps, one per column it holds.
+function eviSplitWide(runs, ink){
+  if(runs.length < 2) return runs;
+  const widths = runs.map(([a, b]) => b - a).sort((a, b) => a - b);
+  const typical = widths[Math.floor((widths.length - 1) / 2)];
+  const out = [];
+  runs.forEach(([a, b]) => {
+    const k = Math.round((b - a) / typical);
+    if(k < 2){ out.push([a, b]); return; }
+    const gaps = [];
+    let s = -1;
+    for(let x = a; x < b; x++){
+      if(!ink[x]){ if(s < 0) s = x; }
+      else if(s >= 0){ if(x - s >= 6) gaps.push([s, x]); s = -1; }
+    }
+    const cuts = gaps.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0])).slice(0, k - 1).sort((p, q) => p[0] - q[0]);
+    let from = a;
+    cuts.forEach(([g0, g1]) => { out.push([from, g0]); from = g1; });
+    out.push([from, b]);
+  });
+  return out.filter(([a, b]) => b - a >= 150);
 }
 
 // The events page → [{date, title, details, from, to}], one per column
@@ -666,11 +802,10 @@ async function eviReadDetailPage(worker, c){
   for(const [a, b] of c.cols){
     const x0 = Math.max(0, a - 8), w = Math.min(c.W, b + 8) - x0;
     const head = await eviRead(worker, eviCrop(c.page, x0, 0, w, Math.min(c.H, Math.max(140, Math.round(c.H * 0.1))), eviIsType, 2), 6);
-    if(!head.some(l => eviDetailDate(l.text))) continue;
+    if(!head.some((l, k) => eviDetailDate(l.text) || eviWrittenHeading(l.text, head[k + 1] && head[k + 1].text))) continue;
     const lines = (await eviRead(worker, eviCrop(c.page, x0, 0, w, c.H, eviIsType, 2), 4))
       .filter(l => l.conf >= 30).map(l => ({text: l.text, x0: l.x0 / 2, y0: l.y0 / 2}));
-    const d = eviDetailFromLines(lines);
-    if(d && d.details.length) out.push(d);
+    eviDetailsFromLines(lines).forEach(d => { if(d.details.length) out.push(d); });
   }
   return out;
 }
@@ -906,15 +1041,28 @@ function eviPanelHtml(){
   // The events page's details for events already on the calendar.
   const saved = eviState.saved || [];
   const savedOn = saved.filter(x => x.on).length;
-  const savedRows = saved.map((x, i) => `
-      <li class="evi-row ${x.on ? '' : 'is-off'}">
-        <label class="evi-on"><input type="checkbox" data-evi-saved="${i}" ${x.on ? 'checked' : ''} aria-label="Add the details to ${escapeHtml(x.title)}"></label>
+  // A run's events named alike (12 Days of Christmas, twelve days) are one row.
+  const groups = [];
+  saved.forEach((x, i) => {
+    const g = groups.find(g => g.d === x.d && g.title === x.title);
+    if(g) g.idx.push(i); else groups.push({d: x.d, title: x.title, idx: [i]});
+  });
+  const day = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
+  const savedRows = groups.map(g => {
+    const xs = g.idx.map(i => saved[i]), x = xs[0], on = xs.some(y => y.on);
+    const dates = xs.map(y => y.date || y.d.date).sort();
+    const when = xs.length > 1 ? `${xs.length} days, ${day(dates[0])} to ${day(dates[dates.length - 1])}` : day(dates[0]);
+    const adds = Math.max(...xs.map(y => y.adds));
+    return `
+      <li class="evi-row ${on ? '' : 'is-off'}">
+        <label class="evi-on"><input type="checkbox" data-evi-saved="${g.idx.join(',')}" ${on ? 'checked' : ''} aria-label="Add the details to ${escapeHtml(x.title)}"></label>
         <div class="evi-fields">
           <b>${escapeHtml(x.title)}</b>
-          <small class="evi-dup">${escapeHtml(new Date(x.d.date + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · ${x.adds ? `adds ${x.adds} detail${x.adds === 1 ? '' : 's'}` : 'has these details already'}${x.time ? ` · sets ${escapeHtml(typeof evTimeText === 'function' ? evTimeText({from: x.time.split('–')[0], to: x.time.split('–')[1]}) : x.time)}` : ''}</small>
+          <small class="evi-dup">${escapeHtml(when)} · ${adds ? `adds ${adds} detail${adds === 1 ? '' : 's'}` : 'has these details already'}${x.time ? ` · sets ${escapeHtml(typeof evTimeText === 'function' ? evTimeText({from: x.time.split('–')[0], to: x.time.split('–')[1]}) : x.time)}` : ''}</small>
           <small class="evi-notes">${escapeHtml(x.d.details.join(' · '))}</small>
         </div>
-      </li>`).join('');
+      </li>`;
+  }).join('');
   const n = eviState.list.length, nd = (eviState.details || []).length;
   const found = [n ? `${n} item${n === 1 ? '' : 's'}` : '', nd ? `details for ${nd} event${nd === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ') || 'nothing';
   const addLabel = on && savedOn ? `Add ${on} event${on === 1 ? '' : 's'} and ${savedOn} event${savedOn === 1 ? '’s' : 's’'} details`
@@ -963,11 +1111,27 @@ function eviBuildList(){
     if(hits.length){ hits.forEach(i => eviApplyDetail(listed[i], d)); return; }
     const onCal = eviDetailMatches(d, have);
     if(onCal.length){
-      onCal.forEach(i => { const ch = eviDetailChange(have[i], d); eviState.saved.push({d, id: have[i].id, title: have[i].title, on: !!(ch.adds || ch.time), ...ch}); });
+      onCal.forEach(i => { const ch = eviDetailChange(have[i], d); eviState.saved.push({d, id: have[i].id, title: have[i].title, date: have[i].date, on: !!(ch.adds || ch.time), ...ch}); });
+      return;
+    }
+    // The events page read on its own: an event the calendar doesn't have
+    // yet (December's Mobile Thru Bonus Points) is offered as a new one.
+    if(!(eviState.found || []).length && d.title && /^\d{4}-\d{2}-\d{2}$/.test(d.date || '')){
+      const ev = eviApplyDetail({title: d.title, kind: eviGuessKind(d), date: d.date, ...(d.end ? {end: d.end} : {})}, d);
+      eviState.list.push({ev, on: true, dup: false, outside: false});
       return;
     }
     eviState.unmatchedDetails.push(d.title || d.date);
   });
+}
+// The calendar's color for an event only the events page has; the review
+// list lets a manager change it.
+function eviGuessKind(d){
+  const t = [d.title].concat(d.details || []).join(' ').toLowerCase();
+  if(/mobile thru|bonus points|\bapp\b/.test(t)) return 'app';
+  if(/drive[ -]?thru/.test(t)) return 'drivethru';
+  if(/outreach|food distribution/.test(t)) return 'food';
+  return 'instore';
 }
 
 async function eviStart(file){
@@ -1019,7 +1183,7 @@ document.addEventListener('change', e => {
   if(t.matches('[data-evi-file]')){ const f = t.files && t.files[0]; if(f) eviStart(f); return; }
   if(t.matches('[data-evi-month]')){ eviState.month = /^\d{4}-\d{2}$/.test(t.value) ? t.value : null; eviBuildList(); eviRender(); return; }
   if(t.matches('[data-evi-on]')){ const x = eviState.list[+t.dataset.eviOn]; if(x) x.on = t.checked; eviRender(); return; }
-  if(t.matches('[data-evi-saved]')){ const x = (eviState.saved || [])[+t.dataset.eviSaved]; if(x) x.on = t.checked; eviRender(); return; }
+  if(t.matches('[data-evi-saved]')){ String(t.dataset.eviSaved).split(',').forEach(i => { const x = (eviState.saved || [])[+i]; if(x) x.on = t.checked; }); eviRender(); return; }
   if(t.matches('[data-evi-field]')){
     const x = eviState.list[+t.dataset.eviI];
     if(!x) return;

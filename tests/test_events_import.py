@@ -235,6 +235,79 @@ class EventsPage(unittest.TestCase):
         self.assertEqual(got[4], {'adds': 0, 'time': ''})   # read again: nothing new
 
 
+# The December 2026 sheet (Tim, Dec 17 2026): headings written out, a run
+# over two lines, two events stacked in one column, a QR code's caption.
+DECEMBER_COL2 = column(
+    (105, 103, 'Thursday, December 10'), (63, 141, 'Letters to Santa & Cow Photos'),
+    (8, 217, 'When: Thursday, December 10, 2026 | 6-7 PM'), (8, 246, 'Where: CFA Buda & CFA West Buda | Dining Room'),
+    (9, 510, 'Materials:'), (23, 539, 'e Cow & Cow Handler'), (23, 568, '+ Letter to Santa templates'),
+    (9, 976, 'Labor Needs: 2 Team Members to help facilitate the'), (8, 1005, 'activity and assist with photos.'),
+    (109, 1063, 'All Month in December'), (92, 1102, 'Mobile Thru Bonus Points'),
+    (31, 1163, 'When: All month, all day'), (31, 1183, 'Where: Mobile Thru Only'), (253, 1187, 'y'),
+    (31, 1559, 'Labor Needs: None'))
+DECEMBER_COL4 = column(
+    (93, 103, 'Friday, December 11 -'), (83, 141, 'Thursday, December 24'), (105, 180, '12 Days of Christmas'),
+    (9, 257, 'When: December 11-24, 2026'), (9, 285, 'Where: CFA Buda & CFA West Buda | Mobile'), (8, 315, 'Thru only'),
+    (10, 577, 'Materials:'), (23, 607, '¢ Calendar of daily treats'), (23, 636, '* Bag stuffers'),
+    (12, 720, '& The 12 Days of Christmas are here!'),
+    (10, 1423, 'Labor needs: None'), (8, 1452, 'Truck needs: YES!'), (69, 1480, 'EL So Scan here for Austin'))
+
+
+class WrittenSheet(unittest.TestCase):
+    def test_written_headings(self):
+        got = run("""c => [['Thursday, December 10'], ['Monday, December 7 to', 'Saturday, December 19'], ['Friday, December 11 -', 'Thursday, December 24'],
+            ['All Month in December'], ['December 11-24! Each featured day, place'], ['Join us Thursday, December 10, from 6-7 PM'], ['Dec 7–19, 2026']]
+            .map(([a, b]) => { const h = eviWrittenHeading(a, b); return h && eviHeadingDates(h, 2026); })""")
+        self.assertEqual(got, [{'date': '2026-12-10'}, {'date': '2026-12-07', 'end': '2026-12-19'}, {'date': '2026-12-11', 'end': '2026-12-24'},
+                               {'date': '2026-12-01', 'end': '2026-12-31'}, None, None, {'date': '2026-12-07', 'end': '2026-12-19'}])
+
+    def test_the_year_is_the_when_line_s_or_the_nearest(self):
+        got = run("""c => [eviHeadingYear({mo: 12}, ['When: December 10, 2027']), eviHeadingYear({mo: 1}, [], new Date(2026, 11, 17)),
+            eviHeadingYear({mo: 12}, [], new Date(2027, 0, 5)), eviHeadingYear({mo: 12}, [], new Date(2026, 11, 17))]""")
+        self.assertEqual(got, [2027, 2027, 2026, 2026])
+
+    def test_two_events_in_a_column(self):
+        got = run('c => eviDetailsFromLines(c.lines)', lines=DECEMBER_COL2)
+        self.assertEqual([(d['date'], d.get('end'), d['title']) for d in got],
+                         [('2026-12-10', None, 'Letters to Santa & Cow Photos'), ('2026-12-01', '2026-12-31', 'Mobile Thru Bonus Points')])
+        self.assertEqual((got[0]['from'], got[0]['to']), ('18:00', '19:00'))
+        self.assertIn('Materials: Cow & Cow Handler; Letter to Santa templates', got[0]['details'])   # "+" is a bullet
+        self.assertIn('Where: Mobile Thru Only', got[1]['details'])   # the stray "y" far in is dropped
+
+    def test_a_run_over_two_lines(self):
+        got = run('c => eviDetailsFromLines(c.lines)', lines=DECEMBER_COL4)
+        self.assertEqual(len(got), 1)
+        d = got[0]
+        self.assertEqual((d['date'], d['end'], d['title']), ('2026-12-11', '2026-12-24', '12 Days of Christmas'))
+        self.assertIn('Materials: Calendar of daily treats; Bag stuffers', d['details'])
+        self.assertIn('The 12 Days of Christmas are here!', d['details'])   # an emoji opening a paragraph isn't a bullet
+        self.assertEqual(d['details'][-2:], ['Labor Needs: None', 'Truck Needs: YES!'])   # the QR caption is gone
+
+    def test_a_run_goes_on_every_event_named_alike(self):
+        evs = [{'date': '2026-12-07', 'kind': 'instore', 'title': 'Start Community Drive Austin Angels'},
+               {'date': '2026-12-09', 'kind': 'food', 'title': 'Community Outreach'},
+               {'date': '2026-12-19', 'kind': 'instore', 'title': 'End Community Drive'},
+               {'date': '2026-12-11', 'kind': 'drivethru', 'title': '12 Days of Christmas'},
+               {'date': '2026-12-24', 'kind': 'note', 'title': 'Christmas Eve'},
+               {'date': '2026-12-24', 'kind': 'drivethru', 'title': '12 Days of Christmas'},
+               {'date': '2026-12-01', 'kind': 'goal', 'title': 'Monthly Goals', 'end': '2026-12-31'}]
+        got = run("""c => [['2026-12-07', '2026-12-19', 'Community Drive - Austin Angels'], ['2026-12-11', '2026-12-24', '12 Days of Christmas'],
+            ['2026-12-01', '2026-12-31', 'Mobile Thru Bonus Points']].map(([date, end, title]) => eviDetailMatches({date, end, title}, c.evs))""", evs=evs)
+        self.assertEqual(got, [[0, 2], [3, 5], []])
+
+    def test_an_event_only_the_page_has_is_offered(self):
+        got = run("""c => { eventsList = () => []; eviState = {status: 'review', month: '2026-12', found: [], details: [
+            {date: '2026-12-01', end: '2026-12-31', title: 'Mobile Thru Bonus Points', details: ['Where: Mobile Thru Only']}], list: []};
+            eviBuildList(); return [eviState.list.map(x => [x.on, x.ev.kind, x.ev.date, x.ev.end, x.ev.title, x.ev.details]), eviState.unmatchedDetails]; }""")
+        self.assertEqual(got, [[[True, 'app', '2026-12-01', '2026-12-31', 'Mobile Thru Bonus Points', ['Where: Mobile Thru Only']]], []])
+
+    def test_columns_set_close_together_are_split(self):
+        got = run("""c => { const ink = new Array(2000).fill(0);
+            [[22, 474], [488, 974], [1000, 1494], [1531, 1977]].forEach(([a, b]) => { for(let x = a; x < b; x++) ink[x] = (x % 97 === 0 && x > a + 20) ? 0 : 5; });
+            return eviSplitWide(eviInkRuns(ink, 25), ink); }""")
+        self.assertEqual(got, [[22, 474], [488, 974], [1000, 1494], [1531, 1977]])
+
+
 class Page(unittest.TestCase):
     def test_wired_into_manage_events(self):
         with open(os.path.join(ROOT, 'cfa-buda-ops-hub-complete.html'), encoding='utf-8') as f:
