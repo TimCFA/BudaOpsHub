@@ -128,7 +128,7 @@ class Report(unittest.TestCase):
         # Ivy is In training with no hire date: Day 1 is her first shift (today).
         self.assertEqual([(p['name'], p['noHireDate']) for p in out['people']], [('Ivy Moss', True), ('Ana Ruiz', False)])
         ana = out['people'][1]
-        self.assertEqual(ana['day'], 32)
+        self.assertEqual(ana['day'], 28)                                # Day 1 her first shift (Nov 5), not the hire date
         self.assertEqual(ana['shifts'], 3)
         self.assertEqual({p['position']: p['minutes'] for p in ana['positions']}, {'iPOS': 150, 'Host': 420})
         self.assertEqual(ana['estMinutes'], 180)                        # the history day's Mid
@@ -237,15 +237,15 @@ class TrainingPlan(unittest.TestCase):
         prof = {'b': {'name': 'Bo Lin', 'hireDate': '2026-11-20'}}     # a Friday, but no shift until Nov 30
         set_ups = {k(LUNCH, 'Primary', side='boh', day='2026-11-30'): 'Bo Lin'}
         rosters = {'boh': {'2026-11-30': [{'name': 'Bo Lin', 'start': '10:30a', 'end': '2:00p'}]}}
-        ratings = {'Bo Lin': [('2026-11-21T12:00', 'Primary', 1.5)]}
+        ratings = {'Bo Lin': [('2026-12-01T12:00', 'Primary', 1.5)]}
         out = TH.report(prof, set_ups, rosters, {}, {}, today, ratings_of=lambda n: ratings.get(n, []))
         bo = out['people'][0]
         # Week 1 is the week of the first shift (Nov 30), not the hire date's.
         self.assertEqual((bo['side'], bo['week'], bo['behind'], bo['ownPlan']), ('boh', 1, 0, False))
         self.assertEqual((bo['plan'][0]['position'], bo['plan'][0]['from'], bo['plan'][0]['shifts']),
                          ('Primary', '2026-11-30', 1))
-        self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)               # a PEA from before still counts
-        self.assertEqual(bo['plan'][0]['pea']['day'], 2)                    # by Day 1, the hire date
+        self.assertEqual(bo['plan'][0]['pea']['score'], 1.5)
+        self.assertEqual(bo['plan'][0]['pea']['day'], 2)                    # by Day 1, the first shift
         self.assertEqual(out['plan']['positions'], TH.DEFAULT_PLAN)
 
     def test_week_one_is_the_week_of_the_first_shift(self):
@@ -261,7 +261,7 @@ class TrainingPlan(unittest.TestCase):
                            for d in ['2026-11-30'] + days + ['2026-12-04']}}
         plans = {'w': {'name': 'Whitney Hendrix', 'side': 'foh', 'weeks': self.WHITNEY}}
         w = TH.report(prof, set_ups, rosters, {}, {}, today, plans=plans)['people'][0]
-        self.assertEqual(w['day'], 11)                                       # Day 1 is still the hire date
+        self.assertEqual((w['day'], w['afterHire']), (5, 6))                 # Day 1 is the first shift (Dec 17 2026)
         self.assertEqual((w['week'], w['behind']), (1, 0))
         wk1 = w['plan'][0]
         self.assertEqual((wk1['position'], wk1['from'], wk1['status'], wk1['shifts']), ('OMD', '2026-11-30', 'now', 2))
@@ -328,9 +328,10 @@ class TrainingPlan(unittest.TestCase):
         shift = [{'name': 'Alexander Hernandez', 'start': '10:30a', 'end': '1:00p', 'training': True}]
         rosters = {'foh': {'2026-12-01': shift, today: shift}}
         out = TH.report(prof, set_ups, rosters, {}, {}, today)
-        zed, alex = out['people']                                      # by day
+        alex, = out['people']
         self.assertEqual((alex['name'], alex['day'], alex['minutes'], alex['unseen']), ('Alex Hernandez', 2, 150, False))
-        self.assertEqual((zed['name'], zed['unseen']), ('Zed Quill', True))
+        # Zed isn't on the schedule under that name: Starting soon, no shift yet.
+        self.assertEqual(out['starting'], [{'name': 'Zed Quill', 'firstShift': None}])
         self.assertEqual(out['untracked'], [])
         self.assertFalse(TH._same('Al Hernandez', 'Alexander Hernandez'))   # three letters at least
         self.assertFalse(TH._same('Alex Ruiz', 'Alexander Hernandez'))
@@ -346,10 +347,44 @@ class TrainingPlan(unittest.TestCase):
         jo = out['people'][0]
         self.assertEqual((jo['name'], jo['day'], jo['minutes'], jo['noHireDate']), ('Jo Park', 3, 150, True))
         self.assertEqual(out['untracked'], [])
-        # A hire date in Our Team still wins.
+        # With a hire date in Our Team Day 1 is still their first shift.
         prof = {'j': {'name': 'Jo Park', 'hireDate': '2026-11-01'}}
         jo = TH.report(prof, set_ups, rosters, {}, {}, today)['people'][0]
-        self.assertEqual((jo['day'], jo['noHireDate']), (32, False))
+        self.assertEqual((jo['day'], jo['noHireDate'], jo['afterHire']), (3, False, 29))
+
+
+class FirstDayInTheRestaurant(unittest.TestCase):
+    """Day 1 is the first shift, not the hire date (Tim, Dec 17 2026: "hire
+    date could be when they're first onboarded, a week before they actually
+    start in the restaurant, and that influences our training schedule").
+    Names are made up."""
+    TODAY = '2026-12-17'
+
+    def test_hired_a_week_early_counts_from_the_first_shift(self):
+        prof = {'s': {'name': 'Sam Reyes', 'hireDate': '2026-12-08'}}
+        shift = [{'name': 'Sam Reyes', 'start': '10:30a', 'end': '1:00p'}]
+        rosters = {'foh': {'2026-12-15': shift, '2026-12-16': shift, self.TODAY: shift}}
+        sam = TH.report(prof, {}, rosters, {}, {}, self.TODAY)['people'][0]
+        self.assertEqual((sam['day'], sam['afterHire'], sam['beforeHire']), (3, 7, 0))
+        self.assertEqual(sam['plan'][0]['from'], '2026-12-14')            # Week 1 is the first shift's week
+
+    def test_starting_soon_until_the_first_shift(self):
+        prof = {'m': {'name': 'Mia Lowe', 'hireDate': '2026-12-15'},
+                'r': {'name': 'Ray Dunn', 'hireDate': '2026-12-16'},
+                'g': {'name': 'Gus Hale', 'hireDate': '2025-03-01'},      # long with us
+                'f': {'name': 'Fay Orr', 'hireDate': '2026-10-20'}}       # hired two months ago, never on
+        rosters = {'boh': {'2026-12-19': [{'name': 'Mia Lowe', 'start': '6:00a', 'end': '2:00p'}]}}
+        out = TH.report(prof, {}, rosters, {}, {}, self.TODAY)
+        self.assertEqual(out['people'], [])
+        self.assertEqual(out['starting'], [{'name': 'Mia Lowe', 'firstShift': '2026-12-19'},
+                                           {'name': 'Ray Dunn', 'firstShift': None}])
+        self.assertNotIn('2026-12-15', str(out))                          # never the hire date
+        self.assertEqual(out['untracked'], [])
+
+    def test_the_page_lists_starting_soon(self):
+        js = read('static', 'js', 'trainee-hours.js')
+        self.assertIn('thData.starting', js)
+        self.assertIn('Starting soon', js)
 
 
 class PeaEachShift(unittest.TestCase):
@@ -569,7 +604,8 @@ class Route(unittest.TestCase):
              mock.patch.object(appmod.db, 'reference', return_value=ref):
             r = self.client.get('/api/newhires/hours')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()['people'][0]['day'], 1)
+        self.assertEqual(r.get_json()['people'], [])                       # hired today, no shift yet
+        self.assertEqual(r.get_json()['starting'], [{'name': 'Ana Ruiz', 'firstShift': None}])
 
     def test_a_plan_is_set_by_those_who_see_the_page(self):
         body = {'name': 'Whitney Hall', 'side': 'foh', 'weeks': ['OMD', 'Host', 'Bagging', 'Drinks 1/3', 'iPOS', 'Drinks 2', TH.WEAKEST]}

@@ -72,6 +72,7 @@ MANAGER_ONLY_KEYS = {
     'deletedProductIds', 'productFixesVersion', 'productCategoryOrder',
     'lxPillars', 'lxMetrics', 'lxLastUpdated', 'lxQuarters',
     'gxData', 'txData', 'homeData', 'storeEvents', 'directors', 'leaderRoster', 'peaGoals',
+    'kitchenPages',    # who sees the kitchen pages, past the rosters' side (Team and sign-in; Tim, Dec 17 2026)
     'positionLists',   # Set Ups' positions per daypart: directors and the Admin Team (Tim, Oct 30 2026)
     'peaRatings', 'peaNameAliases',
     'dataUploadLog', 'dataUploadSettings', 'productivityProfiles', 'reportData',
@@ -156,7 +157,7 @@ STATE_SECTIONS = {
                 'productCategoryOrder', 'lxPillars', 'lxMetrics', 'lxLastUpdated', 'gxData', 'txData',
                 'homeData', 'dataUploadLog', 'dataUploadSettings', 'productivityProfiles', 'reportData',
                 'launchMode', 'storeEvents', 'directors', 'leaderRoster', 'peaGoals', 'safeOrderSettings',
-                'positionLists'],
+                'positionLists', 'kitchenPages'],
     'pea': ['peaRatings', 'peaNameAliases'],
     'rosters': ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
@@ -538,7 +539,76 @@ def _write_section(name, section_dict, ops=None):
         new_canon = canon(section_dict)
         if old is None or old['canon'] != new_canon:
             _cache[name] = {'data': section_dict, 'ver': _new_version(), 'canon': new_canon}
+            if old is not None and ops is not None and not rebuilt:
+                _delta_note(name, old['ver'], _cache[name]['ver'], ops)
         return rebuilt
+
+# ===== SYNC BY CHANGES (Dec 17 2026) =====
+# Render's bandwidth (Tim, Dec 17 2026: the Hobby plan's 5 GB a month ran
+# out on the 17th). Every phone and store iPad asks /api/state/sync every 30
+# seconds, and a zone tick or a Set Ups spot on any one of them sent every
+# other one the whole section again (Set Ups ~14 KB zipped, zone ticks ~9 KB),
+# hundreds of times a day each. Now the server keeps the last changes saved
+# to each section (the very changes /api/state/patch applied), and a page that
+# asks for them (`deltas`) gets those in place of the section when it holds a
+# version they start from. A checksum of the section as it now stands rides
+# along (`sum`); a page that doesn't arrive at it asks for the whole section
+# again, so the worst case is what was sent before. Anything that changes a
+# section another way (a whole save, a re-read, the 14-day trim) leaves no
+# changes to follow, and the section goes whole as before.
+STATE_DELTAS_KEPT = 120              # changes kept a section
+STATE_DELTA_BYTES = 400 * 1024       # and at most this much of them
+_deltas = {}                         # section -> [(from ver, to ver, ops, bytes)], oldest first
+_delta_sums = {}                     # section -> (ver, sum) of the latest
+
+def _delta_note(name, from_ver, to_ver, ops):
+    # Under _state_lock (from _write_section).
+    size = len(_dumps(ops))
+    log = _deltas.setdefault(name, [])
+    log.append((from_ver, to_ver, ops, size))
+    total = sum(e[3] for e in log)
+    while log and (len(log) > STATE_DELTAS_KEPT or total > STATE_DELTA_BYTES):
+        total -= log.pop(0)[3]
+
+def state_sum(text):
+    """FNV-1a (32 bit) of a section's canon, as UTF-8: the page works out
+    the same (stateSum in state-patch.js)."""
+    h = 0x811c9dc5
+    for b in text.encode('utf-8'):
+        h = ((h ^ b) * 0x01000193) & 0xffffffff
+    return format(h, '08x')
+
+def _section_sum(name):
+    entry = _cache[name]
+    hit = _delta_sums.get(name)
+    if not hit or hit[0] != entry['ver']:
+        hit = (entry['ver'], state_sum(entry['canon']))
+        _delta_sums[name] = hit
+    return hit[1]
+
+def _state_deltas(have, names):
+    """{section: {'ops', 'sum'}} for each of names this session may have
+    changes for (under _state_lock): the page holds a version the kept
+    changes lead on from, and they are smaller than the section."""
+    out = {}
+    for name in names:
+        entry = _cache.get(name)
+        if not entry or name not in _deltas:
+            continue
+        if name == 'waste' and not session.get('manager'):
+            continue                 # a team device holds a trimmed copy (_section_for_session)
+        if name in PRIVATE_SECTIONS and not session.get('manager'):
+            continue
+        after = {e[0]: e for e in _deltas[name]}
+        ver, ops, size = have.get(name), [], 0
+        while ver in after and ver != entry['ver'] and len(ops) <= STATE_DELTAS_KEPT * 8:
+            _, ver, step, n = after[ver]
+            ops.extend(step)
+            size += n
+        if ver != entry['ver'] or not ops or size * 2 > len(entry['canon']):
+            continue
+        out[name] = {'ops': ops, 'sum': _section_sum(name)}
+    return out
 
 def _gate_section(name, new_section, old_section):
     """A save without a manager session keeps the stored manager-only
@@ -634,7 +704,7 @@ else:
 # "w:"), added to Hub Health's day record (fbDown, bytes; fbCalls) and
 # logged each hour, so the next question is answered by numbers. The size
 # is the reply's body as read, before Firebase's own overhead.
-_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'logged': time.time()}
+_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'out': {}, 'outCalls': {}, 'logged': time.time()}
 FB_METER_LOG_SECONDS = 3600
 
 
@@ -665,15 +735,20 @@ def _fb_meter_note(method, url, resp):
 def _fb_meter_flush():
     """Log the counts since the last time and add them to Hub Health's day."""
     with _fb_meter['lock']:
-        down, calls = _fb_meter['down'], _fb_meter['calls']
-        _fb_meter.update(down={}, calls={}, logged=time.time())
-    if not down:
+        down, calls, out, out_calls = _fb_meter['down'], _fb_meter['calls'], _fb_meter['out'], _fb_meter['outCalls']
+        _fb_meter.update(down={}, calls={}, out={}, outCalls={}, logged=time.time())
+    if not down and not out:
         return
-    top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
-    print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
-          + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    if down:
+        top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
+        print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
+              + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    if out:
+        top = sorted(out.items(), key=lambda kv: -kv[1])[:8]
+        print(f"[SENT] {sum(out.values()) / 1e6:.1f} MB to the phones since the last note: "
+              + ', '.join(f'{k} {v / 1e6:.2f} MB/{out_calls.get(k, 0)}' for k, v in top))
     try:
-        _health_note({'fbDown': down, 'fbCalls': calls})
+        _health_note({'fbDown': down, 'fbCalls': calls, 'webOut': out, 'webCalls': out_calls})
     except Exception as e:
         print(f'[DOWNLOADS] not noted: {type(e).__name__}')
 
@@ -697,6 +772,66 @@ def _fb_meter_install():
 
 
 _fb_meter_install()
+
+# What the server sends the phones (Dec 17 2026: Render's Hobby plan allows
+# 5 GB a month and charges past it; it ran out on the 17th). Counted by kind
+# of reply as the bytes on the wire, about: a zipped reply as sent, a text
+# reply Render zips on its way out at what zipping makes of it, plus a few
+# hundred bytes of headers. Logged with [DOWNLOADS] and added to Hub
+# Health's day (webOut, bytes; webCalls), Manage → Health "Data sent".
+OUT_HEADER_BYTES = 300
+_out_zipped = {}                     # static file path -> (mtime, bytes zipped)
+_TEXT_TYPES = ('text/', 'application/json', 'application/javascript', 'image/svg')
+
+def _out_key():
+    if request.path.startswith('/static/'):
+        return 'static'
+    rule = request.url_rule.rule if request.url_rule is not None else None
+    if rule is None:
+        return 'other'
+    if not rule.startswith('/api/'):
+        return 'page'
+    return re.sub(r'[.#$\[\]]', '_', rule[len('/api/'):].replace('/', '~'))[:60]
+
+def _out_size(response):
+    if response.status_code == 304 or request.method == 'HEAD':
+        return OUT_HEADER_BYTES
+    textual = (response.mimetype or '').startswith(_TEXT_TYPES)
+    if response.direct_passthrough:
+        n = response.content_length or 0
+        if textual and request.path.startswith('/static/'):
+            full = os.path.join(app.static_folder, request.path[len('/static/'):])
+            try:
+                mtime = os.path.getmtime(full)
+                hit = _out_zipped.get(full)
+                if not hit or hit[0] != mtime:
+                    with open(full, 'rb') as f:
+                        hit = (mtime, len(gzip.compress(f.read(), compresslevel=6)))
+                    _out_zipped[full] = hit
+                n = hit[1]
+            except OSError:
+                pass
+        return n + OUT_HEADER_BYTES
+    body = response.get_data()
+    if textual and len(body) > 1400 and 'Content-Encoding' not in response.headers:
+        return len(gzip.compress(body, compresslevel=1)) + OUT_HEADER_BYTES
+    return len(body) + OUT_HEADER_BYTES
+
+@app.after_request
+def _out_meter(response):
+    # Registered before every other after_request, so it runs last and sees
+    # the reply as it goes out (zipped, cached or not).
+    try:
+        key, n = _out_key(), _out_size(response)
+    except Exception:
+        return response
+    with _fb_meter['lock']:
+        _fb_meter['out'][key] = _fb_meter['out'].get(key, 0) + n
+        _fb_meter['outCalls'][key] = _fb_meter['outCalls'].get(key, 0) + 1
+        due = time.time() - _fb_meter['logged'] >= FB_METER_LOG_SECONDS
+    if due:
+        _fb_meter_flush()
+    return response
 
 # ===== SERVE ROUTES =====
 
@@ -795,7 +930,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund', '/admin/onboarding',
     '/needs-you',
 )
 
@@ -807,6 +942,21 @@ def old_team_page():
 @app.route('/')
 def serve_html():
     resp = Response(_page_html(), mimetype='text/html')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+# The applicants' page (Tim, Dec 17 2026): the Applicant Questionnaire alone,
+# no sign-in and none of the hub around it (static/apply.html, apply.js).
+_APPLY_HTML = {}
+
+@app.route('/apply', strict_slashes=False)
+def serve_apply():
+    if BUILD not in _APPLY_HTML:
+        with open(os.path.join(app.static_folder, 'apply.html'), encoding='utf-8') as f:
+            html = _STAMP_RE.sub(lambda m: f'{m.group(1)}?v={_file_stamp(m.group(2)) or BUILD}"', f.read())
+        _APPLY_HTML.clear()
+        _APPLY_HTML[BUILD] = html
+    resp = Response(_APPLY_HTML[BUILD], mimetype='text/html')
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
@@ -1246,7 +1396,8 @@ OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', 
             '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
             '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
             '/api/health/stuck',   # a page that stopped taking taps says so (stuck-check.js): written, never read back
-            '/api/setup-feed', '/api/briefing'}   # read by token, never by a phone (_feed_token_matches)
+            '/api/setup-feed', '/api/briefing',   # read by token, never by a phone (_feed_token_matches)
+            '/api/forms/submit'}   # the Applicant Questionnaire (/apply) needs no sign-in; every other form still does (forms_api.py)
 OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
 
 def _locked_out():
@@ -1666,6 +1817,7 @@ def _profiles_all():
 
 def _profiles_changed():
     _profiles_cache.update(data=None, at=0.0)
+    _training_now_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
 
@@ -1960,6 +2112,11 @@ def team_profiles():
         notes = str(body.get('notes') or '').strip()[:1500]
         if notes:
             rec['notes'] = notes
+        # The onboarding answers (onboarding.py) aren't on this form: kept.
+        had = ref.get()
+        for k in ('scheduleName', 'training', 'trainingDone', 'onboarded'):
+            if isinstance(had, dict) and k in had:
+                rec[k] = had[k]
         rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
         rec['at'] = int(time.time())
         ref.set(rec)
@@ -2155,6 +2312,13 @@ def team_add():
         rec['birthday'] = bday
     rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
     rec['at'] = int(time.time())
+    # In training (Tim, Dec 17 2026: one mark): on by default for a Team
+    # Member, the form's switch otherwise. Set up here, so the PIN report's
+    # list never asks about them again.
+    training = body.get('training')
+    rec['training'] = (role in onboarding.DEFAULT_TRAINING) if training is None else bool(training) and not director
+    rec.pop('trainingDone', None)
+    rec['onboarded'] = {'by': rec['by'], 'at': rec['at']}
     ref.set(rec)
     _profiles_changed()
     print(f"[TEAM] added: {'Director' if director else ROLE_LABELS[role]}")
@@ -2885,24 +3049,26 @@ def new_hire_days(profiles, today, days=NEW_HIRE_DAYS):
             out.append({'name': str(prof['name']), 'day': day})
     return sorted(out, key=lambda p: (p['day'], p['name']))
 
-@app.route('/api/setups/newhires')
-def setups_new_hires():
-    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
-    Hire dates are private, so Team Leads and up get only the names and day
-    numbers of those in their first 30 days. `recent` is the same for the first
-    60, for Home's "new hires on today" line (Tim, Dec 2 2026: 60 days is the
-    checkpoint, training should be done by then); the tag stays 30."""
-    if not _lead_or_up():
-        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
-    today = _turnover_today()
-    try:
-        profiles = _profiles_all()
-    except Exception as e:
-        print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
-        return jsonify({'error': 'Not read, try again.'}), 503
-    # Each new hire's planned position this week and after (New Hires' training
-    # plan), so a lead placing them sees it; Set Ups still draws without it.
-    plan = []
+# Who is in training right now, the one answer every page reads (Tim, Dec 17
+# 2026: "address the disunity between profiles, new hires, pin reports"; he
+# picked "Build it as proposed"). New Hires' own report: Day 1 their first
+# shift, the first 60 days, the Profiles mark (In training off, Done
+# training) and the schedule name picked for them; the roster's "In
+# training" tag counts too unless the mark says no. Set Ups' New tag, Home's
+# new hire card and line, the huddle and a trainer's Home all read it. Kept
+# TRAINING_NOW_SECONDS, dropped when a profile is saved.
+TRAINING_NOW_SECONDS = 120
+_training_now_cache = {'data': None, 'at': 0.0, 'day': None}
+
+def _training_now(today=None):
+    """{people: [{name, day, side}], off: [names], plan: [...]}."""
+    today = today or _turnover_today()
+    c = _training_now_cache
+    if (c['data'] is not None and c['day'] == today and c.get('src') is db.reference
+            and time.monotonic() - c['at'] < TRAINING_NOW_SECONDS):
+        return c['data']
+    profiles = _profiles_all()
+    people, plan = None, []
     try:
         if _ensure_cache():
             set_ups, rosters, history = _trainee_hours_live()
@@ -2910,10 +3076,118 @@ def setups_new_hires():
                                           plans=_trainee_plans())['people']
             plan = trainee_hours.plans_ahead(people, today)
     except Exception as e:
-        print(f'[NEW HIRES] plans not read: {type(e).__name__}')
-    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today),
-                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'plan': plan})
+        print(f'[NEW HIRES] report not read: {type(e).__name__}')
+        people, plan = None, []
+    if people is None:          # the saved state isn't read yet: hire dates, as before
+        people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
+                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan)
+    c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
+    return data
+
+def _training_people(today=None):
+    """[{name, day}] in their first 60 days, from their first shift."""
+    try:
+        return _training_now(today)['people']
+    except Exception as e:
+        print(f'[NEW HIRES] training not read: {type(e).__name__}')
+        return new_hire_days(_profiles_all(), today or _turnover_today(), NEW_HIRE_HOME_DAYS)
+
+def _training_of(name):
+    """One person's own: {day} while in training, {off: true} when marked
+    not, else {} (Home's new hire card, team_extras /api/me/extras)."""
+    got = _training_now()
+    for p in got['people']:
+        if trainee_hours._same(p['name'], name) or _turnover_key(p['name']) == _turnover_key(name):
+            return {'day': p['day']}
+    k, prof = onboarding.find(_profiles_all(), name)
+    if prof and not trainee_hours.in_training(prof):
+        return {'off': True}
+    return {}
+
+@app.route('/api/setups/newhires')
+def setups_new_hires():
+    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
+    Team Leads and up get only the names and day numbers of those in
+    training: Day 1 their first shift, the first 60 days (Tim, Dec 17 2026:
+    one window everywhere; it was 30 from the hire date), and `off`, the
+    names marked not in training, so the roster's tag doesn't bring them
+    back. `recent` is the same list, for Home's "new hires on today" line."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    today = _turnover_today()
+    try:
+        got = _training_now(today)
+    except Exception as e:
+        print(f'[NEW HIRES] not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
+                    'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
+                    'off': got['off'], 'plan': got['plan']})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# ===== ONBOARDING A NEW TEAM MEMBER (Dec 17 2026) =====
+# One mark on Profiles, set once (onboarding.py): who is new on the PIN list
+# and not set up yet, and the one save that sets them up (hire date, the
+# schedule's name for them, In training). Directors, the manager PIN, the
+# Admin Team and Talent Leaders (`_talent_access`, the proposal's answer).
+import onboarding
+
+def _onboarding_waiting():
+    turnover = db.reference(TURNOVER_PATH).get() or {}
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
+    return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
+                              _profile_key)
+
+@app.route('/api/team/onboarding', methods=['GET', 'POST'])
+def team_onboarding():
+    """GET: {waiting: [...], people: [{name, side}] (the schedule's names)}.
+    POST {people: [{name, scheduleName, hireDate, training}]} sets each up;
+    POST {name, done: true} marks someone done training."""
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
+    today = _turnover_today()
+    by = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
+    if request.method == 'POST':
+        body = request.get_json(silent=True) or {}
+        if body.get('done'):
+            name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+            key, prof = onboarding.find(_profiles_all(), name)
+            if not key:
+                return jsonify({'error': f'No profile for {name or "them"} yet. Set their hire date in Profiles.'}), 404
+            db.reference(f'{PROFILES_PATH}/{key}').set(onboarding.done(prof, today, by, int(time.time())))
+            _profiles_changed()
+            return jsonify({'ok': True})
+        rows = body.get('people') if isinstance(body.get('people'), list) else []
+        rows = [r for r in rows if isinstance(r, dict)][:40]
+        if not rows:
+            return jsonify({'error': 'Who are you setting up?'}), 400
+        pins = db.reference(TEAM_PINS_PATH).get() or {}
+        listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+        recs = []
+        for r in rows:
+            name = listed.get(_turnover_key(r.get('name')))
+            if not name:
+                return jsonify({'error': f'{r.get("name") or "Someone"} isn’t on the PIN list.'}), 400
+            ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+            try:
+                recs.append((ref, onboarding.apply(ref.get(), name, r, today, by, int(time.time()))))
+            except ValueError as e:
+                return jsonify({'error': f'{name}: {e}'}), 400
+        for ref, rec in recs:
+            ref.set(rec)
+        _profiles_changed()
+        print(f'[ONBOARDING] set up: {len(recs)}')
+    try:
+        waiting = _onboarding_waiting()
+    except Exception as e:
+        print(f'[ONBOARDING] not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
+    resp = jsonify({'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
+                    'people': onboarding.schedule_people(rosters, today)})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3319,7 +3593,11 @@ def state_sync():
             # A phone locked out holds the cut-down copy's version (ACTIVE EMPLOYEES ONLY).
             mark = OPEN_VERSION_SUFFIX if _locked_out() else ''
             names = [n for n in _cache if have.get(n) != f"{_cache[n]['ver']}{mark}" and (only is None or n in only)]
-            return jsonify(_state_reply(names))
+            deltas = _state_deltas(have, names) if body.get('deltas') is True and not mark else {}
+            reply = _state_reply([n for n in names if n not in deltas])
+            if deltas:
+                reply['deltas'] = deltas
+            return jsonify(reply)
     except Exception as e:
         print(f"[STATE SYNC ERROR] {e}")
         return jsonify({'error': 'Sync failed'}), 500
@@ -4354,8 +4632,9 @@ def health_read():
             if day in days:
                 _health_add(days[day], json.loads(json.dumps(delta)))
     with _fb_meter['lock']:
-        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls'])}
-    if meter['fbDown'] and today.isoformat() in days:
+        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls']),
+                 'webOut': dict(_fb_meter['out']), 'webCalls': dict(_fb_meter['outCalls'])}
+    if (meter['fbDown'] or meter['webOut']) and today.isoformat() in days:
         _health_add(days[today.isoformat()], meter)   # since the last hourly note
     return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
                     'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})
@@ -4484,7 +4763,9 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
                      leader=lambda: _badges_leader(), profiles_all=_profiles_all,
                      # A Talent Leader (Dec 11 2026): everyone but directors and the Admin Team.
-                     talent=lambda: _area_lead('talent'))
+                     talent=lambda: _area_lead('talent'),
+                     # Home's new hire card (Dec 17 2026): their day from the first shift, or off.
+                     training_of=lambda name: _training_of(name))
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -4534,8 +4815,23 @@ def _huddle_extras(iso):
     crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
     found = [v for v in profs.values() if isinstance(v, dict) and v.get('name')] if isinstance(profs, dict) else []
     d = datetime.strptime(iso, '%Y-%m-%d').date()
-    return {'newHires': new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
+    return {'newHires': _training_on(iso),
             'celebrate': [{'name': o['name'], 'kind': o['kind']} for o in celebrate_api.occurrences(crew, found, d, d)]}
+
+def _training_on(iso):
+    """Who is in training on `iso`, by today's one answer (first shift, the
+    Profiles mark) moved to that day, the way Set Ups moves its New tag
+    (new-hires.js nhNewHireOn), so another day's huddle agrees with today's."""
+    today = _turnover_today()
+    people = _training_people(today)
+    if iso == today:
+        return people
+    try:
+        shift = (datetime.strptime(iso, '%Y-%m-%d').date() - datetime.strptime(today, '%Y-%m-%d').date()).days
+    except (TypeError, ValueError):
+        return people
+    out = [{**p, 'day': p['day'] + shift} for p in people if isinstance(p, dict) and isinstance(p.get('day'), int)]
+    return [p for p in out if 1 <= p['day'] <= NEW_HIRE_HOME_DAYS]
 
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
                     tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events,
@@ -4706,7 +5002,7 @@ def _home_trainees(name):
     with _state_lock:
         pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs') or {}
     today = _turnover_today()
-    return home_lines.trainees_of(name, pairs, new_hire_days(_profiles_all(), today, NEW_HIRE_HOME_DAYS), today)
+    return home_lines.trainees_of(name, pairs, _training_people(today), today)
 
 def _home_huddles():
     store = app.extensions['huddle_store']

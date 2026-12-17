@@ -57,6 +57,7 @@ let directors = null;    // [{name, title}] the director team (directors.js); nu
 let adminShifts = {};    // {date: [{name, start, end}]}: Administrative shifts from the roster import (directors' time)
 let leaderNotes = {};    // {leader name: [{text, by, ts, date, type, pec}]}: directors' notes on each leader, newest last (leaders.js)
 let leaderRoster = null; // [{name, roles}] the leaders and their PEC roles (leaders.js); null until edited
+let kitchenPages = {};   // {name: 'always' | 'never'}: Food Safety and the Prep Board past the rosters' side (sign-in.js siKitchenPagesShown)
 let roleBoards = {};      // each Team Lead role's week and log (roles.js)
 let safeOrders = [];          // change orders placed: [{id, placedAt, by, lines, total, expected, note, status, receivedAt, receivedBy}] (safe-order.js)
 let safeOrderSettings = {};   // {par: {'1': bills, Quarters: rolls, ...}, step: {...}}: the change order (safe-order.js)

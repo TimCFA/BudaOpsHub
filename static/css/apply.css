@@ -1,0 +1,8 @@
+/* The applicants' page, /apply (apply.html, apply.js; Tim, Dec 17 2026):
+   the Applicant Questionnaire alone on the hub's ground, in the Forms look
+   (theme-cfa.css "Forms" gives the engine the hub's tokens through .fm-page). */
+.ap-body{margin:0;min-height:100vh;background:var(--cfa-bg);color:var(--text-primary);font-family:var(--font-ui);}
+.ap-head{display:flex;align-items:center;justify-content:center;min-height:56px;padding:calc(env(safe-area-inset-top) + var(--sp-sm)) var(--sp-lg) var(--sp-sm);background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.ap-brand{font-family:var(--font-display);font-size:var(--fs-h4);font-weight:700;color:var(--cfa-red);}
+.ap-page{padding:var(--sp-lg) var(--sp-lg) calc(env(safe-area-inset-bottom) + var(--sp-xl));}
+.ap-loading{margin:var(--sp-xl) 0;text-align:center;font-size:var(--fs-body);color:var(--text-secondary);}

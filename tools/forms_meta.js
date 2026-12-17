@@ -14,6 +14,7 @@ const out = {};
 ctx.OPS_FORM_DEFINITIONS.forEach(d => {
   const stages = d.stages || [{id: null, fields: d.fields}];
   const m = {audience: d.audience || 'all', sensitive: !!d.sensitive};
+  if(d.public) m.public = true;   // sent with no sign-in, from /apply (forms_api.py)
   if(d.stages){ m.stages = d.stages.map(s => s.id); m.open_summary = d.openSummary || []; }
   m.files = {};
   stages.forEach(s => {

@@ -339,6 +339,75 @@ function wriParseShiftList(rows, header){
   return {result, unrecognized, offFloor: {}, truck, admin, weekStart, shiftList: {notes, newNames: [...newNames]}};
 }
 
+// ===== The review: what the file changes =====
+// Tim, Dec 17 2026: "fix the UI on how it displays the shifts, and ... flag
+// any differences or updates on schedules so that I can quickly see which
+// ones are being updated". Each day of the file is set against the roster
+// the hub already holds for that date: someone new, someone no longer on it
+// and someone whose hours moved are marked; everyone else reads as before.
+// A day with no roster yet is the week's first, so nothing is marked.
+// Hand-added people are left out of both sides: they are kept whatever the
+// file says (mergeImportedDayRoster).
+
+// "6a", "5:30a", "12p": a time the short way, however it was written.
+function wriClock(t){
+  const m = parseShiftTimeToMinutes(t);
+  if(m === null) return String(t || '');
+  const h = Math.floor(m / 60) % 24, mm = m % 60;
+  return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''}${h >= 12 ? 'p' : 'a'}`;
+}
+function wriBlocks(p){ return p.blocks && p.blocks.length > 1 ? p.blocks : [p]; }
+// "6a–2p", or each block of a split shift joined by ", ".
+function wriSpan(p){ return wriBlocks(p).map(b => `${wriClock(b.start)}–${wriClock(b.end)}`).join(', '); }
+// Each block as minutes from midnight, a shift past midnight running on.
+function wriMins(p){
+  return wriBlocks(p).map(b => {
+    const s = parseShiftTimeToMinutes(b.start);
+    let e = parseShiftTimeToMinutes(b.end);
+    if(s === null || e === null) return null;
+    if(e <= s) e += 1440;
+    return {s, e};
+  }).filter(Boolean);
+}
+// "8h", "7.5h": time on the schedule, blocks added up.
+function wriHours(p){
+  const m = wriMins(p).reduce((n, b) => n + b.e - b.s, 0);
+  return m ? `${Math.round(m / 30) / 2}h` : '';
+}
+
+// One side of one day: the file's list against what the hub holds.
+// Returns {fresh, rows, counts}: rows in start order, each {name, leader,
+// training, span, hours, start, mins (wriMins), kind ('same' | 'new' | 'time' | 'off'),
+// was (the old hours, on 'time')}, and counts of each change.
+function wriDiff(heldList, fileList){
+  const key = p => String(p.name || '').trim().toLowerCase();
+  const held = (heldList || []).filter(p => p && p.name);
+  const manual = new Set(held.filter(p => p.source === 'manual').map(key));
+  const before = new Map(held.filter(p => p.source !== 'manual').map(p => [key(p), p]));
+  const fresh = !before.size;
+  const rows = [];
+  const startOf = p => { const m = wriMins(p); return m.length ? m[0].s : 9999; };
+  const row = (p, kind, was) => ({name: p.name, leader: !!p.leader, training: !!p.training,
+    span: wriSpan(p), hours: wriHours(p), start: startOf(p), mins: wriMins(p), kind, was: was || ''});
+  const seen = new Set();
+  (fileList || []).forEach(p => {
+    const k = key(p);
+    if(!p || !p.name || manual.has(k) || seen.has(k)) return;
+    seen.add(k);
+    const b = before.get(k);
+    if(fresh) rows.push(row(p, 'same'));
+    else if(!b) rows.push(row(p, 'new'));
+    else if(wriSpan(b) !== wriSpan(p)) rows.push(row(p, 'time', wriSpan(b)));
+    else rows.push(row(p, 'same'));
+  });
+  if(!fresh) before.forEach((b, k) => { if(!seen.has(k)) rows.push(row(b, 'off')); });
+  rows.sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
+  const counts = {new: 0, time: 0, off: 0};
+  rows.forEach(r => { if(counts[r.kind] !== undefined) counts[r.kind]++; });
+  return {fresh, rows, counts};
+}
+function wriChangeCount(c){ return c.new + c.time + c.off; }
+
 // "Weekly_Roster_09202026_09262026.csv" → the Sunday it starts on, as ISO.
 function weeklyRosterStartFromFileName(fileName){
   const m = String(fileName || '').match(/(\d{2})(\d{2})(\d{4})_(\d{2})(\d{2})(\d{4})/);
@@ -408,13 +477,14 @@ let weeklyImportPendingFile = null;   // file name, for the Data Uploads log
 function createWeeklyImportPreviewModal(){
   const html = `
     <div class="overlay" id="weeklyImportPreviewModal">
-      <div class="sheet" style="max-width:560px;">
-        <h2>Review Weekly Roster</h2>
+      <div class="sheet rv-sheet">
+        <h2>Review the roster</h2>
         <div class="sub" id="weeklyImportWeekLabel"></div>
         <div class="wi-queue" id="weeklyImportQueueNote" hidden></div>
-        <div class="day-picker" id="weeklyImportDayTabs" style="margin-bottom:14px;"></div>
-        <div id="weeklyImportUnrecognizedWarning" style="display:none;background:#FFF3CD;border:1px solid #FFE69C;border-radius:var(--radius);padding:10px 12px;margin-bottom:14px;font-size:11px;color:#856404;"></div>
-        <div id="weeklyImportDayContent" style="max-height:400px;overflow-y:auto;margin-bottom:20px;"></div>
+        <div id="weeklyImportSummary"></div>
+        <div class="rv-days" id="weeklyImportDayTabs" role="tablist"></div>
+        <div id="weeklyImportUnrecognizedWarning" class="rv-note" style="display:none;"></div>
+        <div id="weeklyImportDayContent" class="rv-day-body"></div>
         <button id="btnConfirmWeeklyImport" class="btn btn-primary">Confirm & Save Whole Week</button>
         <button id="btnCancelWeeklyImport" class="btn btn-ghost">Skip this week (don’t apply)</button>
         <button id="btnSkipAllWeeklyImport" class="btn btn-ghost" hidden></button>
@@ -458,6 +528,95 @@ function weeklyImportSyncQueue(){
   all.textContent = `Skip this and the ${n} other roster${n === 1 ? '' : 's'}`;
 }
 
+let wriOnlyChanges = false;   // the review's "Changes" view, kept while it is open
+
+// The file's week, a day each: {hsDay, wd, sides: {foh, boh, truck}, kept:
+// {foh, boh}, changes, fresh}. `sides` are wriDiff's; `kept` the hand-added
+// people the file doesn't touch.
+function wriWeekReview(weekDays){
+  return HS_DAY_ORDER.map(hsDay => {
+    const wd = weekDays.find(d => d.weekday === HS_DAY_TO_WEEKDAY[hsDay]);
+    const file = weeklyImportParsed[hsDay] || {foh: [], boh: []};
+    const held = side => wd ? ((side === 'foh' ? fohRoster : bohRoster)[wd.date] || []) : [];
+    const sides = {
+      foh: wriDiff(held('foh'), file.foh),
+      boh: wriDiff(held('boh'), file.boh),
+      truck: wriDiff(wd ? (truckShifts[wd.date] || []) : [], weeklyImportTruck[hsDay] || [])
+    };
+    const kept = {foh: held('foh').filter(p => p && p.source === 'manual'), boh: held('boh').filter(p => p && p.source === 'manual')};
+    const changes = ['foh', 'boh', 'truck'].reduce((n, k) => n + wriChangeCount(sides[k].counts), 0);
+    return {hsDay, wd, sides, kept, changes, fresh: sides.foh.fresh && sides.boh.fresh};
+  });
+}
+
+const RV_KIND = {new: 'Added', time: 'New hours', off: 'Off'};
+
+// The week in one line over the days: what this file changes, if anything.
+function wriSummaryHtml(review){
+  const total = {new: 0, time: 0, off: 0};
+  review.forEach(r => ['foh', 'boh', 'truck'].forEach(k => Object.keys(total).forEach(c => total[c] += r.sides[k].counts[c])));
+  const n = wriChangeCount(total);
+  if(review.every(r => r.fresh)) return `<div class="rv-sum is-info"><b>A new week</b><span>Nothing is on the rosters for these days yet, so every shift goes on as it is.</span></div>`;
+  if(!n) return `<div class="rv-sum is-good"><b>No changes</b><span>Every shift matches the roster the hub already has.</span></div>`;
+  const parts = [['new', 'added'], ['time', 'new hours'], ['off', 'off']].filter(([k]) => total[k]).map(([k, w]) => `<i class="rv-chip is-${k}">${total[k]} ${w}</i>`).join('');
+  const days = review.filter(r => r.changes).map(r => r.hsDay).join(', ');
+  return `<div class="rv-sum is-warn"><b>${n} change${n === 1 ? '' : 's'} from the roster you have</b>` +
+    `<span class="rv-chips">${parts}</span><span>On ${escapeHtml(days)}. Changed shifts are marked on each day.</span></div>`;
+}
+
+function wriInitials(name){
+  const w = String(name || '').trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || '')[0] || '').toUpperCase() + (w.length > 1 ? (w[w.length - 1][0] || '').toUpperCase() : '');
+}
+
+// Where a shift sits in the day, for the computer's time line (5a to midnight).
+const RV_DAY_FROM = 300, RV_DAY_TO = 1440;
+function wriBarHtml(mins){
+  const pct = m => Math.max(0, Math.min(100, (m - RV_DAY_FROM) / (RV_DAY_TO - RV_DAY_FROM) * 100));
+  return `<span class="rv-line" aria-hidden="true">${(mins || []).map(b => `<i style="left:${pct(b.s).toFixed(1)}%;width:${Math.max(1, pct(b.e) - pct(b.s)).toFixed(1)}%"></i>`).join('')}</span>`;
+}
+
+function wriRowHtml(r){
+  const tags = (r.leader ? '<i class="rv-tag">Team Leader</i>' : '') + (r.training ? '<i class="rv-tag">In training</i>' : '');
+  const flag = r.kind !== 'same' ? `<i class="rv-flag is-${r.kind}">${RV_KIND[r.kind]}</i>` : '';
+  return `<div class="rv-row${r.kind !== 'same' ? ' is-' + r.kind : ''}">` +
+    `<span class="rv-ini" aria-hidden="true">${escapeHtml(wriInitials(r.name))}</span>` +
+    `<span class="rv-who"><b>${escapeHtml(r.name)}</b>${tags || flag ? `<span class="rv-tags">${flag}${tags}</span>` : ''}</span>` +
+    wriBarHtml(r.mins) +
+    `<span class="rv-time"><b>${escapeHtml(r.span)}</b>` +
+    (r.kind === 'time' ? `<span class="rv-was">was ${escapeHtml(r.was)}</span>` : `<em>${escapeHtml(r.hours)}</em>`) + `</span></div>`;
+}
+
+// One side's card: its name and count, its changes, then its rows in start order.
+function wriSideHtml(label, diff, kept, emptyText){
+  const rows = wriOnlyChanges ? diff.rows.filter(r => r.kind !== 'same') : diff.rows;
+  const on = diff.rows.filter(r => r.kind !== 'off').length;
+  const n = wriChangeCount(diff.counts);
+  const keptHtml = kept && kept.length && !wriOnlyChanges
+    ? `<div class="rv-kept">Added by hand, kept as they are</div>` + kept.map(p => wriRowHtml({name: p.name, leader: !!p.leader, training: !!p.training, span: wriSpan(p), hours: wriHours(p), mins: wriMins(p), kind: 'same'})).join('')
+    : '';
+  const head = `<div class="rv-card-head"><span class="rv-head-name"><b>${label}</b><span>${on} shift${on === 1 ? '' : 's'}</span></span>` +
+    `<span class="rv-hours" aria-hidden="true"><i>6a</i><i>10a</i><i>2p</i><i>6p</i><i>10p</i></span>` +
+    `<span class="rv-head-n">${n ? `<i class="rv-day-n">${n} change${n === 1 ? '' : 's'}</i>` : ''}</span></div>`;
+  if(!rows.length && !keptHtml) return wriOnlyChanges ? '' : `<div class="rv-card">${head}<div class="rv-empty">${emptyText}</div></div>`;
+  return `<div class="rv-card">${head}${rows.map(wriRowHtml).join('')}${keptHtml}</div>`;
+}
+
+function wriDayHtml(r){
+  const wd = r.wd;
+  const truckDay = wd && typeof truckIsTruckDay === 'function' && truckIsTruckDay(wd.date);
+  const filter = r.changes && !r.fresh
+    ? `<div class="rv-view week-toggle" role="group" aria-label="Show">` +
+      `<button type="button" class="wri-week-btn${wriOnlyChanges ? '' : ' active'}" aria-pressed="${!wriOnlyChanges}" data-rv-only="0">Everyone</button>` +
+      `<button type="button" class="wri-week-btn${wriOnlyChanges ? ' active' : ''}" aria-pressed="${wriOnlyChanges}" data-rv-only="1">Changes (${r.changes})</button></div>`
+    : `<div class="rv-daynote">${r.fresh ? 'First roster for this day.' : 'No changes on this day.'}</div>`;
+  const truckEmpty = truckDay ? '<span class="rv-miss">No truck shift on the schedule</span>' : 'None';
+  return filter +
+    wriSideHtml('Front', r.sides.foh, r.kept.foh, 'Nobody on Front') +
+    wriSideHtml('Kitchen', r.sides.boh, r.kept.boh, 'Nobody in the Kitchen') +
+    wriSideHtml('Truck', r.sides.truck, null, truckEmpty);
+}
+
 function showWeeklyImportPreview(){
   if(!document.getElementById('weeklyImportPreviewModal')) createWeeklyImportPreviewModal();
   weeklyImportSyncQueue();
@@ -485,9 +644,18 @@ function showWeeklyImportPreview(){
   weekPick.style.display = weeklyImportFileStart ? 'none' : '';
   weekPick.innerHTML = [0, 1].map(o => `<button type="button" class="wri-week-btn ${weeklyImportOffset === o ? 'active' : ''}" aria-pressed="${weeklyImportOffset === o}" data-weekly-offset="${o}">${o ? 'Next Week' : 'This Week'}</button>`).join('');
 
+  // Every day of the file against the roster the hub holds for its date.
+  const review = wriWeekReview(weekDays);
+  if(!weeklyImportActiveDay) weeklyImportActiveDay = (review.find(r => r.changes && !r.fresh) || review[0]).hsDay;
+  document.getElementById('weeklyImportSummary').innerHTML = wriSummaryHtml(review);
   const tabsEl = document.getElementById('weeklyImportDayTabs');
-  tabsEl.innerHTML = HS_DAY_ORDER.map(day=>`<div class="day-pill ${day===weeklyImportActiveDay?'active':''}" data-hsday="${day}">${day}</div>`).join('');
-  tabsEl.querySelectorAll('.day-pill').forEach(pill=>{
+  tabsEl.innerHTML = review.map(r => {
+    const n = r.changes, on = r.hsDay === weeklyImportActiveDay;
+    return `<button type="button" role="tab" aria-selected="${on}" class="rv-day${on ? ' is-on' : ''}${n ? ' has-changes' : ''}" data-hsday="${r.hsDay}">` +
+      `<b>${r.hsDay}</b><span>${r.wd ? escapeHtml(r.wd.label.split(' ')[1] || '') : ''}</span>` +
+      (n ? `<i class="rv-day-n" aria-label="${n} change${n === 1 ? '' : 's'}">${n}</i>` : '') + `</button>`;
+  }).join('');
+  tabsEl.querySelectorAll('[data-hsday]').forEach(pill=>{
     pill.addEventListener('click', ()=>{
       weeklyImportActiveDay = pill.dataset.hsday;
       showWeeklyImportPreview();
@@ -521,7 +689,7 @@ function showWeeklyImportPreview(){
         `<span class="week-toggle wi-side-pick">${['foh', 'boh'].map(sec => `<button type="button" class="wri-week-btn" data-wi-side="${sec}" data-wi-name="${escapeHtml(t.name)}">${sec.toUpperCase()}</button>`).join('')}</span></div>`).join('');
   }
   if(otherUnrecognized.length > 0){
-    parts.push(`⚠️ ${otherUnrecognized.length} shift(s) had an unrecognized Schedule/Job value and were skipped: ` +
+    parts.push(`<b>${otherUnrecognized.length} shift${otherUnrecognized.length === 1 ? "" : "s"} skipped.</b> ${otherUnrecognized.length === 1 ? "It has" : "They have"} a Schedule or Job the hub doesn’t know: ` +
       otherUnrecognized.slice(0,5).map(u => escapeHtml(`${u.name} (${u.day}, ${u.schedule})`)).join(', ') +
       (otherUnrecognized.length > 5 ? `, +${otherUnrecognized.length - 5} more` : ''));
   }
@@ -533,26 +701,13 @@ function showWeeklyImportPreview(){
     showWeeklyImportPreview();
   }));
 
-  const day = weeklyImportActiveDay;
-  const dayData = weeklyImportParsed[day];
-  const wd = weekDays.find(d => d.weekday === HS_DAY_TO_WEEKDAY[day]);
-  const existingFoh = wd ? (fohRoster[wd.date] || []).filter(p => p.source === 'manual') : [];
-  const existingBoh = wd ? (bohRoster[wd.date] || []).filter(p => p.source === 'manual') : [];
-
-  const renderList = (list) => list.length === 0
-    ? '<div style="font-size:11px;color:var(--text-tertiary);padding:4px 0;">None</div>'
-    : list.map(p => `<div style="font-size:11px;padding:4px 0;">${escapeHtml(p.name)}${p.leader ? ' <b style="color:#1C1B19;">· Team Leader</b>' : ''}${p.training ? ' <b style="color:#1C1B19;">· In training</b>' : ''} — ${escapeHtml(rosterTimeText(p))}</div>`).join('');
-
-  document.getElementById('weeklyImportDayContent').innerHTML = `
-    <div style="font-weight:700;font-size:12px;color:var(--cfa-red);margin-bottom:6px;">FOH (${dayData.foh.length} from file)</div>
-    ${renderList(dayData.foh)}
-    ${existingFoh.length ? `<div style="margin-top:8px;font-size:10px;color:#1565C0;font-weight:600;">Preserved (manually added, not overwritten):</div>${renderList(existingFoh)}` : ''}
-    <div style="font-weight:700;font-size:12px;color:#FF6600;margin:14px 0 6px;">BOH (${dayData.boh.length} from file)</div>
-    ${renderList(dayData.boh)}
-    ${existingBoh.length ? `<div style="margin-top:8px;font-size:10px;color:#1565C0;font-weight:600;">Preserved (manually added, not overwritten):</div>${renderList(existingBoh)}` : ''}
-    <div style="font-weight:700;font-size:12px;color:var(--cfa-navy);margin:14px 0 6px;">Truck</div>
-    ${(weeklyImportTruck[day] || []).length ? renderList(weeklyImportTruck[day]) : `<div style="font-size:11px;padding:4px 0;color:${wd && truckIsTruckDay(wd.date) ? 'var(--cfa-dark-red);font-weight:700' : 'var(--text-tertiary)'};">${wd && truckIsTruckDay(wd.date) ? 'No truck shift on the schedule' : 'None'}</div>`}
-  `;
+  const dayReview = review.find(r => r.hsDay === weeklyImportActiveDay) || review[0];
+  const body = document.getElementById('weeklyImportDayContent');
+  body.innerHTML = wriDayHtml(dayReview);
+  body.querySelectorAll('[data-rv-only]').forEach(b => b.addEventListener('click', ()=>{
+    wriOnlyChanges = b.dataset.rvOnly === '1';
+    showWeeklyImportPreview();
+  }));
 
   document.getElementById('weeklyImportPreviewModal').classList.add('active');
 }

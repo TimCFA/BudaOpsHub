@@ -145,7 +145,7 @@ function hhWhen(ms){
 // The week in one object: sums, the load times, views and roles.
 function hhWeek(data){
   const days = Object.keys(data.days || {}).sort();
-  const w = {saves: 0, refused: 0, refusedBy: {}, retried: 0, visits: 0, app: 0, ready: [], views: {}, roles: {}, opens: {}, open: 0, perDay: [], down: {}, downDays: 0};
+  const w = {saves: 0, refused: 0, refusedBy: {}, retried: 0, visits: 0, app: 0, ready: [], views: {}, roles: {}, opens: {}, open: 0, perDay: [], down: {}, downDays: 0, out: {}, outCalls: {}, outDays: 0};
   days.forEach(day => {
     const r = data.days[day] || {};
     const refused = Object.values(r.refused || {}).reduce((a, b) => a + b, 0);
@@ -160,7 +160,11 @@ function hhWeek(data){
     const down = Object.values(r.fbDown || {}).reduce((a, b) => a + b, 0);
     Object.entries(r.fbDown || {}).forEach(([k, n]) => { w.down[k] = (w.down[k] || 0) + n; });
     if(down) w.downDays++;
-    w.perDay.push({day, visits: r.visits || 0, saves: r.saves || 0, refused, retried: r.retried || 0, down});
+    const out = Object.values(r.webOut || {}).reduce((a, b) => a + b, 0);
+    Object.entries(r.webOut || {}).forEach(([k, n]) => { w.out[k] = (w.out[k] || 0) + n; });
+    Object.entries(r.webCalls || {}).forEach(([k, n]) => { w.outCalls[k] = (w.outCalls[k] || 0) + n; });
+    if(out) w.outDays++;
+    w.perDay.push({day, visits: r.visits || 0, saves: r.saves || 0, refused, retried: r.retried || 0, down, out});
   });
   return w;
 }
@@ -193,11 +197,12 @@ function hhRender(){
     </div>
     ${hhStuckHtml(hhData.stuck)}
     ${hhSlowHtml(w)}
+    ${hhOutHtml(w)}
     ${hhDownHtml(w)}
     <div class="hh-sub">
       <h4>Day by day</h4>
-      <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th><th>Database</th></tr></thead><tbody>
-        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
+      <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th><th>Sent</th><th>Database</th></tr></thead><tbody>
+        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.out ? hhMB(d.out) : '—'}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div class="hh-sub">
@@ -229,6 +234,27 @@ function hhDownHtml(w){
       ${rows.slice(0, 10).map(([k, n]) => `
         <div class="hh-bar${n / top < 0.05 ? ' is-dim' : ''}"><span class="hh-l">${escapeHtml(hhDownName(k))}</span><span class="hh-t"><i style="width:${Math.max(2, Math.round(n / top * 100))}%"></i></span><span class="hh-v">${hhMB(n / days)}</span></div>`).join('')}
       <p class="hh-note">${hhMB(rows.reduce((a, [, n]) => a + n, 0) / days)} a day in all. Firebase's free plan allows 10 GB a month.</p>
+    </div>`;
+}
+
+// What the server sent the phones (Dec 17 2026): Render's Hobby plan
+// allows 5 GB a month. By kind of reply, a day (app.py _out_meter).
+const HH_OUT_LABELS = {
+  'static': 'Scripts, styles and pictures', 'page': 'The page itself',
+  'state~sync': 'Saved data, checks every 30 s', 'state~load': 'Saved data, opening the hub',
+  'state~patch': 'Saves', 'home~lines': 'Home’s lines', 'timers~state': 'Timers',
+};
+function hhOutName(k){ return HH_OUT_LABELS[k] || k.replace(/~/g, '/'); }
+function hhOutHtml(w){
+  const rows = Object.entries(w.out).sort((a, b) => b[1] - a[1]);
+  if(!rows.length) return '';
+  const days = Math.max(1, w.outDays), top = rows[0][1];
+  const total = rows.reduce((a, [, n]) => a + n, 0) / days;
+  return `<div class="hh-sub">
+      <h4>Data sent to phones <span>a day, last 7 days</span></h4>
+      ${rows.slice(0, 10).map(([k, n]) => `
+        <div class="hh-bar${n / top < 0.05 ? ' is-dim' : ''}"><span class="hh-l">${escapeHtml(hhOutName(k))} · ${Math.round((w.outCalls[k] || 0) / days).toLocaleString('en-US')}×</span><span class="hh-t"><i style="width:${Math.max(2, Math.round(n / top * 100))}%"></i></span><span class="hh-v">${hhMB(n / days)}</span></div>`).join('')}
+      <p class="hh-note">About ${hhMB(total)} a day in all, ${hhMB(total * 30)} a month at this rate. Render’s plan includes 5 GB a month, then $0.15 a GB.</p>
     </div>`;
 }
 

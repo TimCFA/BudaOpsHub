@@ -150,6 +150,24 @@ function tlFocusHtml(r, key){
     ${opens.length ? `<p class="tl-part-note tl-area">Opens ${escapeHtml(opens.join(' and '))} in full for them.</p>` : ''}</div>`;
 }
 
+// The kitchen pages (Food Safety, the Prep Board; Tim, Dec 17 2026): a Team
+// Member's or Trainer's switch over what the rosters say (sign-in.js
+// siKitchenPagesShown). Team Leads and up always have them, so no switch.
+const TL_KITCHEN = [['', 'Automatic'], ['always', 'Always'], ['never', 'Never']];
+function tlKitchenHtml(r, key){
+  if(r.kind !== 'pin' || !['member', 'trainer'].includes(r.role) || typeof siKitchenPick !== 'function') return '';
+  const pick = siKitchenPick(r.name);
+  const side = siKitchenSide(r.name);
+  const auto = side === 'foh' ? 'Automatic hides them: they work the front.'
+    : side === 'boh' ? 'Automatic shows them: they work the kitchen.'
+    : 'Automatic shows them until the schedule says which side they work.';
+  return `<div class="tl-part"><span class="tl-part-h">Food Safety and Prep Board</span>
+      <div class="tl-roles" role="group" aria-label="${escapeHtml(r.name)}’s kitchen pages">${TL_KITCHEN.map(([v, label]) =>
+        `<button type="button" class="tl-role-btn${v === pick ? ' is-on' : ''}" data-tl-kitchen="${v}" data-tl-key="${key}" aria-pressed="${v === pick}">${label}</button>`).join('')}</div>
+      <p class="tl-part-note">${escapeHtml(auto)}</p>
+    </div>`;
+}
+
 function tlSubLine(r, shifts){
   if(r.kind === 'director' && !r.name) return '<span class="tl-sub is-warn">Type their name as HotSchedules has it</span>';
   if(r.kind === 'leader') return '<span class="tl-sub is-warn">On the leader list, not the PIN list</span>';
@@ -202,6 +220,7 @@ function tlOpenHtml(r, key){
   return `<div class="tl-open">
       ${name}${role}
       ${r.role === 'lead' ? tlFocusHtml(r, key) : ''}
+      ${tlKitchenHtml(r, key)}
       ${r.kind === 'leader' ? '<p class="tl-part-note tl-warn-note">They’re on the hub’s leader list but not the clock-in PIN list, so they can’t sign in. Check the spelling against the PIN report, or take them off.</p>' : ''}
       ${profile || left || remove || removeAsk ? `<div class="tl-acts">${profile}${left}${remove}</div>${removeAsk}` : ''}
       <button type="button" class="tl-done" data-tl-close>Done</button>
@@ -417,6 +436,18 @@ document.addEventListener('click', e => {
   if(left){ tlLogDeparture(left.dataset.tlLeft); return; }
   const prof = t.closest('[data-tl-profile]');
   if(prof){ if(typeof pfOpenProfile === 'function') pfOpenProfile(prof.dataset.tlProfile, 'overview'); return; }
+  const kit = t.closest('[data-tl-kitchen]');
+  if(kit){
+    const r = tlRowFor(kit.dataset.tlKey);
+    if(!r || !r.name) return;
+    const picks = {};
+    Object.entries(kitchenPages && typeof kitchenPages === 'object' ? kitchenPages : {}).forEach(([n, v]) => { if(!tlSame(n, r.name)) picks[n] = v; });
+    if(kit.dataset.tlKitchen) picks[r.name] = kit.dataset.tlKitchen;
+    kitchenPages = picks;
+    saveState(); renderTeamList();
+    if(typeof mvSavedNote === 'function') mvSavedNote(document.getElementById('teamListRoot'));
+    return;
+  }
   const focus = t.closest('[data-tl-focus]');
   if(focus){
     const r = tlRowFor(focus.dataset.tlKey);

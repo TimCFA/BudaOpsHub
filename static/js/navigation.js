@@ -25,6 +25,7 @@ function activateView(view){
   // Talent: whoever can open one of its pages (bottom-nav.js can()).
   if(view === 'talent' && typeof window.bnavCan === 'function' && !window.bnavCan('talent')) view = 'home';
   // New Hires: the same people, since it counts from Our Team's hire dates (trainee-hours.js).
+  if(view === 'onboarding' && !(typeof obShown === 'function' && obShown())) view = 'home';
   if(view === 'newhires' && !(typeof hcTalentFull === 'function' && hcTalentFull())) view = 'home';
   // Trials: Team Leads and up, and the person in one (trials.js trShown).
   if(view === 'trials' && !(typeof trShown === 'function' && trShown())) view = 'home';
@@ -36,6 +37,8 @@ function activateView(view){
   if(view === 'builder' && !(typeof sdShown === 'function' && sdShown())) view = 'schedule';
   // Timers: Team Leads and up and the shared store devices (sign-in.js siTimersOpen).
   if(view === 'timers' && !(typeof siTimersOpen === 'function' && siTimersOpen())) view = 'zonereset';
+  // Food Safety and the Prep Board: not a front-of-house Team Member's or Trainer's (sign-in.js siKitchenPagesShown).
+  if(['foodsafety', 'prepboard'].includes(view) && typeof siKitchenPagesShown === 'function' && !siKitchenPagesShown()) view = 'zonereset';
   // Huddle: Team Leads and up, like the Safe Count (huddle.js).
   if(view === 'huddle' && typeof scHidden === 'function' && scHidden()) view = 'zonereset';
   // PEAs: Trainers and up (Tim, Dec 13 2026; pea-board.js pscShown).
@@ -92,7 +95,8 @@ function activateView(view){
   if(view === 'timers' && typeof tmActivate === 'function') tmActivate();   // timers.js
   if(view === 'huddle' && typeof hdActivate === 'function') hdActivate();   // huddle.js
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
-  if(view === 'newhires' && typeof thActivate === 'function') thActivate();   // trainee-hours.js
+  if(view === 'newhires' && typeof thActivate === 'function') thActivate();
+  if(view === 'onboarding' && typeof renderOnboarding === 'function') renderOnboarding();   // onboarding.js   // trainee-hours.js
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js

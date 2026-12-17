@@ -136,6 +136,9 @@ const ES = {
   'Skip choice': (slot, above) => `${above} todavía está libre arriba de ${slot}. Los lugares se llenan en orden de prioridad.`,
   'Put NAME in SPOT': (name, spot) => `Poner a ${name} en ${spot}`,
   'Keep NAME in SPOT': (name, spot) => `Dejar a ${name} en ${spot}`,
+  'NAME is training NEWHIRE on SPOT today': (name, who, spot) => `${name} está entrenando a ${who} en ${spot} hoy.`,
+  'Keep NAME with NEWHIRE': (name, who) => `Dejar a ${name} con ${who}`,
+  'Stop training today, put NAME in SPOT': (name, spot) => `Dejar de entrenar hoy, poner a ${name} en ${spot}`,
   '← Back to names': '← Volver a los nombres',
   'Currently assigned:': 'Asignado ahora:',
   'Position': 'Posición',
@@ -430,6 +433,7 @@ const ES = {
   'Find someone’s shifts': 'Busca los turnos de alguien',
   "Who's working": 'Quién trabaja',
   'Not you?': '¿No eres tú?',
+  'You’re not on this week’s schedule.': 'No estás en el horario de esta semana.',
   'Off': 'Libre',
   'Office': 'Oficina',
   // The team's requests on the Schedule page (schedule-requests.js; Tim, Dec 3 2026):
@@ -541,6 +545,7 @@ const ES = {
   'Positions so far': 'Posiciones hasta ahora',
   'Day N of M': (n, m) => `Día ${n} de ${m}`,
   'Your first 30 days': 'Tus primeros 30 días',
+  'Your first 60 days': 'Tus primeros 60 días',
   'Glad you are here': 'Nos alegra que estés aquí. Pregunta lo que sea, cuando sea.',
   // Encouraging lines (Tim, Dec 8 2026).
   'Everyone here started on Day 1': 'Todos aquí empezaron en el Día 1. Pregunta lo que sea, cuando sea.',

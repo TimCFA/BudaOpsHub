@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="/static/css/scoreboard-week.css">
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
 <link rel="stylesheet" href="/static/css/side-nav.css">
+<link rel="stylesheet" href="/static/css/onboarding.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
 </head>
@@ -968,6 +969,8 @@
 
   <!-- Change Fund (Admin → Change Fund; Tim, Dec 14 2026: "move the ordering piece to the admin tab"):
        the leaders' emergency asks (change-fund.js) over the change order for the bank (safe-order.js). -->
+  <!-- Onboarding (Admin): new team members set up once (onboarding.js, /api/team/onboarding; Tim, Dec 17 2026). -->
+  <div class="view" id="onboardingView"><div class="ob-page" id="onboardingRoot"></div></div>
   <div class="view" id="changefundView"><div class="chf-wrap">
     <div class="hub-head"><h2 class="hub-title">Change Fund <span>Fondo de Cambio</span></h2></div>
     <p class="talent-sub">What to order from the bank, from the leaders’ safe counts.</p>
@@ -1413,6 +1416,8 @@
 <!-- Home's lines the phone can't work out by itself (home_lines.py; Tim, Dec 6 2026). After the pages it reads. -->
 <script src="/static/js/home-lines.js" defer></script>
 <!-- Needs you: what waits on the person holding the phone, from what the pages above already know (Tim, Dec 13 2026). -->
+<!-- Onboarding a new team member: one mark, set once (Tim, Dec 17 2026). Before Needs you, which lists who waits. -->
+<script src="/static/js/onboarding.js" defer></script>
 <script src="/static/js/needs-you.js" defer></script>
 <script src="/static/js/confirm-sheet.js" defer></script>
 <script src="/static/js/device-home.js" defer></script>

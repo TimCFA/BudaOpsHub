@@ -203,5 +203,11 @@
     ]
    ]
   }
+ },
+ "applicant": {
+  "audience": "all",
+  "sensitive": true,
+  "public": true,
+  "files": {}
  }
 }

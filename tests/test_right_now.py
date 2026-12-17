@@ -202,21 +202,21 @@ class NewHire(unittest.TestCase):
     def test_the_card_before_the_shift(self):
         got = run({'op': self.op(extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15'};"), 'at': '2026-10-19T16:30:00-05:00'})[0]
         self.assertEqual(got['title'], 'Welcome, Kai')
-        self.assertEqual(got['nh'], {'day': 5, 'of': 30, 'before': {'en': ['Black non-slip shoes', 'Park in the back row'], 'es': []}})
+        self.assertEqual(got['nh'], {'day': 5, 'of': 60, 'before': {'en': ['Black non-slip shoes', 'Park in the back row'], 'es': []}})
         texts = [r[1] for r in got['rows']]
         self.assertIn('With you on Drinks 1: Dee', texts)
         self.assertIn('When you walk in, find Leo', texts)
         self.assertFalse(any(t.startswith('Leading the shift') for t in texts))        # said once
         self.assertIn(['2', 'positions so far: Host, iPOS', 'mine', 'Posiciones hasta ahora'], got['rows'])   # not Wednesday's, nor tonight's yet
         self.assertLess(texts.index('Your shift: 6:00p–9:00p'), texts.index('With you on Drinks 1: Dee'))
-        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 30</span><span class="hub-ring is-sm" style="--p:17" aria-hidden="true"><b></b></span></div>', got['html'])
+        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 60</span><span class="hub-ring is-sm" style="--p:8" aria-hidden="true"><b></b></span></div>', got['html'])
         self.assertIn('<li>Park in the back row</li>', got['html'])
         self.assertNotIn('Zapatos', got['html'])                                       # FOH stays English
 
     def test_on_shift_the_before_list_steps_aside(self):
         got = run({'op': self.op(), 'at': '2026-10-19T18:30:00-05:00'})[0]
-        self.assertEqual(got['nh'], {'day': None, 'of': 30, 'before': None})           # no hire date on file: no day count
-        self.assertIn('Your first 30 days', got['html'])
+        self.assertEqual(got['nh'], {'day': None, 'of': 60, 'before': None})           # no hire date on file: no day count
+        self.assertIn('Your first 60 days', got['html'])
         texts = [r[1] for r in got['rows']]
         self.assertIn('Leading the shift: Leo', texts)
         self.assertFalse(any(t.startswith('When you walk in') for t in texts))
@@ -234,13 +234,23 @@ class NewHire(unittest.TestCase):
         self.assertEqual([g['nh'] and g['nh']['day'] for g in got], [None, 19, None, None, None, None])
         self.assertEqual([bool(g['nh']) for g in got], [False, True, False, True, True, False])
 
+    def test_the_server_s_one_answer_wins(self):
+        # Dec 17 2026 (one mark, onboarding.js): their day from the first
+        # shift, or off (not in training, done), which a roster tag doesn't undo.
+        plain = self.NEW.replace(', training: true', '')
+        got = run({'op': self.op(setup=plain, extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-01', training: {day: 4}};")},
+                  {'op': self.op(extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15', training: {off: true}};")},
+                  {'op': self.op(setup=plain, extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15', training: {}};")})
+        self.assertEqual([g['nh'] and g['nh']['day'] for g in got], [4, None, None])
+        self.assertEqual([bool(g['nh']) for g in got], [True, False, False])
+
     def test_the_kitchens_carries_spanish(self):
         boh = """bohRoster[today] = [{name: 'Ines Duarte', start: '6:00p', end: '9:00p', training: true}];
                  homeData = {newHire: {en: 'Black non-slip shoes', es: 'Zapatos negros'}};"""
         got = run({'op': self.op('Ines Duarte', setup=boh, extra="apMine = {name: 'Ines Duarte', hireDate: '2026-10-17'};")})[0]
-        self.assertIn('Día 3 de 30', got['html'])
+        self.assertIn('Día 3 de 60', got['html'])
         self.assertIn('<li class="es" lang="es">Zapatos negros</li>', got['html'])
-        self.assertIn('Tus primeros 30 días', got['html'])
+        self.assertIn('Tus primeros 60 días', got['html'])
         self.assertIn('Nos alegra que estés aquí', got['html'])
 
     def test_wired_in(self):
@@ -813,6 +823,24 @@ class ScheduleFind(unittest.TestCase):
         self.assertIn('class="ts-hit" data-ts-person="Mateo Cruz">Mateo Cruz</button>', got)
         self.assertNotIn('Type your name', got)                                       # not asked to pick a week as if it were theirs
         self.assertNotIn('class="ts-card ts-mine"', got)
+
+    def test_signed_in_with_no_shifts_the_teams_week_comes_first(self):
+        # Tim, Dec 16 2026: "Why don't I see my schedule here?" (not on that week's roster); he picked "Team's week first".
+        got = run({'op': "c => { " + self.WEEK + " launchManager = true; acUser = {name: 'Tim Lane', role: 'director'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertIn('You’re not on this week’s schedule.', got)
+        self.assertNotIn('class="ts-card ts-mine"', got)
+        self.assertLess(got.index('class="ts-not-on"'), got.index('class="ts-card ts-find is-look"'))
+        self.assertLess(got.index('class="ts-card ts-find is-look"'), got.index('id="tsWho"'))
+        # On the schedule, their own week still comes first and no line.
+        got = run({'op': "c => { " + self.WEEK + " acUser = {name: 'Ana Ruiz Lopez', role: 'member'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertNotIn('ts-not-on', got)
+        # The shared manager PIN has no name: no line.
+        got = run({'op': "c => { " + self.WEEK + " launchManager = true; acUser = {name: '', role: 'manager'}; " + self.RENDER + " return root.innerHTML; }"})[0]
+        self.assertNotIn('ts-not-on', got)
+
+    def test_requests_follow_the_teams_week_when_you_have_no_shifts(self):
+        ts = read('static', 'js', 'team-schedule.js')
+        self.assertIn('signedIn && !mineKey ? head + mine + find + who + asks + foot : head + mine + asks + find + who + foot', ts)
 
     def test_no_match_says_so(self):
         got = run({'op': "c => { " + self.WEEK + " acUser = {name: 'Ana Ruiz Lopez', role: 'member'}; tsSearch = 'zzz'; " + self.RENDER + " return root.innerHTML; }"})[0]

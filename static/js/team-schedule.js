@@ -356,6 +356,13 @@ function tsShowWeek(iso){
   window.scrollTo({top: 0});
 }
 
+// Signed in by name with no shift this week: say so, so the page doesn't
+// look broken. The shared manager PIN has no name, so no line.
+function tsNotOnHtml(){
+  const v = typeof rnViewer === 'function' ? rnViewer() : {name: ''};
+  return v.name ? `<p class="ts-not-on">You’re not on this week’s schedule.${esSpan(esText('You’re not on this week’s schedule.'))}</p>` : '';
+}
+
 function renderTeamSchedule(){
   const root = document.getElementById('scheduleRoot');
   if(!root) return;
@@ -383,9 +390,14 @@ function renderTeamSchedule(){
   // Signed in without a name on the schedule (the manager PIN, a director
   // with no office shift): no week of their own, and the box looks people up.
   const signedIn = typeof rnViewer === 'function' && rnViewer().role !== 'none';
-  const mine = me && mineKey ? tsMyWeekHtml(days, me) : me ? `<section class="ts-card ts-mine"><div class="ts-card-head"><div><h3>${escapeHtml(me.person.name)}</h3><p>No shifts this week</p></div></div></section>` : signedIn ? '' : tsFindHtml(people);
-  root.innerHTML = head + mine + asks + (me || signedIn ? tsFindHtml(people, true) : '') + tsWhoHtml(days, mineKey && me ? me.person.name : '')
-    + '<p class="ts-foot">If a shift looks wrong, check with a leader.</p>';
+  const mine = me && mineKey ? tsMyWeekHtml(days, me) : me ? `<section class="ts-card ts-mine"><div class="ts-card-head"><div><h3>${escapeHtml(me.person.name)}</h3><p>No shifts this week</p></div></div></section>` : signedIn ? tsNotOnHtml() : tsFindHtml(people);
+  const find = me || signedIn ? tsFindHtml(people, true) : '';
+  const who = tsWhoHtml(days, mineKey && me ? me.person.name : '');
+  const foot = '<p class="ts-foot">If a shift looks wrong, check with a leader.</p>';
+  // Signed in with no shifts this week (Tim, Dec 16 2026: "Why don't I see my
+  // schedule here?"; he picked "Team's week first"): they came for the team's
+  // week, so it comes before their requests and time off.
+  root.innerHTML = signedIn && !mineKey ? head + mine + find + who + asks + foot : head + mine + asks + find + who + foot;
 }
 
 document.addEventListener('click', e => {

@@ -289,6 +289,13 @@ window.openPosModal = function(key, pos, daypart, note){
     }
   });
   eligible = eligible.filter(p => !takenElsewhere.has(p.name));
+  // A trainer with their new hire is on the new hire's spot (new-hires.js),
+  // so they aren't free for another one (Tim, Dec 17 2026: Leland, paired
+  // with Samuel, was still offered for other spots). They show under "Also
+  // on today's roster" as training, and picking them there asks first.
+  const training = dpIndex !== -1 && typeof nhShadowingWho === 'function' ? nhShadowingWho(currentPosSection, dayName, dpIndex, daypartPrefix.slice(0, -2)) : [];
+  const trainingOf = p => training.find(w => nhSame(w.name, p.name));
+  eligible = eligible.filter(p => !trainingOf(p));
 
   // Everyone else working today, and why they aren't in the list above: in
   // another spot this daypart (picking them moves them), hours outside this
@@ -311,6 +318,13 @@ window.openPosModal = function(key, pos, daypart, note){
     listed.add(lo);
     const at = placedKeyOf[lo];
     const time = rosterTimeText(p);
+    const tw = !side && trainingOf(p);
+    if(tw){
+      const who = tw.trainees.map(t => t.name.split(/\s+/)[0]).join(', ');
+      const spot = tw.trainees[0].slot;
+      others.push({name: p.name, why: `training ${who} · ${spot}`, es: `${esText('training NAME', who)} · ${esPlace(spot) || spot}`, training: tw});
+      return;
+    }
     others.push(at
       ? {name: p.name, why: `at ${at.split('||')[3]} now`, es: esText('at SPOT now', esPlace(at.split('||')[3]) || at.split('||')[3]), from: at}
       : side
@@ -413,7 +427,7 @@ function renderPosOptionList(eligible, filterText){
   if(others.length){
     if(q || suPickShowOthers){
       html += `<div class="pos-option-group">Also on today’s roster${esLine('Also on today’s roster')}</div>`;
-      html += others.map(p => `<button type="button" class="pos-option is-other" data-pos-pick="${escapeHtml(p.name)}"${p.from ? ` data-pos-from="${escapeHtml(p.from)}"` : ''}>
+      html += others.map(p => `<button type="button" class="pos-option is-other" ${p.training ? `data-pos-train="${escapeHtml(p.name)}"` : `data-pos-pick="${escapeHtml(p.name)}"`}${p.from ? ` data-pos-from="${escapeHtml(p.from)}"` : ''}>
           <span class="pos-option-who"><span class="pos-option-name">${escapeHtml(p.name)}</span></span>
           <span class="pos-option-tag">${escapeHtml(p.why)}${esSpan(p.es)}</span>
         </button>`).join('');
@@ -457,6 +471,24 @@ function suSkipChoiceHtml(name, above){
       <button type="button" class="su-skip-btn" data-pos-keep="${escapeHtml(name)}">Keep ${first} in ${escapeHtml(slot)}${esLine('Keep NAME in SPOT', name.split(/\s+/)[0], slot)}</button>
       <button type="button" class="su-skip-back" data-pos-back="1">← Back to names${esLine('← Back to names')}</button>
     </div>`;
+}
+
+// A trainer with their new hire, picked for another spot: they stay with
+// the new hire unless the leader takes them off training for the day
+// (Tim, Dec 17 2026). Asked in place of the name list, as the skip is.
+function suTrainingChoiceHtml(p){
+  const first = escapeHtml(p.name.split(/\s+/)[0]);
+  const who = p.training.trainees.map(t => t.name.split(/\s+/)[0]).join(', ');
+  const spot = p.training.trainees[0].slot;
+  const [, , , slot] = currentPosKey.split('||');
+  return `<div class="su-skip">
+      <p class="su-skip-msg"><b>${first}</b> is training ${escapeHtml(who)} on ${escapeHtml(spot)} today.${esLine('NAME is training NEWHIRE on SPOT today', p.name.split(/\s+/)[0], who, spot)}</p>
+      <button type="button" class="su-skip-btn is-primary" data-pos-back="1">Keep ${first} with ${escapeHtml(who)}${esLine('Keep NAME with NEWHIRE', p.name.split(/\s+/)[0], who)}</button>
+      <button type="button" class="su-skip-btn" data-pos-untrain="${escapeHtml(p.name)}">Stop training today, put ${first} in ${escapeHtml(slot)}${esLine('Stop training today, put NAME in SPOT', p.name.split(/\s+/)[0], slot)}</button>
+    </div>`;
+}
+function suTrainingOther(name){
+  return (window.currentPosModalOthers || []).find(p => p.training && p.name === name) || null;
 }
 
 // how: undefined = ask if a spot above is open; 'up' = move to that spot;
@@ -523,6 +555,23 @@ document.getElementById('posModalOptions').addEventListener('click', e => {
   if(e.target.closest('[data-pos-more]')){
     suPickShowOthers = true;
     renderPosOptionList(window.currentPosModalEligible || [], document.getElementById('posModalSearch').value);
+    return;
+  }
+  const train = e.target.closest('[data-pos-train]');
+  if(train){
+    const p = suTrainingOther(train.dataset.posTrain);
+    if(p) document.getElementById('posModalOptions').innerHTML = suTrainingChoiceHtml(p);
+    return;
+  }
+  const untrain = e.target.closest('[data-pos-untrain]');
+  if(untrain){
+    const p = suTrainingOther(untrain.dataset.posUntrain);
+    if(!p) return;
+    if(typeof siMayChange === 'function' && !siMayChange('trainPairs')){ siOpen(siWhy(['trainPairs'])); return; }
+    const date = currentPosKey.split('||')[1];
+    p.training.trainees.forEach(t => nhPair(currentPosSection, date, t.name, ''));
+    suPickMoveFrom = null;
+    commitPosAssignment(p.name);
     return;
   }
   const opt = e.target.closest('[data-pos-pick]');

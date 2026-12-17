@@ -364,7 +364,8 @@
         else if (f.default === 'today') v[f.id] = today();
         else if (f.default === 'now') v[f.id] = nowLocal();
         else if (f.default != null && v[f.id] == null) v[f.id] = f.default;
-        if (f.role === 'submitter' && opts.me) { var me = ''; try { me = opts.me(); } catch (e) { /* none */ } if (me) v[f.id] = me; }
+        // A public form is someone else's (an applicant on a leader's phone): no "me" in it.
+        if (f.role === 'submitter' && opts.me && !def.public) { var me = ''; try { me = opts.me(); } catch (e) { /* none */ } if (me) v[f.id] = me; }
         if (f.type === 'items') v[f.id] = { qty: {}, custom: {}, total: 0 };
         if (f.type === 'repeat') v[f.id] = [{}];
         if ((f.type === 'multi' || f.type === 'photo' || f.type === 'file') && !v[f.id]) v[f.id] = [];
@@ -440,7 +441,8 @@
       ctx.view = 'form'; ctx.els = {}; ctx.calcEls = {};
       root.innerHTML = '';
       root.append(h('div', { class: 'of-top' },
-        h('button', { type: 'button', class: 'of-back', onclick: function () { if (record) openForm(def); else renderLibrary(); } },
+        // One form alone (the applicants' page, /apply): no library to go back to.
+        opts.single ? h('span') : h('button', { type: 'button', class: 'of-back', onclick: function () { if (record) openForm(def); else renderLibrary(); } },
           icon('back', 18), record ? t('backToLog') : t('back')),
         langBtn()));
       root.append(h('div', { class: 'of-head' },
@@ -490,6 +492,8 @@
       var bl = L(f, 'bullets');
       if (bl) body.push(h('ul', null, bl.map(function (b) { return h('li', null, b); })));
       // A page of the hub it points to (launch-mode.js opens it on data-launch-go).
+      // A page outside the hub (the Applicant Questionnaire's pay scale), in a new tab.
+      if (f.link && /^https:\/\//.test(f.link)) body.push(h('a', { class: 'of-info-go', href: f.link, target: '_blank', rel: 'noopener noreferrer' }, L(f, 'linkLabel') || f.link));
       if (f.go && typeof launchShowTab === 'function') body.push(h('button', { type: 'button', class: 'of-info-go', 'data-launch-go': f.go }, L(f, 'goLabel')));
       var cls = 'of-info' + (f.tone ? ' ' + f.tone : '');
       if (f.collapsed) return h('details', { class: cls }, h('summary', null, L(f, 'label')), h('div', { class: 'of-info-b' }, body));
@@ -939,7 +943,7 @@
         h('p', { class: 'of-sub' }, isCheckin ? t('checkedInSub') : (L(def, 'successText') || t('successSub'))),
         h('div', { class: 'of-done-b' },
           h('button', { type: 'button', class: 'of-submit', onclick: function () { openForm(def); } }, def.stages ? t('backToLog') : t('another')),
-          h('button', { type: 'button', class: 'of-ghost', onclick: renderLibrary }, t('done')))));
+          opts.single ? null : h('button', { type: 'button', class: 'of-ghost', onclick: renderLibrary }, t('done')))));
       try { root.scrollIntoView({ block: 'start' }); } catch (e) { /* ignore */ }
     }
 
@@ -1526,7 +1530,7 @@
       '.of-info{background:var(--of-card);border:1px solid var(--of-line);border-radius:var(--of-radius);padding:14px;font-size:.92rem;line-height:1.5}',
       '.of-info.danger{border-color:var(--of-danger);background:color-mix(in srgb,var(--of-danger) 9%,var(--of-card))}.of-info.warn{border-color:var(--of-warn);background:color-mix(in srgb,var(--of-warn) 8%,var(--of-card))}',
       '.of-info p{margin:0 0 8px}.of-info ul{margin:0 0 8px;padding-left:20px}.of-info li{margin-bottom:4px}.of-info>:last-child,.of-info-b>:last-child{margin-bottom:0}',
-      '.of-info-go{display:inline-flex;align-items:center;min-height:40px;margin-top:4px;padding:0 14px;border:0;border-radius:12px;background:var(--inset-strong,#E4EEF7);color:var(--cfa-navy,#004F71);font:inherit;font-weight:700;cursor:pointer}',
+      '.of-info-go{display:inline-flex;align-items:center;min-height:40px;margin-top:4px;padding:0 14px;border:0;border-radius:12px;background:var(--inset-strong,#E4EEF7);color:var(--cfa-navy,#004F71);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}',
       '.of-info-t{font-weight:700;margin-bottom:6px}.of-info summary{cursor:pointer;font-weight:600}.of-info-b{margin-top:10px}',
       '.of-bar{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 0 calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--of-bg) 28%);margin-top:4px;z-index:2}',
       '.of-submit{flex:1;min-height:52px;border:0;border-radius:12px;background:var(--of-accent);color:var(--of-accent-ink);font:inherit;font-weight:700;font-size:1rem;cursor:pointer}.of-submit:disabled{opacity:.6}',

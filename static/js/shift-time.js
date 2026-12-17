@@ -7,8 +7,12 @@
 //
 // A time without a.m./p.m. is read the way Buda's shifts run (starts from
 // 5:30a to 8p, ends by close): an end is the reading that makes a shift of
-// 1 to 14 hours after the start; a start from 5 to 11 is morning and 12 to 4
-// afternoon (4 is a closer's 4p), unless only the other reading fits the end.
+// 1 to 14 hours after the start; a start from 5:30 to 11:59 is morning and
+// 12 to 4 afternoon (4 is a closer's 4p), unless only the other reading fits
+// the end. A start of 5 (5:00 to 5:29) is always 5p (Tim, Dec 17 2026: "5:30
+// is the earliest a.m. shift, and we also don't schedule any 5:30 p.m. shifts.
+// So 5 is p.m. always assumed, and 5:30 is a.m. always assumed"); "5a" still
+// says the Saturday truck's 5:00a.
 
 const SHIFT_MIN_LEN = 60, SHIFT_MAX_LEN = 14 * 60;
 
@@ -55,10 +59,10 @@ function shiftTimesRead(startText, endText){
   if(sp){
     if(sp.fixed !== undefined) start = sp.fixed;
     else {
-      const hour = Math.floor(sp.am / 60);
-      start = hour >= 5 && hour <= 11 ? sp.am : sp.pm;
+      const five = sp.am >= 300 && sp.am < 330;       // 5, 5:00, 5:15: never a morning start
+      start = sp.am >= 330 && sp.am < 720 ? sp.am : sp.pm;
       const other = start === sp.am ? sp.pm : sp.am;
-      if(ep && ep.fixed !== undefined && !shiftLenOk(start, ep.fixed) && shiftLenOk(other, ep.fixed)) start = other;
+      if(!five && ep && ep.fixed !== undefined && !shiftLenOk(start, ep.fixed) && shiftLenOk(other, ep.fixed)) start = other;
     }
   }
   if(ep){

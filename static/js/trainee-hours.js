@@ -541,7 +541,7 @@ function thPlanHtml(p){
   const n = p.plan.length;
   return `<details class="th-sec th-plan-fold" data-th-plan="${thEsc(p.name)}"${thPlanOpen.has(p.name) ? ' open' : ''}>
     <summary><span class="th-sec-k">Training plan</span><span class="th-plan-sum">${p.week > n ? 'Done' : `Week ${p.week} of ${n}`}${p.ownPlan ? '' : ' · default order'}</span></summary>
-    <div class="th-plan-k"><button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
+    <div class="th-plan-k"><button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button><button type="button" class="th-plan-edit" data-th-done="${thEsc(p.name)}">Done training</button></div>
     <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}">
       <span class="th-plan-ic" aria-hidden="true">${TH_ICON[w.status] || w.week}</span>
       <span class="th-plan-main"><span class="th-plan-pos">${thEsc(w.position)}</span><small>Wk ${w.week} · ${thEsc(thRange(w.from, w.to))}${w.status === 'behind' ? ' · <b>Missed</b>' : ''}${why(w) ? ` · ${why(w)}` : ''}</small></span>
@@ -595,6 +595,7 @@ function thPersonHtml(p){
   if(p.noHireDate) notes.push('No hire date in Our Team, so Day 1 is their first shift on the schedule');
   if(p.unseen) notes.push('Not found on the schedule under this name. Check that their name in Our Team matches HotSchedules');
   if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
+  if(p.afterHire) notes.push(`Day 1 is their first shift in the restaurant, ${thPlural(p.afterHire, 'day')} after the hire date`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
   // A name that can't be found on the schedule is a fix, so it stays in sight.
@@ -645,19 +646,24 @@ function thRender(){
   const banner = `<div class="th-banner">
       <span class="th-k">In their first 60 days</span>
       <b>${people.length}</b>
-      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on their training plan · ` : 'Everyone on track with their training plan · ') + `${thHours(total)} at their positions so far` + (noPea ? ` · ${thPlural(noPea, 'shift')} without a PEA` : '') : 'Nobody’s hire date in Our Team is inside the last 60 days.'}</span>
+      <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on their training plan · ` : 'Everyone on track with their training plan · ') + `${thHours(total)} at their positions so far` + (noPea ? ` · ${thPlural(noPea, 'shift')} without a PEA` : '') : 'Nobody is in their first 60 days in the restaurant.'}</span>
     </div>`;
   const untracked = (thData.untracked || []).length
     ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
+  // Hired, not in the restaurant yet (Tim, Dec 17 2026: Day 1 is the first
+  // shift, not the hire date): their first shift if the schedule has it.
+  const starting = thData.starting || [];
+  const startingHtml = starting.length
+    ? `<p class="th-untracked"><b>Starting soon:</b> ${starting.map(x => `${thEsc(x.name)} (${x.firstShift ? `first shift ${thEsc(thDate(x.firstShift, true))}` : 'no shift on the schedule yet'})`).join(', ')}. Day 1 is their first shift, so their hours and training plan start then.${starting.some(x => !x.firstShift) ? ' Already working? Check that their name in Profiles matches the schedule.' : ''}</p>` : '';
   // Where the PEAs came from: Levelset itself, else the last sync.
   const peaNote = people.length && thData.peaSource === 'saved' ? '<p class="th-untracked">Levelset didn’t answer, so the PEAs here are from the last Levelset sync. A PEA given since may show as missing.</p>'
     : people.length && !thData.peaSource ? '<p class="th-untracked">The PEAs couldn’t be read, so no shift says whether it had one. Try Refresh in a minute.</p>' : '';
-  root.innerHTML = head + banner + (thError ? `<p class="th-untracked">${thEsc(thError)}</p>` : '') + peaNote + untracked
+  root.innerHTML = head + banner + (thError ? `<p class="th-untracked">${thEsc(thError)}</p>` : '') + peaNote + startingHtml + untracked
     + (people.length && thData.plan ? thBoardHtml(people, thData.plan) : '')
     + (people.length ? `<ul class="th-people">${people.map(thPersonHtml).join('')}</ul>` : '')
     + `<details class="th-how"><summary>How the hours are counted</summary>
         <p>Where: the spot Set Ups shows them on at the end of each day. When: their shift on the schedule from HotSchedules. A spot gets the part of the shift inside its daypart; opening and closing time counts at the first and last daypart's spot. Two spots in one daypart share it.</p>
-        <p>Day 1 is the hire date in Our Team, or their first shift on the schedule if that came first (up to two weeks before). Someone “In training” on the schedule with no hire date starts from their first shift.</p>
+        <p>Day 1 is their first shift in the restaurant, not the hire date: someone hired a week before they start counts from that first shift (up to a month after the hire date, or two weeks before it). Until then they’re listed as Starting soon. Someone “In training” on the schedule with no hire date starts from their first shift too.</p>
         <p>It’s scheduled time, breaks included, not clocked time. A swap or a move nobody put on Set Ups isn’t seen, and a day without a set up has no hours.</p>
         <p>The plan: one position a week, each new hire with their own rotation (Change plan on their card; until then the default order). Weeks are the store’s calendar weeks, Week 1 the one their first shift falls in (a hire date with no shifts that week, such as orientation, doesn’t start the plan), and then they move on to the next position. Drinks 1/3 and Drinks 2 are separate weeks; Strengthen weakest is the flex week, picked at the Week 5 touchpoint, and counts any shift until it’s picked. Behind on a position? Add it again to extend it a week. What counts is the shifts they worked on that week’s position: a week that ended with at least one is done, a week that ended with none is missed. Shifts that week on other positions show under it (“+1 Host”) but don’t count toward the week. “1 of 3” is the shifts on the week’s position out of the shifts they were scheduled for that week: the days they worked, the days they came off the roster as a call-in, no-show, sent home or left early (a shift swap or a mistake isn’t counted), and the days still to come on the schedule. A shift on the schedule with no spot on Set Ups counts as scheduled but not toward the position. The PEA under a week is their last one on that position by the end of that week.</p>
         <p>A PEA each shift: a shift is a finished day Set Ups had them on a spot (a day only on the schedule, or one they came off the roster as a call-in, no-show, sent home or left early, isn’t counted unless a PEA was given that day). It has its PEA when Levelset has a rating of them dated that day (store time; one given before 4 AM counts for the close the night before), on any position. The PEAs are read from Levelset when the page loads. Only finished days count, so today’s shift shows tomorrow. Their name is matched to Levelset the way the rest of the hub matches it (a link made in Name Matching, the same name, or one close match), so a PEA is never put on the wrong person.</p>
