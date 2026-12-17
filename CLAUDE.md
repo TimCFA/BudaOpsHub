@@ -823,6 +823,30 @@ phrases live in the glossary's Tasks section and go through `T` / `TL` / `V`
 / `TT` in pass.js. Tests: `tests/test_pass.py` (rules, API) and
 `tests/test_pass_tab.py` (wiring, look, every phrase in the glossary).
 
+## Who can send and read each form
+
+Manage → Forms, for every form, built-in ones too (Tim, Dec 17 2026: "how
+do i change access to form to different levels"; he picked a setting on
+every form): a form is a row ("Sends: … · Reads: …", "Changed" when it
+isn't as built), a tap opens two rows of buttons. Who can send it:
+Everyone (signed in), Trainers and up, Team Leads and up, Directors and
+Admin (anyone who opens Manage). Who reads what's sent: the Forms inbox
+(directors, Admin, the manager PIN), Directors and Admin, Directors only;
+narrower than the inbox is `sensitive` (Mine shows steps, no notes).
+Widening a read past how it was built asks first (`hubConfirm`). Only a
+director changes it (`session['director']`, never the shared manager PIN);
+everyone else sees the rows read only. A form nobody changed keeps what it
+was built with (`default_access`: leaders-only is Team Leads and up, a
+sensitive form directors only, the injury report directors and Admin);
+a change is one record under `forms/access/<form>` (back to as built
+deletes it), never a saved-state section, kept in memory `ACCESS_KEEP`
+seconds. The server checks every send and read (`_may_send`, `_can_read`);
+the Forms tab lists only what the person can send (`fmLevelOk`, read from
+acUser / launchManager so View as follows). An added form's builder no
+longer asks who fills it out: it is set on the same list. Leader-only
+questions and choices stay a leader's. English only (Manage). Tests:
+FormAccess in `tests/test_forms.py`.
+
 ## Forms attachments
 
 A ticket in the Forms inbox (a submission, read by those `_can_read` lets

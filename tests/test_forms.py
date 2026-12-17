@@ -93,6 +93,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         TREE.clear()
         forms_api._submits.clear()
+        forms_api._access_kept['data'] = None
         appmod.db.reference = lambda path: FakeRef(path)
         forms_api.db.reference = appmod.db.reference
 
@@ -650,3 +651,118 @@ class ApplicantQuestionnaire(Base):
                      'Kitchen team members must be 18 years of age or older.',
                      'drive.google.com/file/d/16uUPx6sDG9q9CfWE3Dxg1o7InZ6lE4kA'):
             self.assertIn(line, d)
+
+
+TRAINER = {'user': {'name': 'Morgan Sample', 'role': 'trainer'}, 'teamEnds': int(time.time()) + 3600}
+
+
+class FormAccess(Base):
+    """Who can send each form and who reads it, set in Manage → Forms (Tim,
+    Dec 17 2026: "how do i change access to form to different levels"; he
+    picked a setting on every form, built-in ones too)."""
+    HR = {'store': 'buda', 'name': 'Jordan Testcase', 'topic': 'payroll', 'question': 'Pay stub?'}
+
+    def tearDown(self):
+        forms_api._access_kept['data'] = None
+
+    def access(self, c=None):
+        return (c or client(**DIRECTOR)).get('/api/forms/definitions').get_json()
+
+    def change(self, form_id, c=None, **pick):
+        return (c or client(**DIRECTOR)).post(f'/api/forms/access/{form_id}', json=pick)
+
+    def test_every_form_starts_as_it_was_built(self):
+        data = self.access()
+        a = data['access']
+        self.assertEqual(set(a), set(forms_api.BUILT_IN))
+        self.assertEqual({k: a[k]['send'] for k in ('ask_hr', 'ezcater_recon', 'termination')}, {'ask_hr': 'all', 'ezcater_recon': 'lead', 'termination': 'lead'})
+        self.assertEqual({k: a[k]['read'] for k in ('ask_hr', 'injury_report', 'harassment_report')},
+                         {'ask_hr': 'inbox', 'injury_report': 'admin', 'harassment_report': 'directors'})
+        self.assertTrue(all(v['was'] == {'send': v['send'], 'read': v['read']} for v in a.values()))
+        self.assertTrue(data['canChange'])
+        self.assertFalse(self.access(client(**MANAGER))['canChange'])
+        self.assertFalse(self.access(client(**MEMBER))['canChange'])
+
+    def test_only_a_director_changes_it(self):
+        self.assertEqual(self.change('ask_hr', client(**MANAGER), send='lead').status_code, 403)   # the shared PIN
+        self.assertEqual(self.change('ask_hr', client(**LEAD), send='lead').status_code, 403)
+        self.assertEqual(self.change('ask_hr', client(), send='lead').status_code, 403)
+        self.assertEqual(self.change('nope', send='lead').status_code, 404)
+        self.assertEqual(self.change('ask_hr', send='owners').status_code, 400)
+        self.assertEqual(self.change('ask_hr', read='everyone').status_code, 400)
+        self.assertNotIn('access', TREE.get('forms', {}))
+
+    def test_the_applicant_form_stays_open_to_applicants(self):
+        """/apply has no sign-in (#507), so who sends the Applicant
+        Questionnaire can't narrow; who reads it can (batch review, Dec 17 2026)."""
+        a = self.access()['access']['applicant']
+        self.assertEqual((a['send'], a['read'], a.get('public')), ('all', 'admin', True))
+        self.assertEqual(self.change('applicant', send='lead').status_code, 400)
+        TREE.setdefault('forms', {}).setdefault('access', {})['applicant'] = {'send': 'directors', 'read': 'admin'}
+        forms_api._access_kept['data'] = None
+        self.assertEqual(self.access()['access']['applicant']['send'], 'all')   # a stored narrowing is ignored
+        self.assertEqual(self.change('applicant', read='directors').status_code, 200)
+        r = self.send(client(), 'applicant', ApplicantQuestionnaire.ANSWERS)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        self.assertNotIn(sid, [i['id'] for i in client(**ADMIN).get('/api/forms/submissions?formId=applicant').get_json()['items']])
+        self.assertIn(sid, [i['id'] for i in client(**DIRECTOR).get('/api/forms/submissions?formId=applicant').get_json()['items']])
+
+    def test_who_can_send_it(self):
+        for level, yes, no in (('trainer', [TRAINER, LEAD, MANAGER], [MEMBER]),
+                               ('lead', [LEAD, ADMIN, MANAGER], [MEMBER, TRAINER]),
+                               ('directors', [ADMIN, MANAGER, DIRECTOR], [MEMBER, TRAINER, LEAD]),
+                               ('all', [MEMBER, TRAINER], [])):
+            self.assertEqual(self.change('ask_hr', send=level).status_code, 200)
+            for who in yes:
+                self.assertEqual(self.send(client(**who), 'ask_hr', self.HR).status_code, 200, (level, who))
+            for who in no:
+                self.assertEqual(self.send(client(**who), 'ask_hr', self.HR).status_code, 403, (level, who))
+        # A leaders-only form opened to everyone.
+        self.assertEqual(self.change('ezcater_recon', send='all').status_code, 200)
+        self.assertEqual(self.send(client(**MEMBER), 'ezcater_recon', {'store': 'buda', 'order_no': '1'}).status_code, 200)
+        # A leader-only choice stays a leader's.
+        self.assertEqual(self.send(client(**MEMBER), 'payroll_notes', {'type': 'bonus', 'bonus_amount': 5}).status_code, 403)
+
+    def test_who_reads_it(self):
+        hr = self.send(client(**MEMBER), 'ask_hr', self.HR).get_json()['id']
+        harass = self.send(client(**MEMBER), 'harassment_report', {'anonymous': True, 'what': 'x'}).get_json()['id']
+        ids = lambda who: [i['id'] for i in client(**who).get('/api/forms/submissions').get_json().get('items', [])]
+        self.change('ask_hr', read='directors')
+        self.assertEqual((ids(ADMIN), ids(MANAGER)), ([], []))
+        self.assertEqual(client(**ADMIN).get(f'/api/forms/submission/ask_hr/{hr}').status_code, 403)
+        self.assertIn(hr, ids(DIRECTOR))
+        self.change('ask_hr', read='admin')
+        self.assertEqual((ids(ADMIN), ids(MANAGER)), ([hr], []))
+        self.change('harassment_report', read='admin')
+        self.assertEqual(sorted(ids(ADMIN)), sorted([hr, harass]))
+        self.change('harassment_report', read='inbox')
+        self.assertIn(harass, ids(MANAGER))
+        # A read narrower than the inbox's keeps the notes off Mine.
+        client(**DIRECTOR).post(f'/api/forms/submission/ask_hr/{hr}/status', json={'status': 'in_progress', 'note': 'On it', 'by': 'Avery'})
+        mine = client(**MEMBER).get('/api/forms/mine').get_json()['items']
+        self.assertEqual([m['note'] for m in mine if m['id'] == hr], [''])
+
+    def test_back_to_how_it_was_built_keeps_nothing(self):
+        self.change('injury_report', send='lead', read='directors')
+        self.assertEqual(TREE['forms']['access']['injury_report']['send'], 'lead')
+        self.assertEqual(self.access()['access']['injury_report'], {'send': 'lead', 'read': 'directors', 'was': {'send': 'all', 'read': 'admin'}})
+        self.change('injury_report', send='all', read='admin')
+        self.assertNotIn('injury_report', TREE['forms'].get('access', {}))
+
+    def test_an_added_form_too(self):
+        r = client(**MANAGER).post('/api/forms/definitions', json={'title': 'Catering Check', 'fields': [{'type': 'text', 'label': 'Order'}]})
+        form_id = r.get_json()['form']['id']
+        self.assertEqual(self.access()['access'][form_id]['send'], 'all')
+        self.change(form_id, send='trainer')
+        self.assertEqual(self.send(client(**MEMBER), form_id, {}).status_code, 403)
+        self.assertEqual(self.send(client(**TRAINER), form_id, {}).status_code, 200)
+
+    def test_page_wiring(self):
+        js = read('static', 'js', 'forms.js')
+        for bit in ('fmAccessHtml', 'data-fm-send', 'data-fm-read', 'data-fm-acc-reset', 'hubConfirm', '/access/',
+                    "fmDefs().filter(d => fmLevelOk(d.send))", 'fmLevelKey()'):
+            self.assertIn(bit, js)
+        self.assertNotIn('data-fm-f="audience"', js)      # one place to set it: the access list
+        self.assertNotIn('confirm(', js.replace('hubConfirm(', ''))
+        self.assertIn('.fm-acc-opt.is-on', read('static', 'css', 'theme-cfa.css'))
