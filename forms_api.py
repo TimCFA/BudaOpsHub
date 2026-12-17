@@ -14,14 +14,24 @@ hub. The page draws every form from static/forms/form-definitions.js
   GET  /file/<form>/<id>/<field>/<i>     a photo, file or signature
   POST /submission/<form>/<id>/attach    add a file to the ticket (multipart)
   GET  /attachment/<form>/<id>/<att>     one of the ticket's files
-  GET  /definitions                      the forms directors added (and hid)
+  GET  /definitions                      the forms directors added (and hid), and every form's access
   POST /definitions                      add or change one (a manager session)
+  POST /access/<form>                    who can send a form and who reads it (a director)
 
 Who reads what: the inbox is for directors, the manager PIN and the Admin
 Team; the sensitive forms only for a director, except injury reports, which
 the Admin Team reads too. Nothing here is reachable through the state proxy: submissions,
 files and added forms live under forms/ in Firebase, written only by these
 routes.
+
+Who can send each form and who reads what's sent (Tim, Dec 17 2026: "how
+do i change access to form to different levels"; he picked a setting for
+every form, built-in ones too): Manage → Forms. Sending is Everyone (anyone
+signed in), Trainers and up, Team Leads and up, or Directors and Admin
+(anyone who opens Manage); reading is the inbox's readers, Directors and the
+Admin Team, or Directors only. A form nobody changed keeps what it was built
+with (`default_access`); a change is kept under forms/access/<form>, never a
+saved-state section, and only a director makes one.
 
 The built-in forms' rules come from forms_meta.json (tools/forms_meta.js
 reads them out of form-definitions.js); an added form's from its own
@@ -73,6 +83,7 @@ ROOT = 'forms'
 SUBS = ROOT + '/subs'          # forms/subs/<form>/<id> = the record (no files)
 FILES = ROOT + '/files'        # forms/files/<id>/<field>/<i> = {t: mime, d: base64}
 CUSTOM = ROOT + '/custom'      # forms/custom/<form> = an added form's definition
+ACCESS = ROOT + '/access'      # forms/access/<form> = {send, read, by, at}: a form's access, where a director changed it
 
 STORES = ('buda', 'west_buda')
 STATUSES = ('new', 'seen', 'in_progress', 'waiting', 'done')
@@ -85,6 +96,10 @@ SUBS_KEEP = 60                 # seconds the inbox's read is kept for the Board 
 AREA_NAMES = {'kitchen': 'Kitchen', 'front': 'Front counter', 'drive_thru': 'Drive-thru', 'dining': 'Dining room',
               'restroom': 'Restrooms', 'outside': 'Outside / parking', 'office': 'Office', 'other': 'Other'}
 LEADER_ROLES = ('lead', 'admin', 'director')
+# Who can send a form, narrowest last; who reads what's sent, widest first.
+SEND_LEVELS = ('all', 'trainer', 'lead', 'directors')
+READ_LEVELS = ('inbox', 'admin', 'directors')
+ACCESS_KEEP = 60               # seconds the access changes are kept in memory
 ID_RE = re.compile(r'^[a-z][a-z0-9_]{0,47}$')
 SUB_ID_RE = re.compile(r'^[0-9a-f]{8,24}$')
 MAX_BODY = 24 * 1024 * 1024    # a few phone photos, already shrunk on the phone
@@ -164,9 +179,28 @@ def _can_read(meta, form_id='', who=None):
     who = who or _inbox_reader()
     if not who:
         return False
-    if not meta.get('sensitive') or who == 'director':
+    read = meta.get('read') or default_access(meta, form_id)['read']
+    if read == 'inbox':
         return True
-    return who == 'admin' and form_id in ADMIN_READS_SENSITIVE
+    if read == 'admin':
+        return who in ('director', 'admin')
+    return who == 'director'
+
+
+def _may_send(level):
+    """Is the person asking at this sending level? Directors and Admin is
+    anyone who opens Manage (a director, the Admin Team, the manager PIN)."""
+    if level == 'all':
+        return True
+    role = _user().get('role')
+    if level == 'trainer':
+        return _is_leader() or (role == 'trainer' and bool(_user().get('name')))
+    if level == 'lead':
+        return _is_leader()
+    return bool(session.get('manager')) or role in ('admin', 'director')
+
+SEND_REFUSED = {'trainer': 'Sign in as a Trainer or up to send this.', 'lead': 'Sign in as a leader to send this.',
+                'directors': 'Only directors and the Admin Team send this.'}
 
 
 def waiting_count(who=None):
@@ -188,7 +222,51 @@ def _custom_defs():
     raw = db.reference(CUSTOM).get() or {}
     return {k: v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
 
+_access_kept = {'at': 0, 'data': None}
+
+def _access_all():
+    """Every access change a director made, kept ACCESS_KEEP seconds (each
+    inbox read asks for every form's)."""
+    now = time.time()
+    if _access_kept['data'] is None or now - _access_kept['at'] > ACCESS_KEEP:
+        raw = db.reference(ACCESS).get() or {}
+        _access_kept.update(at=now, data={k: v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {})
+    return _access_kept['data']
+
+def default_access(meta, form_id):
+    """What a form was built with: a leaders-only form is Team Leads and up;
+    a sensitive one is directors only, an injury report directors and the
+    Admin Team."""
+    send = 'lead' if meta.get('audience') == 'leaders' else 'all'
+    if not meta.get('sensitive'):
+        read = 'inbox'
+    else:
+        read = 'admin' if form_id in ADMIN_READS_SENSITIVE else 'directors'
+    return {'send': send, 'read': read}
+
+def access_of(form_id, base=None):
+    base = base or _base_meta(form_id)
+    if not base:
+        return None
+    out = default_access(base, form_id)
+    changed = _access_all().get(form_id) or {}
+    if changed.get('send') in SEND_LEVELS:
+        out['send'] = changed['send']
+    if changed.get('read') in READ_LEVELS:
+        out['read'] = changed['read']
+    return out
+
 def _meta(form_id):
+    """A form's rules, with who sends it (`send`) and who reads it (`read`);
+    `sensitive` is any read narrower than the inbox's (Mine then shows the
+    steps without the notes)."""
+    base = _base_meta(form_id)
+    if not base:
+        return None
+    a = access_of(form_id, base)
+    return dict(base, send=a['send'], read=a['read'], sensitive=a['read'] != 'inbox')
+
+def _base_meta(form_id):
     if form_id in BUILT_IN:
         return BUILT_IN[form_id]
     d = _custom_defs().get(form_id)
@@ -477,7 +555,9 @@ def register(app, client_ip):
         values = _clean_values(p.get('values'))
         if values is None:
             return jsonify({'error': 'The answers could not be read'}), 400
-        if (meta.get('audience') == 'leaders' or _leader_choice_used(meta, values)) and not _is_leader():
+        if not _may_send(meta.get('send', 'all')):
+            return jsonify({'error': SEND_REFUSED.get(meta.get('send'), 'Not allowed')}), 403
+        if _leader_choice_used(meta, values) and not _is_leader():
             return jsonify({'error': 'Sign in as a leader to send this.'}), 403
         store = p.get('store')
         if store not in STORES:
@@ -847,10 +927,19 @@ def register(app, client_ip):
 
     @app.route('/api/forms/definitions', methods=['GET'])
     def forms_definitions():
-        defs = list(_custom_defs().values())
+        custom = _custom_defs()
+        defs = list(custom.values())
         if not session.get('manager'):
             defs = [d for d in defs if not d.get('hidden')]
-        resp = jsonify({'forms': sorted(defs, key=lambda d: d.get('createdAt') or 0)})
+        # Every form's access, for the Forms tab (what this person can send)
+        # and Manage → Forms (`was`: what it was built with).
+        access = {}
+        for form_id in list(BUILT_IN) + list(custom):
+            base = _base_meta(form_id)
+            if base:
+                access[form_id] = dict(access_of(form_id, base), was=default_access(base, form_id))
+        resp = jsonify({'forms': sorted(defs, key=lambda d: d.get('createdAt') or 0), 'access': access,
+                        'canChange': bool(session.get('director'))})
         resp.headers['Cache-Control'] = 'no-store'
         return resp
 
@@ -868,6 +957,32 @@ def register(app, client_ip):
         d['by'] = _user().get('name') or ''
         db.reference(f'{CUSTOM}/{d["id"]}').set(d)
         return jsonify({'success': True, 'form': d})
+
+    @app.route('/api/forms/access/<form_id>', methods=['POST'])
+    def forms_access_save(form_id):
+        # Who reads a harassment report is a director's call, never the
+        # shared manager PIN's (it could hand itself the reports).
+        if not session.get('director'):
+            return jsonify({'error': 'Only a director changes who can send and read a form.'}), 403
+        base = _base_meta(form_id) if ID_RE.match(form_id) else None
+        if not base:
+            return jsonify({'error': 'Unknown form'}), 404
+        p = request.get_json(silent=True) or {}
+        now = access_of(form_id, base)
+        send = p.get('send', now['send'])
+        read = p.get('read', now['read'])
+        if send not in SEND_LEVELS or read not in READ_LEVELS:
+            return jsonify({'error': 'Pick who can send it and who reads it.'}), 400
+        was = default_access(base, form_id)
+        ref = db.reference(f'{ACCESS}/{form_id}')
+        if {'send': send, 'read': read} == was:
+            ref.delete()
+        else:
+            ref.set({'send': send, 'read': read, 'by': _user().get('name') or '', 'at': int(time.time() * 1000)})
+        _access_kept['data'] = None
+        _changed()
+        print(f'[FORMS] access {form_id}: send {send}, read {read}')
+        return jsonify({'success': True, 'access': {'send': send, 'read': read, 'was': was}})
 
 
 # ----- an added form's definition -----
