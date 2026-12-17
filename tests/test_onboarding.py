@@ -190,5 +190,19 @@ class ThePage(unittest.TestCase):
         self.assertIn("vaActive()", js)                                  # never under View as
 
 
+class AnotherDaysHuddle(unittest.TestCase):
+    """A huddle for another day hears who is new by the same one answer as
+    today's (first shift, the Profiles mark), moved to that day the way Set
+    Ups moves its New tag; never the hire date (batch review, Dec 17 2026)."""
+
+    def test_moved_to_that_day(self):
+        people = [{'name': 'Sam Ortiz', 'day': 2}, {'name': 'Ray Lee', 'day': 60}]
+        with mock.patch.object(appmod, '_training_people', return_value=people), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-17'):
+            self.assertEqual(appmod._training_on('2026-12-17'), people)
+            self.assertEqual(appmod._training_on('2026-12-18'), [{'name': 'Sam Ortiz', 'day': 3}])
+            self.assertEqual(appmod._training_on('2026-12-15'), [{'name': 'Ray Lee', 'day': 58}])
+
+
 if __name__ == '__main__':
     unittest.main()

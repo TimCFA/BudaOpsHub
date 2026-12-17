@@ -4798,8 +4798,23 @@ def _huddle_extras(iso):
     crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
     found = [v for v in profs.values() if isinstance(v, dict) and v.get('name')] if isinstance(profs, dict) else []
     d = datetime.strptime(iso, '%Y-%m-%d').date()
-    return {'newHires': _training_people(iso) if iso == _turnover_today() else new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
+    return {'newHires': _training_on(iso),
             'celebrate': [{'name': o['name'], 'kind': o['kind']} for o in celebrate_api.occurrences(crew, found, d, d)]}
+
+def _training_on(iso):
+    """Who is in training on `iso`, by today's one answer (first shift, the
+    Profiles mark) moved to that day, the way Set Ups moves its New tag
+    (new-hires.js nhNewHireOn), so another day's huddle agrees with today's."""
+    today = _turnover_today()
+    people = _training_people(today)
+    if iso == today:
+        return people
+    try:
+        shift = (datetime.strptime(iso, '%Y-%m-%d').date() - datetime.strptime(today, '%Y-%m-%d').date()).days
+    except (TypeError, ValueError):
+        return people
+    out = [{**p, 'day': p['day'] + shift} for p in people if isinstance(p, dict) and isinstance(p.get('day'), int)]
+    return [p for p in out if 1 <= p['day'] <= NEW_HIRE_HOME_DAYS]
 
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
                     tz=levelset_sync.STORE_TZ, sections=lambda: _read_sections(), timer_events=_huddle_timer_events,
