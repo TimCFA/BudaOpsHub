@@ -416,6 +416,52 @@ list, which the page saves, makes it sign in as a director); Team and
 sign-in has no Add a director of its own, and the Google accounts card's
 button says Add Google account. Tests: `tests/test_team_add.py`.
 
+## Onboarding a new team member
+
+One mark, set once, that every page reads (Tim, Dec 17 2026: "address the
+disunity between profiles, new hires, pin reports ... if we add a pin
+report, there should be some kind of addressing of a variance of new people
+on the pin list, and then some way to assign them in training"; he picked
+"Build it as proposed"; doc and mock-ups in project files, `onboarding/`).
+`onboarding.py` (pure), app.py `/api/team/onboarding` and `_training_now`,
+`static/js/onboarding.js` (prefix `ob`), `static/css/onboarding.css`.
+
+The mark is on the person's Profiles record (`secure/teamProfiles`):
+`scheduleName` (the name the schedule has for them when it isn't the PIN
+list's: "Sam Ortiz" for "Samuel Ortiz"), `hireDate`, `training` (on or
+off: a rehire or a transfer), `trainingDone` (a date, from "Done training"
+on their New Hires card) and `onboarded` {by, at}. Profiles' own save keeps
+those four (`team_profiles`). Who waits: someone new on the PIN list (the
+turnover log's `hires`, so never the first report) in the last 45 days
+(`WAITING_DAYS`), still on it, a Team Member, Trainer or Team Lead, whose
+profile has no hire date and was never set up. They are set up on their
+own page, Admin → Onboarding (`/admin/onboarding`; Tim, the same day: "it'd
+be nice if Onboarding was a standalone tab filed under admin ... theres a
+lot that will go into properly onboarding someone", so the onboarding
+checklist and what comes after go on this page): who waits, a block a
+person (a row across from 760px) and one save, then the ways in (Add a team
+member, the PIN report, New Hires). They also wait as one row on Needs you
+(`obNeedsYou`), and right after a PIN report is saved a card under it says
+"New on the PIN list" (`obAfterPins`); both open the page; never Home. Each
+one is set up with: the schedule's name (an exact match, else up to four loose
+ones, `onboarding.matches`; a name already someone else's isn't offered),
+the hire date (offered: the day the report first had them) and In training
+(on for a Team Member, off for the rest, `DEFAULT_TRAINING`). Add a team
+member sets someone up the same way, with its own In training switch.
+Directors, the manager PIN, the Admin Team and Talent Leaders
+(`_talent_access`), never under View as. English only. The PIN report
+still puts nobody on New Hires by itself, and nothing guesses a hire date.
+
+Every page reads one answer (`_training_now`, kept two minutes, dropped on
+a profile save): New Hires' own report, Day 1 their first shift, the first
+60 days, the roster's In training tag counting too unless the mark says
+not. Set Ups' "New · Day N" tag (60 days since then; it was 30 from the hire
+date) with a short first name found the hub's one way (`nhInList`) and
+`off` honoured over the roster's tag; the leaders' "New hires on today"
+line; a new hire's own Home card (`apMine.training` from `/api/me/extras`:
+their day, or `off`; RN_NEW_DAYS 60); the huddle's who is new; a trainer's
+who they train. Tests: `tests/test_onboarding.py`.
+
 ## Turnover over time
 
 Profiles → Team, under Rotated off (Tim, Dec 9 2026: "a way to analyze not
@@ -460,9 +506,9 @@ taps through to where it lives, the item itself and not the top of its
 page (Tim, Nov 23 2026): a break line opens Set Ups at the roster on Breaks
 left (`rnOpenBreaks`; tests/test_home_links.py). Vision, Mission and Values and the Monthly
 Leadership Wins are off Home (still kept in Manage as `homeData`, for a page
-of their own later). Someone in their first 30 days (the roster's "In
-training" tag from HotSchedules, or a hire date in Our Team) gets a new
-hire's card: their day number, who is on their spot with them, who to find
+of their own later). Someone in their first 60 days (the roster's "In
+training" tag from HotSchedules, or the one training answer: see
+Onboarding a new team member) gets a new hire's card: their day number, who is on their spot with them, who to find
 when they walk in, positions so far, and "Before your shift" lines a director
 types in Manage → Home Page (Tim, Nov 20 2026; the training plan comes
 later). The day's calendar events are quiet lines after the person's own
@@ -1205,7 +1251,7 @@ Crushing It, which stays on the page), every PEA dated this month over the
 days the store has been open this month, today included, closed Sundays
 (`pea_board.board` 'month'). Beside it, "New hires on today" (`nhHomeRow` in
 new-hires.js; Tim, Dec 2 2026): everyone on today's schedule in their first
-60 days (`recent` from `/api/setups/newhires`; the "New" tag stays 30) or
+60 days (`recent` from `/api/setups/newhires`; Day 1 their first shift, the same window as the "New" tag since Dec 17 2026) or
 tagged In training, with their day number; it opens New Hires for those who
 can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
@@ -1339,9 +1385,9 @@ kitchen team member's own card. Tests: `tests/test_pea_history.py`.
 The Admin Team's tools in one place (Tim, Dec 12 2026: Points "will be an
 exclusively admin tool ... we will probably just want to create an admin
 page for stuff like this and relocate it there"; he approved the mock-up):
-`/admin`, the eighth category in `CATS` (`admin`: Admin and Points), drawn
+`/admin`, the eighth category in `CATS` (`admin`: Admin, Points, Onboarding and Change Fund), drawn
 like Talent (`renderAdmin` in bottom-nav.js), rows from `ADMIN`, each shown
-by its own page's rule (Points with its To do count, Add a team member,
+by its own page's rule (Points with its To do count, Onboarding with who waits, Add a team member,
 the PIN report for the owner, the Forms inbox, Hospitality Supplies,
 Approved Vendors, Celebrate's Coming up). It shows only to someone who can
 open a row. A new admin tool is a row in `ADMIN`, not a Home card.
@@ -1877,10 +1923,16 @@ Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
 track their development and how much experience they have in each
 position"): its own page (`/talent/newhires`) under Talent for those who see hire dates in Our Team (`hcAllowed`; server
 `_turnover_access`), day numbers only (`trainee_hours.py`, app.py
-`/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is the hire date,
-or their first shift on the schedule if that came first, up to two weeks
-before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
-first shifts, and the page said 0). A name in Our Team finds its schedule
+`/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is their first shift in the
+restaurant, not the hire date (Tim, Dec 17 2026: "hire date could be when
+they're first onboarded, a week before they actually start in the
+restaurant"): their first day on the schedule, Set Ups, the kept days or the
+set-up history from two weeks before the hire date to a month after it
+(`first_shift`, `EARLY_DAYS`, `START_DAYS`). Until that day they are
+"Starting soon" on the page (`starting`: the name and the first shift if
+the schedule has it, never the hire date). The hire date itself stays
+Profiles' and Tenure's. The PIN report sets no hire date and puts nobody on
+New Hires (Tim, Dec 17 2026: he sets hire dates himself). A name in Our Team finds its schedule
 name by the same words or a short first name ("Alex" for "Alexander");
 one found nowhere on the schedule says so on its card (`unseen`). Someone
 "In training" on the schedule with no hire date in Our Team is counted
@@ -1942,8 +1994,10 @@ sync, said on the page; names match only the hub's one way
 (`pea_mine.match_name`), never a guess. The board's row says how many
 shifts have none; the card lists those days in red; a director's Profiles
 Growth tab carries the count. A missed week sorts first; a row opens the
-person's card, which lists the six weeks. 60 days here; the
-"New · Day N" tag on Set Ups is still 30 (`NEW_HIRE_DAYS`). Tests:
+person's card, which lists the six weeks. 60 days here, and
+on Set Ups' "New · Day N" tag since Dec 17 2026 (one window: see
+Onboarding a new team member). Someone marked not in training or Done
+training is off the page, the roster's tag included. Tests:
 `tests/test_trainee_hours.py`.
 
 A person's card reads top to bottom (Tim, Dec 4 2026: "easy for the human

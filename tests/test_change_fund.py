@@ -124,7 +124,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('<div id="chfAsksRoot"></div>', fund)
         self.assertIn('<script src="/static/js/safe-order.js" defer></script>\n<script src="/static/js/change-fund.js" defer></script>', page)
         nav = read('static', 'js', 'bottom-nav.js')
-        self.assertIn("views: ['admin', 'points', 'changefund']", nav)
+        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund']", nav)
         self.assertIn("case 'changefund': return typeof launchManager !== 'undefined' && !!launchManager;", nav)
         self.assertIn("{key: 'changefund', group: 'Requests and orders'", nav)
         self.assertIn('a.ny !== false', nav)                          # not a second Needs you row

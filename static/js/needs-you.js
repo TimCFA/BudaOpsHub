@@ -97,6 +97,8 @@ function nyItems(){
   });
   // A leader's emergency change order, for those who order the change fund (change-fund.js).
   if(typeof chfNeedsYou === 'function') chfNeedsYou().forEach(add);
+  // New on the PIN list and not set up yet, for those who keep New Hires (onboarding.js).
+  if(typeof obNeedsYou === 'function') obNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();

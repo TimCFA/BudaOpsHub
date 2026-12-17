@@ -409,6 +409,7 @@ document.addEventListener('submit', async e => {
     if(m) m.textContent = `${d.added} saved${d.skipped.length ? ` · ${d.skipped.length} skipped: ${d.skipped.slice(0, 5).join('; ')}${d.skipped.length > 5 ? '…' : ''}` : ''}`;
     showToast(`${d.added} team PIN${d.added === 1 ? '' : 's'} saved`);
     if(typeof duPinSaved === 'function') duPinSaved(d.added);   // the drop's result line says so
+    if(typeof obAfterPins === 'function') obAfterPins();        // who is new on it, to set up once (onboarding.js)
   }catch(err){
     const m = document.getElementById('acPinMsg');
     if(m) m.textContent = `Not saved: ${err.message}`;

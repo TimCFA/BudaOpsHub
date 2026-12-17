@@ -1,0 +1,69 @@
+/* Onboarding a new team member: one mark (static/js/onboarding.js,
+   onboarding.py; Tim, Dec 17 2026, "Build it as proposed"). Admin →
+   Onboarding (one person a block on a phone, a row a person across from
+   760px), the
+   "New on the PIN list" card under Manage's PIN report card, and the In
+   training switch on it and on Add a team member. Tokens only. */
+.ob-page{max-width:1040px;margin:0 auto;padding:var(--sp-xs) var(--sp-xs) var(--sp-xl);font-family:var(--font-ui);color:var(--text-primary);}
+.ob-page-head{margin:var(--sp-xs) 0 var(--sp-md);}
+.ob-back{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--cfa-navy);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;}
+.ob-page-title{margin:0;font-family:var(--font-display);font-weight:700;font-size:var(--fs-hero);line-height:1.1;}
+.ob-eyebrow{margin:var(--sp-xl) 0 var(--sp-xs);font-size:var(--fs-label);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);}
+.ob-done{display:grid;gap:var(--sp-xs);padding:var(--sp-lg);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);border-left:4px solid var(--good-line);}
+.ob-done b{font-size:var(--fs-row);}
+.ob-done span{font-size:var(--fs-small);color:var(--text-secondary);}
+.ob-ways{border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
+.ob-way{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:56px;padding:var(--sp-md) var(--sp-lg);border:0;border-top:1px solid var(--inset-line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+.ob-way:first-child{border-top:0;}
+.ob-way span:first-child{flex:1;min-width:0;}
+.ob-way b{display:block;font-size:var(--fs-row);}
+.ob-way small{display:block;font-size:var(--fs-small);color:var(--text-secondary);}
+.ob-chev{color:var(--text-secondary);font-size:var(--fs-h3);}
+.ob-people .ob-person{background:var(--cfa-white);box-shadow:var(--card-shadow);border-color:transparent;}
+.ob-sub{margin:var(--sp-xs) 0 var(--sp-md);font-size:var(--fs-body);color:var(--text-secondary);}
+.ob-people{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-sm);}
+.ob-person{display:grid;gap:var(--sp-md);padding:var(--sp-md);border-radius:12px;background:var(--inset-faint);border:1px solid var(--inset-line);}
+@media (min-width:760px){
+  .ob-person{grid-template-columns:minmax(150px,1.1fr) minmax(200px,1.6fr) 180px minmax(190px,1.2fr);align-items:start;}
+}
+.ob-who{display:flex;align-items:center;gap:var(--sp-sm);min-width:0;}
+.ob-who b{display:block;font-size:var(--fs-row);font-weight:700;}
+.ob-who small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.ob-init{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--cfa-navy);color:#FFFFFF;font-size:var(--fs-small);font-weight:700;}
+.ob-field{display:grid;gap:var(--sp-xs);min-width:0;}
+.ob-k{font-size:var(--fs-label);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);}
+.ob-chips{display:flex;flex-wrap:wrap;gap:var(--sp-xs);}
+.ob-chip{display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:44px;padding:0 var(--sp-md);border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-small);font-weight:600;cursor:pointer;}
+.ob-chip small{font-size:var(--fs-meta);font-weight:500;color:var(--text-secondary);}
+.ob-chip[aria-pressed="true"]{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.ob-chip[aria-pressed="true"] small{color:inherit;opacity:.8;}
+.ob-date input{min-width:0;min-height:44px;box-sizing:border-box;width:100%;padding:0 var(--sp-sm);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);}
+.ob-train{grid-template-columns:1fr auto;align-items:center;}
+.ob-train .ob-note{grid-column:1 / -1;}
+.ob-note{margin:0;font-size:var(--fs-meta);color:var(--text-secondary);}
+.ob-switch{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:var(--inset-track);cursor:pointer;padding:0;}
+.ob-switch::before{content:"";position:absolute;inset:-7px;}
+.ob-switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.25);}
+.ob-switch[aria-checked="true"]{background:var(--good-ink);}
+.ob-switch[aria-checked="true"] i{transform:translateX(20px);}
+@media (prefers-reduced-motion:no-preference){ .ob-switch{transition:background .15s;} .ob-switch i{transition:transform .15s;} }
+.ob-error{margin:var(--sp-md) 0 0;padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--bad-fill);color:var(--bad-ink);font-size:var(--fs-small);}
+.ob-actions{display:flex;justify-content:flex-end;gap:var(--sp-sm);margin-top:var(--sp-md);}
+.ob-btn{min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-body);font-weight:700;cursor:pointer;}
+.ob-btn.is-go{background:var(--cfa-red);border-color:var(--cfa-red);color:#FFFFFF;}
+.ob-btn:disabled{opacity:.6;cursor:default;}
+
+/* Under the PIN report card in Manage → Uploads / Team and sign-in. */
+.ob-pin{margin:var(--sp-md) 0;padding:var(--sp-lg);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);border-left:4px solid var(--warn-line);font-family:var(--font-ui);color:var(--text-primary);}
+.ob-pin-top{display:flex;gap:var(--sp-md);align-items:flex-start;}
+.ob-pin-n{flex:none;display:grid;place-items:center;min-width:44px;height:44px;border-radius:999px;background:var(--warn-fill);color:var(--warn-ink);font-family:var(--font-display);font-size:var(--fs-h2);font-weight:700;}
+.ob-pin-title{margin:0;font-family:var(--font-display);font-size:var(--fs-h4);font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-primary);}
+.ob-pin-sub{margin:var(--sp-xs) 0 0;font-size:var(--fs-small);color:var(--text-secondary);}
+.ob-pin-list{list-style:none;margin:var(--sp-md) 0 0;padding:0;display:grid;gap:var(--sp-xs);}
+.ob-pin-list li{display:flex;align-items:center;gap:var(--sp-sm);font-size:var(--fs-row);}
+.ob-pin-list small{margin-left:auto;font-size:var(--fs-meta);color:var(--text-secondary);}
+
+/* Add a team member's In training line (headcount.js). */
+.hc-add-train{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);margin:var(--sp-md) 0;padding:var(--sp-md);border-radius:10px;background:var(--inset-faint);}
+.hc-add-train b{display:block;font-size:var(--fs-row);}
+.hc-add-train small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}

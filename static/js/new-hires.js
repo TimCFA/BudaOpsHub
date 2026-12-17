@@ -3,15 +3,19 @@
 // on a spot who is new wears a "New" tag on their row, with their day number
 // when the hub knows their hire date ("New · Day 6"). New is the same rule
 // as the new hire's card on Home (right-now.js rnNewHire): the "In training"
-// tag HotSchedules puts on that day's shift (weekly-roster-import.js), or a
-// hire date in Our Team inside the first 30 days.
+// tag HotSchedules puts on that day's shift (weekly-roster-import.js), or
+// someone in training on the server's one answer (app.py _training_now).
 //
-// Hire dates are private (secure/teamProfiles). A Team Lead's or manager's
-// phone asks /api/setups/newhires for only the names and day numbers of
-// those in their first 30 days, kept in memory here and never saved, the way
-// pea-ratings.js keeps peaLead. Anyone else sees "New" from the roster tag.
-const NH_DAYS = 30;
-let nhRecent = null;   // {asOf, people: [{name, day}], recent: [{name, day}] (first 60, for Home)} or null
+// One mark since Dec 17 2026 (Tim: "address the disunity between profiles,
+// new hires, pin reports"; onboarding.js): Day 1 is their first shift, the
+// window is 60 days as on New Hires and Home (it was 30 from the hire date),
+// a short first name finds them ("Sam" for "Samuel"), and someone marked not
+// in training or done (`off`) wears no tag even when the roster says In
+// training. A Team Lead's or manager's phone asks /api/setups/newhires for
+// only the names and day numbers, kept in memory here and never saved, the
+// way pea-ratings.js keeps peaLead. Anyone else sees "New" from the roster tag.
+const NH_DAYS = 60;
+let nhRecent = null;   // {asOf, people: [{name, day}], recent: (the same), off: [names], plan} or null
 
 async function nhLoad(){
   const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
@@ -24,6 +28,7 @@ async function nhLoad(){
     const d = await r.json();
     const list = a => Array.isArray(a) ? a.filter(p => p && p.name && p.day > 0) : [];
     nhRecent = {asOf: String(d.today || today), people: list(d.people), recent: list(d.recent),
+                off: Array.isArray(d.off) ? d.off.filter(n => typeof n === 'string') : [],
                 plan: Array.isArray(d.plan) ? d.plan.filter(p => p && p.name && Array.isArray(p.weeks)) : []};
     nhChanged();
   }catch(e){ /* no signal: the roster's tag still shows */ }
@@ -33,13 +38,20 @@ function nhChanged(){
 }
 
 const nhSame = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// The same person, exactly or the hub's one loose way ("Sam Ortiz" / "Samuel Ortiz").
+const nhIs = (a, b) => nhSame(a, b) || nhSameLoose(a, b);
+// Marked not in training or done training (Profiles, onboarding.js).
+function nhOff(name){ return !!(nhRecent && (nhRecent.off || []).some(n => nhSame(n, name))); }
+function nhInList(list, name){
+  return (list || []).find(x => nhSame(x.name, name)) || (list || []).find(x => nhSameLoose(x.name, name));
+}
 
 // {day} (day may be null) when `name` is a new hire on `date`, else null.
 function nhNewHireOn(section, date, name){
-  if(!name) return null;
+  if(!name || nhOff(name)) return null;
   let day = null;
   if(nhRecent){
-    const p = nhRecent.people.find(x => nhSame(x.name, name));
+    const p = nhInList(nhRecent.people, name);
     if(p){
       const d = p.day + suDaysBetween(nhRecent.asOf, date);
       if(d >= 1 && d <= NH_DAYS) day = d;
@@ -70,7 +82,7 @@ function nhTagHtml(nh){
 const NH_WEAKEST = 'Strengthen weakest';
 // {position, week, side} for `name` in the calendar week `date` falls in, else null.
 function nhPlanOn(name, date){
-  const p = nhRecent && (nhRecent.plan || []).find(x => nhSame(x.name, name) || nhSameLoose(x.name, name));
+  const p = nhRecent && (nhRecent.plan || []).find(x => nhIs(x.name, name));
   if(!p) return null;
   const w = p.weeks.find(w => { const d = suDaysBetween(String(w.from), date); return d >= 0 && d <= 6; });
   return w && w.position ? {position: String(w.position), week: w.week, side: p.side} : null;
@@ -117,8 +129,9 @@ function nhOnToday(sides){
   (sides || []).forEach(side => ((side === 'boh' ? bohRoster : fohRoster)[today] || []).forEach(p => {
     if(!p || !p.name || out.some(x => nhSame(x.name, p.name))) return;
     if(typeof teamHasLeft === 'function' && teamHasLeft(p.name, today)) return;
+    if(nhOff(p.name)) return;
     let day = null;
-    const r = nhRecent && (nhRecent.recent || []).find(x => nhSame(x.name, p.name));
+    const r = nhRecent && nhInList(nhRecent.recent, p.name);
     if(r){
       const d = r.day + suDaysBetween(nhRecent.asOf, today);
       if(d >= 1 && d <= NH_HOME_DAYS) day = d;

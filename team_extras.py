@@ -194,7 +194,7 @@ def _public(r):
 
 
 def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, profile_of=None, pea_of=None, orders_of=None,
-             leader=None, profiles_all=None, seen=None, talent=None):
+             leader=None, profiles_all=None, seen=None, talent=None, training_of=None):
     """`access()` is a director or the Admin Team; `me()` the signed-in
     person ({name, role}) or None; `people()` the PIN list and the Directors
     list ({name, role}); `key_of(name)` a Firebase-safe key for a name;
@@ -409,6 +409,14 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
                'pea': pea, 'next': next_level(lv, my_steps, pea), 'goals': {'text': (goal or {}).get('text') or '', 'at': (goal or {}).get('at')},
                'orders': sorted(orders, key=lambda o: str(o.get('at') or ''), reverse=True)[:6],
                'pto': pto_summary([e for e in pto.values() if e.get('key') == k], allowance_for(lv, hours), year, lv)}
+        # Their training day, counted from their first shift, and whether
+        # they are in training at all (Tim, Dec 17 2026: one mark, every
+        # page reads it; app.py _training_now). Their own only.
+        if training_of:
+            try:
+                out['training'] = training_of(p['name'])
+            except Exception as e:
+                print(f'[ME] training not read: {type(e).__name__}')
         if (mine and mine['director']) or lv in DIRECTOR_TIER:
             out['credit'] = credit_summary([r for r in credit.values() if r.get('key') == k], year)
         return out
