@@ -45,8 +45,10 @@ function fmUniformsShown(){ return typeof uoShown === 'function' && uoShown() &&
 const FM_UNIFORM_CARD = {id: 'uniform_order', title: 'Uniform order', title_es: 'Pedido de uniforme', category: 'people', icon: 'shirt', audience: 'leaders',
   blurb: 'Fill it in with the team member; it comes out of their paycheck', blurb_es: 'Llénalo con el miembro del equipo; se descuenta de su cheque',
   keywords: ['uniform', 'shirt', 'jacket', 'outerwear', 'pants', 'order', 'uniforme', 'pedido'], open: () => fmOpenUniforms('new')};
+// A public form (the Applicant Questionnaire, filled in by applicants at
+// /apply) shows in Forms to leaders only, to hand over on their own phone.
 function fmDefs(){
-  return [...(window.OPS_FORM_DEFINITIONS || []), ...fmCustom.filter(d => !d.hidden)];
+  return [...(window.OPS_FORM_DEFINITIONS || []).filter(d => !d.public || fmIsLeader()), ...fmCustom.filter(d => !d.hidden)];
 }
 // Directors' uniform credit (team-extras.js; Tim, Oct 28 2026): a card that
 // opens the request sheet, for a director signed in as themselves.

@@ -945,6 +945,23 @@ starts as the signed-in name (`me` on the engine's mount), still free to
 change. An anonymous report still keeps no name. Tests: SignInToSend in
 `tests/test_forms.py`.
 
+## Applicant Questionnaire
+
+The store's Google form, rebuilt as one of the Forms (Tim, Dec 17 2026; he
+picked "its own page, no sign-in"): `applicant` in form-definitions.js,
+filled in by someone applying before their 1:1 interview, at `/apply`
+(`static/apply.html`, `apply.js`, `apply.css`, prefix `ap`; app.py
+`serve_apply`): the one form alone, no hub around it, English with the
+engine's Español switch, nothing kept on the device (a store iPad). It is
+the only `public` form: forms_api.py takes it with no sign-in (no files),
+and `/api/forms/submit` is in `OPEN_API` so Require sign-in doesn't stop
+it; every other form still answers 401 signed out. Sensitive, read in
+Forms → Inbox by directors and the Admin Team (`ADMIN_READS_SENSITIVE`),
+not the shared manager PIN. In Forms only leaders see it, and a leader's
+name never fills the applicant's. The words are the Google form's; the
+women's and men's pant and belt sizes show after one pick (`fit`). Tests:
+ApplicantQuestionnaire in `tests/test_forms.py`.
+
 ## Hospitality Supplies
 
 The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's
