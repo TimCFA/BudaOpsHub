@@ -568,6 +568,16 @@ def pea_day(at):
     return when.date().isoformat()
 
 
+# The standing trainer is off for now (Tim, Dec 17 2026); NH_STANDING_SHOWN
+# in new-hires.js says the same. Off, a "std||" pairing is never read.
+STANDING_TRAINER = False
+
+
+def without_standing(pairs):
+    pairs = pairs if isinstance(pairs, dict) else {}
+    return pairs if STANDING_TRAINER else {k: v for k, v in pairs.items() if not str(k).startswith('std||')}
+
+
 def day_trainers(pairs, rows, day):
     """Who trained whom on one day, from Set Ups' pairing (trainPairs,
     new-hires.js: "std||<trainee>" the standing trainer, "<side>||<date>||
@@ -577,7 +587,7 @@ def day_trainers(pairs, rows, day):
     the standing trainer, when they worked that side that day too (Set Ups
     asks the same of the daypart). Names as Set Ups and the schedule wrote
     them."""
-    pairs = pairs if isinstance(pairs, dict) else {}
+    pairs = without_standing(pairs)
     rows = rows or []
     trainees = []
     for k in pairs:

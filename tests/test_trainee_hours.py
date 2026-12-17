@@ -526,6 +526,11 @@ class TrainerOnTheDay(unittest.TestCase):
     for good, since Set Ups' day picks go after two weeks. Names made up."""
     TODAY = '2026-12-04'
 
+    def setUp(self):
+        # The standing trainer is off for now (Dec 17 2026); checked here as it comes back.
+        p = mock.patch.object(TH, 'STANDING_TRAINER', True)
+        p.start(); self.addCleanup(p.stop)
+
     def rows(self, *names, side='foh'):
         return [[n, side, 'OMD', 120, 0] for n in names]
 

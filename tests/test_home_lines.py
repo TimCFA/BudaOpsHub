@@ -7,6 +7,7 @@ import re
 import subprocess
 import unittest
 from datetime import date
+from unittest import mock
 
 from flask import Flask
 
@@ -79,8 +80,11 @@ class Rules(unittest.TestCase):
     def test_a_trainers_new_hires(self):
         pairs = {'std||nora vale': 'Tia Wells', 'std||kai moss': 'Tia Wells', 'foh||2026-12-05||kai moss': 'Leo Park',
                  'foh||2026-12-05||rae quill': 'Tia Wells', 'foh||2026-12-04||bo stone': 'Tia Wells'}
-        got = home_lines.trainees_of('Tia Wells', pairs, [{'name': 'Nora Vale', 'day': 12}], '2026-12-05')
+        with mock.patch.object(home_lines.trainee_hours, 'STANDING_TRAINER', True):   # as it comes back
+            got = home_lines.trainees_of('Tia Wells', pairs, [{'name': 'Nora Vale', 'day': 12}], '2026-12-05')
         self.assertEqual(got, [{'name': 'rae quill', 'day': None}, {'name': 'nora vale', 'day': 12}])   # today's pick took Kai
+        got = home_lines.trainees_of('Tia Wells', pairs, [{'name': 'Nora Vale', 'day': 12}], '2026-12-05')
+        self.assertEqual(got, [{'name': 'rae quill', 'day': None}])   # the standing trainer is off for now (Dec 17 2026)
 
     def test_todays_huddles(self):
         wins = [('Breakfast', 100, 200, 70), ('Lunch', 200, 300, 170)]

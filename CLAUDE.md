@@ -2079,7 +2079,11 @@ no PEA, and the days without one. The tile stays the other tiles' shade
 when PEAs are missing (Tim, Dec 9 2026: "I don't like it being red if we
 miss a single submission"), green when every shift has one. The trainer is Set Ups' pairing
 (`trainPairs`: the day's pick, else the standing trainer when both worked
-that side that day; `day_trainers`), kept for good beside the hours under
+that side that day; `day_trainers`; the standing trainer is off for now,
+Tim, Dec 17 2026: "we probably don't need that functionality at all for
+the moment": no "Keep for 30 days" on Set Ups, no `std||` key read and any
+left cleared, `NH_STANDING_SHOWN` in new-hires.js and
+`trainee_hours.STANDING_TRAINER` bring it back), kept for good beside the hours under
 `training/trainers/<date>` because day picks go after two weeks; a day
 with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
 that day still counts.
