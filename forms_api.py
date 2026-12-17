@@ -3,7 +3,8 @@ hub. The page draws every form from static/forms/form-definitions.js
 (forms-engine.js); this is the server side the engine talks to, at
 /api/forms:
 
-  POST /submit                           anyone signed in (a leader-only form needs a leader)
+  POST /submit                           anyone signed in (a leader-only form needs a leader); a public form (the
+                                         Applicant Questionnaire, /apply) with no sign-in
   GET  /open/<form>                      a staged form's open visits (the vendor log)
   POST /<form>/<id>/stage/<stage>        finish a staged visit (check out)
   GET  /submissions?formId&status&store  the inbox
@@ -158,7 +159,8 @@ def _inbox_reader():
 
 # Sensitive forms the Admin Team reads too (Tim, Oct 22 2026: injury reports
 # go to directors and admin); the other sensitive ones stay with directors.
-ADMIN_READS_SENSITIVE = ('injury_report',)
+# The Admin Team also keeps the applicants' questionnaires (hiring; Tim, Dec 17 2026).
+ADMIN_READS_SENSITIVE = ('injury_report', 'applicant')
 
 def _can_read(meta, form_id='', who=None):
     who = who or _inbox_reader()
@@ -463,8 +465,6 @@ def register(app, client_ip):
 
     @app.route('/api/forms/submit', methods=['POST'])
     def forms_submit():
-        if not _signed_in():
-            return jsonify({'error': 'Sign in to send a form.'}), 401
         p = body()
         if p is None:
             return jsonify({'error': 'That is too much to send at once. Try fewer photos.'}), 413
@@ -472,6 +472,14 @@ def register(app, client_ip):
         meta = _meta(form_id) if ID_RE.match(form_id) else None
         if not meta or meta.get('hidden'):
             return jsonify({'error': 'Unknown form'}), 404
+        # Every form takes a sign-in but the public ones (the Applicant
+        # Questionnaire, Tim, Dec 17 2026: someone applying has no PIN), and
+        # a public form takes no files.
+        public = bool(meta.get('public')) and not meta.get('custom')
+        if not _signed_in() and not public:
+            return jsonify({'error': 'Sign in to send a form.'}), 401
+        if public and p.get('files'):
+            return jsonify({'error': 'This form takes no files.'}), 400
         if meta.get('stages') and p.get('stage') not in (None, meta['stages'][0]):
             return jsonify({'error': 'Start with the first step'}), 400
         values = _clean_values(p.get('values'))

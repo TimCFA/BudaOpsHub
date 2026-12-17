@@ -810,6 +810,21 @@ def serve_html():
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
+# The applicants' page (Tim, Dec 17 2026): the Applicant Questionnaire alone,
+# no sign-in and none of the hub around it (static/apply.html, apply.js).
+_APPLY_HTML = {}
+
+@app.route('/apply', strict_slashes=False)
+def serve_apply():
+    if BUILD not in _APPLY_HTML:
+        with open(os.path.join(app.static_folder, 'apply.html'), encoding='utf-8') as f:
+            html = _STAMP_RE.sub(lambda m: f'{m.group(1)}?v={_file_stamp(m.group(2)) or BUILD}"', f.read())
+        _APPLY_HTML.clear()
+        _APPLY_HTML[BUILD] = html
+    resp = Response(_APPLY_HTML[BUILD], mimetype='text/html')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
 # Old addresses that still open their page (page-links.js PL_OLD_PATHS).
 OLD_PAGE_PATHS = ('/scoreboard',)
 
@@ -1246,7 +1261,8 @@ OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', 
             '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
             '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
             '/api/health/stuck',   # a page that stopped taking taps says so (stuck-check.js): written, never read back
-            '/api/setup-feed', '/api/briefing'}   # read by token, never by a phone (_feed_token_matches)
+            '/api/setup-feed', '/api/briefing',   # read by token, never by a phone (_feed_token_matches)
+            '/api/forms/submit'}   # the Applicant Questionnaire (/apply) needs no sign-in; every other form still does (forms_api.py)
 OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
 
 def _locked_out():

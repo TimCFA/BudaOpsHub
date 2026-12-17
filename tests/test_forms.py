@@ -241,8 +241,8 @@ class InStep(unittest.TestCase):
     def test_server_rules_match_the_definitions(self):
         out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'forms_meta.js')], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), forms_api.BUILT_IN, 'run: node tools/forms_meta.js > forms_meta.json')
-        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['harassment_report', 'injury_report', 'termination'])
-        self.assertEqual(len(forms_api.BUILT_IN), 17)
+        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['applicant', 'harassment_report', 'injury_report', 'termination'])
+        self.assertEqual(len(forms_api.BUILT_IN), 18)   # the Applicant Questionnaire, Dec 17 2026
         # Two Connecteam forms added (Tim, Oct 23 2026): everyone can fill them in.
         for fid in ('clockout_exception', 'time_punch'):
             self.assertEqual((forms_api.BUILT_IN[fid]['audience'], forms_api.BUILT_IN[fid]['sensitive']), ('all', False))
@@ -592,3 +592,61 @@ process.stdout.write(JSON.stringify({banner,asked,name:name?name.value||null:nul
         self.assertIn("if(fmPending && fmSignedIn() && fmApp)", forms)
         # A one-store question draws nothing (it used to print "null" on the page).
         self.assertIn('var el = renderField(f); if (el) form.append(el);', read('static', 'forms', 'forms-engine.js'))
+
+
+class ApplicantQuestionnaire(Base):
+    """Tim, Dec 17 2026: the store's Google form "Applicant Questionnaire",
+    filled in before the 1:1 interview; he picked its own page with no
+    sign-in (/apply). Every other form still takes one."""
+
+    ANSWERS = {'email': 'sam@example.com', 'name': 'Sam Applicant', 'age16': True, 'age18': False, 'phone': '512-555-0100',
+               'position': 'foh', 'location': 'either', 'mon': 'Open', 'tue': '3 PM - close', 'wed': 'Open', 'thu': 'Open', 'fri': 'Open',
+               'seasonal': 'None', 'hours': '20-25', 'shirt': 'M', 'fit': 'men', 'm_waist': '32', 'agree': 'yes'}
+
+    def test_sent_with_no_sign_in_and_read_by_directors_and_admin(self):
+        meta = forms_api.BUILT_IN['applicant']
+        self.assertEqual((meta['public'], meta['sensitive'], meta['files']), (True, True, {}))
+        r = self.send(client(), 'applicant', self.ANSWERS)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        rec = TREE['forms']['subs']['applicant'][sid]
+        self.assertEqual((rec['submittedBy'], rec['values']['position']), ('Sam Applicant', 'foh'))
+        self.assertNotIn('signedIn', rec)
+        for who in (DIRECTOR, ADMIN):
+            self.assertIn(sid, [i['id'] for i in client(**who).get('/api/forms/submissions?formId=applicant').get_json()['items']])
+        self.assertNotIn(sid, [i['id'] for i in client(**MANAGER).get('/api/forms/submissions?formId=applicant').get_json()['items']])
+        # No files, even if someone tries.
+        self.assertEqual(self.send(client(), 'applicant', self.ANSWERS, {'x': [png()]}).status_code, 400)
+
+    def test_with_require_sign_in_on_too(self):
+        was = appmod._require_sign_in
+        appmod._require_sign_in = lambda: True
+        try:
+            self.assertEqual(self.send(client(), 'applicant', self.ANSWERS).status_code, 200)
+            r = self.send(client(), 'ask_hr', {'store': 'buda', 'name': 'Jordan Testcase', 'topic': 'payroll', 'question': 'x'})
+            self.assertEqual(r.status_code, 401)
+        finally:
+            appmod._require_sign_in = was
+
+    def test_its_own_page(self):
+        r = client().get('/apply')
+        self.assertEqual(r.status_code, 200)
+        page = r.get_data(as_text=True)
+        for src in ('/static/forms/form-definitions.js', '/static/forms/forms-engine.js', '/static/js/apply.js', '/static/css/apply.css'):
+            self.assertIn(src, page)
+        js = read('static', 'js', 'apply.js')
+        self.assertIn("d.id === 'applicant'", js)
+        self.assertIn('single: true', js)
+        # In Forms only leaders see it, and a leader's name never fills the applicant's.
+        self.assertIn('!d.public || fmIsLeader()', read('static', 'js', 'forms.js'))
+        self.assertIn("opts.me && !def.public", read('static', 'forms', 'forms-engine.js'))
+
+    def test_word_for_word_from_the_google_form(self):
+        d = read('static', 'forms', 'form-definitions.js')
+        for line in ('Shifts at Chick-fil-A Buda begin as early as 5:30 AM and end as late as 11:30 PM.',
+                     'We require Saturdays to be open availability throughout the team to ensure rotations.',
+                     'Availability changes are limited to twice per year (Fall and Spring).',
+                     'Your initial availability must remain the same for your first 6 months of employment.',
+                     'Kitchen team members must be 18 years of age or older.',
+                     'drive.google.com/file/d/16uUPx6sDG9q9CfWE3Dxg1o7InZ6lE4kA'):
+            self.assertIn(line, d)

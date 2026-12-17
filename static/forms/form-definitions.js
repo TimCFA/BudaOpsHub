@@ -702,6 +702,91 @@
           help: 'Optional, but a picture of the screen helps a lot.', help_es: 'Opcional, pero una foto de la pantalla ayuda mucho.' },
         { id: 'name', type: 'person', role: 'submitter', remember: 'name', label: 'Your name', label_es: 'Tu nombre', required: true }
       ]
+    },
+
+    /* ------------------------------------------------------------------ */
+    /* Applicant Questionnaire (Tim, Dec 17 2026, from the store's Google   */
+    /* form): filled in by someone applying, before their 1:1 interview.   */
+    /* `public`: the one form sent with no sign-in, from its own page,     */
+    /* /apply (static/apply.html); in Forms only leaders see it. Nothing   */
+    /* kept on the device (a shared iPad). Read by directors and the Admin */
+    /* Team (forms_api.py ADMIN_READS_SENSITIVE).                          */
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'applicant', version: 1, category: 'people', icon: 'users', public: true, sensitive: true, noDraft: true, noRemember: true,
+      title: 'Applicant Questionnaire', title_es: 'Cuestionario para solicitantes',
+      blurb: 'For applicants, before their interview. Open it at /apply', blurb_es: 'Para solicitantes, antes de su entrevista. Ábrelo en /apply',
+      keywords: ['applicant', 'application', 'apply', 'interview', 'hiring', 'hire', 'questionnaire', 'solicitante', 'solicitud', 'entrevista'],
+      intro: 'Welcome! Please fill this out before your 1:1 interview. We will be with you shortly. Thank you!',
+      intro_es: '¡Bienvenido! Por favor, complete este cuestionario antes de su entrevista individual. Nos pondremos en contacto con usted en breve. ¡Gracias!',
+      successText: 'Thank you! A leader will be with you shortly for your interview.', successText_es: '¡Gracias! Un líder estará con usted en breve para su entrevista.',
+      submitLabel: 'Send my answers', submitLabel_es: 'Enviar mis respuestas',
+      inboxSummary: ['name', 'position', 'location', 'hours'],
+      fields: [
+        { type: 'info', label: 'Pay scale', label_es: 'Escala de pago',
+          text: ['Our pay scale, with what each level asks of your availability.'],
+          text_es: ['Nuestra escala de pago, con la disponibilidad que pide cada nivel.'],
+          link: 'https://drive.google.com/file/d/16uUPx6sDG9q9CfWE3Dxg1o7InZ6lE4kA/view?usp=drive_link', linkLabel: 'Open the pay scale', linkLabel_es: 'Ver la escala de pago' },
+        { id: 'email', type: 'email', label: 'Email', label_es: 'Correo electrónico', required: true },
+        { id: 'name', type: 'person', role: 'submitter', label: 'First and last name', label_es: 'Nombre y apellido', required: true },
+        { id: 'age16', type: 'yesno', label: 'Are you 16 years or older?', label_es: '¿Tienes 16 años o más?', required: true },
+        { id: 'age18', type: 'yesno', label: 'Are you 18 years or older?', label_es: '¿Tienes 18 años o más?', required: true,
+          help: 'Kitchen team members must be 18 years of age or older.', help_es: 'Los miembros de cocina deben tener mínimo 18 años.' },
+        { id: 'phone', type: 'phone', label: 'Phone number', label_es: 'Número de teléfono', required: true },
+        { id: 'position', type: 'choice', style: 'list', label: 'Position', label_es: 'Posición', required: true, options: [
+          { v: 'foh', l: 'FOH: Front of House Team Member', l_es: 'FOH: Miembro de equipo de frente' },
+          { v: 'boh', l: 'BOH: Back of House Team Member', l_es: 'BOH: Miembro de equipo de cocina' }] },
+        { id: 'location', type: 'choice', style: 'list', label: 'Location preference', label_es: 'Preferencia de ubicación', required: true, options: [
+          { v: 'buda', l: 'Buda (IH 35)', l_es: 'Buda (IH 35)' },
+          { v: 'west_buda', l: 'West Buda (FM 1626)', l_es: 'West Buda (FM 1626)' },
+          { v: 'either', l: 'Either', l_es: 'Cualquiera' }] },
+        { type: 'info', label: 'Availability', label_es: 'Disponibilidad',
+          text: ['Please give your hours of availability for each day of the week. Shifts at Chick-fil-A Buda begin as early as 5:30 AM and end as late as 11:30 PM.',
+            'Note: your pay potential is directly related to your availability. Applicants with greater availability and flexibility are more likely to be considered for hire.'],
+          text_es: ['Por favor, indique sus horas de disponibilidad para cada día de la semana. Los turnos en Chick-fil-A Buda pueden comenzar tan temprano como a las 5:30 AM y terminar tan tarde como a las 11:30 PM.',
+            'Nota: su potencial de pago está directamente relacionado con su disponibilidad. Los solicitantes con mayor disponibilidad y flexibilidad tienen más probabilidades de ser considerados para oportunidades con mejor paga.'],
+          bullets: ['Monday to Thursday: 6:00 AM – 10:00 PM', 'Friday and Saturday: 6:00 AM – 11:00 PM', 'Closed on Sundays'],
+          bullets_es: ['Lunes a jueves: 6:00 AM – 10:00 PM', 'Viernes y sábado: 6:00 AM – 11:00 PM', 'Cerrado los domingos'] },
+        { id: 'mon', type: 'text', label: 'Monday', label_es: 'Lunes', required: true, placeholder: 'e.g. 6:00 AM – 2:00 PM, or Open', placeholder_es: 'ej. 6:00 AM – 2:00 PM, o Abierto' },
+        { id: 'tue', type: 'text', label: 'Tuesday', label_es: 'Martes', required: true, placeholder: 'e.g. 6:00 AM – 2:00 PM, or Open', placeholder_es: 'ej. 6:00 AM – 2:00 PM, o Abierto' },
+        { id: 'wed', type: 'text', label: 'Wednesday', label_es: 'Miércoles', required: true, placeholder: 'e.g. 6:00 AM – 2:00 PM, or Open', placeholder_es: 'ej. 6:00 AM – 2:00 PM, o Abierto' },
+        { id: 'thu', type: 'text', label: 'Thursday', label_es: 'Jueves', required: true, placeholder: 'e.g. 6:00 AM – 2:00 PM, or Open', placeholder_es: 'ej. 6:00 AM – 2:00 PM, o Abierto' },
+        { id: 'fri', type: 'text', label: 'Friday', label_es: 'Viernes', required: true, placeholder: 'e.g. 6:00 AM – 2:00 PM, or Open', placeholder_es: 'ej. 6:00 AM – 2:00 PM, o Abierto' },
+        { type: 'info', label: 'Saturday: open availability (required)', label_es: 'Sábado: disponibilidad abierta (requerida)',
+          text: ['We require Saturdays to be open availability throughout the team to ensure rotations.'],
+          text_es: ['Requerimos que los sábados haya disponibilidad abierta en todo el equipo para garantizar las rotaciones.'] },
+        { id: 'seasonal', type: 'textarea', label: 'Do you have any obligations or commitments that will affect your schedule seasonally? Please list them.',
+          label_es: '¿Tiene obligaciones o compromisos que afectarían su horario por temporada? Por favor, enumérelos.', required: true,
+          placeholder: 'e.g. school sports in the spring, or None', placeholder_es: 'ej. deportes escolares en primavera, o Ninguno' },
+        { id: 'hours', type: 'choice', style: 'chips', label: 'Desired hours per week', label_es: 'Cantidad deseada de horas por semana', required: true, options: [
+          { v: '15-20', l: '15-20' }, { v: '20-25', l: '20-25' }, { v: '25-30', l: '25-30' }, { v: '30-40', l: '30-40' }, { v: '40+', l: '40+' }] },
+        { id: 'shirt', type: 'choice', style: 'chips', label: 'Shirt size', label_es: 'Talla de camisa', required: true, options: [
+          { v: 'S', l: 'S' }, { v: 'M', l: 'M' }, { v: 'L', l: 'L' }, { v: 'XL', l: 'XL' }, { v: '2XL', l: '2XL' }, { v: '3XL', l: '3XL' }, { v: '4XL', l: '4XL' }, { v: '5XL', l: '5XL' }] },
+        // The Google form asked women's and men's sizes one after the other;
+        // here one pick shows the three that apply.
+        { id: 'fit', type: 'choice', style: 'chips', label: 'Uniform pants and belt', label_es: 'Pantalón y cinturón del uniforme', options: [
+          { v: 'women', l: "Women's sizes", l_es: 'Tallas de mujer' }, { v: 'men', l: "Men's sizes", l_es: 'Tallas de hombre' }] },
+        { id: 'g_women', type: 'group', plain: true, showIf: { field: 'fit', eq: 'women' }, fields: [
+          { id: 'w_waist', type: 'choice', style: 'chips', label: "Women's pant size (waist)", label_es: 'Talla de pantalón de mujer (cintura)', options: [{ v: '00', l: '00' }, { v: '0', l: '0' }, { v: '2', l: '2' }, { v: '4', l: '4' }, { v: '6', l: '6' }, { v: '8', l: '8' }, { v: '10', l: '10' }, { v: '12', l: '12' }, { v: '14', l: '14' }, { v: '16', l: '16' }, { v: '18', l: '18' }, { v: '20', l: '20' }, { v: '22', l: '22' }] },
+          { id: 'w_length', type: 'choice', style: 'chips', label: "Women's pant size (length)", label_es: 'Talla de pantalón de mujer (longitud)', options: [{ v: '29', l: '29' }, { v: '31', l: '31' }, { v: '33', l: '33' }] },
+          { id: 'w_belt', type: 'choice', style: 'chips', label: "Women's belt size", label_es: 'Tamaño del cinturón de mujer', options: [{ v: 'S', l: 'S' }, { v: 'M', l: 'M' }, { v: 'L', l: 'L' }] }
+        ] },
+        { id: 'g_men', type: 'group', plain: true, showIf: { field: 'fit', eq: 'men' }, fields: [
+          { id: 'm_waist', type: 'choice', style: 'chips', label: "Men's pant size (waist)", label_es: 'Talla de pantalón de hombre (cintura)', options: [{ v: '28', l: '28' }, { v: '30', l: '30' }, { v: '32', l: '32' }, { v: '34', l: '34' }, { v: '36', l: '36' }, { v: '38', l: '38' }, { v: '40', l: '40' }, { v: '42', l: '42' }, { v: '44', l: '44' }, { v: '46', l: '46' }] },
+          { id: 'm_length', type: 'choice', style: 'chips', label: "Men's pant size (length)", label_es: 'Talla de pantalón de hombre (longitud)', options: [{ v: '30', l: '30' }, { v: '32', l: '32' }, { v: '34', l: '34' }, { v: '36', l: '36' }] },
+          { id: 'm_belt', type: 'choice', style: 'chips', label: "Men's belt size", label_es: 'Talla de cinturón de hombre', options: [{ v: 'S', l: 'S' }, { v: 'M', l: 'M' }, { v: 'L', l: 'L' }] }
+        ] },
+        { type: 'info', label: 'Your availability', label_es: 'Tu disponibilidad',
+          text: ['We allow requests for time off outside of your typical availability, and we want to offer flexibility so you can balance work with your other commitments. However, please note that your availability is directly tied to both your pay rate and continued employment.',
+            'By providing your availability, you acknowledge that it is a condition of your employment and pay rate, and you agree to the requirements and commitments regarding availability changes.'],
+          text_es: ['Aceptamos solicitudes de tiempo libre fuera de tu disponibilidad típica, y queremos ofrecerte flexibilidad para que puedas equilibrar tu trabajo con otros compromisos. Sin embargo, ten en cuenta que tu disponibilidad está directamente vinculada tanto a tu tarifa de pago como a la continuidad de tu empleo.',
+            'Al proporcionar tu disponibilidad, reconoces que esta es una condición de tu empleo y de tu tarifa de pago, y aceptas los requisitos y compromisos relacionados con los cambios de disponibilidad.'],
+          bullets: ['Availability changes are limited to twice per year (Fall and Spring).', 'Your initial availability must remain the same for your first 6 months of employment.'],
+          bullets_es: ['Los cambios de disponibilidad están limitados a dos veces por año (otoño y primavera).', 'Tu disponibilidad inicial debe permanecer igual durante tus primeros 6 meses de empleo.'] },
+        { id: 'agree', type: 'choice', style: 'list', label: 'Do you understand and agree?', label_es: '¿Lo entiendes y estás de acuerdo?', required: true, options: [
+          { v: 'yes', l: 'Yes, I understand and agree.', l_es: 'Sí, lo entiendo y estoy de acuerdo.' },
+          { v: 'no', l: 'No, I do not understand or agree.', l_es: 'No, no entiendo ni estoy de acuerdo.' }] }
+      ]
     }
   ];
 
