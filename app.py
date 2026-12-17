@@ -72,6 +72,7 @@ MANAGER_ONLY_KEYS = {
     'deletedProductIds', 'productFixesVersion', 'productCategoryOrder',
     'lxPillars', 'lxMetrics', 'lxLastUpdated', 'lxQuarters',
     'gxData', 'txData', 'homeData', 'storeEvents', 'directors', 'leaderRoster', 'peaGoals',
+    'kitchenPages',    # who sees the kitchen pages, past the rosters' side (Team and sign-in; Tim, Dec 17 2026)
     'positionLists',   # Set Ups' positions per daypart: directors and the Admin Team (Tim, Oct 30 2026)
     'peaRatings', 'peaNameAliases',
     'dataUploadLog', 'dataUploadSettings', 'productivityProfiles', 'reportData',
@@ -156,7 +157,7 @@ STATE_SECTIONS = {
                 'productCategoryOrder', 'lxPillars', 'lxMetrics', 'lxLastUpdated', 'gxData', 'txData',
                 'homeData', 'dataUploadLog', 'dataUploadSettings', 'productivityProfiles', 'reportData',
                 'launchMode', 'storeEvents', 'directors', 'leaderRoster', 'peaGoals', 'safeOrderSettings',
-                'positionLists'],
+                'positionLists', 'kitchenPages'],
     'pea': ['peaRatings', 'peaNameAliases'],
     'rosters': ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',

@@ -13,7 +13,7 @@ const STATE_SECTIONS = {
             'productCategoryOrder', 'lxPillars', 'lxMetrics', 'lxLastUpdated', 'gxData', 'txData',
             'homeData', 'dataUploadLog', 'dataUploadSettings', 'productivityProfiles', 'reportData',
             'launchMode', 'storeEvents', 'directors', 'leaderRoster', 'peaGoals', 'safeOrderSettings',
-            'positionLists'],
+            'positionLists', 'kitchenPages'],
   pea: ['peaRatings', 'peaNameAliases'],
   rosters: ['fohRoster', 'bohRoster', 'rosterPosted', 'truckShifts', 'adminShifts'],
   setups: ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
@@ -167,7 +167,7 @@ function stateSnapshot(){
     prepBuffers, prepSoldEntries, prepWasteEntries, prepStockoutEvents, prepHistorySeeded, prepMade, cemEntries, foodSafetyWalkthroughs, setupHistory, peaRatings, peaNameAliases, numbersHistory, setupDayTypes, dataUploadLog, dataUploadSettings, productivityProfiles, reportData, launchMode, prepTimes, prepTimers,
     salesHistory, forecastSettings, forecastLog, daypartWeeks, zoneOwners, posNotes, callIns, roleBoards, trainPairs, storeEvents, truckShifts,
     uniformOrders, uniformCatalog, directors, adminShifts, leaderNotes, leaderRoster, peaGoals, leaderFocus, teamNotes, safeOrderSettings,
-    positionLists, pointsRecords, pointsUploads, pointsSettings, pointsTeam, pointsMemos, lxQuarters, safeOrders
+    positionLists, pointsRecords, kitchenPages, pointsUploads, pointsSettings, pointsTeam, pointsMemos, lxQuarters, safeOrders
   };
 }
 
@@ -733,6 +733,8 @@ function applyStateData(data){
   safeOrderSettings = (data.safeOrderSettings && typeof data.safeOrderSettings === 'object' && !Array.isArray(data.safeOrderSettings)) ? data.safeOrderSettings : {};
   // Set Ups' positions per daypart, as directors arranged them (positions-editor.js).
   positionLists = (data.positionLists && typeof data.positionLists === 'object' && !Array.isArray(data.positionLists)) ? data.positionLists : {};
+  // Who sees the kitchen pages past the rosters' side (sign-in.js siKitchenPagesShown; Team and sign-in).
+  kitchenPages = (data.kitchenPages && typeof data.kitchenPages === 'object' && !Array.isArray(data.kitchenPages)) ? data.kitchenPages : {};
   if(typeof posApplyLists === 'function') posApplyLists();
   safeOrders = Array.isArray(data.safeOrders) ? data.safeOrders : [];
   if(typeof renderSafeOrder === 'function') renderSafeOrder();

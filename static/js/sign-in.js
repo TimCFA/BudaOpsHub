@@ -61,6 +61,34 @@ function siLeadOrUp(){
 function siTimersOpen(){
   return siLeadOrUp() || !!siIdentity.device;
 }
+// Kitchen pages (Tim, Dec 17 2026: Food Safety and the Prep Board are "not
+// relevant" to some team members and "unnecessary clutter", but stay on the
+// kitchen team's pages; he picked "the hub decides by side, with
+// exceptions"): Team Leads and up, the shared store devices and a device
+// nobody signed in on (the kitchen iPad) always have them; a Team Member or
+// Trainer has them unless the rosters say they work the front (Profiles'
+// pfSideOf: most of their shifts there). Someone the rosters don't know yet
+// keeps them. A person's own switch on Manage → Team and sign-in
+// (`kitchenPages`: 'always' or 'never', a manager-only key) goes over the
+// rosters. A look only, not a lock: nothing on these pages is private. It
+// reads siIdentity, so View as shows the person's own.
+const SI_KITCHEN_VIEWS = ['foodsafety', 'prepboard'];
+function siKitchenPick(name){
+  const picks = (typeof kitchenPages !== 'undefined' && kitchenPages && typeof kitchenPages === 'object') ? kitchenPages : {};
+  if(!name) return '';
+  const key = Object.keys(picks).find(k => siSamePerson(k, name));
+  const v = key ? picks[key] : '';
+  return v === 'always' || v === 'never' ? v : '';
+}
+function siKitchenSide(name){
+  return typeof pfSideOf === 'function' ? pfSideOf(name) : '';
+}
+function siKitchenPagesShown(){
+  if(siLeadOrUp() || siIdentity.device || !siIdentity.name) return true;
+  const pick = siKitchenPick(siIdentity.name);
+  if(pick) return pick === 'always';
+  return siKitchenSide(siIdentity.name) !== 'foh';
+}
 // ===== Role areas (Tim, Dec 11 2026) =====
 // A Team Lead's focus on the leader list (leaderRoster, Manage → Team and
 // sign-in; only directors, the Admin Team and the manager PIN change it)

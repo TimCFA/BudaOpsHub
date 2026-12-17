@@ -1049,6 +1049,24 @@ can reset (a store device with nobody signed in names who did it); Team
 Leads and up hand off and change the timers. FOH only, so English only. `FOH_DAYPARTS` in timers_api.py must
 match `fohDayparts` in zone-reset.js (tests/test_timers.py checks).
 
+## Kitchen pages
+
+Food Safety and the Prep Board by side (Tim, Dec 17 2026: "not relevant to
+them and is unnecessary clutter, but i don't want to remove those things
+from our BOH team members pages"; he picked "the hub decides by side, with
+exceptions"): Team Leads and up, a manager session, the shared store devices
+and a device nobody signed in on (the kitchen iPad) always have them; a Team
+Member or Trainer has them unless the rosters the phone holds say they work
+the front (`pfSideOf`, most of their shifts), and someone the rosters don't
+know yet keeps them (`siKitchenPagesShown` in sign-in.js, which `can()`,
+Hub, search, go-tos, the sidebar, the Lists pills and the address follow).
+Each Team Member's and Trainer's row on Manage → Team and sign-in has "Food
+Safety and Prep Board": Automatic, Always or Never (`kitchenPages`, a
+manager-only key in the manager section, by name; `tlKitchenHtml`). A look,
+not a lock: the pages hold nothing private and the server doesn't refuse
+them. Reads siIdentity, so View as shows the person's own. Tests:
+`tests/test_kitchen_pages.py`.
+
 ## Huddle
 
 The Huddle page under Lists (OE on the full site) is the huddle for each
