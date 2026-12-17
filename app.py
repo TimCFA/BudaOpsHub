@@ -538,7 +538,76 @@ def _write_section(name, section_dict, ops=None):
         new_canon = canon(section_dict)
         if old is None or old['canon'] != new_canon:
             _cache[name] = {'data': section_dict, 'ver': _new_version(), 'canon': new_canon}
+            if old is not None and ops is not None and not rebuilt:
+                _delta_note(name, old['ver'], _cache[name]['ver'], ops)
         return rebuilt
+
+# ===== SYNC BY CHANGES (Dec 17 2026) =====
+# Render's bandwidth (Tim, Dec 17 2026: the Hobby plan's 5 GB a month ran
+# out on the 17th). Every phone and store iPad asks /api/state/sync every 30
+# seconds, and a zone tick or a Set Ups spot on any one of them sent every
+# other one the whole section again (Set Ups ~14 KB zipped, zone ticks ~9 KB),
+# hundreds of times a day each. Now the server keeps the last changes saved
+# to each section (the very changes /api/state/patch applied), and a page that
+# asks for them (`deltas`) gets those in place of the section when it holds a
+# version they start from. A checksum of the section as it now stands rides
+# along (`sum`); a page that doesn't arrive at it asks for the whole section
+# again, so the worst case is what was sent before. Anything that changes a
+# section another way (a whole save, a re-read, the 14-day trim) leaves no
+# changes to follow, and the section goes whole as before.
+STATE_DELTAS_KEPT = 120              # changes kept a section
+STATE_DELTA_BYTES = 400 * 1024       # and at most this much of them
+_deltas = {}                         # section -> [(from ver, to ver, ops, bytes)], oldest first
+_delta_sums = {}                     # section -> (ver, sum) of the latest
+
+def _delta_note(name, from_ver, to_ver, ops):
+    # Under _state_lock (from _write_section).
+    size = len(_dumps(ops))
+    log = _deltas.setdefault(name, [])
+    log.append((from_ver, to_ver, ops, size))
+    total = sum(e[3] for e in log)
+    while log and (len(log) > STATE_DELTAS_KEPT or total > STATE_DELTA_BYTES):
+        total -= log.pop(0)[3]
+
+def state_sum(text):
+    """FNV-1a (32 bit) of a section's canon, as UTF-8: the page works out
+    the same (stateSum in state-patch.js)."""
+    h = 0x811c9dc5
+    for b in text.encode('utf-8'):
+        h = ((h ^ b) * 0x01000193) & 0xffffffff
+    return format(h, '08x')
+
+def _section_sum(name):
+    entry = _cache[name]
+    hit = _delta_sums.get(name)
+    if not hit or hit[0] != entry['ver']:
+        hit = (entry['ver'], state_sum(entry['canon']))
+        _delta_sums[name] = hit
+    return hit[1]
+
+def _state_deltas(have, names):
+    """{section: {'ops', 'sum'}} for each of names this session may have
+    changes for (under _state_lock): the page holds a version the kept
+    changes lead on from, and they are smaller than the section."""
+    out = {}
+    for name in names:
+        entry = _cache.get(name)
+        if not entry or name not in _deltas:
+            continue
+        if name == 'waste' and not session.get('manager'):
+            continue                 # a team device holds a trimmed copy (_section_for_session)
+        if name in PRIVATE_SECTIONS and not session.get('manager'):
+            continue
+        after = {e[0]: e for e in _deltas[name]}
+        ver, ops, size = have.get(name), [], 0
+        while ver in after and ver != entry['ver'] and len(ops) <= STATE_DELTAS_KEPT * 8:
+            _, ver, step, n = after[ver]
+            ops.extend(step)
+            size += n
+        if ver != entry['ver'] or not ops or size * 2 > len(entry['canon']):
+            continue
+        out[name] = {'ops': ops, 'sum': _section_sum(name)}
+    return out
 
 def _gate_section(name, new_section, old_section):
     """A save without a manager session keeps the stored manager-only
@@ -634,7 +703,7 @@ else:
 # "w:"), added to Hub Health's day record (fbDown, bytes; fbCalls) and
 # logged each hour, so the next question is answered by numbers. The size
 # is the reply's body as read, before Firebase's own overhead.
-_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'logged': time.time()}
+_fb_meter = {'lock': threading.Lock(), 'down': {}, 'calls': {}, 'out': {}, 'outCalls': {}, 'logged': time.time()}
 FB_METER_LOG_SECONDS = 3600
 
 
@@ -665,15 +734,20 @@ def _fb_meter_note(method, url, resp):
 def _fb_meter_flush():
     """Log the counts since the last time and add them to Hub Health's day."""
     with _fb_meter['lock']:
-        down, calls = _fb_meter['down'], _fb_meter['calls']
-        _fb_meter.update(down={}, calls={}, logged=time.time())
-    if not down:
+        down, calls, out, out_calls = _fb_meter['down'], _fb_meter['calls'], _fb_meter['out'], _fb_meter['outCalls']
+        _fb_meter.update(down={}, calls={}, out={}, outCalls={}, logged=time.time())
+    if not down and not out:
         return
-    top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
-    print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
-          + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    if down:
+        top = sorted(down.items(), key=lambda kv: -kv[1])[:8]
+        print(f"[DOWNLOADS] {sum(down.values()) / 1e6:.1f} MB since the last note: "
+              + ', '.join(f'{k} {v / 1e6:.2f} MB/{calls.get(k, 0)}' for k, v in top))
+    if out:
+        top = sorted(out.items(), key=lambda kv: -kv[1])[:8]
+        print(f"[SENT] {sum(out.values()) / 1e6:.1f} MB to the phones since the last note: "
+              + ', '.join(f'{k} {v / 1e6:.2f} MB/{out_calls.get(k, 0)}' for k, v in top))
     try:
-        _health_note({'fbDown': down, 'fbCalls': calls})
+        _health_note({'fbDown': down, 'fbCalls': calls, 'webOut': out, 'webCalls': out_calls})
     except Exception as e:
         print(f'[DOWNLOADS] not noted: {type(e).__name__}')
 
@@ -697,6 +771,66 @@ def _fb_meter_install():
 
 
 _fb_meter_install()
+
+# What the server sends the phones (Dec 17 2026: Render's Hobby plan allows
+# 5 GB a month and charges past it; it ran out on the 17th). Counted by kind
+# of reply as the bytes on the wire, about: a zipped reply as sent, a text
+# reply Render zips on its way out at what zipping makes of it, plus a few
+# hundred bytes of headers. Logged with [DOWNLOADS] and added to Hub
+# Health's day (webOut, bytes; webCalls), Manage → Health "Data sent".
+OUT_HEADER_BYTES = 300
+_out_zipped = {}                     # static file path -> (mtime, bytes zipped)
+_TEXT_TYPES = ('text/', 'application/json', 'application/javascript', 'image/svg')
+
+def _out_key():
+    if request.path.startswith('/static/'):
+        return 'static'
+    rule = request.url_rule.rule if request.url_rule is not None else None
+    if rule is None:
+        return 'other'
+    if not rule.startswith('/api/'):
+        return 'page'
+    return re.sub(r'[.#$\[\]]', '_', rule[len('/api/'):].replace('/', '~'))[:60]
+
+def _out_size(response):
+    if response.status_code == 304 or request.method == 'HEAD':
+        return OUT_HEADER_BYTES
+    textual = (response.mimetype or '').startswith(_TEXT_TYPES)
+    if response.direct_passthrough:
+        n = response.content_length or 0
+        if textual and request.path.startswith('/static/'):
+            full = os.path.join(app.static_folder, request.path[len('/static/'):])
+            try:
+                mtime = os.path.getmtime(full)
+                hit = _out_zipped.get(full)
+                if not hit or hit[0] != mtime:
+                    with open(full, 'rb') as f:
+                        hit = (mtime, len(gzip.compress(f.read(), compresslevel=6)))
+                    _out_zipped[full] = hit
+                n = hit[1]
+            except OSError:
+                pass
+        return n + OUT_HEADER_BYTES
+    body = response.get_data()
+    if textual and len(body) > 1400 and 'Content-Encoding' not in response.headers:
+        return len(gzip.compress(body, compresslevel=1)) + OUT_HEADER_BYTES
+    return len(body) + OUT_HEADER_BYTES
+
+@app.after_request
+def _out_meter(response):
+    # Registered before every other after_request, so it runs last and sees
+    # the reply as it goes out (zipped, cached or not).
+    try:
+        key, n = _out_key(), _out_size(response)
+    except Exception:
+        return response
+    with _fb_meter['lock']:
+        _fb_meter['out'][key] = _fb_meter['out'].get(key, 0) + n
+        _fb_meter['outCalls'][key] = _fb_meter['outCalls'].get(key, 0) + 1
+        due = time.time() - _fb_meter['logged'] >= FB_METER_LOG_SECONDS
+    if due:
+        _fb_meter_flush()
+    return response
 
 # ===== SERVE ROUTES =====
 
@@ -3319,7 +3453,11 @@ def state_sync():
             # A phone locked out holds the cut-down copy's version (ACTIVE EMPLOYEES ONLY).
             mark = OPEN_VERSION_SUFFIX if _locked_out() else ''
             names = [n for n in _cache if have.get(n) != f"{_cache[n]['ver']}{mark}" and (only is None or n in only)]
-            return jsonify(_state_reply(names))
+            deltas = _state_deltas(have, names) if body.get('deltas') is True and not mark else {}
+            reply = _state_reply([n for n in names if n not in deltas])
+            if deltas:
+                reply['deltas'] = deltas
+            return jsonify(reply)
     except Exception as e:
         print(f"[STATE SYNC ERROR] {e}")
         return jsonify({'error': 'Sync failed'}), 500
@@ -4354,8 +4492,9 @@ def health_read():
             if day in days:
                 _health_add(days[day], json.loads(json.dumps(delta)))
     with _fb_meter['lock']:
-        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls'])}
-    if meter['fbDown'] and today.isoformat() in days:
+        meter = {'fbDown': dict(_fb_meter['down']), 'fbCalls': dict(_fb_meter['calls']),
+                 'webOut': dict(_fb_meter['out']), 'webCalls': dict(_fb_meter['outCalls'])}
+    if (meter['fbDown'] or meter['webOut']) and today.isoformat() in days:
         _health_add(days[today.isoformat()], meter)   # since the last hourly note
     return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
                     'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})

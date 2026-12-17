@@ -2280,6 +2280,27 @@ falls back to the library's own conditional write. The September backup
 check in Uploads reads `appState` once a start (`_legacy_backup`), and the
 saved state is re-read every 6 hours. Tests: `tests/test_downloads.py`.
 
+## Render bandwidth
+
+Render's Hobby plan includes 5 GB a month sent to the phones, then $0.15 a
+GB (Dec 17 2026: it ran out on the 17th). Every open page asks
+`/api/state/sync` every 30 seconds, and a zone tick or a Set Ups spot on one
+phone sent every other phone and store iPad the whole section again (Set Ups
+~14 KB zipped, the lists ~9 KB). Now a sync that says `deltas` gets a
+section's changes since the version it holds in place of the section
+(app.py "SYNC BY CHANGES": the ops `/api/state/patch` applied, kept per
+section in memory, `STATE_DELTAS_KEPT`, `_state_deltas`), with a checksum of
+the section as it now stands (`state_sum`, `stateSum` in state-patch.js, the
+same canon both sides). The page puts them on `stateBase` and checks the sum
+(`stateTakeDeltas` in storage.js); a miss, or a version the changes don't
+lead on from (a whole save, a re-read, the trim, a restart), gets the whole
+section as before. Never for a team device's waste (cut to two days) or a
+locked-out phone. What the server sends is counted by kind of reply as it
+goes out, about (`_out_meter`, zipped size plus headers), logged hourly as
+`[SENT]` and shown in Manage → Health ("Data sent to phones", and "Sent" day
+by day). Anything new that polls sends only what changed. Tests:
+`tests/test_sync_deltas.py`.
+
 ## Frozen pages
 
 Tim's iPad (the Home screen app) stopped taking taps while it still

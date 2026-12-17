@@ -762,9 +762,10 @@ async function syncState(){
   if(stateSyncing || saveInFlight) return;
   stateSyncing = true;
   try{
-    const reply = await statePost('/api/state/sync', {versions: stateVersions});
+    const reply = await statePost('/api/state/sync', {versions: stateVersions, deltas: true});
     // A save that started meanwhile brings the news itself.
     if(!reply || saveInFlight) return;
+    stateTakeDeltas(reply);
     stateLastSync = Date.now();
     stateNoteBuild(reply.build);
     // Locked out since the page loaded (sign-in required switched on, or this
@@ -776,6 +777,32 @@ async function syncState(){
   } finally {
     stateSyncing = false;
   }
+}
+
+// A sync can answer with the changes to a section in place of the section
+// (Dec 17 2026, app.py "SYNC BY CHANGES": Render's bandwidth). They go onto
+// the server's copy this page last heard (stateBase), and the result joins
+// reply.sections as if it had come whole, so everything after is as before.
+// One that doesn't come to the server's checksum, or a section this page
+// never heard, is asked for whole straight away.
+function stateTakeDeltas(reply){
+  const deltas = reply && reply.deltas;
+  if(!deltas) return;
+  reply.sections = reply.sections || {};
+  let again = false;
+  Object.entries(deltas).forEach(([name, d])=>{
+    let next = null;
+    try{
+      const base = stateBase[name];
+      if(base && d && Array.isArray(d.ops)){
+        next = stateApplyOps(base, d.ops);
+        if(stateSum(stateCanon(next)) !== d.sum) next = null;
+      }
+    }catch(e){ next = null; }
+    if(next) reply.sections[name] = JSON.stringify(next);
+    else { stateVersions[name] = '?'; again = true; }
+  });
+  if(again) setTimeout(() => syncState(), 1000);
 }
 
 // Hear a section whole on the next check, whatever its version. The server
@@ -798,8 +825,9 @@ async function refreshSetups(){
   // restarting): send it now, so Refresh leaves every phone the same.
   if(stateHasUnsent()){ try{ await saveState(); }catch(e){} }
   if(!Object.keys(stateVersions).length) return {ok: false, changed: false};
-  const reply = await statePost('/api/state/sync', {versions: stateVersions, only: SETUP_REFRESH_SECTIONS});
+  const reply = await statePost('/api/state/sync', {versions: stateVersions, only: SETUP_REFRESH_SECTIONS, deltas: true});
   if(!reply) return {ok: false, changed: false};
+  stateTakeDeltas(reply);
   stateNoteBuild(reply.build);
   const changed = stateAdoptServer(reply.sections, reply.versions, null);
   return {ok: true, changed};

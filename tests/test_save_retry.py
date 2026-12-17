@@ -69,7 +69,7 @@ function phone(store){
     const document = {getElementById(){ return {style: {}}; }};
   `, ctx);
   ctx.statePost = async (path, body) => serverHandle(path, body);
-  vm.runInContext(['stateAdoptServer', 'stateAdoptLocal', 'stateReconcile', 'saveOnce', 'stateSectionSaved', 'stateHasUnsent', 'saveState', 'syncState', 'refreshSetups',
+  vm.runInContext(['stateAdoptServer', 'stateAdoptLocal', 'stateReconcile', 'saveOnce', 'stateSectionSaved', 'stateHasUnsent', 'saveState', 'syncState', 'stateTakeDeltas', 'refreshSetups',
                     'outboxWrite', 'outboxRead', 'outboxPending', 'outboxReplay'].map(fn).join('')
     + constLine('SAVE_RETRY_MS') + 'let saveInFlight = null, saveAgain = false, saveRetryTimer = null, saveRetryN = 0, outboxCarry = null;' + constLine('SETUP_REFRESH_SECTIONS')
     + constLine('OUTBOX_KEY') + constLine('OUTBOX_MAX_AGE') + constLine('OUTBOX_SETS_AGE'), ctx);
