@@ -2035,6 +2035,11 @@ the builder asks). Nothing is kept
 until the builder has seen what was read: names that need matching (picked
 once, remembered), people the sheet gives no side, and every cell it could
 not read, listed by row, never guessed ("5p-close" is not a time).
+A time typed with no a.m. or p.m. (`shiftTimesRead` in shift-time.js,
+also Set Ups' Add Team Member) starts in the morning from 5:30 to 11:59;
+a start of 5 (5:00 to 5:29) is always 5p (Tim, Dec 17 2026: "5:30 is the
+earliest a.m. shift, and we also don't schedule any 5:30 p.m. shifts"),
+so the Saturday truck's 5:00a is typed "5a". Tests: `tests/test_shift_time.py`.
 
 The rules are a list Tim can see and change (`RULES`: minors; hours in the
 week, days in the week, long and short shift, close then open, break, double

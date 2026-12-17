@@ -23,8 +23,8 @@ class ShiftTimes(unittest.TestCase):
             self.assertEqual(got, ('5:30a', '1:30p', None), way)
 
     def test_bare_hours(self):
-        self.assertEqual(read(('5', '1'), ('6', '2'), ('11', '7'), ('2', '10'), ('4', '10'), ('12', '8'), ('5p', '10')), [
-            ('5:00a', '1:00p', None), ('6:00a', '2:00p', None), ('11:00a', '7:00p', None), ('2:00p', '10:00p', None),
+        self.assertEqual(read(('5', '10'), ('6', '2'), ('11', '7'), ('2', '10'), ('4', '10'), ('12', '8'), ('5p', '10')), [
+            ('5:00p', '10:00p', None), ('6:00a', '2:00p', None), ('11:00a', '7:00p', None), ('2:00p', '10:00p', None),
             ('4:00p', '10:00p', None), ('12:00p', '8:00p', None), ('5:00p', '10:00p', None)])
 
     def test_end_is_the_reading_that_makes_a_real_shift(self):
@@ -34,6 +34,15 @@ class ShiftTimes(unittest.TestCase):
     def test_start_follows_a_definite_end(self):
         # "4" alone is a closer's 4p, but not before a 12:30p end
         self.assertEqual(read(('4', '12:30p'), ('4', '10p')), [('4:00a', '12:30p', None), ('4:00p', '10:00p', None)])
+
+    def test_five_is_pm_and_five_thirty_is_am(self):
+        # Tim, Dec 17 2026: 5:30a is the earliest morning start and no shift starts at 5:30p
+        self.assertEqual(read(('5', ''), ('5:00', ''), ('500', ''), ('5', '9'), ('5-10', ''), ('5:30', ''), ('530', '2'), ('5:30', '2:30')), [
+            ('5:00p', None, None), ('5:00p', None, None), ('5:00p', None, None), ('5:00p', '9:00p', None),
+            ('5:00p', '10:00p', None), ('5:30a', None, None), ('5:30a', '2:00p', None), ('5:30a', '2:30p', None)])
+        # never turned into a morning to fit the end; a.m. typed out still says the truck's 5:00a
+        self.assertEqual(read(('5', '1:30p'), ('5a', '8a'), ('5 am', '8')), [
+            ('5:00p', '1:30p', 'End time is before the start time'), ('5:00a', '8:00a', None), ('5:00a', '8:00a', None)])
 
     def test_noon_and_24_hour(self):
         self.assertEqual(read(('noon', '8p'), ('17:30', '22:00'), ('07:00', '15:00')), [
