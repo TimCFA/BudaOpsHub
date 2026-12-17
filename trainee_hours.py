@@ -40,6 +40,12 @@ LIVE_DAYS = 14                 # Set Ups and the rosters keep two weeks (pruneOl
 # the hire date and their first shift on the schedule up to this many days
 # before it.
 EARLY_DAYS = 14
+# Day 1 is the first day in the restaurant, not the hire date (Tim, Dec 17
+# 2026: "hire date could be when they're first onboarded, a week before they
+# actually start in the restaurant, and that influences our training
+# schedule"). Their first shift up to this many days after the hire date is
+# Day 1; until it comes they are "Starting soon", listed with no hours.
+START_DAYS = 30
 # The training plan: one position a week, each new hire with their own
 # rotation (Tim, Dec 2 2026, the New Hire Journey page: "every week each new
 # hire is on a different position"; directors and the Admin Team set it on
@@ -357,19 +363,38 @@ def _pos_key(side, pos):
     return (0 if side == 'foh' else 1, ORDER.index(pos) if pos in ORDER else len(ORDER), pos.lower())
 
 
-def first_shift(name, rosters, kept, hired):
-    """Their first day on the schedule (the rosters, or a kept day) inside
-    EARLY_DAYS before the hire date, else None."""
+def first_shift(name, rosters, kept, hired, history=None, after=0, set_ups=None):
+    """Their first day on the schedule (the rosters, Set Ups, a kept day or the
+    set-up history) from EARLY_DAYS before the hire date to `after` days past it,
+    else None. The rosters hold shifts still to come, so this can be a day
+    after today."""
     lo = (hired - timedelta(days=EARLY_DAYS)).isoformat()
-    hi = hired.isoformat()
+    hi = (hired + timedelta(days=after)).isoformat()
+    inside = lambda d: lo <= str(d) < hi if not after else lo <= str(d) <= hi
     seen = []
     for side in ('foh', 'boh'):
         for d, entries in ((rosters or {}).get(side) or {}).items():
-            if lo <= str(d) < hi and any(isinstance(e, dict) and _same(e.get('name'), name) for e in entries or []):
+            if inside(d) and any(isinstance(e, dict) and _same(e.get('name'), name) for e in entries or []):
                 seen.append(str(d))
     for d, rows in (kept or {}).items():
-        if lo <= str(d) < hi and any(isinstance(r, list) and r and _same(r[0], name) for r in rows or []):
+        if inside(d) and any(isinstance(r, list) and r and _same(r[0], name) for r in rows or []):
             seen.append(str(d))
+    for key, who in (set_ups or {}).items():
+        parts = str(key).split('||')
+        if len(parts) == 4 and inside(parts[1]) and any(_same(n, name) for n in split_names(who)):
+            seen.append(parts[1])
+    h = history if isinstance(history, dict) else {}
+    names = h.get('names') or []
+    for d, pairs in (h.get('days') or {}).items():
+        if not inside(d):
+            continue
+        for pair in pairs or []:
+            try:
+                if _same(names[pair[1]], name):
+                    seen.append(str(d))
+                    break
+            except (IndexError, TypeError, KeyError):
+                continue
     return min(seen) if seen else None
 
 
@@ -681,7 +706,8 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     held = held_days(set_ups)
     cache = {}
     people = []
-    starts = []      # (name, day 1, days on the schedule before the hire date, no hire date)
+    starts = []      # (name, day 1, days on the schedule before the hire date, no hire date, days after it)
+    starting = []    # hired, first shift still to come
     for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
         if not isinstance(prof, dict) or not str(prof.get('name') or '').strip():
             continue
@@ -690,22 +716,26 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
         except ValueError:
             continue
         name = str(prof['name']).strip()
-        early = first_shift(name, rosters, kept, hired)
-        before = 0
-        if early:
-            start = datetime.strptime(early, '%Y-%m-%d').date()
-            before = (hired - start).days
-            hired = start
-        starts.append((name, hired, before, False))
+        if hired < t - timedelta(days=TRAINEE_DAYS + START_DAYS) or hired > t + timedelta(days=START_DAYS):
+            continue            # long with us, or hired well ahead
+        first = first_shift(name, rosters, kept, hired, history, after=START_DAYS, set_ups=set_ups)
+        if not first or first > today:
+            # Hired, not in the restaurant yet: Starting soon, with their
+            # first shift if the schedule has it. Never the hire date.
+            if t - timedelta(days=START_DAYS) <= hired:
+                starting.append({'name': name, 'firstShift': first})
+            continue
+        start = datetime.strptime(first, '%Y-%m-%d').date()
+        starts.append((name, start, max(0, (hired - start).days), False, max(0, (start - hired).days)))
     # "In training" on the schedule with no hire date in Our Team (Tim, Dec 2
     # 2026: four new hires showed nothing until a date was typed in): Day 1
     # is their first shift on the schedule the hub holds.
-    dated = [n for n, *_ in starts]
+    dated = [n for n, *_ in starts] + [x["name"] for x in starting]
     for n, first in schedule_trainees(rosters).items():
         if not any(_same(n, x) for x in dated):
-            starts.append((n, datetime.strptime(first, '%Y-%m-%d').date(), 0, True))
+            starts.append((n, datetime.strptime(first, '%Y-%m-%d').date(), 0, True, 0))
             dated.append(n)
-    for name, hired, before, no_date in starts:
+    for name, hired, before, no_date, after in starts:
         day_no = (t - hired).days + 1
         if not 1 <= day_no <= TRAINEE_DAYS:
             continue
@@ -757,6 +787,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
             'behind': sum(1 for w in weeks if w['status'] == 'behind'),
             'name': name, 'day': day_no, 'of': TRAINEE_DAYS,
             'beforeHire': before,      # days on the schedule before the hire date in Our Team
+            'afterHire': after,        # days from the hire date to their first shift
             'noHireDate': no_date,     # Day 1 is their first shift on the schedule
             'minutes': sum(x['minutes'] for x in placed),
             'estMinutes': sum(x['estMinutes'] for x in placed),
@@ -789,7 +820,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     people.sort(key=lambda p: (p['day'], name_key(p['name'])))
 
     # On the schedule as "In training" but with no hire date to count from.
-    tracked = [p['name'] for p in people] + dated
+    tracked = [p['name'] for p in people] + dated + [x['name'] for x in starting]
     known = [str(p.get('name') or '') for p in ((profiles or {}).values() if isinstance(profiles, dict) else ())
              if isinstance(p, dict) and p.get('hireDate')]
     untracked = []
@@ -799,7 +830,9 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                 n = str((e or {}).get('name') or '').strip() if isinstance(e, dict) else ''
                 if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
-    return {'people': people, 'untracked': sorted(untracked, key=name_key), 'through': (t - timedelta(days=1)).isoformat(),
+    starting.sort(key=lambda x: (x['firstShift'] or '9999', name_key(x['name'])))
+    return {'people': people, 'untracked': sorted(untracked, key=name_key), 'starting': starting,
+            'through': (t - timedelta(days=1)).isoformat(),
             'peaSource': pea_source if pea_of else None,
             'plan': {'weeks': PLAN_WEEKS, 'positions': DEFAULT_PLAN, 'max': MAX_WEEKS, 'weakest': WEAKEST,
                      'choices': {k: list(v) for k, v in PLAN_CHOICES.items()}}}

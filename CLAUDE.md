@@ -1877,10 +1877,16 @@ Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
 track their development and how much experience they have in each
 position"): its own page (`/talent/newhires`) under Talent for those who see hire dates in Our Team (`hcAllowed`; server
 `_turnover_access`), day numbers only (`trainee_hours.py`, app.py
-`/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is the hire date,
-or their first shift on the schedule if that came first, up to two weeks
-before (`first_shift`; Tim, Dec 2 2026: hire dates get typed in after the
-first shifts, and the page said 0). A name in Our Team finds its schedule
+`/api/newhires/hours`, `static/js/trainee-hours.js`). Day 1 is their first shift in the
+restaurant, not the hire date (Tim, Dec 17 2026: "hire date could be when
+they're first onboarded, a week before they actually start in the
+restaurant"): their first day on the schedule, Set Ups, the kept days or the
+set-up history from two weeks before the hire date to a month after it
+(`first_shift`, `EARLY_DAYS`, `START_DAYS`). Until that day they are
+"Starting soon" on the page (`starting`: the name and the first shift if
+the schedule has it, never the hire date). The hire date itself stays
+Profiles' and Tenure's. The PIN report sets no hire date and puts nobody on
+New Hires (Tim, Dec 17 2026: he sets hire dates himself). A name in Our Team finds its schedule
 name by the same words or a short first name ("Alex" for "Alexander");
 one found nowhere on the schedule says so on its card (`unseen`). Someone
 "In training" on the schedule with no hire date in Our Team is counted
