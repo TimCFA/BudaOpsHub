@@ -498,7 +498,8 @@ function duImportRoster(file, text){
   // The week from the file name, else (a row a shift) from the file's own dates.
   weeklyImportFileStart = weeklyRosterStartFromFileName(file.name) || weekStart || null;
   weeklyImportShiftList = shiftList || null;
-  weeklyImportActiveDay = HS_DAY_ORDER[0];
+  weeklyImportActiveDay = '';   // the review opens on the first day the file changes, else Monday
+  wriOnlyChanges = false;
   weeklyImportPendingFile = file.name;
   showWeeklyImportPreview();
   return 'Review the week in the window that opened, then Confirm & Save.';

@@ -2130,6 +2130,22 @@ know is asked FOH or BOH on the review, never guessed. Truck time can't be
 told from floor time there; the file's notes show on the review. The week
 comes from the file's dates. Tests: `tests/test_roster_shift_list.py`.
 
+The review shows what the file changes (Tim, Dec 17 2026: "fix the UI on
+how it displays the shifts" and "flag any differences or updates on
+schedules so that I can quickly see which ones are being updated";
+`wriDiff`, `wriWeekReview` in weekly-roster-import.js, "Roster review" in
+theme-cfa.css, prefix `rv`): each day of the file against the roster the
+hub already holds for that date, a person by name: Added (info), New hours
+with the old hours under them (warn), Off (bad, struck through). On top,
+the week's count of changes and which days; each day a tile with its
+count; it opens on the first day that changed; Everyone / Changes on the
+day. Each side is a white card of rows in start order (initials, name,
+Team Leader / In training, the hours in bold, how long); from 760px a time
+line from 5a to midnight shows where each shift sits. A day with nothing
+held is the week's first and nothing is marked; hand-added people are kept
+and never counted. Only the look: what Confirm saves is as it was. English
+only (Manage). Tests: `tests/test_roster_review.py`.
+
 ## The team's requests
 
 Phase 2 of the scheduler (Tim, Dec 3 2026: "Build it as mocked up";
