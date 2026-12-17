@@ -541,7 +541,7 @@ function thPlanHtml(p){
   const n = p.plan.length;
   return `<details class="th-sec th-plan-fold" data-th-plan="${thEsc(p.name)}"${thPlanOpen.has(p.name) ? ' open' : ''}>
     <summary><span class="th-sec-k">Training plan</span><span class="th-plan-sum">${p.week > n ? 'Done' : `Week ${p.week} of ${n}`}${p.ownPlan ? '' : ' · default order'}</span></summary>
-    <div class="th-plan-k"><button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button></div>
+    <div class="th-plan-k"><button type="button" class="th-plan-edit" data-th-edit="${thEsc(p.name)}">Change plan</button><button type="button" class="th-plan-edit" data-th-done="${thEsc(p.name)}">Done training</button></div>
     <ol class="th-plan">${p.plan.map(w => `<li class="is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}">
       <span class="th-plan-ic" aria-hidden="true">${TH_ICON[w.status] || w.week}</span>
       <span class="th-plan-main"><span class="th-plan-pos">${thEsc(w.position)}</span><small>Wk ${w.week} · ${thEsc(thRange(w.from, w.to))}${w.status === 'behind' ? ' · <b>Missed</b>' : ''}${why(w) ? ` · ${why(w)}` : ''}</small></span>

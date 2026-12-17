@@ -51,9 +51,10 @@ class Tag(unittest.TestCase):
     def test_day_number_from_the_hire_date_moves_with_the_day_shown(self):
         r = run([{'name': 'Ana Ruiz', 'recent': RECENT},
                  {'name': 'ana ruiz ', 'recent': RECENT, 'date': '2026-12-03'},
-                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2026-12-03'},    # day 31: not new any more
-                 {'name': 'Ana Ruiz', 'recent': RECENT, 'date': '2026-11-20'}])   # before they were hired
-        self.assertEqual([x['nh'] for x in r], [{'day': 6}, {'day': 8}, None, None])
+                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2026-12-03'},    # day 31: still new (60 days since Dec 17 2026)
+                 {'name': 'Ana Ruiz', 'recent': RECENT, 'date': '2026-11-20'},    # before they started
+                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2027-01-02'}])   # day 61: not new any more
+        self.assertEqual([x['nh'] for x in r], [{'day': 6}, {'day': 8}, {'day': 31}, None, None])
         self.assertIn('New · Day 6', r[0]['tag'])
         self.assertIn('Nuevo · Día 6', r[0]['tag'])
 
@@ -63,11 +64,21 @@ class Tag(unittest.TestCase):
                  {'name': 'Dee Fox', 'foh': foh},
                  {'name': 'Cam Diaz', 'foh': foh, 'date': '2026-12-02'},
                  {'name': 'Cam Diaz', 'foh': foh, 'side': 'boh'},
-                 # Tagged in training past their 30 days: the tag wins, as on Home.
-                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2026-12-03', 'foh': {'2026-12-03': [{'name': 'Ben Cole', 'training': True}]}}])
+                 # Tagged in training past their 60 days: the tag wins, as on Home.
+                 {'name': 'Ben Cole', 'recent': RECENT, 'date': '2027-01-02', 'foh': {'2027-01-02': [{'name': 'Ben Cole', 'training': True}]}}])
         self.assertEqual([x['nh'] for x in r], [{'day': None}, None, None, None, {'day': None}])
         self.assertIn('>New<', r[0]['tag'].replace(' <es>', '<'))
         self.assertEqual(r[1]['tag'], '')
+
+    def test_one_mark_a_short_name_and_off(self):
+        # Dec 17 2026 (Tim: "address the disunity between profiles, new hires,
+        # pin reports"): "Sam Ortiz" on the schedule is "Samuel Ortiz" on the
+        # list; someone marked not in training wears no tag, the roster's included.
+        recent = {'asOf': '2026-12-01', 'people': [{'name': 'Samuel Ortiz', 'day': 3}], 'off': ['Dee Fox']}
+        foh = {'2026-12-01': [{'name': 'Dee Fox', 'training': True}]}
+        r = run([{'name': 'Sam Ortiz', 'recent': recent}, {'name': 'Dee Fox', 'recent': recent, 'foh': foh},
+                 {'name': 'Sam Ruiz', 'recent': recent}])
+        self.assertEqual([x['nh'] for x in r], [{'day': 3}, None, None])
 
     def test_the_tag_is_on_the_row_the_tile_and_the_picker(self):
         self.assertIn('nhTagHtml(t.newHire)', js('setups-sheet.js'))
@@ -102,16 +113,17 @@ class Endpoint(unittest.TestCase):
             s['user'] = {'name': 'Lee Park', 'role': 'lead'}
         ref = mock.Mock()
         ref.get.return_value = self.PROFILES
+        # The saved state not read yet: by hire date, the first 60 days (Dec 17 2026: one window).
         with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_ensure_cache', return_value=False), \
              mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'):
             r = client.get('/api/setups/newhires')
         self.assertEqual(r.status_code, 200)
         body = r.get_json()
-        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])
+        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 31}])
         text = json.dumps(body)
         for private in ('2026-11-26', '2009-02-02', 'private', 'Eli Gray'):
             self.assertNotIn(private, text)
-        self.assertNotIn('Ben Cole', json.dumps(body['people']))    # day 31: only on the first-60 list
 
 
 if __name__ == '__main__':
@@ -346,10 +358,12 @@ class HomeLine(unittest.TestCase):
         ref = mock.Mock()
         ref.get.return_value = profiles
         with mock.patch.object(appmod.db, 'reference', return_value=ref), \
+             mock.patch.object(appmod, '_ensure_cache', return_value=False), \
              mock.patch.object(appmod, '_turnover_today', return_value='2026-12-01'):
             body = client.get('/api/setups/newhires').get_json()
-        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}])   # the tag stays 30
-        self.assertEqual(body['recent'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 31}])
+        # One window everywhere since Dec 17 2026: the tag is 60 days too.
+        self.assertEqual(body['people'], [{'name': 'Cam Diaz', 'day': 1}, {'name': 'Ana Ruiz', 'day': 6}, {'name': 'Ben Cole', 'day': 31}])
+        self.assertEqual(body['recent'], body['people'])
         self.assertEqual(body['recentDays'], 60)
         self.assertNotIn('2026-11-26', json.dumps(body))
 
@@ -466,7 +480,7 @@ class PlanOnSetUps(unittest.TestCase):
              mock.patch.object(appmod, '_ensure_cache', side_effect=RuntimeError('down')):
             body = client.get('/api/setups/newhires').get_json()
         self.assertEqual(body['plan'], [])
-        self.assertEqual(len(body['people']), 2)
+        self.assertEqual(len(body['people']), 3)      # by hire date, the first 60 days
 
     def test_it_is_on_the_row_the_sheet_and_the_picker(self):
         self.assertIn("nhPlanTagHtml(section, date, first, slot, 'row')", js('setups-board.js'))

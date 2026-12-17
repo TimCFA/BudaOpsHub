@@ -795,7 +795,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund', '/admin/onboarding',
     '/needs-you',
 )
 
@@ -1666,6 +1666,7 @@ def _profiles_all():
 
 def _profiles_changed():
     _profiles_cache.update(data=None, at=0.0)
+    _training_now_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
 
@@ -1960,6 +1961,11 @@ def team_profiles():
         notes = str(body.get('notes') or '').strip()[:1500]
         if notes:
             rec['notes'] = notes
+        # The onboarding answers (onboarding.py) aren't on this form: kept.
+        had = ref.get()
+        for k in ('scheduleName', 'training', 'trainingDone', 'onboarded'):
+            if isinstance(had, dict) and k in had:
+                rec[k] = had[k]
         rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
         rec['at'] = int(time.time())
         ref.set(rec)
@@ -2155,6 +2161,13 @@ def team_add():
         rec['birthday'] = bday
     rec['by'] = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
     rec['at'] = int(time.time())
+    # In training (Tim, Dec 17 2026: one mark): on by default for a Team
+    # Member, the form's switch otherwise. Set up here, so the PIN report's
+    # list never asks about them again.
+    training = body.get('training')
+    rec['training'] = (role in onboarding.DEFAULT_TRAINING) if training is None else bool(training) and not director
+    rec.pop('trainingDone', None)
+    rec['onboarded'] = {'by': rec['by'], 'at': rec['at']}
     ref.set(rec)
     _profiles_changed()
     print(f"[TEAM] added: {'Director' if director else ROLE_LABELS[role]}")
@@ -2885,24 +2898,26 @@ def new_hire_days(profiles, today, days=NEW_HIRE_DAYS):
             out.append({'name': str(prof['name']), 'day': day})
     return sorted(out, key=lambda p: (p['day'], p['name']))
 
-@app.route('/api/setups/newhires')
-def setups_new_hires():
-    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
-    Hire dates are private, so Team Leads and up get only the names and day
-    numbers of those in their first 30 days. `recent` is the same for the first
-    60, for Home's "new hires on today" line (Tim, Dec 2 2026: 60 days is the
-    checkpoint, training should be done by then); the tag stays 30."""
-    if not _lead_or_up():
-        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
-    today = _turnover_today()
-    try:
-        profiles = _profiles_all()
-    except Exception as e:
-        print(f'[NEW HIRES] profiles not read: {type(e).__name__}')
-        return jsonify({'error': 'Not read, try again.'}), 503
-    # Each new hire's planned position this week and after (New Hires' training
-    # plan), so a lead placing them sees it; Set Ups still draws without it.
-    plan = []
+# Who is in training right now, the one answer every page reads (Tim, Dec 17
+# 2026: "address the disunity between profiles, new hires, pin reports"; he
+# picked "Build it as proposed"). New Hires' own report: Day 1 their first
+# shift, the first 60 days, the Profiles mark (In training off, Done
+# training) and the schedule name picked for them; the roster's "In
+# training" tag counts too unless the mark says no. Set Ups' New tag, Home's
+# new hire card and line, the huddle and a trainer's Home all read it. Kept
+# TRAINING_NOW_SECONDS, dropped when a profile is saved.
+TRAINING_NOW_SECONDS = 120
+_training_now_cache = {'data': None, 'at': 0.0, 'day': None}
+
+def _training_now(today=None):
+    """{people: [{name, day, side}], off: [names], plan: [...]}."""
+    today = today or _turnover_today()
+    c = _training_now_cache
+    if (c['data'] is not None and c['day'] == today and c.get('src') is db.reference
+            and time.monotonic() - c['at'] < TRAINING_NOW_SECONDS):
+        return c['data']
+    profiles = _profiles_all()
+    people, plan = None, []
     try:
         if _ensure_cache():
             set_ups, rosters, history = _trainee_hours_live()
@@ -2910,10 +2925,118 @@ def setups_new_hires():
                                           plans=_trainee_plans())['people']
             plan = trainee_hours.plans_ahead(people, today)
     except Exception as e:
-        print(f'[NEW HIRES] plans not read: {type(e).__name__}')
-    resp = jsonify({'today': today, 'people': new_hire_days(profiles, today),
-                    'recent': new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS), 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'plan': plan})
+        print(f'[NEW HIRES] report not read: {type(e).__name__}')
+        people, plan = None, []
+    if people is None:          # the saved state isn't read yet: hire dates, as before
+        people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
+                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan)
+    c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
+    return data
+
+def _training_people(today=None):
+    """[{name, day}] in their first 60 days, from their first shift."""
+    try:
+        return _training_now(today)['people']
+    except Exception as e:
+        print(f'[NEW HIRES] training not read: {type(e).__name__}')
+        return new_hire_days(_profiles_all(), today or _turnover_today(), NEW_HIRE_HOME_DAYS)
+
+def _training_of(name):
+    """One person's own: {day} while in training, {off: true} when marked
+    not, else {} (Home's new hire card, team_extras /api/me/extras)."""
+    got = _training_now()
+    for p in got['people']:
+        if trainee_hours._same(p['name'], name) or _turnover_key(p['name']) == _turnover_key(name):
+            return {'day': p['day']}
+    k, prof = onboarding.find(_profiles_all(), name)
+    if prof and not trainee_hours.in_training(prof):
+        return {'off': True}
+    return {}
+
+@app.route('/api/setups/newhires')
+def setups_new_hires():
+    """Who is new, for the "New · Day 6" tag on Set Ups (Tim, Dec 1 2026; new-hires.js).
+    Team Leads and up get only the names and day numbers of those in
+    training: Day 1 their first shift, the first 60 days (Tim, Dec 17 2026:
+    one window everywhere; it was 30 from the hire date), and `off`, the
+    names marked not in training, so the roster's tag doesn't bring them
+    back. `recent` is the same list, for Home's "new hires on today" line."""
+    if not _lead_or_up():
+        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    today = _turnover_today()
+    try:
+        got = _training_now(today)
+    except Exception as e:
+        print(f'[NEW HIRES] not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
+                    'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
+                    'off': got['off'], 'plan': got['plan']})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# ===== ONBOARDING A NEW TEAM MEMBER (Dec 17 2026) =====
+# One mark on Profiles, set once (onboarding.py): who is new on the PIN list
+# and not set up yet, and the one save that sets them up (hire date, the
+# schedule's name for them, In training). Directors, the manager PIN, the
+# Admin Team and Talent Leaders (`_talent_access`, the proposal's answer).
+import onboarding
+
+def _onboarding_waiting():
+    turnover = db.reference(TURNOVER_PATH).get() or {}
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
+    return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
+                              _profile_key)
+
+@app.route('/api/team/onboarding', methods=['GET', 'POST'])
+def team_onboarding():
+    """GET: {waiting: [...], people: [{name, side}] (the schedule's names)}.
+    POST {people: [{name, scheduleName, hireDate, training}]} sets each up;
+    POST {name, done: true} marks someone done training."""
+    if not _talent_access():
+        return jsonify({'error': 'Directors, the admin team and Talent Leaders only.'}), 403
+    today = _turnover_today()
+    by = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
+    if request.method == 'POST':
+        body = request.get_json(silent=True) or {}
+        if body.get('done'):
+            name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+            key, prof = onboarding.find(_profiles_all(), name)
+            if not key:
+                return jsonify({'error': f'No profile for {name or "them"} yet. Set their hire date in Profiles.'}), 404
+            db.reference(f'{PROFILES_PATH}/{key}').set(onboarding.done(prof, today, by, int(time.time())))
+            _profiles_changed()
+            return jsonify({'ok': True})
+        rows = body.get('people') if isinstance(body.get('people'), list) else []
+        rows = [r for r in rows if isinstance(r, dict)][:40]
+        if not rows:
+            return jsonify({'error': 'Who are you setting up?'}), 400
+        pins = db.reference(TEAM_PINS_PATH).get() or {}
+        listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+        recs = []
+        for r in rows:
+            name = listed.get(_turnover_key(r.get('name')))
+            if not name:
+                return jsonify({'error': f'{r.get("name") or "Someone"} isn’t on the PIN list.'}), 400
+            ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+            try:
+                recs.append((ref, onboarding.apply(ref.get(), name, r, today, by, int(time.time()))))
+            except ValueError as e:
+                return jsonify({'error': f'{name}: {e}'}), 400
+        for ref, rec in recs:
+            ref.set(rec)
+        _profiles_changed()
+        print(f'[ONBOARDING] set up: {len(recs)}')
+    try:
+        waiting = _onboarding_waiting()
+    except Exception as e:
+        print(f'[ONBOARDING] not read: {type(e).__name__}')
+        return jsonify({'error': 'Not read, try again.'}), 503
+    _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
+    resp = jsonify({'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
+                    'people': onboarding.schedule_people(rosters, today)})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -4484,7 +4607,9 @@ team_extras.register(app, ref=lambda path: db.reference(path), get_all=_firebase
                      # Profiles (Dec 3 2026): Team Leads open Team Members' and Trainers'.
                      leader=lambda: _badges_leader(), profiles_all=_profiles_all,
                      # A Talent Leader (Dec 11 2026): everyone but directors and the Admin Team.
-                     talent=lambda: _area_lead('talent'))
+                     talent=lambda: _area_lead('talent'),
+                     # Home's new hire card (Dec 17 2026): their day from the first shift, or off.
+                     training_of=lambda name: _training_of(name))
 
 # ===== TIMERS (Oct 28 2026) =====
 # The store's recurring task timers on the Lists tab (timers_api.py; the
@@ -4534,7 +4659,7 @@ def _huddle_extras(iso):
     crew = [p for p in (_pass_people() or []) if isinstance(p, dict) and p.get('name')]
     found = [v for v in profs.values() if isinstance(v, dict) and v.get('name')] if isinstance(profs, dict) else []
     d = datetime.strptime(iso, '%Y-%m-%d').date()
-    return {'newHires': new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
+    return {'newHires': _training_people(iso) if iso == _turnover_today() else new_hire_days(profs, iso, NEW_HIRE_HOME_DAYS),
             'celebrate': [{'name': o['name'], 'kind': o['kind']} for o in celebrate_api.occurrences(crew, found, d, d)]}
 
 huddle_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
@@ -4706,7 +4831,7 @@ def _home_trainees(name):
     with _state_lock:
         pairs = ((_cache.get('setups') or {}).get('data') or {}).get('trainPairs') or {}
     today = _turnover_today()
-    return home_lines.trainees_of(name, pairs, new_hire_days(_profiles_all(), today, NEW_HIRE_HOME_DAYS), today)
+    return home_lines.trainees_of(name, pairs, _training_people(today), today)
 
 def _home_huddles():
     store = app.extensions['huddle_store']

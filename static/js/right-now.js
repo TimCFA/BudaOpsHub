@@ -32,7 +32,7 @@
 // left in each house (AM shifts' until 1 PM, then PM), the tickets waiting
 // on them, and the rest folded under "More about today". The signed-out
 // Front card shows the counter timers due.
-// Nov 20 2026 (Tim): someone in their first 30 days gets a new hire's card
+// Nov 20 2026 (Tim): someone in their first 60 days (30 until Dec 17 2026) gets a new hire's card
 // (rnNewHireCard).
 // Nov 21 2026 (Tim: "more dynamic and engaging"): the look, further down
 // ("The look"). The welcome above carries the person's name (rnGreet), so
@@ -1111,18 +1111,27 @@ function rnCardFor(v, day){
   return card;
 }
 // ----- New hires (Tim, Nov 20 2026) -----
-// Someone in their first 30 days gets a card made for them: a welcome by
+// Someone in their first 60 days gets a card made for them: a welcome by
 // name with their day number, who's with them on their spot, who to find
 // when they walk in, the positions they've worked so far, and what to know
 // before a shift (the store's own words, typed in Manage → Home Page). The
 // hub knows them by the "In training" tag HotSchedules puts on their shifts
 // (weekly-roster-import.js), today or in the coming week, or by a hire date
-// in Our Team inside the 30 days (team-extras.js apMine, their own only).
-// The training plan itself comes later.
-const RN_NEW_DAYS = 30;
+// in Our Team inside the 60 days (team-extras.js apMine, their own only).
+// One mark since Dec 17 2026 (Tim: "address the disunity between profiles,
+// new hires, pin reports"; onboarding.js): the server's answer for them
+// (`apMine.training`, app.py _training_of) is their day counted from their
+// first shift, as New Hires counts it, or `off` when Profiles marks them not
+// in training or done, which the roster's tag doesn't undo. A server that
+// sends no answer leaves the hire date, as before. 60 days, New Hires' window.
+const RN_NEW_DAYS = 60;
 function rnNewHire(v, date){
-  const hired = typeof apMine !== 'undefined' && apMine && rnSame(apMine.name, v.name) && /^\d{4}-\d{2}-\d{2}$/.test(apMine.hireDate || '') ? apMine.hireDate : '';
-  const n = hired ? Math.round((new Date(today + 'T12:00:00') - new Date(hired + 'T12:00:00')) / 86400000) + 1 : null;
+  const mine = typeof apMine !== 'undefined' && apMine && rnSame(apMine.name, v.name) ? apMine : null;
+  const said = mine && mine.training && typeof mine.training === 'object' ? mine.training : null;
+  if(said && said.off) return null;
+  const hired = !said && mine && /^\d{4}-\d{2}-\d{2}$/.test(mine.hireDate || '') ? mine.hireDate : '';
+  const n = said ? (said.day > 0 ? said.day : null)
+    : hired ? Math.round((new Date(today + 'T12:00:00') - new Date(hired + 'T12:00:00')) / 86400000) + 1 : null;
   const inDays = n !== null && n >= 1 && n <= RN_NEW_DAYS;
   let tagged = false;
   for(let i = 0; i < 7 && !tagged; i++) tagged = rnOnRoster(v.name, rnAddDays(date, i)).some(o => o.entry.training);
@@ -1216,7 +1225,7 @@ function rnNewHireHtml(nh, boh){
   const es = t => boh && t ? esSpan(t, false) : '';
   const esLine = t => boh && t ? esSpan(t, true) : '';
   return `<section class="rn-sec rn-new" aria-label="Your first ${nh.of} days">
-      <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>Your first ${nh.of} days${es(esText('Your first 30 days'))}</span></h3>
+      <h3 class="rn-sec-h">${RN_SEC_ICONS.new}<span>Your first ${nh.of} days${es(esText('Your first 60 days'))}</span></h3>
       ${nh.day ? `<div class="rn-new-day"><b>Day ${nh.day}</b><span>of ${nh.of}${es(esText('Day N of M', nh.day, nh.of))}</span>${rnRingHtml(nh.day / nh.of)}</div>` : ''}
       ${rnNewHireCheer(nh, esLine)}
       ${nh.before ? `<div class="rn-new-before"><h4>Before your shift${es(esText('Before your shift'))}</h4><ul>${nh.before.en.map(l => `<li>${escapeHtml(l)}</li>`).join('')}${nh.before.es.map(l => `<li class="es" lang="es">${escapeHtml(l)}</li>`).join('')}</ul></div>` : ''}

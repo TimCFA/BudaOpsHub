@@ -39,6 +39,7 @@
     roles: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5a3.5 3.5 0 0 1 7 0M15 10h3M15 13h3"/>',
     admin: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9.5 12.5h5M12 10v5"/>',
     points: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><circle cx="16" cy="6" r="2"/>',
+    onboarding: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M19 8v6M16 11h6"/>',
     changefund: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     directors: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     gx: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -107,6 +108,7 @@
     admin: {label: 'Admin', es: 'Administración', group: 'admin', find: 'admin team records orders aaliyah', about: "The Admin Team's tools in one place"},
     // Change Fund (Tim, Dec 14 2026: "move the ordering piece to the admin tab"): the
     // order for the bank, moved here from the Safe Count, and the leaders' emergency asks.
+    onboarding: {label: 'Onboarding', es: 'Incorporación', group: 'admin', find: 'onboard new hire new team member set up pin report hire date in training schedule name start', about: "Set up new team members once"},
     changefund: {label: 'Change Fund', es: 'Fondo de Cambio', group: 'admin', find: 'change order bank cash coin bills ones quarters dimes nickels emergency short safe aaliyah', about: "What to order from the bank, and leaders' asks"},
     points: {label: 'Points', es: 'Puntos', group: 'admin', find: 'accountability points aps attendance tardy call out no show write-up memo punch report', about: "Attendance points and the talks they call for"},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
@@ -168,6 +170,9 @@
   const ADMIN = [
     {key: 'points', group: 'People records', about: 'Attendance points and the conversations they call for',
       count: () => typeof ptTodoList === 'function' && typeof ptCanSee === 'function' && ptCanSee() ? ptTodoList().length : 0},
+    // Who is new on the PIN list waits as its own Needs you row (onboarding.js obNeedsYou), so `ny: false`.
+    {key: 'onboarding', group: 'People records', about: 'New on the PIN list: hire date, schedule name and In training, once', ny: false,
+      count: () => typeof obWaiting === 'function' ? obWaiting().length : 0},
     {key: 'addmember', group: 'People records', label: 'Add a team member', icon: 'headcount', about: 'Name, PIN, role and hire date in one save',
       shown: () => typeof hcAllowed === 'function' && hcAllowed() && typeof tlAddMember === 'function', open: () => tlAddMember()},
     {key: 'pinreport', group: 'People records', label: 'Clock-in PIN report', icon: 'uploads', about: 'Who can sign in, from the store’s report',
@@ -207,6 +212,7 @@
       case 'trials': return typeof trShown === 'function' && trShown();   // Team Leads and up, and the person in one (trials.js)
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
+      case 'onboarding': return typeof obShown === 'function' && obShown();   // directors, the Admin Team, the manager PIN, a Talent Leader (onboarding.js)
       case 'changefund': return typeof launchManager !== 'undefined' && !!launchManager;   // those who order it (safe-order.js)
       case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
       case 'admin': return ADMIN.some(adminShown);
@@ -321,7 +327,7 @@
     {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']},
     // Admin (Tim, Dec 12 2026): the Admin page, and Points, "an exclusively admin tool".
-    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'changefund']}
+    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'onboarding', 'changefund']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
   // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).

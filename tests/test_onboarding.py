@@ -1,0 +1,194 @@
+"""Onboarding a new team member: one mark (Tim, Dec 17 2026: "address the
+disunity between profiles, new hires, pin reports ... if we add a pin
+report, there should be some kind of addressing of a variance of new people
+on the pin list, and then some way to assign them in training"; he picked
+"Build it as proposed").
+
+Someone new on the PIN list who was never set up waits on one list; one
+save puts the name the schedule has for them, their hire date and In
+training on their Profiles record; New Hires, Set Ups' New tag and Home
+read that one answer (Day 1 their first shift, 60 days); Done training
+ends it.
+
+Run: python3 -m unittest discover tests
+Firebase is a dict. Names are made up.
+"""
+import os
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import test_headcount as th  # noqa: E402
+import onboarding  # noqa: E402
+import trainee_hours  # noqa: E402
+
+TEAM, store, read, appmod = th.TEAM, th.store, th.read, th.appmod
+KEY = appmod._profile_key
+ROSTERS = {'foh': {'2026-12-16': [{'name': 'Sam Ortiz', 'start': '14:00', 'end': '20:00'}],
+                   '2026-12-18': [{'name': 'Sam Ortiz', 'start': '9:00', 'end': '15:00'},
+                                  {'name': 'Ray Lee', 'start': '6:00', 'end': '14:00'}]},
+           'boh': {'2026-12-17': [{'name': 'Marco Diaz', 'start': '10:00', 'end': '16:00'},
+                                  {'name': 'Marisol Diaz', 'start': '10:00', 'end': '16:00'}]}}
+
+
+class TheRules(unittest.TestCase):
+    PINS = {'a': {'name': 'Samuel Ortiz', 'role': 'member'}, 'b': {'name': 'Raymond Lee', 'role': 'trainer'},
+            'c': {'name': 'Mark Diaz', 'role': 'member'}, 'd': {'name': 'Avery Office', 'role': 'admin'},
+            'e': {'name': 'Old Hand', 'role': 'member'}, 'f': {'name': 'Pat Dated', 'role': 'member'}}
+    HIRES = {'1': {'name': 'Samuel Ortiz', 'date': '2026-12-15'}, '2': {'name': 'Raymond Lee', 'date': '2026-12-15'},
+             '3': {'name': 'Mark Diaz', 'date': '2026-12-15'}, '4': {'name': 'Avery Office', 'date': '2026-12-15'},
+             '5': {'name': 'Old Hand', 'date': '2026-09-01'}, '6': {'name': 'Pat Dated', 'date': '2026-12-15'},
+             '7': {'name': 'Gone Now', 'date': '2026-12-15'}}
+
+    def waiting(self, profiles=None):
+        return onboarding.waiting(self.HIRES, self.PINS, profiles or {KEY('Pat Dated'): {'name': 'Pat Dated', 'hireDate': '2026-12-01'}},
+                                  ROSTERS, '2026-12-17', KEY)
+
+    def test_who_waits(self):
+        got = self.waiting()
+        # New on the list lately, still on it, a team role, never set up (Pat has a hire date).
+        self.assertEqual([w['name'] for w in got], ['Samuel Ortiz', 'Raymond Lee', 'Mark Diaz'])
+        sam, ray, mark = got
+        self.assertEqual(sam['match'], 'Sam Ortiz')                       # one loose match: picked
+        self.assertEqual(sam['firstShift'], {'date': '2026-12-16', 'side': 'foh', 'start': '14:00'})
+        self.assertEqual(ray['match'], 'Ray Lee')
+        self.assertEqual([m['name'] for m in mark['matches']], ['Marco Diaz', 'Marisol Diaz'])
+        self.assertEqual(mark['match'], '')                               # two fit: the leader picks
+        self.assertIsNone(mark['firstShift'])
+        self.assertEqual([sam['training'], ray['training']], [True, False])   # on by default for Team Members
+        self.assertEqual(sam['hireDate'], '2026-12-15')                   # offered: the day the report had them
+
+    def test_set_up_once(self):
+        profiles = {KEY('Samuel Ortiz'): onboarding.apply({}, 'Samuel Ortiz', {'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True},
+                                                          '2026-12-17', 'Tim', 1)}
+        self.assertNotIn('Samuel Ortiz', [w['name'] for w in self.waiting(profiles)])
+        # Another's schedule name isn't offered to the next person.
+        self.assertEqual(onboarding.matches('Sammy Ortiz', onboarding.schedule_people(ROSTERS, '2026-12-17'), {'sam ortiz'}), [])
+
+    def test_apply_keeps_the_rest(self):
+        had = {'name': 'Samuel Ortiz', 'notes': 'Starts after finals', 'birthday': '2008-01-01', 'trainingDone': '2026-12-01'}
+        rec = onboarding.apply(had, 'Samuel Ortiz', {'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True}, '2026-12-17', 'Tim', 5)
+        self.assertEqual([rec['notes'], rec['birthday'], rec['scheduleName'], rec['training']], ['Starts after finals', '2008-01-01', 'Sam Ortiz', True])
+        self.assertNotIn('trainingDone', rec)
+        self.assertEqual(rec['onboarded'], {'by': 'Tim', 'at': 5})
+        same = onboarding.apply(rec, 'Samuel Ortiz', {'scheduleName': 'samuel ortiz', 'hireDate': '2026-12-15', 'training': False}, '2026-12-17', 'Tim', 6)
+        self.assertNotIn('scheduleName', same)                             # their own name: nothing to keep
+        for bad in ({'hireDate': ''}, {'hireDate': '2027-03-01'}):
+            with self.assertRaises(ValueError):
+                onboarding.apply({}, 'X Y', bad, '2026-12-17', 'Tim', 1)
+
+    def test_find_by_either_name(self):
+        profiles = {'k': {'name': 'Samuel Ortiz', 'scheduleName': 'Sam Ortiz'}, 'j': {'name': 'Jo Ann'}}
+        self.assertEqual(onboarding.find(profiles, 'Sam Ortiz')[0], 'k')
+        self.assertEqual(onboarding.find(profiles, 'samuel ortiz')[0], 'k')
+        self.assertEqual(onboarding.find(profiles, 'Nobody Here'), (None, None))
+
+
+class NewHiresReadTheMark(unittest.TestCase):
+    def report(self, profiles):
+        return trainee_hours.report(profiles, {}, ROSTERS, {}, {}, '2026-12-18')
+
+    def test_schedule_name_off_and_done(self):
+        profiles = {'a': {'name': 'Samuel Ortiz', 'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True},
+                    'b': {'name': 'Raymond Lee', 'scheduleName': 'Ray Lee', 'hireDate': '2026-12-15', 'training': False},
+                    'c': {'name': 'Marco Diaz', 'hireDate': '2026-12-15', 'trainingDone': '2026-12-18'}}
+        got = self.report(profiles)
+        self.assertEqual([(p['name'], p['day']) for p in got['people']], [('Sam Ortiz', 3)])   # Day 1 their first shift, Dec 16
+        self.assertEqual(sorted(trainee_hours.training_off(profiles)), ['Marco Diaz', 'Ray Lee', 'Raymond Lee'])
+
+    def test_off_beats_the_roster_tag(self):
+        tagged = {'foh': {'2026-12-16': [{'name': 'Ray Lee', 'start': '6:00', 'end': '14:00', 'training': True}]}, 'boh': {}}
+        on = trainee_hours.report({}, {}, tagged, {}, {}, '2026-12-18')
+        self.assertEqual([p['name'] for p in on['people']], ['Ray Lee'])
+        off = trainee_hours.report({'b': {'name': 'Raymond Lee', 'scheduleName': 'Ray Lee', 'hireDate': '2026-12-15', 'training': False}},
+                                   {}, tagged, {}, {}, '2026-12-18')
+        self.assertEqual(off['people'], [])
+
+
+class TheEndpoint(unittest.TestCase):
+    setUp, upload, login = th.HeadcountTest.setUp, th.HeadcountTest.upload, th.HeadcountTest.login
+
+    def go(self, c=None, **body):
+        c = c or self.owner
+        with mock.patch.object(appmod, '_ensure_cache', return_value=True), \
+             mock.patch.object(appmod, '_trainee_hours_live', return_value=({}, ROSTERS, {})), \
+             mock.patch.object(appmod, '_turnover_today', return_value='2026-12-17'):
+            return c.post('/api/team/onboarding', json=body) if body else c.get('/api/team/onboarding')
+
+    def team(self):
+        self.upload(TEAM)                       # the first report is the baseline: nobody "joined"
+        self.upload(TEAM + [{'name': 'Samuel Ortiz', 'pin': '676767', 'role': 'Team Member'}])
+        hires = store.get('secure/teamTurnover', {}).get('hires') or {}
+        for h in hires.values():
+            h['date'] = '2026-12-15'
+
+    def test_who_may(self):
+        self.team()
+        self.assertEqual(self.go(appmod.app.test_client()).status_code, 403)
+        for pin in ('123456', '234567', '345678'):                     # member, trainer, lead
+            self.assertEqual(self.go(self.login(pin)).status_code, 403, pin)
+        self.assertEqual(self.go(self.login('567890')).status_code, 200)   # Admin Team
+
+    def test_set_up_and_done(self):
+        self.team()
+        got = self.go().get_json()
+        names = [w['name'] for w in got['waiting']]
+        self.assertIn('Samuel Ortiz', names)
+        self.assertNotIn('Avery Office', names)                          # the Admin Team doesn't train on the floor
+        r = self.go(people=[{'name': 'samuel ortiz', 'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True}])
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertNotIn('Samuel Ortiz', [w['name'] for w in r.get_json()['waiting']])
+        p = store['secure/teamProfiles'][KEY('Samuel Ortiz')]
+        self.assertEqual([p['name'], p['scheduleName'], p['hireDate'], p['training'], p['onboarded']['by']],
+                         ['Samuel Ortiz', 'Sam Ortiz', '2026-12-15', True, 'Tim Owner'])
+        # Profiles' own form keeps the answers it doesn't show.
+        self.owner.post('/api/team/profiles', json={'name': 'Samuel Ortiz', 'hireDate': '2026-12-15', 'notes': 'Hi'})
+        p = store['secure/teamProfiles'][KEY('Samuel Ortiz')]
+        self.assertEqual([p['scheduleName'], p['training'], p['notes']], ['Sam Ortiz', True, 'Hi'])
+        self.assertEqual(self.go(name='Sam Ortiz', done=True).status_code, 200)
+        self.assertEqual(store['secure/teamProfiles'][KEY('Samuel Ortiz')]['trainingDone'], '2026-12-17')
+        self.assertEqual(self.go(name='Nobody Here', done=True).status_code, 404)
+
+    def test_refused(self):
+        self.team()
+        self.assertEqual(self.go(people=[{'name': 'Not Listed', 'hireDate': '2026-12-15'}]).status_code, 400)
+        self.assertEqual(self.go(people=[{'name': 'Samuel Ortiz', 'hireDate': ''}]).status_code, 400)
+        self.assertNotIn(KEY('Samuel Ortiz'), store['secure/teamProfiles'])
+
+    def test_add_a_team_member_sets_them_up(self):
+        self.upload(TEAM)
+        self.owner.post('/api/team/add', json={'name': 'Nova Newhire', 'pin': '424242', 'role': 'member'})
+        self.owner.post('/api/team/add', json={'name': 'Tara Trainer', 'pin': '434343', 'role': 'trainer'})
+        self.owner.post('/api/team/add', json={'name': 'Rhea Hire', 'pin': '444444', 'role': 'member', 'training': False})
+        got = [store['secure/teamProfiles'][KEY(n)] for n in ('Nova Newhire', 'Tara Trainer', 'Rhea Hire')]
+        self.assertEqual([p['training'] for p in got], [True, False, False])
+        self.assertTrue(all(p.get('onboarded') for p in got))
+
+
+class ThePage(unittest.TestCase):
+    def test_wired_in(self):
+        page = read('cfa-buda-ops-hub-complete.html')
+        self.assertLess(page.index('/static/js/onboarding.js'), page.index('/static/js/needs-you.js'))
+        self.assertIn('/static/css/onboarding.css', page)
+        self.assertIn("obNeedsYou().forEach(add)", read('static', 'js', 'needs-you.js'))
+        self.assertIn("obAfterPins()", read('static', 'js', 'accounts.js'))
+        self.assertIn('data-th-done=', read('static', 'js', 'trainee-hours.js'))
+        self.assertIn('data-hc-add-train', read('static', 'js', 'headcount.js'))
+        # Its own page under Admin (Tim, Dec 17 2026: "it'd be nice if
+        # Onboarding was a standalone tab filed under admin").
+        self.assertIn('id="onboardingView"', page)
+        self.assertIn("onboarding: '/admin/onboarding'", read('static', 'js', 'page-links.js'))
+        self.assertIn("'/admin/onboarding'", read('app.py'))
+        nav = read('static', 'js', 'bottom-nav.js')
+        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund']", nav)
+        self.assertIn("{key: 'onboarding', group: 'People records'", nav)
+        js = read('static', 'js', 'onboarding.js')
+        self.assertIn("launchShowTab('onboarding')", js)
+        self.assertNotIn('confirm(', js.replace('hubConfirm(', ''))
+        self.assertIn("vaActive()", js)                                  # never under View as
+
+
+if __name__ == '__main__':
+    unittest.main()

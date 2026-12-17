@@ -319,6 +319,7 @@ function hcAddHtml(){
         <div class="field"><label for="hcaHire">Hire date</label><input type="date" id="hcaHire" value="${escapeHtml(a.hireDate)}" max="${ahead}" required></div>
         <div class="field"><label for="hcaBday">Birthday <small>if you have it</small></label><input type="date" id="hcaBday" value="${escapeHtml(a.birthday)}" max="${today}"></div>
       </div>
+      ${hcAddIsDir(a) || a.role === 'admin' ? '' : `<div class="hc-add-train"><span><b>In training</b><small>${hcAddTraining(a) ? 'New Hires, the New tag on Set Ups and a new hire card on Home for 60 days from their first shift' : 'Off: a rehire or a transfer who doesn’t need the training plan'}</small></span><button type="button" class="ob-switch" role="switch" aria-checked="${hcAddTraining(a)}" aria-label="In training" data-hc-add-train="1"><i></i></button></div>`}
       ${hcAddIsDir(a) ? '<p class="hc-hint">A director signs in with Google, the director PIN, or their own clock-in PIN if you add it here.</p>' : ''}
       <p class="hc-hint">The PIN is saved scrambled and nobody can view it afterward, so tell them in person. It must be the PIN they clock in with, so the store’s next PIN report finds them.</p>
       <div class="hc-form-go">
@@ -328,6 +329,9 @@ function hcAddHtml(){
       <button type="button" class="ld-link hc-add-alt" data-hc-profile-new>No PIN for them? Save a profile only</button>
     </form>`;
 }
+// In training (Dec 17 2026, one mark: onboarding.js): on for a Team Member
+// until switched, off for the rest.
+function hcAddTraining(a){ return typeof a.training === 'boolean' ? a.training : a.role === 'member'; }
 async function hcSaveAdd(){
   hcAddRead();
   const a = hcAdd, pin = a.pin || '';
@@ -339,7 +343,8 @@ async function hcSaveAdd(){
   renderHeadcountView();
   try{
     const res = await fetch(`${API_BASE}/api/team/add`, {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({name: a.name.trim(), pin, role: a.role, hireDate: a.hireDate, birthday: a.birthday})});
+      body: JSON.stringify({name: a.name.trim(), pin, role: a.role, hireDate: a.hireDate, birthday: a.birthday,
+                            training: !dir && a.role !== 'admin' && hcAddTraining(a)})});
     const data = await res.json().catch(() => ({}));
     if(!res.ok){ showToast(data.error || 'Couldn’t add them. Try again.'); return; }
     hcData = data;
@@ -789,7 +794,8 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
   }
   if(t.hasAttribute('data-hc-add')){ hcAddOpen(); renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); const b = document.getElementById('hcaName'); if(b) b.focus(); return; }
   if(t.hasAttribute('data-hc-add-cancel')){ hcAdd = null; renderHeadcountView(); return; }
-  if(t.dataset.hcAddRole && hcAdd){ hcAddRead(); hcAdd.role = t.dataset.hcAddRole; renderHeadcountView(); return; }
+  if(t.dataset.hcAddRole && hcAdd){ hcAddRead(); hcAdd.role = t.dataset.hcAddRole; delete hcAdd.training; renderHeadcountView(); return; }
+  if(t.dataset.hcAddTrain && hcAdd){ hcAddRead(); hcAdd.training = !hcAddTraining(hcAdd); renderHeadcountView(); return; }
   if(t.dataset.hcAddName !== undefined && hcAdd){ hcAddRead(); hcAdd.name = t.dataset.hcAddName; renderHeadcountView(); const p = document.getElementById('hcaPin'); if(p) p.focus(); return; }
   if(t.hasAttribute('data-hc-profile-new')){ hcAdd = null; hcProfile = {isNew: true}; hcForm = null; renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); return; }
   if(t.hasAttribute('data-hc-profile-close')){ hcProfile = null; renderHeadcountView(); return; }

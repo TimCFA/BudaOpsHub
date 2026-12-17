@@ -541,6 +541,7 @@ const ES = {
   'Positions so far': 'Posiciones hasta ahora',
   'Day N of M': (n, m) => `Día ${n} de ${m}`,
   'Your first 30 days': 'Tus primeros 30 días',
+  'Your first 60 days': 'Tus primeros 60 días',
   'Glad you are here': 'Nos alegra que estés aquí. Pregunta lo que sea, cuando sea.',
   // Encouraging lines (Tim, Dec 8 2026).
   'Everyone here started on Day 1': 'Todos aquí empezaron en el Día 1. Pregunta lo que sea, cuando sea.',

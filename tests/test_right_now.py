@@ -202,21 +202,21 @@ class NewHire(unittest.TestCase):
     def test_the_card_before_the_shift(self):
         got = run({'op': self.op(extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15'};"), 'at': '2026-10-19T16:30:00-05:00'})[0]
         self.assertEqual(got['title'], 'Welcome, Kai')
-        self.assertEqual(got['nh'], {'day': 5, 'of': 30, 'before': {'en': ['Black non-slip shoes', 'Park in the back row'], 'es': []}})
+        self.assertEqual(got['nh'], {'day': 5, 'of': 60, 'before': {'en': ['Black non-slip shoes', 'Park in the back row'], 'es': []}})
         texts = [r[1] for r in got['rows']]
         self.assertIn('With you on Drinks 1: Dee', texts)
         self.assertIn('When you walk in, find Leo', texts)
         self.assertFalse(any(t.startswith('Leading the shift') for t in texts))        # said once
         self.assertIn(['2', 'positions so far: Host, iPOS', 'mine', 'Posiciones hasta ahora'], got['rows'])   # not Wednesday's, nor tonight's yet
         self.assertLess(texts.index('Your shift: 6:00p–9:00p'), texts.index('With you on Drinks 1: Dee'))
-        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 30</span><span class="hub-ring is-sm" style="--p:17" aria-hidden="true"><b></b></span></div>', got['html'])
+        self.assertIn('<div class="rn-new-day"><b>Day 5</b><span>of 60</span><span class="hub-ring is-sm" style="--p:8" aria-hidden="true"><b></b></span></div>', got['html'])
         self.assertIn('<li>Park in the back row</li>', got['html'])
         self.assertNotIn('Zapatos', got['html'])                                       # FOH stays English
 
     def test_on_shift_the_before_list_steps_aside(self):
         got = run({'op': self.op(), 'at': '2026-10-19T18:30:00-05:00'})[0]
-        self.assertEqual(got['nh'], {'day': None, 'of': 30, 'before': None})           # no hire date on file: no day count
-        self.assertIn('Your first 30 days', got['html'])
+        self.assertEqual(got['nh'], {'day': None, 'of': 60, 'before': None})           # no hire date on file: no day count
+        self.assertIn('Your first 60 days', got['html'])
         texts = [r[1] for r in got['rows']]
         self.assertIn('Leading the shift: Leo', texts)
         self.assertFalse(any(t.startswith('When you walk in') for t in texts))
@@ -234,13 +234,23 @@ class NewHire(unittest.TestCase):
         self.assertEqual([g['nh'] and g['nh']['day'] for g in got], [None, 19, None, None, None, None])
         self.assertEqual([bool(g['nh']) for g in got], [False, True, False, True, True, False])
 
+    def test_the_server_s_one_answer_wins(self):
+        # Dec 17 2026 (one mark, onboarding.js): their day from the first
+        # shift, or off (not in training, done), which a roster tag doesn't undo.
+        plain = self.NEW.replace(', training: true', '')
+        got = run({'op': self.op(setup=plain, extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-01', training: {day: 4}};")},
+                  {'op': self.op(extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15', training: {off: true}};")},
+                  {'op': self.op(setup=plain, extra="apMine = {name: 'Kai Mercer', hireDate: '2026-10-15', training: {}};")})
+        self.assertEqual([g['nh'] and g['nh']['day'] for g in got], [4, None, None])
+        self.assertEqual([bool(g['nh']) for g in got], [True, False, False])
+
     def test_the_kitchens_carries_spanish(self):
         boh = """bohRoster[today] = [{name: 'Ines Duarte', start: '6:00p', end: '9:00p', training: true}];
                  homeData = {newHire: {en: 'Black non-slip shoes', es: 'Zapatos negros'}};"""
         got = run({'op': self.op('Ines Duarte', setup=boh, extra="apMine = {name: 'Ines Duarte', hireDate: '2026-10-17'};")})[0]
-        self.assertIn('Día 3 de 30', got['html'])
+        self.assertIn('Día 3 de 60', got['html'])
         self.assertIn('<li class="es" lang="es">Zapatos negros</li>', got['html'])
-        self.assertIn('Tus primeros 30 días', got['html'])
+        self.assertIn('Tus primeros 60 días', got['html'])
         self.assertIn('Nos alegra que estés aquí', got['html'])
 
     def test_wired_in(self):
