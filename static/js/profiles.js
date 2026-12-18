@@ -413,8 +413,8 @@ function pfTile(n, label, go, tone, small, words){
 }
 // At a glance (Tim, Dec 18 2026): the admin facts the support team runs the
 // restaurant on from off site: their position (which says certified or not),
-// how long they've been with us, anything expiring soon, and for leaders the
-// call-ins of the last 90 days. PEAs, the trial and the steps to their next
+// how long they've been with us, anything expiring soon, and their time and
+// attendance points this quarter. PEAs, the trial and the steps to their next
 // level live on PEAs & training; badges are a point of pride, not an admin
 // fact, so they stay there too.
 function pfTilesHtml(d){
@@ -428,11 +428,30 @@ function pfTilesHtml(d){
     : pfTile('–', `No hire date yet${pfEs('No hire date yet')}`, pfFull() ? 'record' : null));
   const permit = pfPermitTile(d);
   if(permit) tiles.push(permit);
-  if(pfLeadUp() && !(pfIsMine(d.name) && !pfFull())){
-    const ro = pfRoTotal();
-    tiles.push(pfTile(ro === null ? '…' : String(ro), 'Off the roster · 90 days', pfFull() ? 'record' : null, ro ? 'warn' : 'good'));
-  }
+  // Attendance points in place of Off the roster (Tim, Dec 18 2026).
+  const pts = pfPointsTile(d);
+  if(pts) tiles.push(pts);
   return `<section class="pf-card"><div class="pf-hd"><span class="pf-eyebrow">At a glance</span></div><div class="pf-tiles">${tiles.join('')}</div></section>`;
+}
+// Time and attendance points this quarter, from Admin → Points: your own
+// (/api/me/points, my-points.js), or anyone's for directors and the Admin
+// Team from the points they already hold (ptScored). Never a Team Lead's view
+// of someone else: points stay with directors and the Admin Team.
+function pfPointsTile(d){
+  const label = pfH('Attendance points · this quarter') + pfEs('Your points');
+  let total = null;
+  if(pfIsMine(d.name) && typeof mptScored === 'function'){
+    if(typeof mptData === 'undefined' || !mptData){
+      const asked = typeof mptAsked !== 'undefined' && mptAsked;   // asked and nothing came: no tile
+      if(typeof mptLoad === 'function') mptLoad();
+      return asked ? '' : pfTile('…', label, null);
+    }
+    total = mptScored().total;
+    return pfTile(String(total), label, null, total ? 'warn' : 'good').replace('class="pf-tile', 'data-pf-go="points" class="pf-tile').replace(' disabled', '');
+  }
+  if(!pfFull() || typeof ptScored !== 'function' || typeof pointsRecords === 'undefined' || !pointsRecords) return '';
+  try { const sc = ptScored()[ptKeyFor(d.name)]; total = sc ? sc.score.total : 0; } catch(e){ return ''; }
+  return pfTile(String(total), label, 'record', total ? 'warn' : 'good');
 }
 // The food handler permit: only where the profile carries it (your own, and
 // directors and the Admin Team), red once expired, amber inside 30 days.
@@ -719,6 +738,7 @@ async function pfPost(path, body){
 }
 function pfGo(where){
   if(where === 'credit'){ if(typeof apOpenCredit === 'function') apOpenCredit(); return; }
+  if(where === 'points'){ if(typeof mptOpen === 'function') mptOpen('points'); return; }
   if(typeof launchShowTab === 'function'){ launchShowTab(where); window.scrollTo({top: 0}); }
 }
 const pfRoot = document.getElementById('headcountRoot');

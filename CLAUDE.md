@@ -448,8 +448,10 @@ employment details, level, points, PTO, notes). Badges are not an At a
 glance tile, only their card on PEAs & training (a point of pride, not an
 admin fact). At a glance (Tim, Dec 18 2026) is the admin facts: Position
 (which says certified or not), time with us and the hire date, the food
-handler permit (own profile, directors and the Admin Team) and leaders'
-Off the roster count; the Next level steps head PEAs & training, naming
+handler permit (own profile, directors and the Admin Team) and time and
+attendance points this quarter (`pfPointsTile`: your own from
+`/api/me/points`, anyone's for directors and the Admin Team; it replaced
+leaders' Off the roster count, Tim the same day); the Next level steps head PEAs & training, naming
 the PEAs still to get there (`pfPeaToGo`). The keys stay `growth` and
 `record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
 

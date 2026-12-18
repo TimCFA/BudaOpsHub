@@ -132,6 +132,9 @@ class Page(unittest.TestCase):
         self.assertIn('return `${pfNextHtml(d)}${pfPeaHtml(d)}', js)
         self.assertNotIn('${pfTilesHtml(d)}${pfNextHtml(d)}', js)
         self.assertIn('Still to get there:', js)
+        # Points in place of Off the roster (Tim, Dec 18 2026).
+        self.assertIn('pfPointsTile(d)', tiles)
+        self.assertNotIn('pfRoTotal', tiles)
 
     def test_tabs_say_what_is_in_them_and_no_shift(self):
         # Tim, Dec 18 2026: tabs named for what they hold, and no "working
