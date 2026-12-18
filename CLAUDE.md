@@ -436,6 +436,25 @@ list, which the page saves, makes it sign in as a director); Team and
 sign-in has no Add a director of its own, and the Google accounts card's
 button says Add Google account. Tests: `tests/test_team_add.py`.
 
+## Profiles
+
+A person's profile is the deep dive the support team needs to run the
+restaurant from off site (Tim, Dec 18 2026), never today's floor: no
+"Today" spot or shift on its banner and no week of shifts on it (Set Ups
+and the Schedule have those). Its tabs say what is in them: Overview,
+PEAs and training (PEA by position, My PEAs, a trial, the first 60 days,
+badges), and for directors and the Admin Team HR file (attendance,
+employment details, level, points, PTO, notes). Badges are not an At a
+glance tile, only their card on PEAs & training (a point of pride, not an
+admin fact). At a glance (Tim, Dec 18 2026) is the admin facts: Position
+(which says certified or not), time with us and the hire date, the food
+handler permit (own profile, directors and the Admin Team) and time and
+attendance points this quarter (`pfPointsTile`: your own from
+`/api/me/points`, anyone's for directors and the Admin Team; it replaced
+leaders' Off the roster count, Tim the same day); the Next level steps head PEAs & training, naming
+the PEAs still to get there (`pfPeaToGo`). The keys stay `growth` and
+`record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
+
 ## Onboarding a new team member
 
 One mark, set once, that every page reads (Tim, Dec 17 2026: "address the
@@ -1474,7 +1493,7 @@ Tests: Compare in `tests/test_team_pea.py`.
 
 ## My PEAs
 
-Every rating of one person on their profile's Growth tab (Tim, Dec 13
+Every rating of one person on their profile's PEAs and training tab (Tim, Dec 13
 2026: "Do we have functionality for team members to deep dive on all their
 own personal PEAs"; `static/js/pea-history.js`, prefix `ph`,
 `static/css/pea-history.css`, app.py `/api/pea/history`,
@@ -2108,7 +2127,7 @@ itself (app.py `_new_hire_peas`, the PEA Scores page's read), else the last
 sync, said on the page; names match only the hub's one way
 (`pea_mine.match_name`), never a guess. The board's row says how many
 shifts have none; the card lists those days in red; a director's Profiles
-Growth tab carries the count. A missed week sorts first; a row opens the
+PEAs and training tab carries the count. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here, and
 on Set Ups' "New · Day N" tag since Dec 17 2026 (one window: see
 Onboarding a new team member). Someone marked not in training or Done

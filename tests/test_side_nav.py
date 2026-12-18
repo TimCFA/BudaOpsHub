@@ -43,6 +43,8 @@ class TheSidebar(unittest.TestCase):
         self.assertIn("<span class=\"snav-chev\">${svg('chev', 16)}</span>", self.js)
         self.assertIn('.snav-h-top:hover{background:var(--inset);}', self.css)
         self.assertIn('.snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}', self.css)
+        # Lists' arrow ends where every other arrow, a count and "/" end (Dec 18 2026).
+        self.assertIn('.snav-tog .snav-chev{margin-left:0;}', self.css)
 
     def test_a_computer_only(self):
         # Hidden by default; shown only where there is hover or a fine pointer,
