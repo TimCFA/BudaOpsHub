@@ -1549,10 +1549,19 @@ for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
 
 ## Accountability Points
 
+The Admin Team on Google (Dec 18 2026: the Admin Team asked to edit Points
+"like the artifact" and could only look): a store-domain Google sign-in was
+always a director, and directors only read Points. A Google sign-in whose
+name is an Admin Team member's on the PIN list now signs in as the Admin
+Team under the PIN list's name (`_admin_team_name` in app.py; never the
+owner, never someone the Directors list names), and the owner can list a
+Google account as Director or Admin Team (Team and sign-in → Accounts,
+`GOOGLE_ROLES`). Tests: GoogleSignInTest in `tests/test_accounts.py`.
+
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
 owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
-(`ptCanSee`, "You can look. The Admin Team keeps Points."; Tim, Dec 13
+(`ptCanSee`, "… signed in as a director, so you can look. The Admin Team keeps Points.", `ptReadOnlyWhy`; Tim, Dec 13
 2026: "Directors should keep read-only access"). History brought in from
 the artifact's export is handled (Tim, the same night): an imported event
 needs no message, and a step its points alone reached (`ptImportedTotal`)

@@ -26,6 +26,7 @@ let acPinUnread = [];       // names in a PDF report whose PIN couldn't be told 
 let acPinSaving = false;    // a PIN list save waiting on the server
 let acPinFromPdf = false;   // the rows came from the PIN report PDF: show them to check
 let acPinBusy = false;
+let acGoogleRole = 'director';   // what a Google account being added signs in as
 
 const AC_ROLE_LABELS = {director: 'Director', manager: 'Manager PIN', lead: 'Team Lead', trainer: 'Trainer', member: 'Team Member', admin: 'Admin Team'};
 const acRoleLabel = r => AC_ROLE_LABELS[r] || r || '';
@@ -212,11 +213,13 @@ function acRenderSettings(){
   root.innerHTML = `
     <h4>Sign in with Google</h4>
     <p class="dir-note">${A.googleReady ? 'On.' : '<b>Not set up yet:</b> set GOOGLE_CLIENT_ID on the server.'} Anyone at ${A.directorDomains.map(d => `<b>@${escapeHtml(d)}</b>`).join(', ') || 'no domain'} signs in as a director. Owner${A.owners.length === 1 ? '' : 's'}: ${A.owners.map(escapeHtml).join(', ') || 'none set (ACCOUNT_OWNER_EMAILS)'}.</p>
-    <p class="dir-note">Other Google accounts that sign in as directors (Manage is for directors and up):</p>
+    <p class="dir-note">Other Google accounts that sign in as directors or the Admin Team (Manage is for both). A Google sign-in in the name of an Admin Team member on the PIN list signs in as the Admin Team.</p>
     ${A.google.length ? `<ul class="ev-m-list">${A.google.map(a => `<li class="ev-m-row"><div class="ev-m-main"><b>${escapeHtml(a.email)}</b><small>${escapeHtml([a.name, acRoleLabel(a.role)].filter(Boolean).join(' · '))}</small></div><button type="button" class="dir-x" data-ac-google-del="${escapeHtml(a.email)}" aria-label="Remove ${escapeHtml(a.email)}">${UO_X_ICON}</button></li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
     <form class="ac-form" id="acGoogleForm">
       <input type="email" id="acGEmail" placeholder="email@example.com" required maxlength="120" autocomplete="off">
       <input type="text" id="acGName" placeholder="Name (optional)" maxlength="80" autocomplete="off">
+      <div class="tl-roles" role="group" aria-label="Signs in as">${[['director', 'Director'], ['admin', 'Admin Team']].map(([v, label]) =>
+        `<button type="button" class="tl-role-btn${v === acGoogleRole ? ' is-on' : ''}" data-ac-grole="${v}" aria-pressed="${v === acGoogleRole}">${label}</button>`).join('')}</div>
       <button type="submit" class="btn btn-primary dir-btn">Add Google account</button>
     </form>`;
 }
@@ -342,6 +345,12 @@ document.addEventListener('click', async e => {
   if(!t) return;
   if(t.closest('[data-ac-signout]')){ acSignOut(); return; }
   if(!t.closest('#accountsRoot, #pinListRoot')) return;
+  const gr = t.closest('[data-ac-grole]');
+  if(gr){   // no redraw: it would clear the email typed above
+    acGoogleRole = gr.dataset.acGrole === 'admin' ? 'admin' : 'director';
+    gr.parentNode.querySelectorAll('[data-ac-grole]').forEach(b => { const on = b === gr; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+    return;
+  }
   const g = t.closest('[data-ac-google-del]');
   if(g){
     if(!(await hubConfirm({title: `Remove ${g.dataset.acGoogleDel}?`, body: 'That Google account can’t sign in to the hub any more.', ok: 'Remove', danger: true}))) return;
@@ -381,7 +390,7 @@ document.addEventListener('submit', async e => {
   if(e.target.id === 'acGoogleForm'){
     e.preventDefault();
     const email = document.getElementById('acGEmail').value.trim(), name = document.getElementById('acGName').value.trim();
-    try{ acAccounts = await acPost('/api/accounts/google', 'POST', {email, name}); acRenderSettings(); showToast('Added'); }catch(err){ showToast(err.message); }
+    try{ acAccounts = await acPost('/api/accounts/google', 'POST', {email, name, role: acGoogleRole}); acGoogleRole = 'director'; acRenderSettings(); showToast('Added'); }catch(err){ showToast(err.message); }
     return;
   }
   if(e.target.id !== 'acPinForm') return;

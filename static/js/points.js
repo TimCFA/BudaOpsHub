@@ -421,7 +421,7 @@ function ptHeadHtml(){
   return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
       <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
     ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
-    ${ptIsAdmin() ? '' : `<p class="acp-ro">${typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : 'You can look. The Admin Team keeps Points.'}</p>`}`;
+    ${ptIsAdmin() ? '' : `<p class="acp-ro">${typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : ptReadOnlyWhy()}</p>`}`;
 }
 
 function ptTabsHtml(n){
@@ -635,6 +635,12 @@ function ptCanSee(){
   const u = typeof acUser !== 'undefined' ? acUser : null;
   if(!u || !u.name) return false;
   return u.role === 'director' || (u.role === 'admin' && typeof vaActive === 'function' && vaActive());
+}
+// Why this sign-in only looks (Dec 18 2026: the Admin Team, signed in by
+// their store Google account, came in as a director and couldn't edit).
+function ptReadOnlyWhy(){
+  const u = typeof acUser !== 'undefined' ? acUser : null;
+  return `${u && u.name ? escapeHtml(u.name) + ' is' : 'You’re'} signed in as a director, so you can look. The Admin Team keeps Points.`;
 }
 function ptWho(){ const u = typeof acUser !== 'undefined' ? acUser : null; return (u && u.name) || (typeof getInitials === 'function' ? getInitials() : ''); }
 
