@@ -211,6 +211,16 @@ function thPeaMissLine(p){
   if(!thHasPeaCheck(p) || !p.peaShifts.length) return '';
   return p.peaMissing ? `<small class="th-b-nopea">${p.peaMissing} without a PEA</small>` : '<small class="th-b-pea">PEA every shift</small>';
 }
+// Every PEA received since Day 1, today's too (more than one a shift counts
+// each); an older server without the count falls back to the shifts' PEAs.
+const thPeaGot = p => p.peaReceived ? p.peaReceived.total
+  : (p.peaShifts || []).reduce((n, x) => n + x.peas.length, 0);
+function thPeaGotHtml(p){
+  const r = p.peaReceived;
+  if(!r || !r.total) return '';
+  return `<div class="ro-eyebrow">PEAs received</div><p class="th-ps-got"><b>${thPlural(r.total, 'PEA')} in all</b>${
+    r.positions.map(([pos, n]) => ` <span>${thEsc(pos)} ${n}</span>`).join('')}</p>`;
+}
 const thWorked = x => x.worked.length ? x.worked.join(', ') : 'Not on Set Ups';
 // Each PEA given that day with its score and the rater's note (Tim, Dec 17
 // 2026: "can it attach the score and notes from the PEA as well?"): the
@@ -381,10 +391,11 @@ function thPeaSheetHtml(p){
       <span class="th-ps-n">${tally.noneMissing ? `${tally.noneMissing} without a PEA` : `${TH_CHECK} Every one`}</span></li>` : '');
   return `<div class="th-ps-head">
       <span class="ro-initials" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
-      <div><h2 class="th-ps-title">${thEsc(p.name)}</h2><div class="th-ps-when">Day ${p.day} · PEAs on ${done} of ${thPlural(total, 'shift')}</div></div>
+      <div><h2 class="th-ps-title">${thEsc(p.name)}</h2><div class="th-ps-when">Day ${p.day} · ${thPlural(thPeaGot(p), 'PEA')} received · on ${done} of ${thPlural(total, 'shift')}</div></div>
       <button type="button" class="th-ps-x" data-th-peas-close aria-label="Close">×</button>
     </div>
     <div class="th-ps-banner ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${p.peaMissing ? thPlural(p.peaMissing, 'shift') + ' without a PEA' : 'A PEA every shift'}</b>${thRing(done / Math.max(total, 1), p.peaMissing ? '' : 'is-good', `${done}<small>/${total}</small>`)}</div>
+    ${thPeaGotHtml(p)}
     ${thPeaCalHtml(p, pick)}
     <div class="th-ps-day" aria-live="polite">${pick ? thPeaDayHtml(p, pick) : '<p class="th-ps-hint">Tap a day to see what happened.</p>'}</div>
     ${p.peaShifts.length ? `<div class="ro-eyebrow">Who was training them</div><ul class="th-ps-trainers">${trainerRows}</ul>` : ''}
@@ -534,8 +545,11 @@ function thStatsHtml(p){
     // Missing PEAs keep the tile in the same shade as the others, never red
     // (Tim, Dec 9 2026: "I don't like it being red if we miss a single submission");
     // green still marks every shift covered.
-    tiles.push(`<button type="button" class="th-stat is-tap${p.peaMissing ? '' : ' is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="PEAs: ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${done}<small> of ${total}</small></b>
-      <span class="th-stat-v">${p.peaMissing ? `${p.peaMissing} missing` : 'Every shift'}<span class="th-stat-go" aria-hidden="true">›</span></span>
+    // The big number is every PEA they've received (Tim, Dec 18 2026: "track
+    // how many PEAs total they have received"); the shifts covered sit under it.
+    const got = thPeaGot(p);
+    tiles.push(`<button type="button" class="th-stat is-tap${p.peaMissing ? '' : ' is-good'}" data-th-peas="${thEsc(p.name)}" aria-haspopup="dialog" aria-label="${thPlural(got, 'PEA')} received, on ${done} of ${total} shifts${p.peaMissing ? `, ${p.peaMissing} missing` : ''}. Show the days"><span class="th-stat-k">PEAs</span><b>${got}<small> received</small></b>
+      <span class="th-stat-v">${p.peaMissing ? `On ${done} of ${total} shifts` : 'Every shift'}<span class="th-stat-go" aria-hidden="true">›</span></span>
       ${thRing(done / total, p.peaMissing ? '' : 'is-good', '', 'th-stat-ring')}</button>`);
   }
   tiles.push(`<div class="th-stat"><span class="th-stat-k">Hours</span><b>${thHours(p.minutes)}</b>
@@ -659,7 +673,8 @@ function thRowLine(p){
   const w = (p.plan || []).find(x => x.status === 'now');
   const bits = [];
   if(w) bits.push(`This week: ${thEsc(w.position)}`);
-  if(thHasPeaCheck(p) && p.peaShifts.length) bits.push(p.peaMissing ? `<em>${p.peaMissing} without a PEA</em>` : 'PEA every shift');
+  if(thHasPeaCheck(p) && p.peaShifts.length) bits.push(`${thPlural(thPeaGot(p), 'PEA')} received`,
+    p.peaMissing ? `<em>${p.peaMissing} without a PEA</em>` : 'PEA every shift');
   return bits.length ? `<span class="th-rowline">${bits.join(' · ')}</span>` : '';
 }
 // One new hire on the page opens by itself; with more, each opens on a tap.

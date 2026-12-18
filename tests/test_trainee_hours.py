@@ -426,6 +426,20 @@ class PeaEachShift(unittest.TestCase):
         self.assertEqual(mara['peaMissing'], 1)
         self.assertEqual(mara['plan'][0]['pea']['score'], 1.8)      # the plan's PEA reads the same ratings
 
+    def test_every_pea_received_since_day_one_is_counted(self):
+        # Tim, Dec 18 2026: "track how many PEAs total they have received".
+        prof, set_ups, rosters = self.setup()
+        ratings = [('2026-11-20T12:00', 'OMD', 1.5, 'Rae Lund'),           # before Day 1: not theirs as a new hire
+                   ('2026-12-01T12:15', 'OMD', 1.8, 'Rae Lund'),
+                   ('2026-12-01T12:40', 'OMD', 2.0, 'Kit Moss'),           # two on one shift count twice
+                   ('2026-12-04T00:40', 'Drinks 1/3', 2.0, 'Kit Moss'),
+                   ('2026-12-04T11:00', 'Host', 2.2, 'Rae Lund')]          # today's counts too
+        out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY,
+                        pea_of=lambda n: {'name': 'Mara Ortiz', 'ratings': ratings}, pea_source='levelset')
+        mara = out['people'][0]
+        self.assertEqual(mara['peaReceived'], {'total': 4, 'positions': [['OMD', 2], ['Drinks 1/3', 1], ['Host', 1]]})
+        self.assertEqual(TH.pea_received([], '2026-12-01'), {'total': 0, 'positions': []})
+
     def test_any_position_counts_and_a_rating_before_4am_is_the_night_before(self):
         self.assertEqual(TH.pea_day('2026-12-04T03:59'), '2026-12-03')
         self.assertEqual(TH.pea_day('2026-12-04T04:00'), '2026-12-04')
@@ -701,6 +715,14 @@ class Page(unittest.TestCase):
         tile = tile[:tile.index('</button>')]
         self.assertNotIn('is-bad', tile)
         self.assertIn("${p.peaMissing ? '' : ' is-good'}", tile)
+
+    def test_the_tile_leads_with_every_pea_received(self):
+        js = read('static', 'js', 'trainee-hours.js')
+        tile = js[js.index('tiles.push(`<button type="button" class="th-stat is-tap'):]
+        tile = tile[:tile.index('</button>')]
+        self.assertIn('<span class="th-stat-k">PEAs</span><b>${got}<small> received</small></b>', tile)
+        self.assertIn('${thPeaGotHtml(p)}', js)                       # by position on the sheet
+        self.assertIn("${thPlural(thPeaGot(p), 'PEA')} received`", js)  # and on the shut row
 
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')
