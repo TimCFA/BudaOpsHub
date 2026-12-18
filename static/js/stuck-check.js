@@ -87,7 +87,11 @@
     const t = e.touches[0];
     start = e.touches.length === 1 && t ? {x: t.clientX, y: t.clientY, at: lastTouch} : null;
   }, {capture: true, passive: true});
+  // A finger still moving or just lifted counts too: a long drag's momentum
+  // scroll used to read as "no touch" once its touchstart was 3 s old.
+  document.addEventListener('touchmove', () => { lastTouch = Date.now(); }, {capture: true, passive: true});
   document.addEventListener('touchend', e => {
+    lastTouch = Date.now();
     const t = e.changedTouches[0], s = start;
     start = null;
     if(!s || !t || Date.now() - s.at > 600 || Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) return;   // a scroll or a hold
@@ -128,18 +132,36 @@
   }, {capture: true, passive: true});
 
   // ----- The page's code busy for seconds -----
-  let beat = Date.now();
+  // Measured on the page's own clock (performance.now), which stops while
+  // the phone sleeps or the app sits in the background; the wall clock
+  // doesn't. A phone locked on Set Ups and picked up 40 minutes later used
+  // to count as "busy for 40 minutes" (Dec 17 2026: nearly every such note;
+  // iOS often wakes the page's timer before it says the page is visible
+  // again). A gap the page's clock didn't see is a sleep, never a freeze.
+  const ASLEEP_SLACK_MS = 1500;     // wall clock ahead of the page's by more: it slept
+  const STALL_MAX_MS = 120000;      // longer than this, the phone was put away
+  let beat = Date.now(), beatPerf = performance.now(), hiddenAt = 0;
+  function rebeat(){ beat = Date.now(); beatPerf = performance.now(); }
   setInterval(() => {
-    const now = Date.now(), gap = now - beat;
-    beat = now;
-    if(gap > STALL_MS && document.visibilityState === 'visible' && now - hiddenAt > gap) report('stall', {ms: gap});
+    const now = Date.now(), nowPerf = performance.now();
+    const gap = nowPerf - beatPerf, wall = now - beat, since = beat;
+    rebeat();
+    const slept = wall - gap > ASLEEP_SLACK_MS || hiddenAt > since;   // its clock missed it, or it was put away meanwhile
+    if(gap > STALL_MS && gap < STALL_MAX_MS && !slept && document.visibilityState === 'visible'){
+      report('stall', {ms: Math.round(gap), clock: 'awake', ago: lastTouch ? Math.round((now - lastTouch) / 1000) : undefined});
+    }
     remember();
   }, 1000);
-  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if(document.visibilityState === 'hidden'){ hiddenAt = Date.now(); remember({away: 1}); }
-    else { hiddenAt = Date.now(); beat = Date.now(); remember({away: 0}); }
+    else { hiddenAt = Date.now(); rebeat(); remember({away: 0}); }
   });
+  // Put away and back without a visibility change: back from the browser's
+  // page cache, or the page frozen and resumed (Chrome's page lifecycle).
+  window.addEventListener('pageshow', e => { if(e.persisted){ hiddenAt = Date.now(); rebeat(); } });
+  window.addEventListener('focus', () => { hiddenAt = Date.now(); rebeat(); });
+  document.addEventListener('freeze', () => { hiddenAt = Date.now(); });
+  document.addEventListener('resume', () => { hiddenAt = Date.now(); rebeat(); });
   window.addEventListener('pagehide', () => remember({away: 1}));
 
   // ----- Ended on screen last time -----

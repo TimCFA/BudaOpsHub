@@ -2523,6 +2523,13 @@ busy code, a page that ended frozen, and script errors, sends a note with no
 names to `/api/health/stuck` (one record each under `healthStuck/`, 30
 days, 30 an hour from one address, open signed out); Manage → Health lists
 the week under Frozen pages (its own read, so the week stays one read).
+Busy is timed on the page's own clock (Dec 18 2026: of 42 "busy" notes
+in a day, nearly all on Set Ups, the ones with a time were phones locked on
+the page and picked up minutes later, iOS waking the page's timer before it
+says the page is visible; `performance.now` stops while it sleeps, the wall
+clock doesn't): a gap the page's clock didn't see, or one over two minutes,
+is a sleep, never sent (`ASLEEP_SLACK_MS`, `STALL_MAX_MS`); a note says
+`clock: 'awake'`, and Health leaves out older ones without it, in one line.
 Tests: `tests/test_stuck_check.py`.
 
 ## Deploying

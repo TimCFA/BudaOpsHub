@@ -4624,7 +4624,7 @@ def _stuck_clean(rec):
     out = {'kind': rec['kind']}
     if rec.get('role') in HEALTH_ROLES:
         out['role'] = rec['role']
-    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400)):
+    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400), ('clock', 10)):
         v = rec.get(k)
         if isinstance(v, str) and v.strip():
             out[k] = v.strip()[:n]
