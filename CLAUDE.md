@@ -2196,6 +2196,18 @@ week's position, and amber on their row only when they sit somewhere else.
 Names, weeks and positions only, in memory. Nothing is placed or moved by
 itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
 
+A trainer only in a position's first week (Tim, Dec 18 2026: "once an in
+training team member moves past their first week of training in a
+position they no longer need to be assigned a trainer for that
+position"): `/api/setups/newhires` sends `firstWeeks`, when each position
+a new hire has worked ends its first week (`trainee_hours.first_weeks`:
+the calendar week of their first shift on it, or its week on their plan
+when that ends later). On a spot whose positions are all past it the row
+no longer asks "Pair a trainer" and the sheet says "No trainer needed",
+the trainers folded under "Pair a trainer anyway" (`nhPastFirstWeek`). A
+position not worked yet, a zone, or no word from the server still asks.
+Tests: TrainerOnlyTheFirstWeek in `tests/test_new_hires.py`.
+
 ## Schedule Builder
 
 The hub's own schedule, in place of HotSchedules (Tim, Dec 3 2026: "replace

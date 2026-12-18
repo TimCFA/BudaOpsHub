@@ -550,6 +550,37 @@ def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=No
     return out
 
 
+def first_weeks(side, days, weeks):
+    """When each position's first week of training ends (Tim, Dec 18 2026:
+    "once an in training team member moves past their first week of training
+    in a position they no longer need to be assigned a trainer for that
+    position"): [{side, position, until}], until the Sunday that ends it.
+    The first week is the calendar week of their first shift on it; when the
+    plan gives the position a week that ends later (a shift on it before its
+    week, or a week added again because they were behind), that week, so the
+    week on the plan is always trained. Only positions they have worked: one
+    still to come needs a trainer. days: report()'s, any order; weeks:
+    week_plan()'s."""
+    first = {}
+    for d in days or ():
+        for x in d.get('positions') or ():
+            if x.get('position') == NOT_PLACED:
+                continue
+            k = (x['side'], x['position'])
+            if k not in first or d['date'] < first[k]:
+                first[k] = d['date']
+    out = []
+    for (side_, pos), day in sorted(first.items(), key=lambda kv: _pos_key(*kv[0])):
+        until = monday_of(datetime.strptime(day, '%Y-%m-%d').date()) + timedelta(days=6)
+        for w in weeks or ():
+            if w.get('flex') or side_ != side:
+                continue
+            if pos in set(PLAN_CHOICES.get(side, {}).get(w.get('position')) or [w.get('position')]):
+                until = max(until, datetime.strptime(w['from'], '%Y-%m-%d').date() + timedelta(days=6))
+        out.append({'side': side_, 'position': pos, 'until': until.isoformat()})
+    return out
+
+
 # ----- A PEA for every shift (Tim, Dec 3 2026: "verify if a pea was completed
 # for their corresponding shifts and track which days are missing PEA
 # submissions") -----
@@ -869,6 +900,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                                            for e in entries or [] if isinstance(e, dict)),
             'positions': placed,
             'days': list(reversed(days)),   # newest first
+            'firstWeeks': first_weeks(side, days, weeks),   # a trainer only in a position's first week
         })
         if found is not None:
             missed = {d for d, reason in mine_off if reason in MISSED_REASONS}
