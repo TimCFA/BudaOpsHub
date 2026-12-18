@@ -58,6 +58,10 @@ body{padding-left:var(--snav-w);}
 .snav-h-top:hover{background:var(--inset);}
 .snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}
 .snav-tog:hover .snav-chev{color:var(--text-primary);}
+/* The arrow sits in the middle of its button, so it ends where the "/" on
+   Find a page, a count and every other category's arrow end (Tim, Dec 18
+   2026: "less margin to the right of the down arrow on lists"). */
+.snav-tog .snav-chev{margin-left:0;}
 
 .snav-foot{margin-top:auto;padding-top:var(--sp-sm);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2xs);}
 .snav :focus-visible{outline:2px solid var(--ink-navy,var(--cfa-navy));outline-offset:-2px;}
