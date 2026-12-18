@@ -2511,6 +2511,21 @@ goes out, about (`_out_meter`, zipped size plus headers), logged hourly as
 by day). Anything new that polls sends only what changed. Tests:
 `tests/test_sync_deltas.py`.
 
+The page's own files are kept on the device (Dec 18 2026: Health's first
+day counted 165 MB of scripts and styles, 17,713 calls over 147 page loads,
+about 120 files every open, although each is stamped and sent "keep for a
+year"; the phones, above all the Home screen app, weren't keeping them). A
+service worker (`static/sw.js`, served at `/sw.js` by app.py
+`service_worker`, registered by storage.js `hubFilesKeep` three seconds
+after load) answers only a GET of `/static/…?v=` from its own cache, and
+keeps a file only when the server marked it `immutable` (the stamp is that
+file's own), so a kept file is never stale; a new stamp puts out the old
+one. The page, every `/api/` call and unstamped files go to the network as
+before, and a failure falls back to it. Off: `HUB_SW=off` on Render sends a
+worker that empties its cache and unregisters; `?nosw` does it on one
+device. The page answers 304 to a phone holding this build's copy
+(`_page_etag`). Tests: `tests/test_files_kept.py`.
+
 ## Health download
 
 Manage → Health has Download beside Refresh (Tim, Dec 17 2026: "a way to

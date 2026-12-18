@@ -941,8 +941,45 @@ def old_team_page():
 
 @app.route('/')
 def serve_html():
-    resp = Response(_page_html(), mimetype='text/html')
+    # A phone that already holds this build's page gets a 304 and nothing
+    # more (Render bandwidth, Dec 18 2026: the page is ~25 KB a load).
+    html = _page_html()
+    resp = Response(html, mimetype='text/html')
     resp.headers['Cache-Control'] = 'no-cache'
+    resp.set_etag(_page_etag(html))
+    return resp.make_conditional(request)
+
+_PAGE_ETAGS = {}
+
+def _page_etag(html):
+    if html not in _PAGE_ETAGS:
+        _PAGE_ETAGS.clear()
+        _PAGE_ETAGS[html] = 'p-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+    return _PAGE_ETAGS[html]
+
+# The page's own files kept on the device (static/sw.js; Render bandwidth,
+# Dec 18 2026: 165 MB of scripts and styles a day, about 120 files every
+# open, because the phones didn't keep them). Served from the root so it
+# covers every page's address. HUB_SW=off sends one that clears what it
+# kept and steps aside.
+SW_OFF = ''''use strict';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for(const name of await caches.keys()) await caches.delete(name);
+  await self.registration.unregister();
+})()));
+'''
+
+@app.route('/sw.js')
+def service_worker():
+    if os.environ.get('HUB_SW', '').lower() == 'off':
+        body = SW_OFF
+    else:
+        with open(os.path.join(app.static_folder, 'sw.js'), encoding='utf-8') as f:
+            body = f.read()
+    resp = Response(body, mimetype='text/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
     return resp
 
 # The applicants' page (Tim, Dec 17 2026): the Applicant Questionnaire alone,
