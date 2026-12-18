@@ -986,6 +986,22 @@ name never fills the applicant's. The words are the Google form's; the
 women's and men's pant and belt sizes show after one pick (`fit`). Tests:
 ApplicantQuestionnaire in `tests/test_forms.py`.
 
+## Certification Review
+
+One of the Forms (Tim, Dec 17 2026: "a form for certifying team members"):
+`certification` in form-definitions.js, under Team & HR. The leader's record
+that someone is ready for certified pay: who and as what (Certified Team
+Member, Trainer, Team Lead, Director; Front or Kitchen for a Team Member),
+1. the evaluation's score (out of its total, the % worked out) and a picture
+of the paper evaluation (photo or PDF, four at most), 2. Pathway done (if
+not, which are open), 3. green on every PEA (typed: the profile's Next level
+card shows it), 4. recommended to be certified or not yet, 5. areas to focus
+on (IDP), then the leader's name. Team Leads and up send it; sensitive, read
+by directors and the Admin Team (`ADMIN_READS_SENSITIVE`), not the shared
+manager PIN; Manage → Forms can change both. It does not tick the profile's
+Next level steps (the 360 steps, team_extras.py) by itself. English only.
+Tests: CertificationReview in `tests/test_forms.py`.
+
 ## Hospitality Supplies
 
 The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's
