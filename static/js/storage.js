@@ -1028,3 +1028,20 @@ const pillarStyles = {
   pillar6: {color: '#B5838D', tint: '#F9EEF0', icon: '❤️'}
 };
 const ratingIcons = {1: '⚠️', 2: '✓', 3: '🌟'};
+
+// The page's own files kept on the device (Dec 18 2026; static/sw.js, app.py
+// `service_worker`): Render bills every byte, and the phones were fetching
+// about 120 scripts and styles every time the hub opened. Registered once the
+// page has loaded, so it never slows the first draw. `?nosw` on the address
+// takes it off this device (and empties what it kept).
+function hubFilesKeep(){
+  if(!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  if(/[?&]nosw\b/.test(location.search)){
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    if(window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+    return;
+  }
+  navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => { /* the network still answers as before */ });
+}
+if(document.readyState === 'complete') setTimeout(hubFilesKeep, 3000);
+else window.addEventListener('load', () => setTimeout(hubFilesKeep, 3000));
