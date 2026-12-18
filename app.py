@@ -3160,9 +3160,20 @@ def team_onboarding():
             db.reference(f'{PROFILES_PATH}/{key}').set(onboarding.done(prof, today, by, int(time.time())))
             _profiles_changed()
             return jsonify({'ok': True})
+        if body.get('notNew'):
+            pins = db.reference(TEAM_PINS_PATH).get() or {}
+            listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+            name = listed.get(_turnover_key(body.get('name')))
+            if not name:
+                return jsonify({'error': f'{body.get("name") or "Someone"} isn’t on the PIN list.'}), 400
+            ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+            ref.set(onboarding.not_new(ref.get(), name, by, int(time.time())))
+            _profiles_changed()
+            print('[ONBOARDING] not new: 1')
+            body = {}
         rows = body.get('people') if isinstance(body.get('people'), list) else []
         rows = [r for r in rows if isinstance(r, dict)][:40]
-        if not rows:
+        if not rows and not (request.get_json(silent=True) or {}).get('notNew'):
             return jsonify({'error': 'Who are you setting up?'}), 400
         pins = db.reference(TEAM_PINS_PATH).get() or {}
         listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
@@ -3178,8 +3189,9 @@ def team_onboarding():
                 return jsonify({'error': f'{name}: {e}'}), 400
         for ref, rec in recs:
             ref.set(rec)
-        _profiles_changed()
-        print(f'[ONBOARDING] set up: {len(recs)}')
+        if recs:
+            _profiles_changed()
+            print(f'[ONBOARDING] set up: {len(recs)}')
     try:
         waiting = _onboarding_waiting()
     except Exception as e:
