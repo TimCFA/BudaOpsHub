@@ -309,7 +309,7 @@ class Pairing(unittest.TestCase):
         self.assertIn('trainPairs', appmod.STATE_SECTIONS['setups'])
         self.assertIn('trainPairs', appmod.LEAD_ONLY_KEYS)   # Team Leads and up, enforced by the server
         self.assertIn("'trainPairs'", js('storage.js'))
-        self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
+        self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0], slot)', js('setups-sheet.js'))
         self.assertIn('nhTrainerSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
         self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
 
@@ -525,3 +525,52 @@ class PlanOnSetUps(unittest.TestCase):
         self.assertIn("nhPlanTagHtml(section, date, n, t.slot, 'pick')", sheet)
         self.assertIn("p.name, currentPosName, 'pick')", js('daypicker-and-positions.js'))
         self.assertIn("'Plan': 'Plan'", js('spanish.js'))
+
+
+FIRST_WEEKS = [{'name': 'Maria Lopez', 'weeks': [{'side': 'foh', 'position': 'iPOS', 'until': '2026-12-06'},
+                                                  {'side': 'foh', 'position': 'Bagging', 'until': '2026-12-13'}]}]
+PEA_RULES = "peaPositionsForSlot = (s, slot) => /zone/i.test(slot) ? [] : /ipos/i.test(slot) ? ['iPOS'] : /bagger/i.test(slot) ? ['Bagging'] : [];"
+
+
+class TrainerOnlyTheFirstWeek(unittest.TestCase):
+    """Tim, Dec 18 2026: "once an in training team member moves past their
+    first week of training in a position they no longer need to be assigned
+    a trainer for that position"."""
+
+    def run_on(self, date, slot, op):
+        key = f'foh||{date}||Lunch'
+        foh = {date: [{'name': 'Maria Lopez', 'training': True}, {'name': 'Devon Hart'}, {'name': 'Avery Brooks'}]}
+        recent = {'asOf': date, 'people': [], 'recent': [], 'off': [], 'plan': [], 'firstWeeks': FIRST_WEEKS}
+        return pair([{'foh': foh, 'onShift': ON, 'editor': True, 'roles': {'Devon Hart': 'Trainer'},
+                      'pa': {f'{key}||{slot}': 'Maria Lopez'}, 'standingOff': True,
+                      'op': PEA_RULES + f"nhRecent = {json.dumps(recent)};" + op.replace('KEY', key).replace('DATE', date).replace('SLOT', slot)}])[0]
+
+    def test_the_row_stops_asking_once_the_week_is_over(self):
+        note = "nhPairNoteHtml('foh', 'DATE', 0, 'KEY', ['Maria Lopez'])"
+        self.assertIn('Pair a trainer', self.run_on('2026-12-06', 'iPOS 3', note))     # the Sunday ending it: still asked
+        self.assertEqual(self.run_on('2026-12-07', 'iPOS 3', note), '')                # past it on iPOS
+        self.assertIn('Pair a trainer', self.run_on('2026-12-07', 'FC Bagger', note))   # Bagging's first week still running
+        self.assertIn('Pair a trainer', self.run_on('2026-12-07', 'Host', note))        # never worked Host: asked
+
+    def test_the_sheet_folds_the_trainers_behind_one_line(self):
+        sheet = "nhPairSheetHtml('foh', 'DATE', 0, 'Maria Lopez', 'SLOT')"
+        past = self.run_on('2026-12-07', 'iPOS 3', sheet)
+        self.assertIn('Past their first week on iPOS. No trainer needed.', past)
+        self.assertIn('Pair a trainer anyway', past)
+        self.assertIn('data-nh-pair="Devon Hart"', past)        # still a tap away
+        self.assertNotIn('Past their first week', self.run_on('2026-12-05', 'iPOS 3', sheet))
+
+    def test_a_trainer_picked_anyway_still_pairs(self):
+        r = self.run_on('2026-12-07', 'iPOS 3', "nhPair('foh', 'DATE', 'Maria Lopez', 'Devon Hart'); JSON.stringify(nhTrainerFor('foh', 'DATE', 0, 'Maria Lopez'))")
+        self.assertEqual(json.loads(r)['name'], 'Devon Hart')
+
+    def test_the_server_sends_when_each_first_week_ends(self):
+        days = [{'date': '2026-12-02', 'positions': [{'side': 'foh', 'position': 'iPOS'}]},
+                {'date': '2026-12-04', 'positions': [{'side': 'foh', 'position': 'OMD'}, {'side': 'foh', 'position': th.NOT_PLACED}]},
+                {'date': '2026-12-09', 'positions': [{'side': 'foh', 'position': 'Drinks 1/3'}]}]
+        weeks = [{'position': 'iPOS', 'from': '2026-11-30', 'flex': False},
+                 {'position': 'Drinks 1/3', 'from': '2026-12-07', 'flex': False},
+                 {'position': 'OMD', 'from': '2026-12-14', 'flex': False},       # worked once before its week
+                 {'position': th.WEAKEST, 'from': '2026-12-21', 'flex': True}]
+        got = {w['position']: w['until'] for w in th.first_weeks('foh', days, weeks)}
+        self.assertEqual(got, {'iPOS': '2026-12-06', 'Drinks 1/3': '2026-12-13', 'OMD': '2026-12-20'})

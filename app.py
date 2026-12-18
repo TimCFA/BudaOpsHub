@@ -3144,27 +3144,29 @@ TRAINING_NOW_SECONDS = 120
 _training_now_cache = {'data': None, 'at': 0.0, 'day': None}
 
 def _training_now(today=None):
-    """{people: [{name, day, side}], off: [names], plan: [...]}."""
+    """{people: [{name, day, side}], off: [names], plan: [...], firstWeeks: [{name, weeks}]}."""
     today = today or _turnover_today()
     c = _training_now_cache
     if (c['data'] is not None and c['day'] == today and c.get('src') is db.reference
             and time.monotonic() - c['at'] < TRAINING_NOW_SECONDS):
         return c['data']
     profiles = _profiles_all()
-    people, plan = None, []
+    people, plan, firsts = None, [], []
     try:
         if _ensure_cache():
             set_ups, rosters, history = _trainee_hours_live()
             people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
                                           plans=_trainee_plans())['people']
             plan = trainee_hours.plans_ahead(people, today)
+            # When each position's first week ends: a trainer after it isn't asked for.
+            firsts = [{'name': p['name'], 'weeks': p['firstWeeks']} for p in people if p.get('firstWeeks')]
     except Exception as e:
         print(f'[NEW HIRES] report not read: {type(e).__name__}')
-        people, plan = None, []
+        people, plan, firsts = None, [], []
     if people is None:          # the saved state isn't read yet: hire dates, as before
         people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
                   if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
-    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan)
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan, firstWeeks=firsts)
     c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
     return data
 
@@ -3206,7 +3208,7 @@ def setups_new_hires():
         return jsonify({'error': 'Not read, try again.'}), 503
     resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
                     'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'off': got['off'], 'plan': got['plan']})
+                    'off': got['off'], 'plan': got['plan'], 'firstWeeks': got.get('firstWeeks') or []})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
