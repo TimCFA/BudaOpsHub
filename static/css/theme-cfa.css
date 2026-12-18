@@ -4415,6 +4415,10 @@ body.hub-warming .hdr-home{pointer-events:auto;}
 .pf-split{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:22px;align-items:start;}
 .hc-page.pf-page:has(.pf-split){max-width:1240px;}
 .pf-split .pf-right{position:sticky;top:12px;min-width:0;max-height:calc(100vh - 24px - var(--bnav-h, 0px));overflow-y:auto;overscroll-behavior:contain;padding:0 4px 16px;margin:0 -4px;scrollbar-gutter:stable;}   /* its own scroll (Tim, Dec 3 2026) */
+/* On a touch screen the bar floats over the foot of the page, so the pane runs
+   to the screen's foot and its last card (Record's Save) scrolls up clear of
+   the bar rather than stopping under it (Tim's iPad, Dec 17 2026). */
+@media (pointer:coarse) and (hover:none){ .pf-split .pf-right{max-height:calc(100vh - 24px);padding-bottom:calc(16px + var(--bnav-h, 0px));} }
 .pf-top{margin:4px 0 10px;}
 .pf-title{margin:0;font-family:var(--font-display);font-size:clamp(28px,6vw,38px);font-weight:700;line-height:1.05;}
 .pf-sub{margin:4px 0 0;font-size:14px;color:var(--text-secondary);}
@@ -4553,6 +4557,25 @@ body:not(.pf-lead) .pf-only{display:none !important;}
 /* Profiles → Record: the profile form's fields fill their column. */
 .hc-profile.is-in-profile .field input,
 .hc-profile.is-in-profile .field textarea{width:100%;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:10px;font:inherit;}
+.hc-profile.is-in-profile .field textarea{border:1px solid var(--border);background:var(--cfa-white);}
+.hc-profile.is-in-profile .field textarea:focus{outline:none;border-color:var(--cfa-red);}
+/* Its three dates (Tim's iPad, Dec 17 2026: the birthday ran off the card,
+   the boxes sat at three heights and were grey where the notes were white).
+   Safari gives a date box a width of its own that a plain 1fr column won't
+   shrink, an empty one less height, a grey fill and its day centred: each
+   column may shrink, each box is a white field the notes' size with its day
+   on the left, and the labels share one row (subgrid) so a label on two
+   lines doesn't push its box down. */
+.hc-profile .hc-form-row3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.hc-profile .field input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:44px;min-height:44px;margin:0;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-row);text-align:left;}
+.hc-profile .field input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;}
+.hc-profile .field input[type=date]:focus{outline:none;border-color:var(--cfa-red);}
+@supports (grid-template-rows:subgrid){
+  .hc-profile .hc-form-row3{grid-template-rows:auto auto auto;row-gap:0;}
+  .hc-profile .hc-form-row3 > .field{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start;}
+  .hc-profile .hc-form-row3 > .field > label{align-self:end;}
+}
+@media (max-width:600px){ .hc-profile .hc-form-row3{grid-template-columns:minmax(0,1fr);} .hc-profile .hc-form-row3 > .field{grid-row:auto;grid-template-rows:none;} .hc-profile .hc-form-row3{grid-template-rows:none;row-gap:10px;} }
 
 /* ===== Active employees only (Tim, Dec 6 2026) =====
    A phone nobody signed in on, with Require sign-in on (state-and-utils.js
