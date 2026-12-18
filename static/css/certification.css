@@ -1,0 +1,32 @@
+/* The Certification Review's card on its ticket in Forms → Inbox
+   (static/js/certification.js; Tim, Dec 17 2026): passed or not, what it
+   met, and the Admin Team's changes to tick. Tokens only. */
+.crt-card{display:grid;gap:var(--sp-md);padding:var(--sp-lg);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);border-left:4px solid var(--off-line);font-family:var(--font-ui);color:var(--text-primary);}
+.crt-card.is-pass{border-left-color:var(--good-line);}
+.crt-head b{display:block;font-family:var(--font-display);font-size:var(--fs-h2);line-height:1.2;}
+.crt-head span{display:block;font-size:var(--fs-small);color:var(--text-secondary);}
+.crt-needs{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-xs);font-size:var(--fs-body);}
+.crt-needs li{display:flex;align-items:center;gap:var(--sp-sm);}
+.crt-needs li span{display:grid;place-items:center;width:20px;height:20px;border-radius:999px;font-size:var(--fs-meta);font-weight:700;}
+.crt-needs li.is-ok span{background:var(--good-fill);color:var(--good-ink);}
+.crt-needs li.is-no{color:var(--text-secondary);}
+.crt-needs li.is-no span{background:var(--inset);color:var(--text-secondary);}
+.crt-needs small{font-size:var(--fs-meta);color:var(--text-secondary);}
+.crt-k{font-size:var(--fs-label);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--eyebrow);}
+.crt-todo{display:grid;gap:var(--sp-sm);}
+.crt-tick{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:48px;padding:var(--sp-sm) var(--sp-md);border:1px solid var(--inset-line);border-radius:10px;background:var(--inset-faint);color:var(--text-primary);font:inherit;font-size:var(--fs-row);text-align:left;cursor:pointer;}
+.crt-tick.is-done{background:var(--good-fill);border-color:var(--good-line);}
+.crt-box{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;border:2px solid var(--inset-line);background:var(--cfa-white);color:var(--good-ink);font-weight:700;}
+.crt-tick.is-done .crt-box{border-color:var(--good-line);}
+.crt-tx small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.crt-note{margin:0;font-size:var(--fs-body);color:var(--good-ink);font-weight:600;}
+.crt-note.is-bad{color:var(--bad-ink);}
+
+/* Stars for the certified, beside a name (crtStars). */
+.crt-stars{display:inline-flex;gap:2px;margin-left:var(--sp-xs);vertical-align:middle;color:var(--eyebrow)}
+.crt-stars svg{display:block}
+
+/* The approval: last, waits for the rest (crtTicketCard). */
+.crt-tick.is-approve:not(.is-done){border-color:var(--info-line);background:var(--info-fill)}
+.crt-tick:disabled{opacity:.55;cursor:default}
+.pf-hero .crt-stars{color:inherit}

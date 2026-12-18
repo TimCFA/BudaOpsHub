@@ -4752,7 +4752,26 @@ def server_error(e):
     return jsonify({'error': 'Internal server error'}), 500
 
 # ===== FORMS (forms_api.py; Tim, Oct 21 2026) =====
-forms_api.register(app, _client_ip)
+def _cert_set_level(name, level):
+    """A Certification Review's approval (Tim, Dec 18 2026): set `name`'s
+    level on Profiles the way Profiles' own Level does (team_extras
+    LEVELS_PATH, the same key), or take it off with None. Returns the level
+    that was set before, so taking the approval back puts it back."""
+    import team_extras as _te
+    r = db.reference(f'{_te.LEVELS_PATH}/{_profile_key(name)}')
+    cur = r.get()
+    was = cur.get('level') if isinstance(cur, dict) else None
+    if level:
+        me = _pass_me()
+        who = (me or {}).get('name') or 'Director'
+        r.set({'name': name, 'level': level, 'by': who, 'at': int(time.time()), 'from': 'certification'})
+    else:
+        r.delete()
+    print(f'[FORMS] certification approved: level {level or "taken off"}')
+    return was
+
+
+forms_api.register(app, _client_ip, set_level=_cert_set_level)
 
 # ===== TASKS: THE PASS (Oct 28 2026) =====
 # Delegation for the leadership team on the Tasks tab (pass_api.py; the
@@ -5104,7 +5123,8 @@ def _home_huddles():
 home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
-    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who)})
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
+    'certs': lambda who=None: forms_api.certs_waiting(who)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"

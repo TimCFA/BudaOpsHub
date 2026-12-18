@@ -1439,7 +1439,7 @@
       return box;
     }
     if (!opts.answersOnly) list();
-    return { refresh: list, answers: answers };
+    return { refresh: list, answers: answers, open: detail };
   }
 
   /* ---------- styles (override any --of-* variable from your own CSS) ---------- */

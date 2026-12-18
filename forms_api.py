@@ -219,6 +219,71 @@ def waiting_count(who=None):
     return n
 
 
+# ----- the Certification Review (Tim, Dec 17 2026) -----
+# "if the eval ends with a score of 2.5 or better, checks yes to all the
+# required items like mastery of all positions, completed pathway ... and
+# then select ready to proceed then it sends to the admin team a
+# notification of sorts that someone passed their certification eval and
+# now needs to have a few items changed ie their pay rate for the following
+# pay period". The rule is worked out here when it is sent (`passed` on the
+# record), so the Admin Team's list never depends on a page.
+CERT_FORM = 'certification'
+CERT_PASS = 2.5
+CERT_NEEDS = (('score', 'A score of 2.5 or better'), ('pathway', 'Pathway assignments done'),
+              ('peas', 'Green on every PEA'), ('recommend', 'Ready to proceed'))
+# What the Admin Team changes once someone passes; Tim may add more. `level`
+# is always last: it is the Admin Team's approval, and ticking it makes the
+# person certified on the hub (their level under Profiles, `set_level` from
+# app.py; Tim, Dec 18 2026: "once the admin team completes their portion and
+# confirms ... it will officially switch that team member over to the
+# certified version of their position on the website"). It waits for the
+# rest, and unticking it puts back the level they had.
+CERT_TODO = (('pay', 'Pay rate raised for the next pay period'),
+             ('level', 'Approved: make them certified on the hub'))
+CERT_LEVELS = ('cert_member', 'cert_trainer', 'cert_lead', 'cert_director')
+
+
+def cert_result(values):
+    """{passed, missing: [what isn't met], score} for a Certification Review's answers."""
+    v = values if isinstance(values, dict) else {}
+    try:
+        score = float(v.get('eval_score'))
+    except (TypeError, ValueError):
+        score = None
+    met = {'score': score is not None and score >= CERT_PASS, 'pathway': v.get('pathway') is True,
+           'peas': v.get('peas') == 'yes', 'recommend': v.get('recommend') == 'yes'}
+    missing = [k for k, _ in CERT_NEEDS if not met[k]]
+    return {'passed': not missing, 'missing': missing, 'score': score}
+
+
+def cert_todo(rec):
+    done = rec.get('todo') if isinstance(rec.get('todo'), dict) else {}
+    return [dict({'key': k, 'label': l, 'done': False}, **{a: b for a, b in (done.get(k) if isinstance(done.get(k), dict) else {}).items() if a != 'was'})
+            for k, l in CERT_TODO]
+
+
+def certs_waiting(who=None):
+    """Passed Certification Reviews whose changes aren't all made yet, for those
+    who read them (Needs you and Admin, the Admin Team's), oldest first; None
+    for someone who can't read them."""
+    who = who or _inbox_reader()
+    meta = _meta(CERT_FORM)
+    if not who or not meta or not _can_read(meta, CERT_FORM, who):
+        return None
+    out = []
+    recs = _all_subs().get(CERT_FORM)
+    for r in (recs.values() if isinstance(recs, dict) else []):
+        if not isinstance(r, dict) or not r.get('passed') or r.get('status') == 'done':
+            continue
+        if all(t.get('done') for t in cert_todo(r)):
+            continue
+        v = r.get('values') or {}
+        out.append({'id': r.get('id'), 'name': str(v.get('employee') or '')[:80], 'level': v.get('level') or '',
+                    'at': r.get('createdAt')})
+    out.sort(key=lambda x: x.get('at') or 0)
+    return out
+
+
 # ----- forms -----
 
 def _custom_defs():
@@ -537,8 +602,10 @@ def mine_items(name):
     return out[:100]
 
 
-def register(app, client_ip):
-    """Add the /api/forms routes to the app."""
+def register(app, client_ip, set_level=None):
+    """Add the /api/forms routes to the app. `set_level(name, level)` sets
+    someone's level on Profiles (None takes it off) and returns the one they
+    had, for a Certification Review's approval."""
 
     def body():
         if (request.content_length or 0) > MAX_BODY:
@@ -590,6 +657,8 @@ def register(app, client_ip):
             'anonymous': anonymous, 'submittedBy': None if anonymous else _name(p.get('submittedBy')),
             'lang': 'es' if p.get('lang') == 'es' else 'en',
         }
+        if form_id == CERT_FORM:
+            record['passed'] = cert_result(values)['passed']
         u = _user()
         if not anonymous and u.get('name'):
             record['signedIn'] = {'name': u.get('name'), 'role': u.get('role')}
@@ -700,6 +769,9 @@ def register(app, client_ip):
             rec = dict(rec, status='seen', history=history)
         rec = dict(rec, onBoard=form_id in BOARD_FORMS, attachments=_attach_public(rec.get('attachments')),
                    canRemoveFiles=bool(session.get('manager') and session.get('director')))
+        if form_id == CERT_FORM:
+            rec['cert'] = dict(cert_result(rec.get('values')), needs=[{'key': k, 'label': l} for k, l in CERT_NEEDS],
+                               todo=cert_todo(rec) if rec.get('passed') else [])
         resp = jsonify(rec)
         resp.headers['Cache-Control'] = 'no-store'
         return resp
@@ -725,6 +797,56 @@ def register(app, client_ip):
         db.reference(f'{SUBS}/{form_id}/{sub_id}').update({'status': status, 'history': history, 'waitingOn': waiting_on})
         _changed()
         return jsonify({'success': True})
+
+    @app.route('/api/forms/submission/<form_id>/<sub_id>/todo', methods=['POST'])
+    def forms_cert_todo(form_id, sub_id):
+        """Tick one of the Admin Team's changes on a passed Certification
+        Review; the last one ticked moves it to Done."""
+        if form_id != CERT_FORM:
+            return jsonify({'error': 'Not found'}), 404
+        _, rec, err = readable(form_id, sub_id)
+        if err:
+            return err
+        if not rec.get('passed'):
+            return jsonify({'error': 'Only a review that passed has changes to make.'}), 400
+        p = request.get_json(silent=True) or {}
+        key = p.get('item')
+        if key not in dict(CERT_TODO):
+            return jsonify({'error': 'Pick a change'}), 400
+        by = _name(p.get('by')) or _user().get('name') or ('A director' if session.get('director') else 'A manager')
+        now = int(time.time() * 1000)
+        todo = dict(rec.get('todo') if isinstance(rec.get('todo'), dict) else {})
+        if key == 'level':
+            # The approval: every other change first, then their level.
+            v = rec.get('values') if isinstance(rec.get('values'), dict) else {}
+            name, level = _name(v.get('employee')), v.get('level')
+            prev = todo.get('level') if isinstance(todo.get('level'), dict) else {}
+            if p.get('done'):
+                if not all(t.get('done') for t in cert_todo(rec) if t['key'] != 'level'):
+                    return jsonify({'error': 'Make the other changes first.'}), 400
+                if not name or level not in CERT_LEVELS or not set_level:
+                    return jsonify({'error': 'This review names nobody to certify.'}), 400
+                was = set_level(name, level)
+                todo[key] = {'done': True, 'by': by, 'at': now, 'was': was or ''}
+            else:
+                if prev.get('done') and set_level and name:
+                    set_level(name, prev.get('was') or None)
+                todo[key] = {'done': False}
+        else:
+            if not p.get('done') and (todo.get('level') or {}).get('done'):
+                return jsonify({'error': 'Take the approval off first.'}), 400
+            todo[key] = {'done': True, 'by': by, 'at': now} if p.get('done') else {'done': False}
+        change = {'todo': todo}
+        rec = dict(rec, todo=todo)
+        if all(t.get('done') for t in cert_todo(rec)) and rec.get('status') != 'done':
+            history = list(rec.get('history') or [])[-49:] + [{'status': 'done', 'note': 'Certification changes made', 'by': by, 'at': now}]
+            change.update(status='done', history=history, waitingOn=None)
+        elif not all(t.get('done') for t in cert_todo(rec)) and rec.get('status') == 'done':
+            history = list(rec.get('history') or [])[-49:] + [{'status': 'in_progress', 'note': 'Certification approval taken back', 'by': by, 'at': now}]
+            change.update(status='in_progress', history=history)
+        db.reference(f'{SUBS}/{form_id}/{sub_id}').update(change)
+        _changed()
+        return jsonify({'success': True, 'todo': cert_todo(rec), 'status': change.get('status') or rec.get('status')})
 
     @app.route('/api/forms/board', methods=['GET'])
     def forms_board():

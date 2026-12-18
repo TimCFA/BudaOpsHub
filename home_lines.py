@@ -215,6 +215,10 @@ def register(app, me, sources):
             part(out, 'trainees', lambda: sources['trainees'](name))
         if role == 'admin':
             part(out, 'forms', lambda: forms_waiting(seen))
+            # Passed Certification Reviews with changes still to make (forms_api.certs_waiting;
+            # read from the inbox's own one-minute copy, so never kept here).
+            if sources.get('certs'):
+                part(out, 'certs', lambda: sources['certs']('admin' if seen else None))
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)

@@ -180,7 +180,8 @@ async function renderForms(){
     fmFromHash();
   } else {
     if(!fmInbox) fmInbox = OpsForms.mountInbox(inbox, {endpoint: FM_ENDPOINT, definitions: fmDefs(), stores: FM_STORES,
-      ticketExtra: (sub, def) => typeof avTicketCard === 'function' ? avTicketCard(sub, def) : null});
+      // The approved vendor on a repair ticket (vendors.js), a Certification Review's pass (certification.js).
+      ticketExtra: (sub, def) => (typeof crtTicketCard === 'function' && crtTicketCard(sub)) || (typeof avTicketCard === 'function' ? avTicketCard(sub, def) : null)});
     else fmInbox.refresh();
   }
 }

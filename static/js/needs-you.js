@@ -9,7 +9,8 @@
 //   - Home's own card for this person (right-now.js rnCardFor): its banner
 //     and its lines that need someone (RN_NEEDS), the leaders' zones with
 //     nobody on them, the orderers' hospitality order;
-//   - the Admin Team's Forms inbox count (home-lines.js hlFormsWaiting);
+//   - the Admin Team's Forms inbox count (home-lines.js hlFormsWaiting) and
+//     the Certification Reviews that passed, with changes to make (certification.js);
 //   - Admin's counts (Points' To do; bottom-nav.js hubAdminCounts);
 //   - the schedule requests waiting for an answer, for those who answer
 //     them (schedule-requests.js, the Schedule page's own read).
@@ -99,6 +100,8 @@ function nyItems(){
   if(typeof chfNeedsYou === 'function') chfNeedsYou().forEach(add);
   // New on the PIN list and not set up yet, for those who keep New Hires (onboarding.js).
   if(typeof obNeedsYou === 'function') obNeedsYou().forEach(add);
+  // Someone passed their Certification Review: their pay rate and the rest (certification.js).
+  if(typeof crtNeedsYou === 'function') crtNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
