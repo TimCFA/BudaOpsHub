@@ -19,8 +19,8 @@
 //    (Tim, Oct 27 2026). A Team Lead on the PIN list who isn't on it yet
 //    gets a banner that adds them.
 
-const TL_ROLES = {director: 'Director', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Lead', trainer: 'Trainer', member: 'Team Member'};
-const TL_ORDER = ['director', 'mp', 'admin', 'lead', 'trainer', 'member'];
+const TL_ROLES = {director: 'Director', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Lead', trainer: 'Trainer', member: 'Team Member', outside: 'Not in restaurant'};
+const TL_ORDER = ['director', 'mp', 'admin', 'lead', 'trainer', 'member', 'outside'];
 const TL_TEAM_ROLES = ['admin', 'lead', 'trainer', 'member'];
 let tlFilter = 'all';
 let tlSearch = '';
@@ -45,6 +45,8 @@ function tlPeople(){
     // The role they sign in as: on the leader list is a Team Lead (app.py
     // _team_role; Tim, Oct 27 2026), whatever the PIN report said.
     const role = TL_TEAM_ROLES.includes(p.role) ? p.role : 'member';
+    // Not in restaurant (Tim, Dec 18 2026): their own group, last.
+    if(p.outside){ rows.push({kind: 'pin', name: p.name, role: 'outside', signIn: role}); return; }
     rows.push({kind: 'pin', name: p.name, role: (role === 'member' || role === 'trainer') && tlLeaderFor(p.name) ? 'lead' : role});
   });
   // On the leader list but not on the PIN list (or a director): kept, marked.
@@ -74,14 +76,15 @@ function tlMismatch(rows){
 // can see and do, so nothing changes on a single slip of the finger.
 let tlOpen = '';         // the key of the row that is open
 let tlAsk = null;        // {key, kind: 'role' | 'remove', role}: waiting on a yes
-const TL_GROUP_NAMES = {director: 'Directors', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Leads', trainer: 'Trainers', member: 'Team Members'};
+const TL_GROUP_NAMES = {director: 'Directors', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Leads', trainer: 'Trainers', member: 'Team Members', outside: 'Not in restaurant'};
 const TL_ABOUT = {
   director: 'Everything in the hub, Manage included.',
   mp: 'Everything in the hub, Manage included.',
   admin: 'Forms, orders, profiles and the office side of the hub; not Set Ups.',
   lead: 'Runs the floor: Set Ups, huddles, PEAs, Lists and the leader pages.',
   trainer: 'A Team Member who trains: their trainees and their PEAs.',
-  member: 'Their own day, their zone, their PEAs and the team’s pages.'};
+  member: 'Their own day, their zone, their PEAs and the team’s pages.',
+  outside: 'On payroll, never in the restaurant: off every team list and count. They keep their PIN.'};
 const TL_QUIET_DAYS = 14;  // no shift on the schedule in this long: worth a look
 
 function tlInitials(name){
@@ -201,7 +204,7 @@ function tlOpenHtml(r, key){
       <p><b>Make ${escapeHtml(first)} ${/^[aeiou]/i.test(TL_ROLES[ask.role]) ? 'an' : 'a'} ${escapeHtml(TL_ROLES[ask.role])}?</b> ${escapeHtml(TL_ABOUT[ask.role])}${r.kind === 'pin' ? ' It changes what they see the next time they open the hub.' : ''}</p>
       <div class="tl-ask-go"><button type="button" class="btn btn-primary" data-tl-yes="${key}">Yes, make ${escapeHtml(first)} ${/^[aeiou]/i.test(TL_ROLES[ask.role]) ? 'an' : 'a'} ${escapeHtml(TL_ROLES[ask.role])}</button><button type="button" class="btn btn-ghost" data-tl-no>Cancel</button></div>
     </div>` : '';
-  const role = r.kind === 'leader' ? '' : `<div class="tl-part"><span class="tl-part-h">Role</span>
+  const role = r.kind === 'leader' || r.role === 'outside' ? '' : `<div class="tl-part"><span class="tl-part-h">Role</span>
       <div class="tl-roles" role="group" aria-label="${escapeHtml(r.name || 'New director')}’s role">${roles.map(x => {
         const on = x === r.role, pending = ask && ask.kind === 'role' && ask.role === x;
         return `<button type="button" class="tl-role-btn${on ? ' is-on' : ''}${pending ? ' is-pending' : ''}" data-tl-pick="${x}" data-tl-key="${key}" aria-pressed="${on}"${saving ? ' disabled' : ''}>${escapeHtml(TL_ROLES[x])}</button>`;
@@ -217,8 +220,17 @@ function tlOpenHtml(r, key){
   const left = r.kind === 'pin' ? `<button type="button" class="tl-act" data-tl-left="${escapeHtml(r.name)}">${tlIcon('door')}<span><b>Left the team</b><small>Log their last day: they come off the PIN list and sign out the day after</small></span></button>` : '';
   const profile = r.name && typeof pfOpenProfile === 'function' ? `<button type="button" class="tl-act" data-tl-profile="${escapeHtml(r.name)}">${tlIcon('person')}<span><b>Open profile</b><small>PEAs, attendance, badges and their record</small></span></button>` : '';
   const remove = removeWhat && !(ask && ask.kind === 'remove') ? `<button type="button" class="tl-act is-bad" data-tl-remove="${key}">${tlIcon('minus')}<span><b>${removeWhat}</b></span></button>` : '';
+  // In the restaurant or not (Tim, Dec 18 2026: "a label for people that are
+  // not in restaurants"): the Admin Team keeps its own role.
+  const out = r.role === 'outside';
+  const where = r.kind === 'pin' && r.role !== 'admin' ? `<div class="tl-part"><span class="tl-part-h">Works in the restaurant</span>
+      <div class="tl-roles" role="group" aria-label="${escapeHtml(r.name)} in the restaurant">
+        <button type="button" class="tl-role-btn${out ? '' : ' is-on'}" data-tl-outside="off" data-tl-key="${key}" aria-pressed="${!out}"${saving ? ' disabled' : ''}>In the restaurant</button>
+        <button type="button" class="tl-role-btn${out ? ' is-on' : ''}" data-tl-outside="on" data-tl-key="${key}" aria-pressed="${out}"${saving ? ' disabled' : ''}>Not in restaurant</button></div>
+      <p class="tl-part-note">${out ? escapeHtml(TL_ABOUT.outside) : 'Someone on payroll who never works in the restaurant, like a marketing consultant: off the team lists, counts, Onboarding and New Hires.'}</p>
+    </div>` : '';
   return `<div class="tl-open">
-      ${name}${role}
+      ${name}${role}${where}
       ${r.role === 'lead' ? tlFocusHtml(r, key) : ''}
       ${tlKitchenHtml(r, key)}
       ${r.kind === 'leader' ? '<p class="tl-part-note tl-warn-note">They’re on the hub’s leader list but not the clock-in PIN list, so they can’t sign in. Check the spelling against the PIN report, or take them off.</p>' : ''}
@@ -346,6 +358,27 @@ document.addEventListener('input', e => {
 // (the same as a profile's "Log a departure"), so a leaver goes the one way
 // the hub knows: off the schedule after their last day, off the PIN list
 // (signed out) the day after.
+// Not in restaurant, or back (app.py /api/team/outside).
+async function tlSetOutside(r, on){
+  if(on && typeof hubConfirm === 'function' && !(await hubConfirm({title: `${r.name} isn’t in the restaurant?`,
+    body: 'They come off the team lists and counts, Onboarding and New Hires. They keep their PIN, and you can switch it back here.', ok: 'Not in restaurant'}))) return;
+  tlSaving = r.name; tlError = '';
+  renderTeamList();
+  try{
+    const res = await fetch(`${API_BASE}/api/team/outside`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: r.name, on})});
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok) throw new Error(data.error || 'Couldn’t save that.');
+    hcData = data;
+    tlOpen = '';
+    if(typeof obLoad === 'function') obLoad(true).then(() => { if(typeof obChanged === 'function') obChanged(); });
+    showToast(on ? `${r.name} is marked Not in restaurant` : `${r.name} is back on the team`);
+  }catch(err){
+    tlError = err.message || 'Couldn’t reach the hub. Try again.';
+  }
+  tlSaving = '';
+  renderTeamList();
+}
+
 function tlLogDeparture(name){
   if(typeof hcForm === 'undefined'){ showToast('Open Profiles → Team to log a departure.'); return; }
   const team = typeof hcData !== 'undefined' && hcData ? (hcData.team || []).find(x => tlSame(x.name, name)) : null;
@@ -429,6 +462,13 @@ document.addEventListener('click', e => {
     else if(r.kind === 'leader'){ ldEnsureOwn(); leaderRoster = tlLeaders().filter((x, i) => i !== r.i); }
     saveState(); dirRerender(); renderTeamList();
     showToast(`${r.name || 'They'} ${r.kind === 'director' ? 'came off the director team' : 'came off the leader list'}`);
+    return;
+  }
+  const away = t.closest('[data-tl-outside]');
+  if(away){
+    const r = tlRowFor(away.dataset.tlKey);
+    const on = away.dataset.tlOutside === 'on';
+    if(r && r.kind === 'pin' && on !== (r.role === 'outside')) tlSetOutside(r, on);
     return;
   }
   if(t.closest('[data-tl-add-member]')){ tlAddMember(); return; }
