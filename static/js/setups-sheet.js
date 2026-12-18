@@ -329,7 +329,7 @@ function suRowSheetHtml(section, date, dp, m, slot){
       <div class="sp-head-main"><span class="sp-eyebrow">Then${esSpan(esText('Then'))}</span><div class="sp-then-name">${escapeHtml(n)}${tag(n)}</div><div class="sp-meta">${meta(n)}</div></div>
     </div>`).join('');
   const dpIndex = suDaypartsFor(section).findIndex(d => d.name === dp.name);
-  const pair = typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, dpIndex, t.names[0]) || nhTrainerSheetHtml(section, date, dpIndex, t.names[0])) : '';
+  const pair = typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, dpIndex, t.names[0], slot) || nhTrainerSheetHtml(section, date, dpIndex, t.names[0])) : '';
   const act = (attr, icon, label, hint, tone) => `<button type="button" class="sp-act ${tone ? 'is-' + tone : ''}" ${attr}="${escapeHtml(slot)}">
       <span class="sp-act-icon">${SP_ICON[icon]}</span>
       <span class="sp-act-text"><b>${label}${esSpan(esText(label))}</b><small>${hint}${esSpan(esText(hint))}</small></span></button>`;

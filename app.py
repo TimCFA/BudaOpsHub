@@ -1425,7 +1425,7 @@ def _google_still_listed(email, accounts):
     if not email or email in ACCOUNT_OWNER_EMAILS or email.rsplit('@', 1)[-1] in DIRECTOR_EMAIL_DOMAINS:
         return True
     rec = accounts.get(_email_key(email)) if isinstance(accounts, dict) else None
-    return isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email
+    return isinstance(rec, dict) and rec.get('role') in GOOGLE_ROLES and str(rec.get('email') or '').lower() == email
 
 # ===== ACTIVE EMPLOYEES ONLY (Tim, Dec 6 2026) =====
 # "Greatly restrict what a non-signed in phone can access to mainly just
@@ -1642,14 +1642,34 @@ def _google_role(email):
     domain = email.rsplit('@', 1)[-1]
     if email in ACCOUNT_OWNER_EMAILS:
         return {'role': 'director', 'owner': True}
+    rec = db.reference(f'{ACCOUNTS_PATH}/{_email_key(email)}').get()
+    # Listed addresses are directors or the Admin Team (Manage is for both);
+    # a record from an earlier build with a team role still isn't let in.
+    listed = isinstance(rec, dict) and rec.get('role') in GOOGLE_ROLES and str(rec.get('email') or '').lower() == email
+    if listed and rec.get('role') == 'admin':
+        return {'role': 'admin', 'name': rec.get('name') or ''}
     if domain in DIRECTOR_EMAIL_DOMAINS:
         return {'role': 'director'}
-    rec = db.reference(f'{ACCOUNTS_PATH}/{_email_key(email)}').get()
-    # Listed addresses are directors (Manage is for directors and up); a
-    # record from an earlier build with a team role still isn't let in.
-    if isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email:
+    if listed:
         return {'role': 'director', 'name': rec.get('name') or ''}
     return None
+
+# The Admin Team on a Google sign-in (Dec 18 2026: the Admin Team asked to
+# edit Points "like the artifact"; a store address signed them in as a
+# director, and Points is the Admin Team's to change, directors read only).
+# A Google sign-in whose name is an Admin Team member's on the PIN list signs
+# in as the Admin Team, under the PIN list's name, as their PIN would. The
+# owner stays the owner, and someone the Directors list names stays a director.
+GOOGLE_ROLES = ('director', 'admin')
+
+def _admin_team_name(name):
+    """The PIN list's name for the Admin Team member called `name`, else ''."""
+    if not str(name or '').strip():
+        return ''
+    for rec in (_auth_lists().get('pins') or {}).values():
+        if isinstance(rec, dict) and rec.get('role') == 'admin' and rec.get('name') and _same_person(rec.get('name'), name) and _pin_role(rec) == 'admin':
+            return str(rec['name'])
+    return ''
 
 @app.route('/api/auth/google', methods=['POST'])
 def auth_google():
@@ -1678,6 +1698,10 @@ def auth_google():
         _record_failure(ip)
         return jsonify({'error': 'That Google account isn’t on the hub’s list. Ask Tim to add it.'}), 403
     name = str(claims.get('name') or who.get('name') or email.split('@')[0]).strip()
+    if who['role'] == 'director' and not who.get('owner'):
+        admin = _admin_team_name(who.get('name')) or _admin_team_name(name)
+        if admin:
+            who = {'role': 'admin', 'name': admin}
     print(f"[SIGN-IN] google {who['role']}")
     return jsonify(_sign_in(dict(who, name=who.get('name') or name, email=email, via='google')))
 
@@ -1716,9 +1740,10 @@ def accounts_google():
     if request.method == 'DELETE':
         ref.delete()
     else:
-        # Every listed Google account is a director for now (executive and
-        # operator permissions come later).
-        ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': 'director', 'addedAt': int(time.time())})
+        # A listed Google account is a director, or the Admin Team when the
+        # owner says so (executive and operator permissions come later).
+        role = 'admin' if body.get('role') == 'admin' else 'director'
+        ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': role, 'addedAt': int(time.time())})
     return jsonify(dict(_accounts_out(), success=True))
 
 def _profiles_follow_pins(before, after):
@@ -3144,27 +3169,29 @@ TRAINING_NOW_SECONDS = 120
 _training_now_cache = {'data': None, 'at': 0.0, 'day': None}
 
 def _training_now(today=None):
-    """{people: [{name, day, side}], off: [names], plan: [...]}."""
+    """{people: [{name, day, side}], off: [names], plan: [...], firstWeeks: [{name, weeks}]}."""
     today = today or _turnover_today()
     c = _training_now_cache
     if (c['data'] is not None and c['day'] == today and c.get('src') is db.reference
             and time.monotonic() - c['at'] < TRAINING_NOW_SECONDS):
         return c['data']
     profiles = _profiles_all()
-    people, plan = None, []
+    people, plan, firsts = None, [], []
     try:
         if _ensure_cache():
             set_ups, rosters, history = _trainee_hours_live()
             people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
                                           plans=_trainee_plans())['people']
             plan = trainee_hours.plans_ahead(people, today)
+            # When each position's first week ends: a trainer after it isn't asked for.
+            firsts = [{'name': p['name'], 'weeks': p['firstWeeks']} for p in people if p.get('firstWeeks')]
     except Exception as e:
         print(f'[NEW HIRES] report not read: {type(e).__name__}')
-        people, plan = None, []
+        people, plan, firsts = None, [], []
     if people is None:          # the saved state isn't read yet: hire dates, as before
         people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
                   if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
-    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan)
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan, firstWeeks=firsts)
     c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
     return data
 
@@ -3206,7 +3233,7 @@ def setups_new_hires():
         return jsonify({'error': 'Not read, try again.'}), 503
     resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
                     'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'off': got['off'], 'plan': got['plan']})
+                    'off': got['off'], 'plan': got['plan'], 'firstWeeks': got.get('firstWeeks') or []})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

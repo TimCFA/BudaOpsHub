@@ -112,6 +112,8 @@ const ES = {
   'New hires on this daypart': 'Nuevos en este turno',
   'Someone else on shift': 'Otra persona en el turno',
   'No trainer today': 'Sin entrenador hoy',
+  'Past their first week here. No trainer needed.': 'Ya pasó su primera semana aquí. No necesita entrenador.',
+  'Pair a trainer anyway': 'Asignar un entrenador de todos modos',
   'Stop': 'Quitar',
   'Start break': 'Iniciar descanso',
   'On break': 'En descanso',

@@ -131,6 +131,33 @@ class GoogleSignInTest(unittest.TestCase):
             self.assertEqual(self.google(email='other@gmail.com').status_code, 403, role)
             self.assertFalse(self.status()['isManager'], role)
 
+    def test_admin_team_on_google_is_the_admin_team(self):
+        # Dec 18 2026: the Admin Team signed in with a store address came in
+        # as a director, and Points is the Admin Team's to change.
+        store['secure/teamPins']['k1'] = {'name': 'Aaliyah Admin', 'role': 'admin'}
+        store['secure/teamPins']['k2'] = {'name': 'Some Body', 'role': 'member'}
+        appmod._auth_changed()
+        d = self.google(email='aaliyah@cfabuda.com', name='Aaliyah Admin').get_json()
+        self.assertEqual((d['role'], d['manager'], d['director'], d['owner'], d['name']), ('admin', True, True, False, 'Aaliyah Admin'))
+        with self.c.session_transaction() as sess:
+            self.assertEqual(sess['user']['role'], 'admin')
+        self.assertEqual(self.status()['user']['role'], 'admin')
+        # Someone else at the store domain is still a director; so is the owner.
+        self.c = appmod.app.test_client()
+        self.assertEqual(self.google(email='director@cfabuda.com').get_json()['role'], 'director')
+        self.c = appmod.app.test_client()
+        store['secure/teamPins']['k3'] = {'name': 'Owner Person', 'role': 'admin'}
+        appmod._auth_changed()
+        d = self.google(email='owner@example.com', name='Owner Person').get_json()
+        self.assertEqual((d['role'], d['owner']), ('director', True))
+
+    def test_listed_as_admin_team(self):
+        store['secure/accounts'][appmod._email_key('help@gmail.com')] = {'email': 'help@gmail.com', 'name': 'Help Desk', 'role': 'admin'}
+        appmod._auth_changed()
+        d = self.google(email='help@gmail.com').get_json()
+        self.assertEqual((d['role'], d['manager'], d['name']), ('admin', True, 'Help Desk'))
+        self.assertEqual(self.status()['user']['role'], 'admin')   # still listed: the sign-in stays
+
     def test_bad_or_unverified_tokens(self):
         self.claims = {'email': 'director@cfabuda.com', 'email_verified': True}
         self.assertEqual(self.c.post('/api/auth/google', json={'credential': 'bad'}).status_code, 401)
@@ -438,6 +465,10 @@ class TeamPinTest(unittest.TestCase):
         d = self.owner.post('/api/accounts/google', json={'email': 'Dir@Example.com', 'name': 'A Director', 'role': 'lead'}).get_json()
         self.assertEqual(d['google'], [{'email': 'dir@example.com', 'name': 'A Director', 'role': 'director', 'addedAt': d['google'][0]['addedAt']}])
         self.assertEqual([r['id'] for r in d['roles']], ['lead', 'trainer', 'member', 'admin'])
+        # The owner can list one as the Admin Team.
+        d = self.owner.post('/api/accounts/google', json={'email': 'help@example.com', 'role': 'admin'}).get_json()
+        self.assertEqual({a['email']: a['role'] for a in d['google']}, {'dir@example.com': 'director', 'help@example.com': 'admin'})
+        self.owner.delete('/api/accounts/google', json={'email': 'help@example.com'})
         self.assertEqual(d['owners'], ['owner@example.com'])
         self.assertEqual(d['directorDomains'], ['cfabuda.com'])
         d = self.owner.delete('/api/accounts/google', json={'email': 'dir@example.com'}).get_json()

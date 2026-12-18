@@ -321,6 +321,9 @@ button.th-cal-d{cursor:pointer;}
 .th-ps-trainers li.is-bad .th-ps-init{background:var(--bad-fill);color:var(--bad-ink);}
 .th-ps-trainers li.is-none .th-ps-n{color:var(--text-secondary);}
 .th-ps-sheet .th-peas-list{margin:0 0 12px;}
+.th-ps-got{display:flex;flex-wrap:wrap;gap:var(--sp-xs) var(--sp-sm);align-items:center;margin:0 0 var(--sp-md);font-size:var(--fs-small);color:var(--text-secondary);}
+.th-ps-got b{color:var(--text-primary);font-size:var(--fs-body);margin-right:var(--sp-xs);}
+.th-ps-got span{padding:2px var(--sp-sm);border-radius:999px;background:var(--inset-faint);}
 .th-ps-foot{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--text-tertiary);}
 @media (min-width:600px){ .th-cal-d{aspect-ratio:auto;height:54px;} }
 
