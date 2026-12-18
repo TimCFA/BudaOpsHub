@@ -19,7 +19,7 @@
 //    (Tim, Oct 27 2026). A Team Lead on the PIN list who isn't on it yet
 //    gets a banner that adds them.
 
-const TL_ROLES = {director: 'Director', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Lead', trainer: 'Trainer', member: 'Team Member', outside: 'Not in restaurant'};
+const TL_ROLES = {director: 'Director', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Lead', trainer: 'Trainer', member: 'Team Member', outside: 'Off-site'};
 const TL_ORDER = ['director', 'mp', 'admin', 'lead', 'trainer', 'member', 'outside'];
 const TL_TEAM_ROLES = ['admin', 'lead', 'trainer', 'member'];
 let tlFilter = 'all';
@@ -45,7 +45,7 @@ function tlPeople(){
     // The role they sign in as: on the leader list is a Team Lead (app.py
     // _team_role; Tim, Oct 27 2026), whatever the PIN report said.
     const role = TL_TEAM_ROLES.includes(p.role) ? p.role : 'member';
-    // Not in restaurant (Tim, Dec 18 2026): their own group, last.
+    // Off-site (Tim, Dec 18 2026; it was "Not in restaurant"): their own group, last.
     if(p.outside){ rows.push({kind: 'pin', name: p.name, role: 'outside', signIn: role}); return; }
     rows.push({kind: 'pin', name: p.name, role: (role === 'member' || role === 'trainer') && tlLeaderFor(p.name) ? 'lead' : role});
   });
@@ -76,7 +76,7 @@ function tlMismatch(rows){
 // can see and do, so nothing changes on a single slip of the finger.
 let tlOpen = '';         // the key of the row that is open
 let tlAsk = null;        // {key, kind: 'role' | 'remove', role}: waiting on a yes
-const TL_GROUP_NAMES = {director: 'Directors', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Leads', trainer: 'Trainers', member: 'Team Members', outside: 'Not in restaurant'};
+const TL_GROUP_NAMES = {director: 'Directors', mp: 'Managing Partner', admin: 'Admin Team', lead: 'Team Leads', trainer: 'Trainers', member: 'Team Members', outside: 'Off-site'};
 const TL_ABOUT = {
   director: 'Everything in the hub, Manage included.',
   mp: 'Everything in the hub, Manage included.',
@@ -223,10 +223,10 @@ function tlOpenHtml(r, key){
   // In the restaurant or not (Tim, Dec 18 2026: "a label for people that are
   // not in restaurants"): the Admin Team keeps its own role.
   const out = r.role === 'outside';
-  const where = r.kind === 'pin' && r.role !== 'admin' ? `<div class="tl-part"><span class="tl-part-h">Works in the restaurant</span>
-      <div class="tl-roles" role="group" aria-label="${escapeHtml(r.name)} in the restaurant">
+  const where = r.kind === 'pin' && r.role !== 'admin' ? `<div class="tl-part"><span class="tl-part-h">Where they work</span>
+      <div class="tl-roles" role="group" aria-label="Where ${escapeHtml(r.name)} works">
         <button type="button" class="tl-role-btn${out ? '' : ' is-on'}" data-tl-outside="off" data-tl-key="${key}" aria-pressed="${!out}"${saving ? ' disabled' : ''}>In the restaurant</button>
-        <button type="button" class="tl-role-btn${out ? ' is-on' : ''}" data-tl-outside="on" data-tl-key="${key}" aria-pressed="${out}"${saving ? ' disabled' : ''}>Not in restaurant</button></div>
+        <button type="button" class="tl-role-btn${out ? ' is-on' : ''}" data-tl-outside="on" data-tl-key="${key}" aria-pressed="${out}"${saving ? ' disabled' : ''}>Off-site</button></div>
       <p class="tl-part-note">${out ? escapeHtml(TL_ABOUT.outside) : 'Someone on payroll who never works in the restaurant, like a marketing consultant: off the team lists, counts, Onboarding and New Hires.'}</p>
     </div>` : '';
   return `<div class="tl-open">
@@ -358,10 +358,10 @@ document.addEventListener('input', e => {
 // (the same as a profile's "Log a departure"), so a leaver goes the one way
 // the hub knows: off the schedule after their last day, off the PIN list
 // (signed out) the day after.
-// Not in restaurant, or back (app.py /api/team/outside).
+// Off-site, or back (app.py /api/team/outside).
 async function tlSetOutside(r, on){
-  if(on && typeof hubConfirm === 'function' && !(await hubConfirm({title: `${r.name} isn’t in the restaurant?`,
-    body: 'They come off the team lists and counts, Onboarding and New Hires. They keep their PIN, and you can switch it back here.', ok: 'Not in restaurant'}))) return;
+  if(on && typeof hubConfirm === 'function' && !(await hubConfirm({title: `Mark ${r.name} off-site?`,
+    body: 'They come off the team lists and counts, Onboarding and New Hires. They keep their PIN, and you can switch it back here.', ok: 'Mark off-site'}))) return;
   tlSaving = r.name; tlError = '';
   renderTeamList();
   try{
@@ -371,7 +371,7 @@ async function tlSetOutside(r, on){
     hcData = data;
     tlOpen = '';
     if(typeof obLoad === 'function') obLoad(true).then(() => { if(typeof obChanged === 'function') obChanged(); });
-    showToast(on ? `${r.name} is marked Not in restaurant` : `${r.name} is back on the team`);
+    showToast(on ? `${r.name} is marked Off-site` : `${r.name} is back on the team`);
   }catch(err){
     tlError = err.message || 'Couldn’t reach the hub. Try again.';
   }

@@ -58,7 +58,7 @@ class NotInRestaurant(unittest.TestCase):
     def test_page(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         js = open(os.path.join(root, 'static/js/team-list.js')).read()
-        self.assertIn("outside: 'Not in restaurant'", js)
+        self.assertIn("outside: 'Off-site'", js)
         self.assertIn('data-tl-outside', js)
         self.assertIn('/api/team/outside', js)
         self.assertIn('hubConfirm', js)

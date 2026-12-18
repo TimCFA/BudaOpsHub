@@ -394,11 +394,12 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
-Not in restaurant (Tim, Dec 18 2026: "we should probably have a label for
+Off-site (Tim, Dec 18 2026: "we should probably have a label for
 people that are not in restaurants", like Katherine Gomez, the marketing
-consultant on payroll; the Admin Team keeps its own role): a Team Member,
-Trainer or Team Lead row's "Works in the restaurant" buttons (In the
-restaurant / Not in restaurant, asked once on `hubConfirm`). The mark is
+consultant on payroll; the Admin Team keeps its own role; he picked the
+shorter "Off-site" over "Not in restaurant" the same night): a Team Member,
+Trainer or Team Lead row's "Where they work" buttons (In the restaurant /
+Off-site, asked once on `hubConfirm`). The mark is
 kept apart from the PIN list under `secure/notInRestaurant` (app.py
 `OUTSIDE_PATH`, `/api/team/outside`, `_outside_keys`, read with the auth
 lists), so a PIN report never wipes it. They keep their PIN and sign-in;
