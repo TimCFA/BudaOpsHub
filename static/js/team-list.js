@@ -220,22 +220,22 @@ function tlOpenHtml(r, key){
   const left = r.kind === 'pin' ? `<button type="button" class="tl-act" data-tl-left="${escapeHtml(r.name)}">${tlIcon('door')}<span><b>Left the team</b><small>Log their last day: they come off the PIN list and sign out the day after</small></span></button>` : '';
   const profile = r.name && typeof pfOpenProfile === 'function' ? `<button type="button" class="tl-act" data-tl-profile="${escapeHtml(r.name)}">${tlIcon('person')}<span><b>Open profile</b><small>PEAs, attendance, badges and their record</small></span></button>` : '';
   const remove = removeWhat && !(ask && ask.kind === 'remove') ? `<button type="button" class="tl-act is-bad" data-tl-remove="${key}">${tlIcon('minus')}<span><b>${removeWhat}</b></span></button>` : '';
-  // In the restaurant or not (Tim, Dec 18 2026: "a label for people that are
-  // not in restaurants"): the Admin Team keeps its own role.
+  // Off-site (Tim, Dec 18 2026: "a label for people that are not in
+  // restaurants"; then "exceptionally rare ... still a functionality but not
+  // really a pronounced one"): a quiet link at the foot of the open row, never
+  // a part of its own; an off-site row says so in one line. The Admin Team
+  // keeps its own role.
   const out = r.role === 'outside';
-  const where = r.kind === 'pin' && r.role !== 'admin' ? `<div class="tl-part"><span class="tl-part-h">Where they work</span>
-      <div class="tl-roles" role="group" aria-label="Where ${escapeHtml(r.name)} works">
-        <button type="button" class="tl-role-btn${out ? '' : ' is-on'}" data-tl-outside="off" data-tl-key="${key}" aria-pressed="${!out}"${saving ? ' disabled' : ''}>In the restaurant</button>
-        <button type="button" class="tl-role-btn${out ? ' is-on' : ''}" data-tl-outside="on" data-tl-key="${key}" aria-pressed="${out}"${saving ? ' disabled' : ''}>Off-site</button></div>
-      <p class="tl-part-note">${out ? escapeHtml(TL_ABOUT.outside) : 'Someone on payroll who never works in the restaurant, like a marketing consultant: off the team lists, counts, Onboarding and New Hires.'}</p>
-    </div>` : '';
+  const offsite = r.kind === 'pin' && r.role !== 'admin'
+    ? `<button type="button" class="tl-quiet" data-tl-outside="${out ? 'off' : 'on'}" data-tl-key="${key}"${saving ? ' disabled' : ''}>${out ? 'Back in the restaurant' : 'Mark off-site'}</button>` : '';
+  const where = out ? `<p class="tl-part-note">${escapeHtml(TL_ABOUT.outside)}</p>` : '';
   return `<div class="tl-open">
       ${name}${role}${where}
       ${r.role === 'lead' ? tlFocusHtml(r, key) : ''}
       ${tlKitchenHtml(r, key)}
       ${r.kind === 'leader' ? '<p class="tl-part-note tl-warn-note">They’re on the hub’s leader list but not the clock-in PIN list, so they can’t sign in. Check the spelling against the PIN report, or take them off.</p>' : ''}
       ${profile || left || remove || removeAsk ? `<div class="tl-acts">${profile}${left}${remove}</div>${removeAsk}` : ''}
-      <button type="button" class="tl-done" data-tl-close>Done</button>
+      <div class="tl-foot">${offsite}<button type="button" class="tl-done" data-tl-close>Done</button></div>
     </div>`;
 }
 function tlIcon(kind){
