@@ -2148,6 +2148,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .hh-days td{text-align:right;padding:6px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;}
 .hh-days td.is-bad{color:var(--cfa-red);font-weight:700;}
 .hh-refresh{width:auto !important;margin:10px 0 0 !important;padding:8px 16px !important;font-size:12px !important;}
+.hh-actions{display:flex;flex-wrap:wrap;gap:var(--sp-sm);} .hh-actions .hh-refresh{min-height:44px;}
 
 /* ===== Home: Right Now (right-now.js; Tim, Oct 19 2026; the look, Nov 21 2026) =====
    Under the greeting, on ivory: a kicker with the time, the First thing as
