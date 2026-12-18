@@ -2435,6 +2435,19 @@ goes out, about (`_out_meter`, zipped size plus headers), logged hourly as
 by day). Anything new that polls sends only what changed. Tests:
 `tests/test_sync_deltas.py`.
 
+## Health download
+
+Manage → Health has Download beside Refresh (Tim, Dec 17 2026: "a way to
+download the information from the health tab so i can just easily upload
+here to give you updates"): one text file, `ops-hub-health-<date>.txt`
+(`hhReportText`, `hhDownload` in hub-health.js), the page in words (saves,
+opening, what the team opens, slowest tabs, frozen pages, data sent,
+database downloads, day by day) then every count as `/api/health` and
+`/api/health/stuck` sent it, as JSON. The same read, nothing new kept, no
+names. A touch screen gets the share sheet (Save to Files, or straight into
+the Claude app); a computer saves the file. Tests: Download in
+`tests/test_hub_health.py`.
+
 ## Frozen pages
 
 Tim's iPad (the Home screen app) stopped taking taps while it still

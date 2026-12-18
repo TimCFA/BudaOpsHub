@@ -208,8 +208,81 @@ function hhRender(){
     <div class="hh-sub">
       <h4>The live hub</h4>
       <p class="hh-note">Build <b>${escapeHtml(hhData.build || '?')}</b> · live since ${escapeHtml(hhWhen(hhData.liveSince))} · last save landed ${escapeHtml(hhWhen(hhData.lastSaveAt))}</p>
-      <button type="button" class="btn btn-ghost hh-refresh" data-hh-refresh>${hhBusy ? 'Checking…' : 'Refresh'}</button>
+      <div class="hh-actions">
+        <button type="button" class="btn btn-ghost hh-refresh" data-hh-refresh>${hhBusy ? 'Checking…' : 'Refresh'}</button>
+        <button type="button" class="btn btn-ghost hh-refresh" data-hh-download>Download</button>
+      </div>
+      <p class="hh-note">Download saves this week as one file to send to Claude for an update.</p>
     </div>`;
+}
+
+// ----- Download (Tim, Dec 17 2026: "a way to download the information
+// from the health tab so i can just easily upload here to give you
+// updates"). One text file: what the page shows, in words, then every
+// count it was drawn from (the same read, nothing new kept). No names: the
+// counts carry none, and a frozen page's note carries none.
+function hhReportText(data, now){
+  const w = hhWeek(data);
+  const at = new Date(now || Date.now());
+  const days = Math.max(1, w.open), pct = p => { const v = hhPct(w.ready, p); return v === null ? '—' : hhSecs(v); };
+  const L = [];
+  const head = t => { L.push('', `## ${t}`); };
+  L.push('# Ops Hub Buda: Manage → Health', `Downloaded ${at.toISOString()} (${at.toLocaleString('en-US', {timeZone: 'America/Chicago'})} Central)`,
+    `Build ${data.build || '?'} · live since ${data.liveSince ? new Date(data.liveSince).toISOString() : '?'} · last save landed ${data.lastSaveAt ? new Date(data.lastSaveAt).toISOString() : '?'}`,
+    `The week: ${Object.keys(data.days || {}).sort().join(', ')}`);
+  head('Saves and opening');
+  L.push(`Saves landed: ${w.saves} · refused: ${w.refused}${Object.keys(w.refusedBy).length ? ' (' + Object.entries(w.refusedBy).map(([c, n]) => `${n} × HTTP ${c}`).join(', ') + ')' : ''} · retried: ${w.retried}`,
+    `Time to open: typical ${pct(0.5)}, slowest 1 in 10 ${pct(0.9)} (${w.ready.length} timed)`);
+  head('What the team opens (a day)');
+  Object.entries(w.views).sort((a, b) => b[1] - a[1]).forEach(([v, n]) => L.push(`- ${HH_VIEW_LABELS[v] || v}: ${Math.round(n / days)} (${n} in the week)`));
+  if(w.visits) L.push(`${w.visits} visits · ${Math.round(w.app / w.visits * 100)}% from the home-screen app · ` +
+    Object.entries(w.roles).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${HH_ROLE_LABELS[r] || r} ${Math.round(n / w.visits * 100)}%`).join(', '));
+  head('Slowest tabs (tap to content)');
+  Object.entries(w.opens).filter(([, l]) => l.length)
+    .map(([v, l]) => ({v, n: l.length, mid: hhPct(l, 0.5), slow: hhPct(l, 0.9), over: l.filter(ms => ms >= HH_SLOW_MS).length}))
+    .sort((a, b) => b.slow - a.slow)
+    .forEach(r => L.push(`- ${HH_VIEW_LABELS[r.v] || r.v}: typical ${hhTapSecs(r.mid)}, slowest 1 in 10 ${hhTapSecs(r.slow)}, ${r.over} over 1 s, ${r.n} opens`));
+  head('Frozen pages (newest first)');
+  if(data.stuck === null || data.stuck === undefined) L.push('Couldn’t be read.');
+  else if(!data.stuck.length) L.push('None.');
+  else data.stuck.forEach(r => L.push(`- ${new Date(r.ts || 0).toISOString()} · ${HH_STUCK_KINDS[r.kind] || r.kind} · ${r.view || '?'} · ${r.device || '?'}${r.role ? ' · ' + (HH_ROLE_LABELS[r.role] || r.role) : ''}${r.build ? ' · build ' + r.build : ''}` +
+    `${r.n ? ' · n ' + r.n : ''}${r.ms ? ' · ' + r.ms + ' ms' : ''}${r.ago ? ' · ago ' + r.ago + ' s' : ''}${r.at ? ' · at: ' + r.at : ''}${r.top ? ' · on top: ' + r.top : ''}${(r.errors || []).length ? ' · errors: ' + r.errors.join(' / ') : ''}`));
+  const sized = (title, map, name, extra) => {
+    const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    if(!rows.length) return;
+    const n = Math.max(1, extra.days);
+    head(`${title} (a day)`);
+    rows.forEach(([k, b]) => L.push(`- ${name(k)}: ${hhMB(b / n)}${extra.calls ? ` · ${Math.round((extra.calls[k] || 0) / n)} calls` : ''}`));
+    L.push(`In all: ${hhMB(rows.reduce((a, [, b]) => a + b, 0) / n)} a day over ${extra.days} ${extra.days === 1 ? 'day' : 'days'} counted`);
+  };
+  sized('Data sent to phones', w.out, hhOutName, {days: w.outDays, calls: w.outCalls});
+  sized('Database downloads', w.down, hhDownName, {days: w.downDays});
+  head('Day by day');
+  L.push('Day | Visits | Saves | Refused | Retried | Sent | Database');
+  [...w.perDay].reverse().forEach(d => L.push(`${d.day} | ${d.visits} | ${d.saves} | ${d.refused} | ${d.retried} | ${d.out ? hhMB(d.out) : '—'} | ${d.down ? hhMB(d.down) : '—'}`));
+  head('Every count (JSON, as /api/health and /api/health/stuck sent it)');
+  L.push('```json', JSON.stringify(data), '```', '');
+  return L.join('\n');
+}
+
+// A phone or iPad (the Home Screen app can't save a link's file) gets the
+// share sheet: Save to Files, or straight into the Claude app. A computer
+// saves the file.
+async function hhDownload(){
+  if(!hhData) return;
+  const text = hhReportText(hhData, Date.now());
+  const name = `ops-hub-health-${toLocalISODate(new Date())}.txt`;
+  const file = typeof File === 'function' ? new File([text], name, {type: 'text/plain'}) : null;
+  const touch = window.matchMedia && window.matchMedia('(hover:none) and (pointer:coarse)').matches;
+  if(touch && file && navigator.canShare && navigator.canShare({files: [file]})){
+    try{ await navigator.share({files: [file], title: name}); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // What the database sent the server (Dec 3 2026): Firebase's free plan
@@ -308,7 +381,10 @@ function hhSlowHtml(w){
     </div>`;
 }
 
-document.getElementById('hubHealthRoot').addEventListener('click', e => { if(e.target.closest('[data-hh-refresh]')) hhLoad(); });
+document.getElementById('hubHealthRoot').addEventListener('click', e => {
+  if(e.target.closest('[data-hh-refresh]')) hhLoad();
+  if(e.target.closest('[data-hh-download]')) hhDownload();
+});
 document.getElementById('manageTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-manage-go]');
   if(b && b.dataset.manageGo === 'health'){ hhTimeOpen('health', performance.now()); hhViews.health = (hhViews.health || 0) + 1; hhLoad(); }
