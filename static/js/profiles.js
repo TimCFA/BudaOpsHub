@@ -380,16 +380,16 @@ function pfMissingHtml(){
 function pfOwnBoh(){ return pfData && pfIsMine(pfData.name) && pfSideOf(pfData.name) === 'boh'; }
 const pfEs = en => pfOwnBoh() && typeof esLine === 'function' ? esLine(en) : '';
 function pfTabs(){
-  const tabs = [['overview', 'Overview'], ['growth', 'Growth']];
-  if(pfFull()) tabs.push(['record', 'Record']);
+  // Named for what is in them (Tim, Dec 18 2026: not "Growth" and "Record").
+  const tabs = [['overview', 'Overview'], ['growth', 'PEAs & training']];
+  if(pfFull()) tabs.push(['record', 'HR file']);
   return tabs;
 }
+// No "Today" and no week here (Tim, Dec 18 2026): Profiles is the deep dive
+// the support team runs the restaurant on from off site, not today's floor.
+// Where someone works today is Set Ups' and the Schedule's.
 function pfHeroHtml(d){
   const side = pfSideOf(d.name);
-  const on = typeof rnOnRoster === 'function' ? rnOnRoster(d.name, today) : [];
-  const spots = typeof rnSpotsFor === 'function' ? rnSpotsFor([d.name], today) : [];
-  const shift = on.length && typeof rnShiftsText === 'function' ? rnShiftsText(on) : '';
-  const todayText = spots.length ? `${spots.map(s => s.slot).join(', ')}${shift ? ` · ${shift}` : ''}` : shift || 'Not on today';
   const roleLabel = typeof acRoleLabel === 'function' ? acRoleLabel(d.role) : '';
   const lv = [d.levelLabel || roleLabel, side === 'boh' ? 'Kitchen' : side === 'foh' ? 'Front of house' : ''].filter(Boolean).join(' · ');
   const since = d.hireDate ? `${pfWithUs(d.hireDate)}${pfDayOf(d.hireDate) > PF_NEW_DAYS ? ` · since ${new Date(d.hireDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}` : ''}` : 'No hire date yet';
@@ -398,7 +398,6 @@ function pfHeroHtml(d){
         <div><span class="pf-kicker">${pfIsMine(d.name) ? 'My profile' : 'Profile'}${pfEs(pfIsMine(d.name) ? 'My profile' : 'Profile')}</span><h2 class="pf-h2">${pfH(d.name)}${typeof crtStars === 'function' ? crtStars(d.level) : ''}</h2><p class="pf-lv">${pfH(lv)}</p></div></div>
       <div class="pf-facts">
         <div class="pf-fact"><span class="pf-l">With us${pfEs('With us')}</span><span class="pf-fv">${pfH(since)}</span></div>
-        <div class="pf-fact"><span class="pf-l">Today${pfEs('Today')}</span><span class="pf-fv">${pfH(todayText)}</span></div>
       </div>
     </section>`;
 }
@@ -452,16 +451,6 @@ function pfNextHtml(d){
 }
 const mpDateSafe = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '';
 const pfWhen = ts => ts ? new Date(ts * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
-function pfWeekHtml(d){
-  if(typeof tsWeek !== 'function' || typeof tsWeekRows !== 'function') return '';
-  const days = tsWeek(0), key = typeof dirKey === 'function' ? dirKey(d.name) : d.name.toLowerCase();
-  const totals = tsWeekTotals(days, key);
-  return `<section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">This week${pfEs('This week')}</span><small>${pfH(totals.text)}</small></div>
-      <ul class="ts-days pf-days">${tsWeekRows(days, key)}</ul>
-      <div class="pf-foot"><button type="button" class="ld-link" data-pf-go="schedule">Open the Schedule${pfEs('Open the Schedule')}</button></div>
-    </section>`;
-}
 function pfPermitLine(d){
   if(!d.permitExpires) return `<div class="pf-line"><span class="pf-ico is-warn">${pfSvg('cert')}</span><span class="pf-grow"><span class="pf-k">Food handler permit${pfEs('Food handler permit')}</span><span class="pf-v is-warn">Not on file</span></span></div>`;
   const days = Math.round((new Date(d.permitExpires + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
@@ -496,7 +485,7 @@ function pfGoalsHtml(d){
 }
 function pfOverviewHtml(d){
   const mine = pfIsMine(d.name);
-  return `${pfTilesHtml(d)}${pfNextHtml(d)}${pfWeekHtml(d)}${mine ? pfStuffHtml(d) : ''}${pfGoalsHtml(d)}
+  return `${pfTilesHtml(d)}${pfNextHtml(d)}${mine ? pfStuffHtml(d) : ''}${pfGoalsHtml(d)}
     ${pfLeadUp() && !pfFull() && !mine ? `<p class="pf-lock">${pfSvg('lock')} Birthday, permit, PTO, points and notes stay with directors and the Admin Team.</p>` : ''}`;
 }
 
@@ -580,7 +569,7 @@ function pfGrowthHtml(d){
   return `${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
 }
 
-// Record: directors and the Admin Team. Our Team's own forms, in place.
+// HR file: directors and the Admin Team. Our Team's own forms, in place.
 function pfRecordHtml(d){
   const ro = pfRoTotal();
   const p0 = pfRo && pfRo.people && pfRo.people[0];
@@ -623,7 +612,7 @@ function pfProfileHtml(){
   if(!tabs.some(t => t[0] === pfTab)) pfTab = 'overview';
   const body = pfTab === 'growth' ? pfGrowthHtml(d) : pfTab === 'record' ? pfRecordHtml(d) : pfOverviewHtml(d);
   return `${back}${pfHeroHtml(d)}
-    <div class="pf-seg" role="tablist" aria-label="Profile">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${pfTab === k}" class="${pfTab === k ? 'is-on' : ''}" data-pf-tab="${k}">${label}${pfEs(label)}</button>`).join('')}</div>
+    <div class="pf-seg" role="tablist" aria-label="Profile">${tabs.map(([k, label]) => `<button type="button" role="tab" aria-selected="${pfTab === k}" class="${pfTab === k ? 'is-on' : ''}" data-pf-tab="${k}">${pfH(label)}${pfEs(label)}</button>`).join('')}</div>
     <div class="pf-body is-${pfTab}">${body}</div>`;
 }
 

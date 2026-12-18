@@ -688,6 +688,8 @@ const ES = {
   'Overview': 'Resumen',
   'Growth': 'Crecimiento',
   'Record': 'Expediente',
+  'PEAs & training': 'PEAs y entrenamiento',
+  'HR file': 'Expediente de personal',
   'Their page': 'Su página',
   'About me': 'Sobre mí',
   'My week': 'Mi semana',

@@ -112,11 +112,22 @@ class Page(unittest.TestCase):
     def test_who_sees_what_on_the_page(self):
         self.assertIn('function pfAllowed(){ return pfLeadUp() || !!pfMyName(); }', self.pf)
         self.assertIn('function pfMayList(){ return pfLeadUp(); }', self.pf)
-        self.assertIn("if(pfFull()) tabs.push(['record', 'Record']);", self.pf)          # Record: directors and the Admin Team
+        self.assertIn("if(pfFull()) tabs.push(['record', 'HR file']);", self.pf)          # HR file: directors and the Admin Team
         self.assertIn("['leaders', 'Leaders', 'full']", self.pf)
         self.assertIn("['needs', 'Needs something', 'full']", self.pf)
         # View as: never the /api/me/ answers (they'd be Tim's own).
         self.assertIn("const mine = pfIsMine(name) && !(typeof vaActive === 'function' && vaActive());", self.pf)
+
+    def test_tabs_say_what_is_in_them_and_no_shift(self):
+        # Tim, Dec 18 2026: tabs named for what they hold, and no "working
+        # today" or week on a profile: Profiles is the support team's deep dive.
+        self.assertIn("['growth', 'PEAs & training']", self.pf)
+        self.assertNotIn("'Growth']", self.pf)
+        self.assertNotIn("'Record']", self.pf)
+        self.assertNotIn('rnOnRoster', self.pf)
+        self.assertNotIn('Not on today', self.pf)
+        self.assertNotIn('function pfWeekHtml', self.pf)
+        self.assertNotIn('tsWeekRows', self.pf)
 
     def test_our_teams_tools_are_on_profiles(self):
         for attr in ('data-hc-import', 'data-hc-export', 'data-hc-add', 'id="hcImportFile"'):
@@ -148,7 +159,7 @@ class Page(unittest.TestCase):
 
     def test_kitchen_spanish_and_line_icons(self):
         es = read('static', 'js', 'spanish.js')
-        for phrase in re.findall(r"pfEs\('([^']+)'\)", self.pf) + re.findall(r"mpEs\('([^']+)'\)", read('static', 'js', 'me-page.js')) + ['Overview', 'Growth', 'Record', 'My profile']:
+        for phrase in re.findall(r"pfEs\('([^']+)'\)", self.pf) + re.findall(r"mpEs\('([^']+)'\)", read('static', 'js', 'me-page.js')) + ['Overview', 'PEAs & training', 'HR file', 'My profile']:
             self.assertIn(f"\n  '{phrase}': ", es, phrase)
         self.assertIn('.pf-page:not(.is-boh) .es{display:none;}', read('static', 'css', 'theme-cfa.css'))
         self.assertIsNone(re.search('[\U0001F300-\U0001FAFF☀-➿]', self.pf))
