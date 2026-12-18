@@ -173,6 +173,11 @@
     // Who is new on the PIN list waits as its own Needs you row (onboarding.js obNeedsYou), so `ny: false`.
     {key: 'onboarding', group: 'People records', about: 'New on the PIN list: hire date, schedule name and In training, once', ny: false,
       count: () => typeof obWaiting === 'function' ? obWaiting().length : 0},
+    // A passed Certification Review waits as its own Needs you row (certification.js crtNeedsYou), so `ny: false`.
+    {key: 'certifications', group: 'People records', label: 'Certifications', icon: 'tasks', about: 'Who passed, and their pay rate for the next pay period', ny: false,
+      shown: () => can('forms') && typeof fmCanInbox === 'function' && fmCanInbox() && typeof crtWaiting === 'function' && crtWaiting().length > 0,
+      count: () => typeof crtWaiting === 'function' ? crtWaiting().length : 0,
+      open: () => { const w = typeof crtWaiting === 'function' ? crtWaiting() : []; if(typeof crtOpen === 'function') crtOpen(w.length === 1 ? w[0].id : ''); }},
     {key: 'addmember', group: 'People records', label: 'Add a team member', icon: 'headcount', about: 'Name, PIN, role and hire date in one save',
       shown: () => typeof hcAllowed === 'function' && hcAllowed() && typeof tlAddMember === 'function', open: () => tlAddMember()},
     {key: 'pinreport', group: 'People records', label: 'Clock-in PIN report', icon: 'uploads', about: 'Who can sign in, from the store’s report',
