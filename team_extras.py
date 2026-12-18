@@ -414,7 +414,7 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
         # page reads it; app.py _training_now). Their own only.
         if training_of:
             try:
-                out['training'] = training_of(p['name'])
+                out['training'] = training_of(name)
             except Exception as e:
                 print(f'[ME] training not read: {type(e).__name__}')
         if (mine and mine['director']) or lv in DIRECTOR_TIER:

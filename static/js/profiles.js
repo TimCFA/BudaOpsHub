@@ -313,7 +313,7 @@ function pfRowHtml(p, selected){
   const meta = [p.levelLabel || (typeof HC_ROLE_LABELS !== 'undefined' ? HC_ROLE_LABELS[p.role] : '') || '', PF_SIDE[p.side] || '', pfWithUs(p.hireDate)].filter(Boolean).join(' · ');
   return `<button type="button" class="pf-row${selected ? ' is-sel' : ''}" data-pf-open="${pfH(p.name)}" data-pf-find="${pfH(pfKey(p.name))}">
       <span class="pf-ini">${pfH(typeof rnInitials === 'function' ? rnInitials(p.name) : p.name.slice(0, 2))}</span>
-      <span class="pf-grow"><span class="pf-name">${pfH(p.name)}</span><span class="pf-meta">${pfH(meta)}</span></span>
+      <span class="pf-grow"><span class="pf-name">${pfH(p.name)}${typeof crtStars === 'function' ? crtStars(p.level) : ''}</span><span class="pf-meta">${pfH(meta)}</span></span>
       ${tag ? `<span class="pf-pill is-${tag[0]}">${pfH(tag[1])}</span>` : ''}
       <span class="pf-chev">${pfSvg('chev')}</span>
     </button>`;
@@ -395,7 +395,7 @@ function pfHeroHtml(d){
   const since = d.hireDate ? `${pfWithUs(d.hireDate)}${pfDayOf(d.hireDate) > PF_NEW_DAYS ? ` · since ${new Date(d.hireDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}` : ''}` : 'No hire date yet';
   return `<section class="pf-hero">
       <div class="pf-who"><span class="pf-ini is-big">${pfH(typeof rnInitials === 'function' ? rnInitials(d.name) : '')}</span>
-        <div><span class="pf-kicker">${pfIsMine(d.name) ? 'My profile' : 'Profile'}${pfEs(pfIsMine(d.name) ? 'My profile' : 'Profile')}</span><h2 class="pf-h2">${pfH(d.name)}</h2><p class="pf-lv">${pfH(lv)}</p></div></div>
+        <div><span class="pf-kicker">${pfIsMine(d.name) ? 'My profile' : 'Profile'}${pfEs(pfIsMine(d.name) ? 'My profile' : 'Profile')}</span><h2 class="pf-h2">${pfH(d.name)}${typeof crtStars === 'function' ? crtStars(d.level) : ''}</h2><p class="pf-lv">${pfH(lv)}</p></div></div>
       <div class="pf-facts">
         <div class="pf-fact"><span class="pf-l">With us${pfEs('With us')}</span><span class="pf-fv">${pfH(since)}</span></div>
         <div class="pf-fact"><span class="pf-l">Today${pfEs('Today')}</span><span class="pf-fv">${pfH(todayText)}</span></div>

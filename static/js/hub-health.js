@@ -245,8 +245,9 @@ function hhReportText(data, now){
   head('Frozen pages (newest first)');
   if(data.stuck === null || data.stuck === undefined) L.push('Couldn’t be read.');
   else if(!data.stuck.length) L.push('None.');
-  else data.stuck.forEach(r => L.push(`- ${new Date(r.ts || 0).toISOString()} · ${HH_STUCK_KINDS[r.kind] || r.kind} · ${r.view || '?'} · ${r.device || '?'}${r.role ? ' · ' + (HH_ROLE_LABELS[r.role] || r.role) : ''}${r.build ? ' · build ' + r.build : ''}` +
+  else hhStuckReal(data.stuck).rows.forEach(r => L.push(`- ${new Date(r.ts || 0).toISOString()} · ${HH_STUCK_KINDS[r.kind] || r.kind} · ${r.view || '?'} · ${r.device || '?'}${r.role ? ' · ' + (HH_ROLE_LABELS[r.role] || r.role) : ''}${r.build ? ' · build ' + r.build : ''}` +
     `${r.n ? ' · n ' + r.n : ''}${r.ms ? ' · ' + r.ms + ' ms' : ''}${r.ago ? ' · ago ' + r.ago + ' s' : ''}${r.at ? ' · at: ' + r.at : ''}${r.top ? ' · on top: ' + r.top : ''}${(r.errors || []).length ? ' · errors: ' + r.errors.join(' / ') : ''}`));
+  if(data.stuck && hhStuckReal(data.stuck).asleep) L.push(`${hhStuckReal(data.stuck).asleep} older "busy" notes left out: they counted a phone asleep on the page as busy, not a freeze.`);
   const sized = (title, map, name, extra) => {
     const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
     if(!rows.length) return;
@@ -341,14 +342,26 @@ const HH_STUCK_KINDS = {
   error: 'Script error',
   partial: 'Didn’t load whole',
 };
+// A "busy" note from before Dec 18 2026 timed the gap on the wall clock, so
+// a phone locked on a page and picked up later counted as busy the whole
+// time (Dec 17 2026: nearly all of them, on Set Ups, the page left open
+// most). Only notes timed on the page's own clock (`clock: 'awake'`) are
+// freezes; the rest are left out and counted in one line.
+function hhStuckReal(list){
+  const all = Array.isArray(list) ? list : [];
+  const rows = all.filter(r => !(r.kind === 'stall' && r.clock !== 'awake'));
+  return {rows, asleep: all.length - rows.length};
+}
 function hhStuckHtml(list){
   if(list === null) return '';
-  const rows = Array.isArray(list) ? list : [];
-  if(!rows.length) return `<div class="hh-sub"><h4>Frozen pages <span>last 7 days</span></h4><p class="dir-empty">None. A page that stops taking taps reports it here.</p></div>`;
+  const {rows, asleep} = hhStuckReal(list);
+  const asleepNote = asleep ? `<p class="hh-note">${asleep} older “busy” ${asleep === 1 ? 'note' : 'notes'} left out: ${asleep === 1 ? 'it' : 'they'} counted a phone asleep on the page as busy, not a freeze.</p>` : '';
+  if(!rows.length) return `<div class="hh-sub"><h4>Frozen pages <span>last 7 days</span></h4><p class="dir-empty">None. A page that stops taking taps reports it here.</p>${asleepNote}</div>`;
   const what = r => {
     const bits = [];
     if(r.kind === 'taps' && r.n) bits.push(`${r.n} taps in a row`);
     if(r.kind === 'stall' && r.ms) bits.push(`${(r.ms / 1000).toFixed(1)}s`);
+    if(r.kind === 'stall' && r.ago != null) bits.push(`last touch ${r.ago}s before`);
     if(r.kind === 'notouch' && r.ago) bits.push(`no touch for ${r.ago}s`);
     if(r.kind === 'partial') bits.push(r.n > 1 ? 'still after reloading' : 'reloaded itself');
     if(r.kind === 'onscreen' && r.ago) bits.push(`${Math.round(r.ago / 60)} min before this load`);
@@ -362,7 +375,7 @@ function hhStuckHtml(list){
           ${r.at ? `<small>At: ${escapeHtml(r.at)}</small>` : ''}
           ${r.top ? `<small>On top: ${escapeHtml(r.top)}</small>` : ''}
           ${(r.errors || []).length ? `<small>Errors: ${escapeHtml(r.errors.join(' / '))}</small>` : ''}
-        </li>`).join('')}</ul>
+        </li>`).join('')}</ul>${asleepNote}
     </div>`;
 }
 

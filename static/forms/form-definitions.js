@@ -44,6 +44,16 @@
   }
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   var REQUIRED = { en: 'Required', es: 'Obligatorio' };
+  // A Certification Review passes on 2.5 or better, Pathway done, green on
+  // every PEA and ready to proceed (forms_api.cert_result keeps the same rule).
+  function certMissing(v) {
+    var miss = [], s = parseFloat(v.eval_score);
+    if (isNaN(s) || s < 2.5) miss.push('a score of 2.5 or better');
+    if (v.pathway !== true) miss.push('Pathway');
+    if (v.peas !== 'yes') miss.push('green on every PEA');
+    if (v.recommend !== 'yes') miss.push('ready to proceed');
+    return miss;
+  }
 
   var CATEGORIES = [
     { id: 'ops', l: 'Around the restaurant', l_es: 'En el restaurante' },
@@ -713,7 +723,7 @@
     /* since certification moves pay. English only (leaders).             */
     /* ------------------------------------------------------------------ */
     {
-      id: 'certification', version: 1, category: 'people', icon: 'clipboard', audience: 'leaders', sensitive: true,
+      id: 'certification', version: 2, category: 'people', icon: 'clipboard', audience: 'leaders', sensitive: true,
       title: 'Certification Review',
       blurb: 'Is a team member ready to be certified? Eval, Pathway, PEAs, plan',
       keywords: ['certification', 'certify', 'certified', 'evaluation', 'eval', 'pathway', 'idp', 'development plan', 'pea', 'review', '360'],
@@ -729,13 +739,8 @@
           { v: 'front', l: 'Front of house' }, { v: 'kitchen', l: 'Kitchen' }], showIf: { field: 'level', eq: 'cert_member' } },
         { id: 'eval_date', type: 'date', default: 'today', label: 'Date of the evaluation', required: true },
         { id: 'g_eval', type: 'group', label: '1. Their evaluation', fields: [
-          { id: 'eval_score', type: 'number', label: 'Score on their evaluation', required: true },
-          { id: 'eval_out_of', type: 'number', label: 'Out of', help: 'The most points the evaluation gives. Leave it blank if it has no total.' },
-          { id: 'eval_pct', type: 'calc', label: 'Score',
-            calc: function (v) {
-              var s = num(v.eval_score), t = num(v.eval_out_of);
-              return t > 0 && v.eval_score !== '' && v.eval_score != null ? Math.round(s / t * 100) + '%' : '';
-            } },
+          { id: 'eval_score', type: 'number', step: 0.01, min: 0, max: 3, label: 'Overall score on their evaluation', required: true,
+            help: 'On the 3-point scale, like a PEA. 2.5 or better passes.' },
           { id: 'eval_photo', type: 'file', max: 4, label: 'Picture of the paper evaluation', help: 'A photo or PDF of each page.' }
         ] },
         { id: 'g_pathway', type: 'group', label: '2. Pathway', fields: [
@@ -743,19 +748,27 @@
           { id: 'pathway_open', type: 'text', label: 'Which ones are still open?', required: true, showIf: { field: 'pathway', eq: false } }
         ] },
         { id: 'g_pea', type: 'group', label: '3. PEAs', fields: [
-          { id: 'peas', type: 'choice', style: 'list', label: 'Are they green (Crushing It) on all their PEAs?', required: true,
+          { id: 'peas', type: 'choice', style: 'list', label: 'Mastery of every position: are they green (Crushing It) on all their PEAs?', required: true,
             help: 'Their profile shows this from their PEA ratings, under Next level.', options: [
               { v: 'yes', l: 'Yes, green on every position' },
               { v: 'no', l: 'Not yet' },
               { v: 'unrated', l: 'Not rated on every position yet' }] },
           { id: 'peas_open', type: 'text', label: 'Which positions?', showIf: { field: 'peas', 'in': ['no', 'unrated'] } }
         ] },
-        { id: 'recommend', type: 'choice', style: 'list', label: '4. Do you recommend them to be certified?', required: true, options: [
-          { v: 'yes', l: 'Yes, ready to be certified' },
+        { id: 'recommend', type: 'choice', style: 'list', label: '4. Are they ready to proceed to certified?', required: true, options: [
+          { v: 'yes', l: 'Yes, ready to proceed' },
           { v: 'not_yet', l: 'Not yet, keep developing' }] },
         { id: 'idp', type: 'textarea', label: '5. Areas to focus on (IDP)', required: true,
           help: 'Their individual development plan: what to work on next, and how.' },
-        { id: 'name', type: 'person', role: 'submitter', remember: 'leader', label: 'Leader completing this', required: true }
+        { id: 'name', type: 'person', role: 'submitter', remember: 'leader', label: 'Leader completing this', required: true },
+        // The pass rule, said before it is sent; the server works it out again
+        // (forms_api.cert_result) and tells the Admin Team (Tim, Dec 17 2026).
+        { id: 'result', type: 'calc', label: 'Result',
+          calc: function (v) {
+            var miss = certMissing(v);
+            return miss.length ? 'Not a pass yet: ' + miss.join(', ') : 'Passed: the Admin Team will be told to change their pay rate';
+          },
+          okIf: function (s, v) { return !certMissing(v).length; } }
       ]
     },
 

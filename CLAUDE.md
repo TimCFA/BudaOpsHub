@@ -1012,15 +1012,35 @@ One of the Forms (Tim, Dec 17 2026: "a form for certifying team members"):
 `certification` in form-definitions.js, under Team & HR. The leader's record
 that someone is ready for certified pay: who and as what (Certified Team
 Member, Trainer, Team Lead, Director; Front or Kitchen for a Team Member),
-1. the evaluation's score (out of its total, the % worked out) and a picture
-of the paper evaluation (photo or PDF, four at most), 2. Pathway done (if
-not, which are open), 3. green on every PEA (typed: the profile's Next level
-card shows it), 4. recommended to be certified or not yet, 5. areas to focus
-on (IDP), then the leader's name. Team Leads and up send it; sensitive, read
-by directors and the Admin Team (`ADMIN_READS_SENSITIVE`), not the shared
-manager PIN; Manage → Forms can change both. It does not tick the profile's
-Next level steps (the 360 steps, team_extras.py) by itself. English only.
-Tests: CertificationReview in `tests/test_forms.py`.
+1. the evaluation's overall score on the 3-point scale and a picture of the
+paper evaluation (photo or PDF, four at most), 2. Pathway done (if not,
+which are open), 3. green on every PEA (typed: the profile's Next level card
+shows it), 4. ready to proceed or not yet, 5. areas to focus on (IDP), then
+the leader's name. Team Leads and up send it; sensitive, read by directors
+and the Admin Team (`ADMIN_READS_SENSITIVE`), not the shared manager PIN;
+Manage → Forms can change both. English only.
+
+The pass and the Admin Team (Tim, Dec 17-18 2026: 2.5 or better, every
+required item yes and ready to proceed "sends to the admin team a
+notification of sorts"; "once the admin team completes their portion and
+confirms ... it will officially switch that team member over to the
+certified version of their position"): the server decides the pass when it
+is sent (`cert_result`, `passed` on the record; the form says the same
+before it is sent, `certMissing`). A pass waits for the Admin Team as one
+row on Needs you and a count on Admin (`crtNeedsYou`, the `certifications`
+row in `ADMIN`, both from `certs` on `/api/home/lines`; never Home), and its
+ticket in Forms → Inbox carries the changes to make (`CERT_TODO`, the card
+`crtTicketCard` in static/js/certification.js): the pay rate for the next
+pay period, then the approval, always last and only once the rest are done.
+The approval sets their level on Profiles (`set_level`, app.py
+`_cert_set_level`, the same record Profiles' own Level writes, marked
+`from: certification`) and moves the ticket to Done; taken back, the level
+they had returns and the ticket reopens. Their profile's Next level card
+then shows the next role and its steps (team_extras.py `NEXT_LEVEL`), and
+stars sit by their name on Profiles, their profile and the Me menu
+(`crtStars`: one for a Certified Team Member, two for a Certified Trainer,
+three for a Certified Team Lead). Tests: CertificationReview and
+CertificationPass in `tests/test_forms.py`.
 
 ## Hospitality Supplies
 
@@ -2491,6 +2511,21 @@ goes out, about (`_out_meter`, zipped size plus headers), logged hourly as
 by day). Anything new that polls sends only what changed. Tests:
 `tests/test_sync_deltas.py`.
 
+The page's own files are kept on the device (Dec 18 2026: Health's first
+day counted 165 MB of scripts and styles, 17,713 calls over 147 page loads,
+about 120 files every open, although each is stamped and sent "keep for a
+year"; the phones, above all the Home screen app, weren't keeping them). A
+service worker (`static/sw.js`, served at `/sw.js` by app.py
+`service_worker`, registered by storage.js `hubFilesKeep` three seconds
+after load) answers only a GET of `/static/…?v=` from its own cache, and
+keeps a file only when the server marked it `immutable` (the stamp is that
+file's own), so a kept file is never stale; a new stamp puts out the old
+one. The page, every `/api/` call and unstamped files go to the network as
+before, and a failure falls back to it. Off: `HUB_SW=off` on Render sends a
+worker that empties its cache and unregisters; `?nosw` does it on one
+device. The page answers 304 to a phone holding this build's copy
+(`_page_etag`). Tests: `tests/test_files_kept.py`.
+
 ## Health download
 
 Manage → Health has Download beside Refresh (Tim, Dec 17 2026: "a way to
@@ -2523,6 +2558,13 @@ busy code, a page that ended frozen, and script errors, sends a note with no
 names to `/api/health/stuck` (one record each under `healthStuck/`, 30
 days, 30 an hour from one address, open signed out); Manage → Health lists
 the week under Frozen pages (its own read, so the week stays one read).
+Busy is timed on the page's own clock (Dec 18 2026: of 42 "busy" notes
+in a day, nearly all on Set Ups, the ones with a time were phones locked on
+the page and picked up minutes later, iOS waking the page's timer before it
+says the page is visible; `performance.now` stops while it sleeps, the wall
+clock doesn't): a gap the page's clock didn't see, or one over two minutes,
+is a sleep, never sent (`ASLEEP_SLACK_MS`, `STALL_MAX_MS`); a note says
+`clock: 'awake'`, and Health leaves out older ones without it, in one line.
 Tests: `tests/test_stuck_check.py`.
 
 ## Deploying

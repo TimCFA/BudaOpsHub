@@ -941,8 +941,45 @@ def old_team_page():
 
 @app.route('/')
 def serve_html():
-    resp = Response(_page_html(), mimetype='text/html')
+    # A phone that already holds this build's page gets a 304 and nothing
+    # more (Render bandwidth, Dec 18 2026: the page is ~25 KB a load).
+    html = _page_html()
+    resp = Response(html, mimetype='text/html')
     resp.headers['Cache-Control'] = 'no-cache'
+    resp.set_etag(_page_etag(html))
+    return resp.make_conditional(request)
+
+_PAGE_ETAGS = {}
+
+def _page_etag(html):
+    if html not in _PAGE_ETAGS:
+        _PAGE_ETAGS.clear()
+        _PAGE_ETAGS[html] = 'p-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+    return _PAGE_ETAGS[html]
+
+# The page's own files kept on the device (static/sw.js; Render bandwidth,
+# Dec 18 2026: 165 MB of scripts and styles a day, about 120 files every
+# open, because the phones didn't keep them). Served from the root so it
+# covers every page's address. HUB_SW=off sends one that clears what it
+# kept and steps aside.
+SW_OFF = ''''use strict';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for(const name of await caches.keys()) await caches.delete(name);
+  await self.registration.unregister();
+})()));
+'''
+
+@app.route('/sw.js')
+def service_worker():
+    if os.environ.get('HUB_SW', '').lower() == 'off':
+        body = SW_OFF
+    else:
+        with open(os.path.join(app.static_folder, 'sw.js'), encoding='utf-8') as f:
+            body = f.read()
+    resp = Response(body, mimetype='text/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
     return resp
 
 # The applicants' page (Tim, Dec 17 2026): the Applicant Questionnaire alone,
@@ -4624,7 +4661,7 @@ def _stuck_clean(rec):
     out = {'kind': rec['kind']}
     if rec.get('role') in HEALTH_ROLES:
         out['role'] = rec['role']
-    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400)):
+    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400), ('clock', 10)):
         v = rec.get(k)
         if isinstance(v, str) and v.strip():
             out[k] = v.strip()[:n]
@@ -4752,7 +4789,26 @@ def server_error(e):
     return jsonify({'error': 'Internal server error'}), 500
 
 # ===== FORMS (forms_api.py; Tim, Oct 21 2026) =====
-forms_api.register(app, _client_ip)
+def _cert_set_level(name, level):
+    """A Certification Review's approval (Tim, Dec 18 2026): set `name`'s
+    level on Profiles the way Profiles' own Level does (team_extras
+    LEVELS_PATH, the same key), or take it off with None. Returns the level
+    that was set before, so taking the approval back puts it back."""
+    import team_extras as _te
+    r = db.reference(f'{_te.LEVELS_PATH}/{_profile_key(name)}')
+    cur = r.get()
+    was = cur.get('level') if isinstance(cur, dict) else None
+    if level:
+        me = _pass_me()
+        who = (me or {}).get('name') or 'Director'
+        r.set({'name': name, 'level': level, 'by': who, 'at': int(time.time()), 'from': 'certification'})
+    else:
+        r.delete()
+    print(f'[FORMS] certification approved: level {level or "taken off"}')
+    return was
+
+
+forms_api.register(app, _client_ip, set_level=_cert_set_level)
 
 # ===== TASKS: THE PASS (Oct 28 2026) =====
 # Delegation for the leadership team on the Tasks tab (pass_api.py; the
@@ -5104,7 +5160,8 @@ def _home_huddles():
 home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
-    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who)})
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
+    'certs': lambda who=None: forms_api.certs_waiting(who)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"

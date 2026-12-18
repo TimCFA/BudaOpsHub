@@ -125,7 +125,7 @@ function mpDraw(){
   layer.innerHTML = `<div class="mp-scrim" data-mp-close></div>
     <div class="mp-sheet mp-menu${boh ? ' is-boh' : ''}" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
       <div class="mp-head">
-        <div><span class="mp-kicker">Signed in as${mpEs('Signed in as')}</span><h2 id="mpTitle">${mpH(name || 'Me')}</h2>${sub ? `<p class="mp-sub">${mpH(sub)}</p>` : ''}</div>
+        <div><span class="mp-kicker">Signed in as${mpEs('Signed in as')}</span><h2 id="mpTitle">${mpH(name || 'Me')}${typeof crtStars === 'function' && typeof apMine !== 'undefined' && apMine && apMine.name ? crtStars(apMine.level) : ''}</h2>${sub ? `<p class="mp-sub">${mpH(sub)}</p>` : ''}</div>
         <button type="button" class="mp-close" data-mp-close aria-label="Close">${MP_ICON_X}</button>
       </div>
       <div class="mp-goes">
