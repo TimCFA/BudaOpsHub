@@ -444,7 +444,9 @@ restaurant from off site (Tim, Dec 18 2026), never today's floor: no
 and the Schedule have those). Its tabs say what is in them: Overview,
 PEAs and training (PEA by position, My PEAs, a trial, the first 60 days,
 badges), and for directors and the Admin Team HR file (attendance,
-employment details, level, points, PTO, notes). The keys stay `growth` and
+employment details, level, points, PTO, notes). Badges are not an At a
+glance tile, only their card on PEAs & training (a point of pride, not an
+admin fact). The keys stay `growth` and
 `record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
 
 ## Onboarding a new team member

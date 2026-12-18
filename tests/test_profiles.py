@@ -128,6 +128,8 @@ class Page(unittest.TestCase):
         self.assertNotIn('Not on today', self.pf)
         self.assertNotIn('function pfWeekHtml', self.pf)
         self.assertNotIn('tsWeekRows', self.pf)
+        self.assertNotIn("'growth-badges'));", self.pf)          # no Badges tile at a glance
+        self.assertIn('${pfBadgesHtml()}', self.pf)                      # badges stay on PEAs & training
 
     def test_our_teams_tools_are_on_profiles(self):
         for attr in ('data-hc-import', 'data-hc-export', 'data-hc-add', 'id="hcImportFile"'):

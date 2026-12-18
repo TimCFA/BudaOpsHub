@@ -429,8 +429,8 @@ function pfTilesHtml(d){
     const ro = pfRoTotal();
     tiles.push(pfTile(ro === null ? '…' : String(ro), 'Off the roster · 90 days', pfFull() ? 'record' : null, ro ? 'warn' : 'good'));
   }
-  const won = pfBadges && pfBadges.badges ? pfBadges.badges.filter(b => b.level > 0).length : null;
-  tiles.push(pfTile(won === null ? '…' : String(won), `Badges${pfEs('Badges')}`, 'growth-badges'));
+  // No Badges tile (Tim, Dec 18 2026): badges are a point of pride, not an
+  // admin fact; they stay lower down on PEAs & training, coloured in once earned.
   return `<section class="pf-card"><div class="pf-hd"><span class="pf-eyebrow">At a glance</span></div><div class="pf-tiles">${tiles.join('')}</div></section>`;
 }
 function pfNextHtml(d){
