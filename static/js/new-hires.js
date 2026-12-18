@@ -160,6 +160,12 @@ function nhHomeRow(sides, boh){
 // in that daypart. Names are kept as typed; keys are lower case. Day picks
 // go after two weeks (pruneTrainPairs), like the rest of Set Ups' days.
 let trainPairs = {};
+// The standing trainer is off for now (Tim, Dec 17 2026: "we probably
+// don't need that functionality at all for the moment"; leaders pair by
+// the day). Off, no "Keep for 30 days", no std|| key is read, and any left
+// over is cleared by pruneTrainPairs. `true` brings it all back as it was;
+// trainee_hours.STANDING_TRAINER says the same on the server.
+const NH_STANDING_SHOWN = false;
 const nhLo = n => String(n || '').trim().toLowerCase();
 const nhDayKey = (section, date, trainee) => [section, date, nhLo(trainee)].join('||');
 
@@ -168,7 +174,7 @@ function pruneTrainPairs(){
   let pruned = false;
   Object.keys(trainPairs).forEach(k=>{
     const date = k.split('||')[1];
-    if(!k.startsWith('std||') && cutoff && date < cutoff){ delete trainPairs[k]; pruned = true; }
+    if(k.startsWith('std||') ? !NH_STANDING_SHOWN : (cutoff && date < cutoff)){ delete trainPairs[k]; pruned = true; }
   });
   return pruned;
 }
@@ -181,13 +187,13 @@ function nhOnShift(section, date, dpIndex){
 // {name, standing} for the trainee's trainer in this daypart, or null.
 function nhTrainerFor(section, date, dpIndex, trainee){
   const day = trainPairs[nhDayKey(section, date, trainee)];
-  if(typeof day === 'string') return day ? {name: day, standing: nhSame(day, trainPairs['std||' + nhLo(trainee)])} : null;
-  const std = trainPairs['std||' + nhLo(trainee)];
+  if(typeof day === 'string') return day ? {name: day, standing: nhSame(day, nhStandingTrainer(trainee))} : null;
+  const std = nhStandingTrainer(trainee);
   if(!std) return null;
   const here = nhOnShift(section, date, dpIndex).find(n => nhSame(n, std));
   return here ? {name: here, standing: true} : null;
 }
-function nhStandingTrainer(trainee){ return trainPairs['std||' + nhLo(trainee)] || ''; }
+function nhStandingTrainer(trainee){ return NH_STANDING_SHOWN ? trainPairs['std||' + nhLo(trainee)] || '' : ''; }
 
 // Who `trainer` is training in this daypart (on shift, and a new hire that day).
 function nhTraineesOf(section, date, dpIndex, trainer){
@@ -298,7 +304,7 @@ function nhPairSheetHtml(section, date, dpIndex, trainee){
   const std = nhStandingTrainer(trainee);
   const first = String(trainee).split(/\s+/)[0];
   const chip = n => `<button type="button" class="nh-pair-chip ${tr && nhSame(tr.name, n) ? 'is-on' : ''}" data-nh-pair="${escapeHtml(n)}" data-nh-trainee="${escapeHtml(trainee)}" aria-pressed="${!!(tr && nhSame(tr.name, n))}">${escapeHtml(n)}${nhSame(n, std) ? `<small>30 days${esSpan(esText('30 days'))}</small>` : role(n) === 'Team Lead' ? '<small>TL</small>' : ''}</button>`;
-  const stdLine = tr
+  const stdLine = !NH_STANDING_SHOWN ? '' : tr
     ? (nhSame(tr.name, std)
       ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(tr.name)} is ${escapeHtml(first)}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(trainee)}">Stop${esLine('Stop')}</button></p>`
       : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(tr.name)}" data-nh-trainee="${escapeHtml(trainee)}">Keep ${escapeHtml(tr.name.split(/\s+/)[0])} as ${escapeHtml(first)}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`)
@@ -332,7 +338,7 @@ function nhTrainerSheetHtml(section, date, dpIndex, person){
       : t ? `with ${escapeHtml(short(t.name))}${esSpan(esText('with NAME', short(t.name)))}` : '';
     return `<button type="button" class="nh-pair-chip ${on ? 'is-on' : ''}" data-nh-pair="${on ? '' : escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}" aria-pressed="${on}">${escapeHtml(n)}${sub ? `<small>${sub}</small>` : ''}</button>`;
   };
-  const keeps = hires.filter(mine).map(n => nhSame(nhStandingTrainer(n), person)
+  const keeps = !NH_STANDING_SHOWN ? '' : hires.filter(mine).map(n => nhSame(nhStandingTrainer(n), person)
     ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(first)} is ${escapeHtml(short(n))}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(n)}">Stop${esLine('Stop')}</button></p>`
     : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}">Keep ${escapeHtml(first)} as ${escapeHtml(short(n))}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`).join('');
   return `<div class="nh-pair">

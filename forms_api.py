@@ -175,7 +175,8 @@ def _inbox_reader():
 # Sensitive forms the Admin Team reads too (Tim, Oct 22 2026: injury reports
 # go to directors and admin); the other sensitive ones stay with directors.
 # The Admin Team also keeps the applicants' questionnaires (hiring; Tim, Dec 17 2026).
-ADMIN_READS_SENSITIVE = ('injury_report', 'applicant')
+# And the certification reviews, which move pay (Dec 17 2026).
+ADMIN_READS_SENSITIVE = ('injury_report', 'applicant', 'certification')
 
 def _can_read(meta, form_id='', who=None):
     who = who or _inbox_reader()

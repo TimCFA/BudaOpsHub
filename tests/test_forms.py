@@ -242,8 +242,8 @@ class InStep(unittest.TestCase):
     def test_server_rules_match_the_definitions(self):
         out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'forms_meta.js')], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), forms_api.BUILT_IN, 'run: node tools/forms_meta.js > forms_meta.json')
-        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['applicant', 'harassment_report', 'injury_report', 'termination'])
-        self.assertEqual(len(forms_api.BUILT_IN), 18)   # the Applicant Questionnaire, Dec 17 2026
+        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['applicant', 'certification', 'harassment_report', 'injury_report', 'termination'])
+        self.assertEqual(len(forms_api.BUILT_IN), 19)   # the Applicant Questionnaire and the Certification Review, Dec 17 2026
         # Two Connecteam forms added (Tim, Oct 23 2026): everyone can fill them in.
         for fid in ('clockout_exception', 'time_punch'):
             self.assertEqual((forms_api.BUILT_IN[fid]['audience'], forms_api.BUILT_IN[fid]['sensitive']), ('all', False))
@@ -651,6 +651,37 @@ class ApplicantQuestionnaire(Base):
                      'Kitchen team members must be 18 years of age or older.',
                      'drive.google.com/file/d/16uUPx6sDG9q9CfWE3Dxg1o7InZ6lE4kA'):
             self.assertIn(line, d)
+
+
+class CertificationReview(Base):
+    """Tim, Dec 17 2026: a form for certifying team members: their eval's
+    score, Pathway done, green on all PEAs, recommended to certify, their IDP,
+    and a picture of the paper evaluation. Leaders send it; it moves pay, so
+    directors and the Admin Team read it."""
+
+    ANSWERS = {'store': 'buda', 'employee': 'Jordan Testcase', 'level': 'cert_member', 'side': 'front', 'eval_date': '2026-12-17',
+               'eval_score': 42, 'eval_out_of': 50, 'pathway': True, 'peas': 'yes', 'recommend': 'yes',
+               'idp': 'Lead a lunch rush on iPOS.', 'name': 'Lee Lead'}
+
+    def test_leaders_send_it_and_directors_and_admin_read_it(self):
+        meta = forms_api.BUILT_IN['certification']
+        self.assertEqual((meta['audience'], meta['sensitive']), ('leaders', True))
+        self.assertEqual(meta['files'], {'': [['eval_photo', 'file', 4]]})
+        self.assertEqual(forms_api.default_access(meta, 'certification'), {'send': 'lead', 'read': 'admin'})
+        self.assertEqual(self.send(client(**MEMBER), 'certification', self.ANSWERS).status_code, 403)
+        r = self.send(client(**LEAD), 'certification', self.ANSWERS, {'eval_photo': [png()]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        for who in (DIRECTOR, ADMIN):
+            self.assertIn(sid, [i['id'] for i in client(**who).get('/api/forms/submissions?formId=certification').get_json()['items']])
+        self.assertNotIn(sid, [i['id'] for i in client(**MANAGER).get('/api/forms/submissions?formId=certification').get_json()['items']])
+
+    def test_the_six_things_on_it(self):
+        d = read('static', 'forms', 'form-definitions.js')
+        block = d[d.index("id: 'certification'"):d.index("id: 'applicant'")]
+        for want in ("id: 'eval_score'", "id: 'pathway', type: 'yesno'", "id: 'peas'", "id: 'recommend'", "id: 'idp'",
+                     "id: 'eval_photo', type: 'file'"):
+            self.assertIn(want, block)
 
 
 TRAINER = {'user': {'name': 'Morgan Sample', 'role': 'trainer'}, 'teamEnds': int(time.time()) + 3600}

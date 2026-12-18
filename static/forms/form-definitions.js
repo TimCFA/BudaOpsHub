@@ -705,6 +705,61 @@
     },
 
     /* ------------------------------------------------------------------ */
+    /* Certification Review (Tim, Dec 17 2026): the leader's record that   */
+    /* someone is ready for certified pay: their evaluation's score,       */
+    /* Pathway, green on every PEA, the recommendation, their IDP, and a   */
+    /* picture of the paper evaluation. Leaders send it; sensitive, read   */
+    /* by directors and the Admin Team (forms_api.py ADMIN_READS_SENSITIVE)*/
+    /* since certification moves pay. English only (leaders).             */
+    /* ------------------------------------------------------------------ */
+    {
+      id: 'certification', version: 1, category: 'people', icon: 'clipboard', audience: 'leaders', sensitive: true,
+      title: 'Certification Review',
+      blurb: 'Is a team member ready to be certified? Eval, Pathway, PEAs, plan',
+      keywords: ['certification', 'certify', 'certified', 'evaluation', 'eval', 'pathway', 'idp', 'development plan', 'pea', 'review', '360'],
+      successText: 'Sent. Directors and the Admin Team will see it in the Forms inbox.',
+      inboxSummary: ['employee', 'level', 'recommend'],
+      fields: [
+        STORE,
+        { id: 'employee', type: 'person', label: 'Team member', required: true },
+        { id: 'level', type: 'choice', style: 'chips', label: 'Certifying as', required: true, options: [
+          { v: 'cert_member', l: 'Certified Team Member' }, { v: 'cert_trainer', l: 'Certified Trainer' },
+          { v: 'cert_lead', l: 'Certified Team Lead' }, { v: 'cert_director', l: 'Certified Director' }] },
+        { id: 'side', type: 'choice', style: 'chips', label: 'Side', options: [
+          { v: 'front', l: 'Front of house' }, { v: 'kitchen', l: 'Kitchen' }], showIf: { field: 'level', eq: 'cert_member' } },
+        { id: 'eval_date', type: 'date', default: 'today', label: 'Date of the evaluation', required: true },
+        { id: 'g_eval', type: 'group', label: '1. Their evaluation', fields: [
+          { id: 'eval_score', type: 'number', label: 'Score on their evaluation', required: true },
+          { id: 'eval_out_of', type: 'number', label: 'Out of', help: 'The most points the evaluation gives. Leave it blank if it has no total.' },
+          { id: 'eval_pct', type: 'calc', label: 'Score',
+            calc: function (v) {
+              var s = num(v.eval_score), t = num(v.eval_out_of);
+              return t > 0 && v.eval_score !== '' && v.eval_score != null ? Math.round(s / t * 100) + '%' : '';
+            } },
+          { id: 'eval_photo', type: 'file', max: 4, label: 'Picture of the paper evaluation', help: 'A photo or PDF of each page.' }
+        ] },
+        { id: 'g_pathway', type: 'group', label: '2. Pathway', fields: [
+          { id: 'pathway', type: 'yesno', label: 'Did they complete their Pathway assignments?', required: true },
+          { id: 'pathway_open', type: 'text', label: 'Which ones are still open?', required: true, showIf: { field: 'pathway', eq: false } }
+        ] },
+        { id: 'g_pea', type: 'group', label: '3. PEAs', fields: [
+          { id: 'peas', type: 'choice', style: 'list', label: 'Are they green (Crushing It) on all their PEAs?', required: true,
+            help: 'Their profile shows this from their PEA ratings, under Next level.', options: [
+              { v: 'yes', l: 'Yes, green on every position' },
+              { v: 'no', l: 'Not yet' },
+              { v: 'unrated', l: 'Not rated on every position yet' }] },
+          { id: 'peas_open', type: 'text', label: 'Which positions?', showIf: { field: 'peas', 'in': ['no', 'unrated'] } }
+        ] },
+        { id: 'recommend', type: 'choice', style: 'list', label: '4. Do you recommend them to be certified?', required: true, options: [
+          { v: 'yes', l: 'Yes, ready to be certified' },
+          { v: 'not_yet', l: 'Not yet, keep developing' }] },
+        { id: 'idp', type: 'textarea', label: '5. Areas to focus on (IDP)', required: true,
+          help: 'Their individual development plan: what to work on next, and how.' },
+        { id: 'name', type: 'person', role: 'submitter', remember: 'leader', label: 'Leader completing this', required: true }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ */
     /* Applicant Questionnaire (Tim, Dec 17 2026, from the store's Google   */
     /* form): filled in by someone applying, before their 1:1 interview.   */
     /* `public`: the one form sent with no sign-in, from its own page,     */

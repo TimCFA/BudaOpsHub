@@ -151,6 +151,15 @@ class TheEndpoint(unittest.TestCase):
         self.assertEqual(store['secure/teamProfiles'][KEY('Samuel Ortiz')]['trainingDone'], '2026-12-17')
         self.assertEqual(self.go(name='Nobody Here', done=True).status_code, 404)
 
+    def test_not_a_new_hire(self):
+        self.team()
+        r = self.go(name='samuel ortiz', notNew=True)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertNotIn('Samuel Ortiz', [w['name'] for w in r.get_json()['waiting']])
+        p = store['secure/teamProfiles'][KEY('Samuel Ortiz')]
+        self.assertEqual([p['training'], p.get('hireDate'), p['onboarded']['notNew']], [False, None, True])
+        self.assertEqual(self.go(name='Not Listed', notNew=True).status_code, 400)
+
     def test_refused(self):
         self.team()
         self.assertEqual(self.go(people=[{'name': 'Not Listed', 'hireDate': '2026-12-15'}]).status_code, 400)
@@ -206,3 +215,29 @@ class AnotherDaysHuddle(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NotANewHire(unittest.TestCase):
+    """Tim, Dec 18 2026: Katherine Gomez (not positional, long on the team)
+    waited to be set up the day a PIN was set for her."""
+
+    def test_not_new_sets_up_without_training_or_hire_date(self):
+        import onboarding
+        rec = onboarding.not_new({'name': 'Katherine Gomez', 'birthday': '05-04', 'training': True, 'trainingDone': '2026-12-01'},
+                                 'Katherine Gomez', 'Tim', 1)
+        self.assertTrue(onboarding.set_up(rec))
+        self.assertFalse(rec['training'])
+        self.assertNotIn('hireDate', rec)
+        self.assertNotIn('trainingDone', rec)
+        self.assertEqual(rec['birthday'], '05-04')
+        self.assertTrue(rec['onboarded']['notNew'])
+
+    def test_page_has_the_button_and_server_takes_it(self):
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        js = open(os.path.join(root, 'static/js/onboarding.js')).read()
+        app = open(os.path.join(root, 'app.py')).read()
+        self.assertIn('data-ob-notnew', js)
+        self.assertIn('Not a new hire', js)
+        self.assertIn("body.get('notNew')", app)
+        self.assertIn('onboarding.not_new(', app)
