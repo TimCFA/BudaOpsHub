@@ -2104,6 +2104,22 @@ left cleared, `NH_STANDING_SHOWN` in new-hires.js and
 with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
 that day still counts.
 
+Each PEA on a card with its score and note (Tim, Dec 17 2026: "can it
+attach the score and notes from the PEA as well?"): the days with a PEA, on
+the card and on the PEA days sheet, show each PEA's score as the board's
+tier chip, its position, who gave it and when, then the rater's note as
+written, folded past `TH_NOTE_FOLD` characters. The note is My PEAs' rule
+(`_pea_reads_notes`: Trainers and up, never on their own ratings), matched
+to its rating the way My PEAs matches it (`pea_mine.history_for`, app.py
+`_new_hire_peas(notes=, reader=)`); the score is for everyone who opens the
+page. A row a new hire (the same day): with more than one, each card is
+shut to a row (initials, name, day, the pill, this week's position and
+PEAs missing) that opens on a tap (`thOpen`, in memory), one alone opens
+by itself, and a board row opens its card; "Find a new hire" over the
+board narrows the board and the cards as typed (every word, accents
+ignored, `thApplyFind`), one match opening. Tests: in
+`tests/test_trainee_hours.py`.
+
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with
 `/api/setups/newhires`, `nhPlanTagHtml` in new-hires.js): "Plan: OMD" beside

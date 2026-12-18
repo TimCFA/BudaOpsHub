@@ -3459,7 +3459,7 @@ def _trainee_hours_upkeep(today):
         trainers[day] = rec
     return sorted(todo)
 
-def _new_hire_peas(pea):
+def _new_hire_peas(pea, notes=None, reader=None):
     """(pea_of, source) for New Hires: each new hire's PEAs, from Levelset
     itself when it answers (the PEA Scores page's read, kept 90 seconds), so
     a shift's PEA shows without anyone syncing; else the last sync saved in
@@ -3467,24 +3467,38 @@ def _new_hire_peas(pea):
     (pea_mine.match_name: a link made in Name Matching, the same name, else
     one loose match and only one), so a PEA never lands on the wrong person
     (the Nov 24 2026 mix-up). Tim, Dec 3 2026: "verify if a pea was
-    completed for their corresponding shifts"."""
+    completed for their corresponding shifts".
+
+    notes: the rater's notes, handed in only for someone My PEAs lets read
+    them (_pea_reads_notes; Tim, Dec 17 2026: "attach the score and notes
+    from the PEA"). Each goes on its rating the way My PEAs puts it there
+    (pea_mine.history_for), never on the reader's own ratings."""
     pea = pea if isinstance(pea, dict) else {}
     aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
     token = levelset_sync.configured_token()
     live = _pea_board_ratings(token)[0] if token else None
+
+    def with_notes(name, who, got):
+        if not notes or not who or not got or (reader and _turnover_key(reader) in (_turnover_key(name), _turnover_key(who))):
+            return got
+        h = pea_mine.history_for(pea, who, live=live or (), notes=notes)
+        by = {(pea_mine._minute(r['at']), r['position'], r['rater']): r['note'] for r in h['ratings'] if r.get('note')}
+        return [r + (by.get((pea_mine._minute(r[0]), r[1], r[3] if len(r) > 3 else '')) or '',) for r in got]
+
     if live is not None:
         names = sorted({r['employee'] for r in live if r.get('employee')})
         def pea_of(name):
             who = pea_mine.match_name(name, names, aliases)
             got = sorted((r['at'], r['position'], r['overall'], r.get('leader') or '')
                          for r in live if who and r.get('employee') == who)
-            return {'name': who, 'ratings': got}
+            return {'name': who, 'ratings': with_notes(name, who, got)}
         return pea_of, 'levelset'
     ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
     names = [n for n in (ratings.get('names') or []) if isinstance(n, str)]
     def saved_of(name):
         who = pea_mine.match_name(name, names, aliases)
-        return {'name': who, 'ratings': pea_mine.ratings_for(pea, name, with_rater=True) if who else []}
+        got = pea_mine.ratings_for(pea, name, with_rater=True) if who else []
+        return {'name': who, 'ratings': with_notes(name, who, got)}
     return saved_of, ('saved' if names else None)
 
 @app.route('/api/newhires/hours')
@@ -3515,11 +3529,22 @@ def new_hire_hours():
             off = list(roster_off_api.fold(store.events.values()).values())
         except roster_off_api.Unavailable:
             pass
-    pea_of, pea_source = _new_hire_peas(pea)
+    # The rater's note on each PEA (Tim, Dec 17 2026), for those My PEAs
+    # lets read notes: Trainers and up, never on their own ratings.
+    me = _seen_me()
+    reads = _pea_reads_notes(me)
+    notes = None
+    if reads:
+        live_notes = []
+        if levelset_sync.configured_token():
+            live_notes = list(_pea_board_cache.get('notes') or [])
+        notes = live_notes + list(_pea_saved_notes())
+    pea_of, pea_source = _new_hire_peas(pea, notes=notes, reader=(me or {}).get('name') if me and not (me['id'] == 'director' and not me.get('seen')) else None)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
                                off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
                                pairs=_train_pairs(), kept_trainers=kept_trainers)
     out['today'] = today
+    out['peaNotes'] = bool(reads)
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
