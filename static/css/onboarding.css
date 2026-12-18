@@ -22,7 +22,7 @@
 .ob-people .ob-person{background:var(--cfa-white);box-shadow:var(--card-shadow);border-color:transparent;}
 .ob-sub{margin:var(--sp-xs) 0 var(--sp-md);font-size:var(--fs-body);color:var(--text-secondary);}
 .ob-people{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-sm);}
-.ob-person{display:grid;gap:var(--sp-md);padding:var(--sp-md);border-radius:12px;background:var(--inset-faint);border:1px solid var(--inset-line);}
+.ob-person{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-md);padding:var(--sp-md);border-radius:12px;background:var(--inset-faint);border:1px solid var(--inset-line);}
 @media (min-width:760px){
   .ob-person{grid-template-columns:minmax(150px,1.1fr) minmax(200px,1.6fr) 180px minmax(190px,1.2fr);align-items:start;}
 }
@@ -37,8 +37,11 @@
 .ob-chip small{font-size:var(--fs-meta);font-weight:500;color:var(--text-secondary);}
 .ob-chip[aria-pressed="true"]{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
 .ob-chip[aria-pressed="true"] small{color:inherit;opacity:.8;}
-.ob-date input{min-width:0;min-height:44px;box-sizing:border-box;width:100%;padding:0 var(--sp-sm);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);}
+.ob-date input{-webkit-appearance:none;appearance:none;display:block;text-align:left;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;width:100%;padding:0 var(--sp-sm);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);}
+.ob-date input::-webkit-date-and-time-value{text-align:left;}
 .ob-train{grid-template-columns:1fr auto;align-items:center;}
+.ob-notnew{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--text-secondary);font:inherit;font-size:var(--fs-small);font-weight:600;text-decoration:underline;cursor:pointer;}
+.ob-notnew:hover{color:var(--text-primary);}
 .ob-train .ob-note{grid-column:1 / -1;}
 .ob-note{margin:0;font-size:var(--fs-meta);color:var(--text-secondary);}
 .ob-switch{flex:none;position:relative;width:50px;height:30px;border:0;border-radius:999px;background:var(--inset-track);cursor:pointer;padding:0;}

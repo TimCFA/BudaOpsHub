@@ -172,6 +172,19 @@ def apply(prof, name, answer, today, by, now):
     return rec
 
 
+def not_new(prof, name, by, now):
+    """Already on the team, only new to the PIN list (Tim, Dec 18 2026:
+    Katherine Gomez, who doesn't serve positionally, was listed the day a PIN
+    was set for her): set up, not in training, no hire date guessed."""
+    rec = dict(prof) if isinstance(prof, dict) else {}
+    rec['name'] = name
+    rec['training'] = False
+    rec.pop('trainingDone', None)
+    rec['onboarded'] = {'by': by, 'at': now, 'notNew': True}
+    rec['by'], rec['at'] = by, now
+    return rec
+
+
 def done(prof, today, by, now):
     """Done training, from their New Hires card: off New Hires and Set Ups'
     New tag from today, the profile otherwise as it was."""

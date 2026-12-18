@@ -394,6 +394,26 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+Off-site (Tim, Dec 18 2026: "we should probably have a label for
+people that are not in restaurants", like Katherine Gomez, the marketing
+consultant on payroll; the Admin Team keeps its own role; he picked the
+shorter "Off-site" over "Not in restaurant" the same night, and since it is
+"exceptionally rare", "still a functionality but not really a pronounced
+one", never part of onboarding): a quiet "Mark off-site" link at the foot of
+an open Team Member, Trainer or Team Lead row on Team and sign-in, beside
+Done ("Back in the restaurant" on an off-site row; `.tl-quiet`), asked once
+on `hubConfirm`. The mark is
+kept apart from the PIN list under `secure/notInRestaurant` (app.py
+`OUTSIDE_PATH`, `/api/team/outside`, `_outside_keys`, read with the auth
+lists), so a PIN report never wipes it. They keep their PIN and sign-in;
+`/api/team/names`, `_pass_people` (Profiles, Tenure, Celebrate, Points,
+PEAs, View as), the headcount and turnover counts and Onboarding leave them
+out; Team and sign-in lists them last under their own heading. Directors,
+the manager PIN and the Admin Team set it. Tests:
+`tests/test_not_in_restaurant.py`. On Onboarding each person waiting also
+has "Not a new hire" (`onboarding.not_new`: set up, not in training, no hire
+date guessed).
+
 Add a team member (Tim, Dec 9 2026: "Is there an easy way to add individual
 team members when they're hired for easy onboarding? Or do i have to just
 upload a new pin list"): Profiles → Team's "Add and bring in" card, and a
@@ -985,6 +1005,22 @@ not the shared manager PIN. In Forms only leaders see it, and a leader's
 name never fills the applicant's. The words are the Google form's; the
 women's and men's pant and belt sizes show after one pick (`fit`). Tests:
 ApplicantQuestionnaire in `tests/test_forms.py`.
+
+## Certification Review
+
+One of the Forms (Tim, Dec 17 2026: "a form for certifying team members"):
+`certification` in form-definitions.js, under Team & HR. The leader's record
+that someone is ready for certified pay: who and as what (Certified Team
+Member, Trainer, Team Lead, Director; Front or Kitchen for a Team Member),
+1. the evaluation's score (out of its total, the % worked out) and a picture
+of the paper evaluation (photo or PDF, four at most), 2. Pathway done (if
+not, which are open), 3. green on every PEA (typed: the profile's Next level
+card shows it), 4. recommended to be certified or not yet, 5. areas to focus
+on (IDP), then the leader's name. Team Leads and up send it; sensitive, read
+by directors and the Admin Team (`ADMIN_READS_SENSITIVE`), not the shared
+manager PIN; Manage → Forms can change both. It does not tick the profile's
+Next level steps (the 360 steps, team_extras.py) by itself. English only.
+Tests: CertificationReview in `tests/test_forms.py`.
 
 ## Hospitality Supplies
 
@@ -2079,10 +2115,30 @@ no PEA, and the days without one. The tile stays the other tiles' shade
 when PEAs are missing (Tim, Dec 9 2026: "I don't like it being red if we
 miss a single submission"), green when every shift has one. The trainer is Set Ups' pairing
 (`trainPairs`: the day's pick, else the standing trainer when both worked
-that side that day; `day_trainers`), kept for good beside the hours under
+that side that day; `day_trainers`; the standing trainer is off for now,
+Tim, Dec 17 2026: "we probably don't need that functionality at all for
+the moment": no "Keep for 30 days" on Set Ups, no `std||` key read and any
+left cleared, `NH_STANDING_SHOWN` in new-hires.js and
+`trainee_hours.STANDING_TRAINER` bring it back), kept for good beside the hours under
 `training/trainers/<date>` because day picks go after two weeks; a day
 with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
 that day still counts.
+
+Each PEA on a card with its score and note (Tim, Dec 17 2026: "can it
+attach the score and notes from the PEA as well?"): the days with a PEA, on
+the card and on the PEA days sheet, show each PEA's score as the board's
+tier chip, its position, who gave it and when, then the rater's note as
+written, folded past `TH_NOTE_FOLD` characters. The note is My PEAs' rule
+(`_pea_reads_notes`: Trainers and up, never on their own ratings), matched
+to its rating the way My PEAs matches it (`pea_mine.history_for`, app.py
+`_new_hire_peas(notes=, reader=)`); the score is for everyone who opens the
+page. A row a new hire (the same day): with more than one, each card is
+shut to a row (initials, name, day, the pill, this week's position and
+PEAs missing) that opens on a tap (`thOpen`, in memory), one alone opens
+by itself, and a board row opens its card; "Find a new hire" over the
+board narrows the board and the cards as typed (every word, accents
+ignored, `thApplyFind`), one match opening. Tests: in
+`tests/test_trainee_hours.py`.
 
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with

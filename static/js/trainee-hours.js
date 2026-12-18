@@ -49,6 +49,12 @@ const TH_SIDE_LABEL = {foh: 'Front of house', boh: 'Kitchen'};
 let thData = null, thAt = 0, thLoading = false, thError = '';
 const thPlanOpen = new Set();   // whose training plan is unfolded
 let thEdit = null;   // {name, side, weeks, saving, error} while a plan is being changed
+// A row a new hire, open on a tap, and a find box (Tim, Dec 17 2026: "make
+// each team member a dropdown option ... there's a lot of info on that page
+// when we have multiple new hires. Also a search for team member option on
+// that page, we will have like 20 people"). Kept in memory for the visit.
+const thOpen = new Set();   // whose card is open
+let thFind = '';            // what is typed in Find a new hire
 
 // Progress the hub's one way (Tim, Dec 14 2026, "By job"; "Progress: rings
 // and bold bars" in theme-cfa.css): a ring for how much is done, a bold bar
@@ -206,11 +212,30 @@ function thPeaMissLine(p){
   return p.peaMissing ? `<small class="th-b-nopea">${p.peaMissing} without a PEA</small>` : '<small class="th-b-pea">PEA every shift</small>';
 }
 const thWorked = x => x.worked.length ? x.worked.join(', ') : 'Not on Set Ups';
-// "12:15 PM", and what Set Ups had them on when the PEA was for another position.
-function thPeaWhen(x){
-  const t = x.peas.map(e => { const [h, m] = String(e.at || '').split(':').map(Number); return isNaN(h) ? '' : `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; }).filter(Boolean).join(', ');
-  const other = x.peas.some(e => !x.worked.includes(e.position));
-  return [t, other ? `worked ${thWorked(x)}` : ''].filter(Boolean).join(' · ');
+// Each PEA given that day with its score and the rater's note (Tim, Dec 17
+// 2026: "can it attach the score and notes from the PEA as well?"): the
+// score as the board's tier chip, the position and who gave it, the time,
+// then the note as written. Notes come only to those My PEAs lets read
+// them (Trainers and up, never their own; app.py _new_hire_peas); a long
+// one folds past TH_NOTE_FOLD characters.
+const TH_NOTE_FOLD = 180;
+function thPeaNoteHtml(note){
+  const t = String(note || '').trim();
+  if(!t) return '';
+  if(t.length <= TH_NOTE_FOLD) return `<p class="th-pea-note">${thEsc(t)}</p>`;
+  const cut = t.slice(0, TH_NOTE_FOLD).replace(/\s+\S*$/, '');
+  return `<details class="th-pea-note is-long"><summary><span>${thEsc(cut)}…</span><b>Read all</b></summary><p>${thEsc(t)}</p></details>`;
+}
+function thPeaGivenHtml(x){
+  return x.peas.map(e => `<span class="th-pea-given">
+      <span class="th-pea-head">${typeof e.score === 'number' ? `<span class="th-pea is-${thEsc(e.tier)}" title="${thEsc(e.label)}">${e.score.toFixed(2)}</span>` : TH_CHECK}<b>${thEsc(e.position)}${e.by ? ` · ${thEsc(e.by)}` : ''}</b></span>
+      ${e.label || e.at ? `<small>${thEsc([e.label, thClock(e.at)].filter(Boolean).join(' · '))}</small>` : ''}
+      ${thPeaNoteHtml(e.note)}
+    </span>`).join('') + (x.peas.some(e => !x.worked.includes(e.position)) ? `<small>Worked ${thEsc(thWorked(x))}</small>` : '');
+}
+function thClock(at){
+  const [h, m] = String(at || '').split(':').map(Number);
+  return isNaN(h) ? '' : `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 // Days not counted (Tim, Dec 3 2026: two days he didn't work read as
 // missing): on the schedule with no spot on Set Ups, or off the roster.
@@ -232,7 +257,6 @@ function thPeaShiftsHtml(p){
   if(!thHasPeaCheck(p)) return '';
   const list = p.peaShifts, total = list.length;
   const missing = list.filter(x => !x.peas.length), had = list.filter(x => x.peas.length);
-  const who = x => x.peas.map(e => `${thEsc(e.position)}${e.by ? ` · ${thEsc(e.by)}` : ''}`).join('; ');
   const missRow = x => `<li>
       <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
       <span class="th-day-v"><b>No PEA</b><small>${thEsc(thWorked(x))} · ${thEsc(thTrainerLine(x))}</small></span></li>`;
@@ -248,7 +272,7 @@ function thPeaShiftsHtml(p){
     ${body}
     ${had.length ? `<details class="th-fold"><summary>${thPlural(had.length, 'shift')} with a PEA</summary><ol class="th-peas-list">${had.map(x => `<li>
         <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
-        <span class="th-day-v"><b>${TH_CHECK} ${who(x)}</b><small>${thEsc(thPeaWhen(x))}</small></span></li>`).join('')}</ol></details>` : ''}
+        <span class="th-day-v">${thPeaGivenHtml(x)}</span></li>`).join('')}</ol></details>` : ''}
     ${thPeaSkippedHtml(p)}
   </section>`;
 }
@@ -338,8 +362,8 @@ function thPeaDayHtml(p, date){
   const x = got.x;
   const head = `<span class="th-pd-k">${thEsc(thDate(date, true))} · Day ${x.day}</span>`;
   if(got.state === 'skip') return `<div class="th-pd is-skip">${head}<b>Not counted</b><small>${thEsc(TH_SKIP[x.skip] || x.skip)}</small></div>`;
-  if(got.state === 'pea') return `<div class="th-pd is-pea">${head}<b>${TH_CHECK} ${x.peas.map(e => thEsc(e.position) + (e.by ? ` · ${thEsc(e.by)}` : '')).join('; ')}</b>
-    <small>${thEsc(thPeaWhen(x) || thWorked(x))}${(x.trainers || []).length ? ` · ${thEsc(thTrainerLine(x))}` : ''}</small></div>`;
+  if(got.state === 'pea') return `<div class="th-pd is-pea">${head}${thPeaGivenHtml(x)}
+    ${(x.trainers || []).length ? `<small>${thEsc(thTrainerLine(x))}</small>` : ''}</div>`;
   return `<div class="th-pd is-miss">${head}<b>No PEA · ${thEsc(thTrainerLine(x))}</b><small>Worked ${thEsc(thWorked(x))}</small></div>`;
 }
 function thPeaSheetHtml(p){
@@ -415,7 +439,7 @@ function thBoardHtml(people, plan){
     mine.sort((a, b) => (b.behind - a.behind) || (b.day - a.day) || a.name.localeCompare(b.name));
     const cols = Math.max(...mine.map(p => p.plan.length));
     const head = Array.from({length: cols}, (_, i) => `<th scope="col">Wk ${i + 1}</th>`).join('');
-    const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" class="${p.behind ? 'is-behind' : ''}">
+    const rows = mine.map(p => `<tr data-th-open="${thEsc(thId(p.name))}" data-th-name="${thEsc(thFold(p.name))}" class="${p.behind ? 'is-behind' : ''}">
         <th scope="row"><span class="th-b-name">${thEsc(p.name)}</span><small>Day ${p.day}${p.week > p.plan.length ? ' · plan done' : ''}</small>${thPeaMissLine(p)}</th>
         ${p.plan.map(w => `<td class="th-cell is-${w.status}" aria-label="Week ${w.week}, ${thEsc(w.position)}: ${TH_STATUS[w.status]}${w.status === 'next' ? '' : `, ${thShifts(w.shifts)} on it`}${thWeekDetail(w) ? `, ${thEsc(thWeekDetail(w))}` : ''}${w.pea ? `, PEA ${w.pea.score.toFixed(2)}` : ''}">${thCellLabel(w)}</td>`).join('')}
         ${'<td></td>'.repeat(cols - p.plan.length)}
@@ -600,15 +624,21 @@ function thPersonHtml(p){
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
   // A name that can't be found on the schedule is a fix, so it stays in sight.
   const warn = p.unseen ? `<p class="th-peas-note">${thEsc(notes.find(n => n.startsWith('Not found')))}.</p>` : '';
-  return `<li class="th-person${p.behind ? ' is-behind' : ''}" id="${thEsc(thId(p.name))}">
-    <div class="th-top">
+  const open = thIsOpen(p);
+  const top = `<button type="button" class="th-top" data-th-toggle="${thEsc(p.name)}" aria-expanded="${open}" aria-controls="${thEsc(thId(p.name))}-body">
       <span class="th-init" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
-      <div class="th-who">
-        <div class="th-name">${thEsc(p.name)}</div>
-        <div class="th-dayline"><span>Day ${p.day} of ${p.of} · ${TH_SIDE_LABEL[p.side] || ''}</span></div>
-      </div>
+      <span class="th-who">
+        <span class="th-name">${thEsc(p.name)}</span>
+        <span class="th-dayline"><span>Day ${p.day} of ${p.of} · ${TH_SIDE_LABEL[p.side] || ''}</span></span>
+        ${open ? '' : thRowLine(p)}
+      </span>
       ${thPill(p)}
-    </div>
+      <span class="th-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>`;
+  if(!open) return `<li class="th-person is-shut${p.behind ? ' is-behind' : ''}" id="${thEsc(thId(p.name))}" data-th-name="${thEsc(thFold(p.name))}">${top}</li>`;
+  return `<li class="th-person is-open${p.behind ? ' is-behind' : ''}" id="${thEsc(thId(p.name))}" data-th-name="${thEsc(thFold(p.name))}">
+    ${top}
+    <div id="${thEsc(thId(p.name))}-body">
     ${warn}
     ${thNowHtml(p)}
     ${thStatsHtml(p)}
@@ -620,7 +650,45 @@ function thPersonHtml(p){
         ${thDaysHtml(p)}
       </div>
     </div>
+    </div>
   </li>`;
+}
+
+// The shut row's one line: this week's position and how the PEAs stand.
+function thRowLine(p){
+  const w = (p.plan || []).find(x => x.status === 'now');
+  const bits = [];
+  if(w) bits.push(`This week: ${thEsc(w.position)}`);
+  if(thHasPeaCheck(p) && p.peaShifts.length) bits.push(p.peaMissing ? `<em>${p.peaMissing} without a PEA</em>` : 'PEA every shift');
+  return bits.length ? `<span class="th-rowline">${bits.join(' · ')}</span>` : '';
+}
+// One new hire on the page opens by itself; with more, each opens on a tap.
+const thIsOpen = p => thOpen.has(p.name) || ((thData && thData.people) || []).length === 1;
+const thFold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Typing narrows the board and the cards in place, never redrawing the box.
+// Every word typed, in any order, accents ignored. One left opens.
+function thApplyFind(){
+  const root = document.getElementById('newhiresRoot');
+  if(!root) return;
+  const words = thFold(thFind).split(/\s+/).filter(Boolean);
+  const hit = el => words.every(w => (el.getAttribute('data-th-name') || '').includes(w));
+  const cards = [...root.querySelectorAll('.th-person[data-th-name]')];
+  cards.forEach(el => { el.hidden = !hit(el); });
+  root.querySelectorAll('tr[data-th-name]').forEach(el => { el.hidden = !hit(el); });
+  root.querySelectorAll('.th-board').forEach(b => { b.hidden = words.length > 0 && !b.querySelector('tr[data-th-name]:not([hidden])'); });
+  const shown = cards.filter(el => !el.hidden);
+  const none = root.querySelector('[data-th-find-none]');
+  if(none){ none.hidden = !(words.length && !shown.length); none.textContent = `No new hire named “${thFind.trim()}”.`; }
+  if(words.length && shown.length === 1){
+    const p = (thData.people || []).find(x => thId(x.name) === shown[0].id);
+    if(p && !thOpen.has(p.name)){ thOpen.add(p.name); thRedrawCard(p); }
+  }
+}
+function thRedrawCard(p){
+  const el = document.getElementById(thId(p.name));
+  if(!el) return thRender();
+  el.outerHTML = thPersonHtml(p);
 }
 
 function thRender(){
@@ -658,7 +726,12 @@ function thRender(){
   // Where the PEAs came from: Levelset itself, else the last sync.
   const peaNote = people.length && thData.peaSource === 'saved' ? '<p class="th-untracked">Levelset didn’t answer, so the PEAs here are from the last Levelset sync. A PEA given since may show as missing.</p>'
     : people.length && !thData.peaSource ? '<p class="th-untracked">The PEAs couldn’t be read, so no shift says whether it had one. Try Refresh in a minute.</p>' : '';
+  const finding = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-th-find]');
+  const find = people.length > 1 ? `<div class="th-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" data-th-find value="${thEsc(thFind)}" placeholder="Find a new hire" aria-label="Find a new hire" autocomplete="off" enterkeyhint="search"></div>
+      <p class="th-none" data-th-find-none hidden></p>` : '';
   root.innerHTML = head + banner + (thError ? `<p class="th-untracked">${thEsc(thError)}</p>` : '') + peaNote + startingHtml + untracked
+    + find
     + (people.length && thData.plan ? thBoardHtml(people, thData.plan) : '')
     + (people.length ? `<ul class="th-people">${people.map(thPersonHtml).join('')}</ul>` : '')
     + `<details class="th-how"><summary>How the hours are counted</summary>
@@ -669,7 +742,10 @@ function thRender(){
         <p>A PEA each shift: a shift is a finished day Set Ups had them on a spot (a day only on the schedule, or one they came off the roster as a call-in, no-show, sent home or left early, isn’t counted unless a PEA was given that day). It has its PEA when Levelset has a rating of them dated that day (store time; one given before 4 AM counts for the close the night before), on any position. The PEAs are read from Levelset when the page loads. Only finished days count, so today’s shift shows tomorrow. Their name is matched to Levelset the way the rest of the hub matches it (a link made in Name Matching, the same name, or one close match), so a PEA is never put on the wrong person.</p>
         <p>Days from before mid-November 2026, when the hub began keeping these, kept only the spots and not the shifts, so they count the whole daypart and are marked “est.”</p>
       </details>`;
+  thApplyFind();
+  if(finding){ const box = root.querySelector('[data-th-find]'); if(box){ box.focus(); box.setSelectionRange(box.value.length, box.value.length); } }
 }
+
 
 document.addEventListener('toggle', e => {
   const d = e.target;
@@ -677,6 +753,12 @@ document.addEventListener('toggle', e => {
   const name = d.getAttribute('data-th-plan');
   if(d.open) thPlanOpen.add(name); else thPlanOpen.delete(name);
 }, true);
+
+document.addEventListener('input', e => {
+  if(!e.target.matches || !e.target.matches('[data-th-find]')) return;
+  thFind = e.target.value;
+  thApplyFind();
+});
 
 document.addEventListener('change', e => {
   const sel = e.target.closest && e.target.closest('[data-th-ed-week]');
@@ -712,8 +794,21 @@ document.addEventListener('click', e => {
     if(e.target.closest('[data-th-ed-save]')) return thSavePlan({name: thEdit.name, side: thEdit.side, weeks: thEdit.weeks});
     if(e.target.closest('[data-th-ed-reset]')) return thSavePlan({name: thEdit.name, reset: true});
   }
+  const tog = e.target.closest('[data-th-toggle]');
+  if(tog && thData){
+    const p = (thData.people || []).find(x => x.name === tog.getAttribute('data-th-toggle'));
+    if(p && (thData.people || []).length > 1){
+      if(thOpen.has(p.name)) thOpen.delete(p.name); else thOpen.add(p.name);
+      thRedrawCard(p);
+      const b = document.querySelector(`[data-th-toggle="${CSS.escape(p.name)}"]`);
+      if(b) b.focus();
+    }
+    return;
+  }
   const row = e.target.closest('[data-th-open]');
   if(row){
+    const p = thData && (thData.people || []).find(x => thId(x.name) === row.getAttribute('data-th-open'));
+    if(p && !thIsOpen(p)){ thOpen.add(p.name); thRedrawCard(p); }
     const card = document.getElementById(row.getAttribute('data-th-open'));
     if(card){
       card.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});

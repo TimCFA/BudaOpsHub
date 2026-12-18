@@ -1152,6 +1152,11 @@ ACCOUNT_OWNER_EMAILS = {e.strip().lower() for e in os.environ.get('ACCOUNT_OWNER
 DIRECTOR_EMAIL_DOMAINS = {d.strip().lower().lstrip('@') for d in os.environ.get('DIRECTOR_EMAIL_DOMAINS', 'cfabuda.com').split(',') if d.strip()}
 ACCOUNTS_PATH = 'secure/accounts'        # {key: {email, name, role, addedAt}}
 TEAM_PINS_PATH = 'secure/teamPins'       # {hmac: {name, role, addedAt}}
+# On payroll, so on the PIN report, but never in the restaurant (Tim, Dec 18
+# 2026: "a label for people that are not in restaurants", Katherine Gomez the
+# marketing consultant; the Admin Team keeps its own role). Kept apart from
+# the PIN list so a report never wipes it: {profile key: {name, by, at}}.
+OUTSIDE_PATH = 'secure/notInRestaurant'
 TEAM_PIN_SALT_PATH = 'secure/teamPinSalt'
 TEAM_ROLES = ('lead', 'trainer', 'member', 'admin')   # what a team PIN can carry: never Manage
 ROLES = ('director',) + TEAM_ROLES
@@ -1190,7 +1195,7 @@ _auth_cache_lock = threading.Lock()
 def _auth_read():
     """Read the lists at once (not one after another)."""
     paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH,
-             'accounts': ACCOUNTS_PATH}
+             'accounts': ACCOUNTS_PATH, 'outside': OUTSIDE_PATH}
     out, threads = {}, []
     def one(name, path):
         try:
@@ -1225,6 +1230,12 @@ def _auth_lists(force=False):
 def _auth_changed():
     """A list changed here: read it again now, so the change counts at once."""
     _auth_read()
+
+def _outside_keys(outside=None):
+    """Names marked Not in restaurant, as _turnover_key: on the PIN list (they
+    can still sign in) but never counted on the team."""
+    rows = _auth_lists().get('outside') if outside is None else outside
+    return {_turnover_key(v.get('name')) for v in (rows or {}).values() if isinstance(v, dict) and v.get('name')}
 
 def _require_sign_in():
     settings = _auth_lists().get('settings')
@@ -1851,7 +1862,9 @@ def _turnover_after_pins(before, after, source, directors=None):
     report or a removed PIN (source), the people who dropped off it. Never
     fails the PIN save it follows."""
     try:
-        names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values() if isinstance(v, dict) and v.get('name')}
+        outside = _outside_keys()
+        names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values()
+                              if isinstance(v, dict) and v.get('name') and _turnover_key(v.get('name')) not in outside}
         old, new = names(before), names(after)
         # A PIN on both lists is the same person under a new spelling: never
         # someone who left plus a new hire (Dec 3 2026: "Dulce (Valeria)
@@ -2004,7 +2017,10 @@ def _turnover_out():
     data, pins, profiles = data or {}, pins or {}, profiles or {}
     counts = data.get('counts') or {}
     last = counts[max(counts)] if counts else {}
-    team = [{'name': v.get('name'), 'role': v.get('role') or 'member'} for v in pins.values() if isinstance(v, dict) and v.get('name')]
+    outside = _outside_keys()
+    everyone = [{'name': v.get('name'), 'role': v.get('role') or 'member'} for v in pins.values() if isinstance(v, dict) and v.get('name')]
+    team = [p for p in everyone if _turnover_key(p['name']) not in outside]
+    away = sorted((dict(p, outside=True) for p in everyone if _turnover_key(p['name']) in outside), key=lambda p: _turnover_key(p['name']))
     directors = int(last.get('directors') or 0)
     # A departure keeps the PIN it took off the list (to put back if it was
     # logged by mistake); that never leaves the server.
@@ -2017,7 +2033,7 @@ def _turnover_out():
             'departures': departures, 'hires': hires[:200],
             'names': sorted(p['name'] for p in team),
             'departed': sorted(_departed(data, pins).values(), key=lambda d: d['name']),
-            'team': sorted(team, key=lambda p: _turnover_key(p['name'])),
+            'team': sorted(team, key=lambda p: _turnover_key(p['name'])) + away,
             'types': [{'id': k, 'label': v} for k, v in DEPARTURE_TYPES.items()],
             'profiles': sorted((v for v in profiles.values() if isinstance(v, dict) and v.get('name')),
                                key=lambda p: _turnover_key(p['name']))}
@@ -2151,15 +2167,45 @@ def team_names():
         print(f'[TEAM] departed not read: {type(e).__name__}')
         turnover = None
     pins = _auth_lists().get('pins') or {}
+    outside = _outside_keys()
     seen, out = set(), []
     for rec in pins.values():
         name = str((rec or {}).get('name') or '').strip() if isinstance(rec, dict) else ''
+        if name and _turnover_key(name) in outside:
+            continue
         if name and name.lower() not in seen:
             seen.add(name.lower())
             out.append({'name': name, 'role': _team_role(rec) or ''})
     out.sort(key=lambda r: r['name'].lower())
     left = sorted(_departed(turnover, pins).values(), key=lambda d: d['name']) if turnover is not None else []
     resp = jsonify({'names': out, 'departed': left})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+@app.route('/api/team/outside', methods=['POST'])
+def team_outside():
+    """Mark someone on the PIN list Not in restaurant, or back ({name, on}):
+    on payroll but never in the restaurant (Tim, Dec 18 2026). They keep
+    their PIN and sign-in; every team list and count leaves them out.
+    Directors, the manager PIN and the Admin Team (who keep the team list)."""
+    if not session.get('manager'):
+        return jsonify({'error': 'Directors only.'}), 403
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    listed = next((v.get('name') for v in pins.values() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)), '')
+    if not listed:
+        return jsonify({'error': 'That name isn’t on the PIN list. Reload and try again.'}), 404
+    ref = db.reference(f'{OUTSIDE_PATH}/{_profile_key(listed)}')
+    if body.get('on'):
+        by = str((session.get('user') or {}).get('name') or 'Director').strip()[:80]
+        ref.set({'name': listed, 'by': by, 'at': int(time.time())})
+    else:
+        ref.delete()
+    print(f"[TEAM] not in restaurant: {'on' if body.get('on') else 'off'}")
+    _auth_changed()
+    resp = jsonify(dict(_turnover_out(), success=True))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3139,7 +3185,7 @@ def _onboarding_waiting():
     pins = db.reference(TEAM_PINS_PATH).get() or {}
     _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
     return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
-                              _profile_key)
+                              _profile_key, left=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)])
 
 @app.route('/api/team/onboarding', methods=['GET', 'POST'])
 def team_onboarding():
@@ -3160,9 +3206,20 @@ def team_onboarding():
             db.reference(f'{PROFILES_PATH}/{key}').set(onboarding.done(prof, today, by, int(time.time())))
             _profiles_changed()
             return jsonify({'ok': True})
+        if body.get('notNew'):
+            pins = db.reference(TEAM_PINS_PATH).get() or {}
+            listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+            name = listed.get(_turnover_key(body.get('name')))
+            if not name:
+                return jsonify({'error': f'{body.get("name") or "Someone"} isn’t on the PIN list.'}), 400
+            ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+            ref.set(onboarding.not_new(ref.get(), name, by, int(time.time())))
+            _profiles_changed()
+            print('[ONBOARDING] not new: 1')
+            body = {}
         rows = body.get('people') if isinstance(body.get('people'), list) else []
         rows = [r for r in rows if isinstance(r, dict)][:40]
-        if not rows:
+        if not rows and not (request.get_json(silent=True) or {}).get('notNew'):
             return jsonify({'error': 'Who are you setting up?'}), 400
         pins = db.reference(TEAM_PINS_PATH).get() or {}
         listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
@@ -3178,8 +3235,9 @@ def team_onboarding():
                 return jsonify({'error': f'{name}: {e}'}), 400
         for ref, rec in recs:
             ref.set(rec)
-        _profiles_changed()
-        print(f'[ONBOARDING] set up: {len(recs)}')
+        if recs:
+            _profiles_changed()
+            print(f'[ONBOARDING] set up: {len(recs)}')
     try:
         waiting = _onboarding_waiting()
     except Exception as e:
@@ -3459,7 +3517,7 @@ def _trainee_hours_upkeep(today):
         trainers[day] = rec
     return sorted(todo)
 
-def _new_hire_peas(pea):
+def _new_hire_peas(pea, notes=None, reader=None):
     """(pea_of, source) for New Hires: each new hire's PEAs, from Levelset
     itself when it answers (the PEA Scores page's read, kept 90 seconds), so
     a shift's PEA shows without anyone syncing; else the last sync saved in
@@ -3467,24 +3525,38 @@ def _new_hire_peas(pea):
     (pea_mine.match_name: a link made in Name Matching, the same name, else
     one loose match and only one), so a PEA never lands on the wrong person
     (the Nov 24 2026 mix-up). Tim, Dec 3 2026: "verify if a pea was
-    completed for their corresponding shifts"."""
+    completed for their corresponding shifts".
+
+    notes: the rater's notes, handed in only for someone My PEAs lets read
+    them (_pea_reads_notes; Tim, Dec 17 2026: "attach the score and notes
+    from the PEA"). Each goes on its rating the way My PEAs puts it there
+    (pea_mine.history_for), never on the reader's own ratings."""
     pea = pea if isinstance(pea, dict) else {}
     aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
     token = levelset_sync.configured_token()
     live = _pea_board_ratings(token)[0] if token else None
+
+    def with_notes(name, who, got):
+        if not notes or not who or not got or (reader and _turnover_key(reader) in (_turnover_key(name), _turnover_key(who))):
+            return got
+        h = pea_mine.history_for(pea, who, live=live or (), notes=notes)
+        by = {(pea_mine._minute(r['at']), r['position'], r['rater']): r['note'] for r in h['ratings'] if r.get('note')}
+        return [r + (by.get((pea_mine._minute(r[0]), r[1], r[3] if len(r) > 3 else '')) or '',) for r in got]
+
     if live is not None:
         names = sorted({r['employee'] for r in live if r.get('employee')})
         def pea_of(name):
             who = pea_mine.match_name(name, names, aliases)
             got = sorted((r['at'], r['position'], r['overall'], r.get('leader') or '')
                          for r in live if who and r.get('employee') == who)
-            return {'name': who, 'ratings': got}
+            return {'name': who, 'ratings': with_notes(name, who, got)}
         return pea_of, 'levelset'
     ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
     names = [n for n in (ratings.get('names') or []) if isinstance(n, str)]
     def saved_of(name):
         who = pea_mine.match_name(name, names, aliases)
-        return {'name': who, 'ratings': pea_mine.ratings_for(pea, name, with_rater=True) if who else []}
+        got = pea_mine.ratings_for(pea, name, with_rater=True) if who else []
+        return {'name': who, 'ratings': with_notes(name, who, got)}
     return saved_of, ('saved' if names else None)
 
 @app.route('/api/newhires/hours')
@@ -3515,11 +3587,22 @@ def new_hire_hours():
             off = list(roster_off_api.fold(store.events.values()).values())
         except roster_off_api.Unavailable:
             pass
-    pea_of, pea_source = _new_hire_peas(pea)
+    # The rater's note on each PEA (Tim, Dec 17 2026), for those My PEAs
+    # lets read notes: Trainers and up, never on their own ratings.
+    me = _seen_me()
+    reads = _pea_reads_notes(me)
+    notes = None
+    if reads:
+        live_notes = []
+        if levelset_sync.configured_token():
+            live_notes = list(_pea_board_cache.get('notes') or [])
+        notes = live_notes + list(_pea_saved_notes())
+    pea_of, pea_source = _new_hire_peas(pea, notes=notes, reader=(me or {}).get('name') if me and not (me['id'] == 'director' and not me.get('seen')) else None)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
                                off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
                                pairs=_train_pairs(), kept_trainers=kept_trainers)
     out['today'] = today
+    out['peaNotes'] = bool(reads)
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -4739,9 +4822,12 @@ def _pass_people():
         if isinstance(d, dict):
             add(str(d.get('name') or '').strip(), 'director')
     director_keys = _director_names()          # once, not per PIN (_pin_role reads the list each time)
+    outside = _outside_keys()
     for rec in (_auth_lists().get('pins') or {}).values():
         if isinstance(rec, dict):
             name = str(rec.get('name') or '').strip()
+            if _turnover_key(name) in outside and _name_key(name) not in director_keys:
+                continue
             add(name, 'director' if _name_key(name) in director_keys else _team_role(rec))
     return out
 
