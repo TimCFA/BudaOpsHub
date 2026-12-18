@@ -394,6 +394,26 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+Off-site (Tim, Dec 18 2026: "we should probably have a label for
+people that are not in restaurants", like Katherine Gomez, the marketing
+consultant on payroll; the Admin Team keeps its own role; he picked the
+shorter "Off-site" over "Not in restaurant" the same night, and since it is
+"exceptionally rare", "still a functionality but not really a pronounced
+one", never part of onboarding): a quiet "Mark off-site" link at the foot of
+an open Team Member, Trainer or Team Lead row on Team and sign-in, beside
+Done ("Back in the restaurant" on an off-site row; `.tl-quiet`), asked once
+on `hubConfirm`. The mark is
+kept apart from the PIN list under `secure/notInRestaurant` (app.py
+`OUTSIDE_PATH`, `/api/team/outside`, `_outside_keys`, read with the auth
+lists), so a PIN report never wipes it. They keep their PIN and sign-in;
+`/api/team/names`, `_pass_people` (Profiles, Tenure, Celebrate, Points,
+PEAs, View as), the headcount and turnover counts and Onboarding leave them
+out; Team and sign-in lists them last under their own heading. Directors,
+the manager PIN and the Admin Team set it. Tests:
+`tests/test_not_in_restaurant.py`. On Onboarding each person waiting also
+has "Not a new hire" (`onboarding.not_new`: set up, not in training, no hire
+date guessed).
+
 Add a team member (Tim, Dec 9 2026: "Is there an easy way to add individual
 team members when they're hired for easy onboarding? Or do i have to just
 upload a new pin list"): Profiles → Team's "Add and bring in" card, and a
