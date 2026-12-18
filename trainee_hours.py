@@ -688,6 +688,22 @@ def pea_shifts(days, ratings, missed=()):
     return out
 
 
+def pea_received(ratings, first):
+    """Every PEA this person has received since Day 1 (`first`, an ISO
+    date), today's included (Tim, Dec 18 2026: "track how many PEAs total
+    they have received"): {total, positions: [[position, n], ...]}, most
+    first. A shift can have more than one, so it isn't the shifts count."""
+    n, by = 0, {}
+    for r in ratings or ():
+        d = pea_day(r[0])
+        if not d or d < first:
+            continue
+        n += 1
+        p = str(r[1] or '').strip() or 'Other'
+        by[p] = by.get(p, 0) + 1
+    return {'total': n, 'positions': [[p, c] for p, c in sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))]}
+
+
 def schedule_trainees(rosters):
     """{name: first day on the rosters} for everyone tagged In training on
     any day the rosters hold."""
@@ -865,6 +881,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                 # Days not counted, said on the card so nothing is hidden.
                 'peaSkipped': [x for x in every if x['skip']],
                 'peaMissing': sum(1 for x in shifts if not x['peas']),
+                'peaReceived': pea_received(found['ratings'], hired.isoformat()),
                 # Not in Levelset under this name: no PEA yet, or Levelset
                 # spells them differently (Manage -> Levelset -> Name Matching).
                 'peaName': found['name'],
