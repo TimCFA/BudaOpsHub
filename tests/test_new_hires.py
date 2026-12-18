@@ -16,6 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
+import trainee_hours as th  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 js = lambda name: open(os.path.join(ROOT, 'static', 'js', name), encoding='utf-8').read()
@@ -142,7 +143,10 @@ const out = JSON.parse(casesJson).map(c => {
     siMayChange: () => !!c.editor, setupHistoryDateCutoff: () => '2026-11-17',
     suLeaderRole: (s, d, n) => (c.roles || {})[n] || null, peaStrengthByPerson: () => ({})};
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+  // The standing trainer is off for now (Dec 17 2026); these cases check it
+  // as it comes back with the switch on, unless a case says `standingOff`.
+  const src = fs.readFileSync(file, 'utf8');
+  vm.runInContext(c.standingOff ? src : src.replace('const NH_STANDING_SHOWN = false;', 'const NH_STANDING_SHOWN = true;'), ctx);
   vm.runInContext(`trainPairs = ${JSON.stringify(c.pairs || {})}`, ctx);
   return vm.runInContext(c.op, ctx);
 });
@@ -263,6 +267,22 @@ class Pairing(unittest.TestCase):
         self.assertIn('shadowLo.forEach(n => placed.add(n))', board)            # off "Not placed yet"
         self.assertIn('slots.filter(held).length + sharing', board)            # in the daypart's count
         self.assertIn('shadowing.forEach(n => placedNames.add(lo(n)))', js('setup-fill.js'))   # Fill leaves them
+
+    def test_the_standing_trainer_is_off_for_now(self):
+        # Tim, Dec 17 2026: "we probably don't need that functionality at all for the moment".
+        self.assertIn('const NH_STANDING_SHOWN = false;', js('new-hires.js'))
+        self.assertIs(th.STANDING_TRAINER, False)
+        std = {'std||maria lopez': 'Devon Hart', 'foh||2026-12-01||maria lopez': 'Avery Brooks'}
+        r = pair([
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': WHO},
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'pairs': std, 'op': "pruneTrainPairs(); JSON.stringify(trainPairs)"},
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'roles': {'Devon Hart': 'Trainer'}, 'pairs': {'foh||2026-12-01||maria lopez': 'Devon Hart'},
+             'op': "nhPairSheetHtml('foh', '2026-12-01', 0, 'Maria Lopez') + nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Devon Hart')"},
+        ])
+        self.assertIn(r[0], (None, 'null'))   # never read
+        self.assertEqual(json.loads(r[1]), {'foh||2026-12-01||maria lopez': 'Avery Brooks'})   # a left-over one is cleared
+        self.assertNotIn('nh-pair-keep', r[2]); self.assertNotIn('data-nh-std', r[2]); self.assertNotIn('30 days', r[2])
+        self.assertEqual(th.day_trainers(std, [['Maria Lopez', 'foh'], ['Devon Hart', 'foh']], '2026-12-02'), [])
 
     def test_a_paired_trainer_isnt_offered_for_another_spot(self):
         # Tim, Dec 17 2026: Leland, paired with Samuel, could still be placed on another spot.
