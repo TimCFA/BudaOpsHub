@@ -4477,6 +4477,7 @@ body.hub-warming .hdr-home{pointer-events:auto;}
 .pf-tile{display:block;padding:12px;border:0;border-radius:14px;background:var(--inset);text-align:left;font-family:var(--font-ui);color:var(--text-primary);cursor:pointer;}
 .pf-tile:disabled{cursor:default;}
 .pf-n{display:block;font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1;}
+.pf-tile.is-words .pf-n{font-size:var(--fs-h4);line-height:1.2;}
 .pf-n small{font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);}
 .pf-tl{display:block;margin-top:5px;font-size:12.5px;line-height:1.3;color:var(--text-secondary);}
 .pf-tl .es{display:block;}

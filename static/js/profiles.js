@@ -392,13 +392,9 @@ function pfHeroHtml(d){
   const side = pfSideOf(d.name);
   const roleLabel = typeof acRoleLabel === 'function' ? acRoleLabel(d.role) : '';
   const lv = [d.levelLabel || roleLabel, side === 'boh' ? 'Kitchen' : side === 'foh' ? 'Front of house' : ''].filter(Boolean).join(' · ');
-  const since = d.hireDate ? `${pfWithUs(d.hireDate)}${pfDayOf(d.hireDate) > PF_NEW_DAYS ? ` · since ${new Date(d.hireDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', year: 'numeric'})}` : ''}` : 'No hire date yet';
   return `<section class="pf-hero">
       <div class="pf-who"><span class="pf-ini is-big">${pfH(typeof rnInitials === 'function' ? rnInitials(d.name) : '')}</span>
         <div><span class="pf-kicker">${pfIsMine(d.name) ? 'My profile' : 'Profile'}${pfEs(pfIsMine(d.name) ? 'My profile' : 'Profile')}</span><h2 class="pf-h2">${pfH(d.name)}${typeof crtStars === 'function' ? crtStars(d.level) : ''}</h2><p class="pf-lv">${pfH(lv)}</p></div></div>
-      <div class="pf-facts">
-        <div class="pf-fact"><span class="pf-l">With us${pfEs('With us')}</span><span class="pf-fv">${pfH(since)}</span></div>
-      </div>
     </section>`;
 }
 function pfPeaAvg(d){
@@ -412,26 +408,52 @@ function pfRoTotal(){
   if(!p) return 0;
   return (typeof RO_ATTENDANCE !== 'undefined' ? RO_ATTENDANCE : ['callin', 'noshow', 'leftearly', 'senthome']).reduce((s, k) => s + (p.counts[k] || 0), 0);
 }
-function pfTile(n, label, go, tone, small){
-  return `<button type="button" class="pf-tile${tone ? ' is-' + tone : ''}" ${go ? `data-pf-tab="${go}"` : 'disabled'}><span class="pf-n">${n}${small ? ` <small>${pfH(small)}</small>` : ''}</span><span class="pf-tl">${label}</span></button>`;
+function pfTile(n, label, go, tone, small, words){
+  return `<button type="button" class="pf-tile${tone ? ' is-' + tone : ''}${words ? ' is-words' : ''}" ${go ? `data-pf-tab="${go}"` : 'disabled'}><span class="pf-n">${n}${small ? ` <small>${pfH(small)}</small>` : ''}</span><span class="pf-tl">${label}</span></button>`;
 }
+// At a glance (Tim, Dec 18 2026): the admin facts the support team runs the
+// restaurant on from off site: their position (which says certified or not),
+// how long they've been with us, anything expiring soon, and for leaders the
+// call-ins of the last 90 days. PEAs, the trial and the steps to their next
+// level live on PEAs & training; badges are a point of pride, not an admin
+// fact, so they stay there too.
 function pfTilesHtml(d){
   const tiles = [];
-  const pea = pfPeaAvg(d);
-  tiles.push(pea ? pfTile(pea.avg.toFixed(2), pfH(`PEA average · ${pea.n} position${pea.n === 1 ? '' : 's'}, ${pea.crushing} Crushing It`) + pfEs('My PEA'), 'growth', pea.avg >= 2.5 ? 'good' : pea.avg < 2 ? 'bad' : '')
-    : pfTile('–', `No PEA ratings yet${pfEs('No PEA ratings yet')}`, 'growth'));
-  if(pfTrial) tiles.push(pfTile(`Day ${Math.max(1, Math.min(pfTrial.day, pfTrial.length))}`, pfH(`${pfTrial.kind === 'lead' ? 'Team Lead' : 'Trainer'} trial · ${pfTrial.done} of ${pfTrial.total} signed off`) + pfEs('Your trial'), 'growth', pfTrial.behind && (pfTrial.behind.length || pfTrial.behind > 0) ? 'bad' : '', `of ${pfTrial.length}`));
-  else if(d.next){
-    const done = d.next.items.filter(i => i.done).length;
-    tiles.push(pfTile(`${done} <small>of ${d.next.items.length}</small>`, pfH(`Steps to ${d.next.targetLabel}`) + pfEs('Next level'), 'overview-next', done === d.next.items.length ? 'good' : ''));
-  }
+  const roleLabel = typeof acRoleLabel === 'function' ? acRoleLabel(d.role) : '';
+  const pos = d.levelLabel || roleLabel;
+  if(pos) tiles.push(pfTile(pfH(pos), `Position${pfEs('Position')}`, d.next ? 'growth-next' : null, String(d.level || '').startsWith('cert_') ? 'good' : '', '', true));
+  const day = pfDayOf(d.hireDate);
+  tiles.push(day !== null
+    ? pfTile(pfH(pfWithUs(d.hireDate)), pfH(`Hired ${mpDateSafe(d.hireDate)}`) + pfEs('With us'), pfFull() ? 'record' : null, '', '', true)
+    : pfTile('–', `No hire date yet${pfEs('No hire date yet')}`, pfFull() ? 'record' : null));
+  const permit = pfPermitTile(d);
+  if(permit) tiles.push(permit);
   if(pfLeadUp() && !(pfIsMine(d.name) && !pfFull())){
     const ro = pfRoTotal();
     tiles.push(pfTile(ro === null ? '…' : String(ro), 'Off the roster · 90 days', pfFull() ? 'record' : null, ro ? 'warn' : 'good'));
   }
-  // No Badges tile (Tim, Dec 18 2026): badges are a point of pride, not an
-  // admin fact; they stay lower down on PEAs & training, coloured in once earned.
   return `<section class="pf-card"><div class="pf-hd"><span class="pf-eyebrow">At a glance</span></div><div class="pf-tiles">${tiles.join('')}</div></section>`;
+}
+// The food handler permit: only where the profile carries it (your own, and
+// directors and the Admin Team), red once expired, amber inside 30 days.
+function pfPermitTile(d){
+  if(!(pfIsMine(d.name) || pfFull())) return '';
+  const go = pfFull() ? 'record' : null;
+  const label = `Food handler permit${pfEs('Food handler permit')}`;
+  if(!d.permitExpires) return pfTile('Not on file', label, go, 'warn', '', true);
+  const days = Math.round((new Date(d.permitExpires + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+  if(days < 0) return pfTile('Expired', pfH(`Food handler permit · ${mpDateSafe(d.permitExpires)}`), go, 'bad', '', true);
+  if(days <= 30) return pfTile(`${days} day${days === 1 ? '' : 's'}`, pfH(`Food handler permit expires ${mpDateSafe(d.permitExpires)}`), go, 'warn', '', true);
+  return pfTile('Current', pfH(`Food handler permit · to ${mpDateSafe(d.permitExpires)}`), go, 'good', '', true);
+}
+// The PEAs still to get there, by name (Tim, Dec 18 2026: "what are they
+// missing to achieve what's next, i.e. what PEAs do they need to get green").
+// The bar is the step's own: On the Rise for a Team Member, Crushing It after.
+function pfPeaToGo(d, it){
+  if(it.done) return '';
+  const rise = /On the Rise/.test(it.label || '');
+  const left = ((d.pea && d.pea.positions) || []).filter(p => !(p.tier === 'crushing' || (rise && p.tier === 'rise')));
+  return left.length ? `<br>Still to get there: ${left.map(p => `${pfH(p.position)} (${pfH(p.tierLabel || p.tier || '')})`).join(', ')}` : '';
 }
 function pfNextHtml(d){
   const n = d.next;
@@ -444,7 +466,7 @@ function pfNextHtml(d){
       ${n.items.map(it => `<div class="pf-step${it.done ? ' is-done' : ''}">
         ${can && !it.auto ? `<label class="pf-tick"><input type="checkbox" data-pf-step="${pfH(it.key)}" ${it.done ? 'checked' : ''} ${pfBusy ? 'disabled' : ''}><i>${pfSvg('check', 14)}</i></label>` : `<span class="pf-tick is-ro">${it.done ? pfSvg('check', 14) : ''}</span>`}
         <span class="pf-grow"><span class="pf-v">${pfH(it.label)}</span>
-          <span class="pf-m">${it.auto ? `${pfH(it.note || '')} · from ${mine ? 'your' : 'their'} PEA ratings` : it.key === 'trial' && (it.start || can) ? `${it.start ? `Started ${pfH(mpDateSafe(it.start))}` : 'Not started'}${can ? ` · <input type="date" class="pf-date" data-pf-trial-start value="${pfH(it.start || '')}" aria-label="Trial start">` : ''}` : it.done && it.when ? `${pfH(pfWhen(it.when))}${it.by ? ` · ${pfH(it.by)}` : ''}` : ''}</span></span>
+          <span class="pf-m">${it.auto ? `${pfH(it.note || '')} · from ${mine ? 'your' : 'their'} PEA ratings${pfPeaToGo(d, it)}` : it.key === 'trial' && (it.start || can) ? `${it.start ? `Started ${pfH(mpDateSafe(it.start))}` : 'Not started'}${can ? ` · <input type="date" class="pf-date" data-pf-trial-start value="${pfH(it.start || '')}" aria-label="Trial start">` : ''}` : it.done && it.when ? `${pfH(pfWhen(it.when))}${it.by ? ` · ${pfH(it.by)}` : ''}` : ''}</span></span>
       </div>`).join('')}
       ${n.complete ? `<p class="pf-intro is-ok">Every step done: ${n.how === 'certify' ? 'certified pay starts the next payroll period.' : 'eligible for promotion.'}</p>` : ''}
     </section>`;
@@ -485,7 +507,7 @@ function pfGoalsHtml(d){
 }
 function pfOverviewHtml(d){
   const mine = pfIsMine(d.name);
-  return `${pfTilesHtml(d)}${pfNextHtml(d)}${mine ? pfStuffHtml(d) : ''}${pfGoalsHtml(d)}
+  return `${pfTilesHtml(d)}${mine ? pfStuffHtml(d) : ''}${pfGoalsHtml(d)}
     ${pfLeadUp() && !pfFull() && !mine ? `<p class="pf-lock">${pfSvg('lock')} Birthday, permit, PTO, points and notes stay with directors and the Admin Team.</p>` : ''}`;
 }
 
@@ -566,7 +588,7 @@ function pfLeadingHtml(d){
   return html ? `<section class="pf-card pf-mp">${html}</section>` : '';
 }
 function pfGrowthHtml(d){
-  return `${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
+  return `${pfNextHtml(d)}${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
 }
 
 // HR file: directors and the Admin Team. Our Team's own forms, in place.

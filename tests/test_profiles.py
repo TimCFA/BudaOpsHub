@@ -118,6 +118,21 @@ class Page(unittest.TestCase):
         # View as: never the /api/me/ answers (they'd be Tim's own).
         self.assertIn("const mine = pfIsMine(name) && !(typeof vaActive === 'function' && vaActive());", self.pf)
 
+    def test_at_a_glance_is_admin_facts(self):
+        """Tim, Dec 18 2026: position (certified or not), hire date and time
+        with us, anything expiring soon; the steps to what's next sit on
+        PEAs & training, naming the PEAs still to get there."""
+        js = open(os.path.join(ROOT, 'static', 'js', 'profiles.js'), encoding='utf-8').read()
+        tiles = js[js.index('function pfTilesHtml(d){'):js.index('function pfPermitTile(d){')]
+        self.assertIn('`Position${', tiles)
+        self.assertIn('Hired ${mpDateSafe(d.hireDate)}', tiles)
+        self.assertIn('pfPermitTile(d)', tiles)
+        self.assertNotIn('pfPeaAvg', tiles)
+        self.assertNotIn('pfTrial', tiles)
+        self.assertIn('return `${pfNextHtml(d)}${pfPeaHtml(d)}', js)
+        self.assertNotIn('${pfTilesHtml(d)}${pfNextHtml(d)}', js)
+        self.assertIn('Still to get there:', js)
+
     def test_tabs_say_what_is_in_them_and_no_shift(self):
         # Tim, Dec 18 2026: tabs named for what they hold, and no "working
         # today" or week on a profile: Profiles is the support team's deep dive.

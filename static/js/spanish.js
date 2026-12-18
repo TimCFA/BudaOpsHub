@@ -685,6 +685,7 @@ const ES = {
   'Please leave out medical details.': 'Por favor no incluyas detalles médicos.',
   'Anything the Admin Team should know about this one? They read every note, and you’ll see their reply here.': '¿Algo que el equipo de administración deba saber sobre esto? Leen cada nota y verás su respuesta aquí.',
   'With us': 'Con nosotros',
+  'No hire date yet': 'Sin fecha de contratación',
   'Overview': 'Resumen',
   'Growth': 'Crecimiento',
   'Record': 'Expediente',
