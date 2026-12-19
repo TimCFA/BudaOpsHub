@@ -99,7 +99,8 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .zr-owner-none{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .zr-owner-hand:hover{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .su-skip-msg b{color:var(--ink-red);}
-:where(html[data-theme="dark"]) #allDayparts [data-su-tile].is-drop-target{background:#362421;}
+:where(html[data-theme="dark"]) #allDayparts [data-su-tile].is-drop-target{background:#3F2126;}
+:where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-row.is-drop-target .su-row-slotname{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .kn-vs-d.is-down,:where(html[data-theme="dark"]) .su-dp-vs.is-down{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .su-dpp-count.is-done{background:#28382C;}
 :where(html[data-theme="dark"]) .su-dpp-pill.active .su-dpp-count{background:rgba(29,29,29,0.18);}
@@ -385,3 +386,4 @@ html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-seco
 :where(html[data-theme="dark"]) .rn-row-ring > b svg{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .rv-ini{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .chf-link{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-rowwrap .su-row.is-drop-target,:where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-rowwrap:nth-child(even) .su-row.is-drop-target{background:#3F2126;}

@@ -206,7 +206,31 @@ function nhOnShift(section, date, dpIndex){
 }
 
 // {name, standing} for the trainee's trainer in this daypart, or null.
+// Paired means on the same position (Tim, Dec 19 2026: "If someone is
+// observing the trainee but is not 'paired up' meaning they are working the
+// same exact position to go through our Demonstrate Imitate Repeat process,
+// then we don't need the set up to show them as paired up"): a trainer who
+// holds another spot in this daypart isn't their trainer here. The pick is
+// kept (nhTrainerPick), so moving the trainer onto the spot pairs them again.
 function nhTrainerFor(section, date, dpIndex, trainee){
+  const tr = nhTrainerPick(section, date, dpIndex, trainee);
+  return tr && nhTrainerElsewhere(section, date, dpIndex, trainee, tr.name) ? null : tr;
+}
+// The spot the trainer holds in this daypart when it isn't the trainee's, or ''.
+function nhTrainerElsewhere(section, date, dpIndex, trainee, trainer){
+  const dp = (suDaypartsFor(section) || [])[dpIndex];
+  if(!dp || !trainer) return '';
+  const key = [section, date, dp.name].join('||') + '||';
+  let mine = '', theirs = '';
+  Object.keys(posAssignments).forEach(k => {
+    if(!k.startsWith(key)) return;
+    const names = suSplitNames(posAssignments[k]);
+    if(names.some(n => nhSame(n, trainee))) mine = k;
+    else if(!theirs && names.some(n => nhSame(n, trainer))) theirs = k;
+  });
+  return theirs && theirs !== mine ? theirs.split('||')[3] : '';
+}
+function nhTrainerPick(section, date, dpIndex, trainee){
   const day = trainPairs[nhDayKey(section, date, trainee)];
   if(typeof day === 'string') return day ? {name: day, standing: nhSame(day, nhStandingTrainer(trainee))} : null;
   const std = nhStandingTrainer(trainee);
@@ -322,9 +346,10 @@ function nhPairSheetHtml(section, date, dpIndex, trainee, slot){
   // be assigned to train somebody as well, not just trainers").
   const trainers = others.filter(n => role(n) === 'Trainer').concat(others.filter(n => role(n) === 'Team Lead'));
   const rest = others.filter(n => !role(n)).sort((a, b) => a.localeCompare(b));
-  const tr = nhTrainerFor(section, date, dpIndex, trainee);
+  const tr = nhTrainerPick(section, date, dpIndex, trainee);
   const std = nhStandingTrainer(trainee);
   const first = String(trainee).split(/\s+/)[0];
+  const away = tr ? nhTrainerElsewhere(section, date, dpIndex, trainee, tr.name) : '';
   const chip = n => `<button type="button" class="nh-pair-chip ${tr && nhSame(tr.name, n) ? 'is-on' : ''}" data-nh-pair="${escapeHtml(n)}" data-nh-trainee="${escapeHtml(trainee)}" aria-pressed="${!!(tr && nhSame(tr.name, n))}">${escapeHtml(n)}${nhSame(n, std) ? `<small>30 days${esSpan(esText('30 days'))}</small>` : role(n) === 'Team Lead' ? '<small>TL</small>' : ''}</button>`;
   const stdLine = !NH_STANDING_SHOWN ? '' : tr
     ? (nhSame(tr.name, std)
@@ -340,6 +365,7 @@ function nhPairSheetHtml(section, date, dpIndex, trainee, slot){
     <span class="sp-eyebrow sp-sec">${escapeHtml(first)}’s trainer${esSpan(esText('Trainer'))}</span>
     ${past ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>Past their first week on ${escapeHtml(past)}. No trainer needed.${esLine('Past their first week here. No trainer needed.')}</span></p>
     <details class="nh-pair-more"><summary>Pair a trainer anyway${esLine('Pair a trainer anyway')}</summary>${chips}</details>` : chips}
+    ${away ? nhAwayHtml(tr.name, away, slot) : ''}
     ${tr ? `<button type="button" class="nh-pair-link nh-pair-clear" data-nh-pair="" data-nh-trainee="${escapeHtml(trainee)}">No trainer today${esLine('No trainer today')}</button>` : ''}
     ${stdLine}</div>`;
 }
@@ -357,7 +383,7 @@ function nhTrainerSheetHtml(section, date, dpIndex, person){
   if(!hires.length) return '';
   const first = String(person).split(/\s+/)[0];
   const short = n => String(n).split(/\s+/)[0];
-  const withOf = n => nhTrainerFor(section, date, dpIndex, n);
+  const withOf = n => nhTrainerPick(section, date, dpIndex, n);
   const mine = n => { const t = withOf(n); return !!(t && nhSame(t.name, person)); };
   const chip = n => {
     const on = mine(n), t = withOf(n);
@@ -368,11 +394,21 @@ function nhTrainerSheetHtml(section, date, dpIndex, person){
   const keeps = !NH_STANDING_SHOWN ? '' : hires.filter(mine).map(n => nhSame(nhStandingTrainer(n), person)
     ? `<p class="nh-pair-std is-set">${NH_ICON_PAIR}<span>${escapeHtml(first)} is ${escapeHtml(short(n))}’s trainer for the first 30 days.${esLine('Trainer for the first 30 days')}</span><button type="button" class="nh-pair-link" data-nh-std="" data-nh-trainee="${escapeHtml(n)}">Stop${esLine('Stop')}</button></p>`
     : `<button type="button" class="nh-pair-keep" data-nh-std="${escapeHtml(person)}" data-nh-trainee="${escapeHtml(n)}">Keep ${escapeHtml(first)} as ${escapeHtml(short(n))}’s trainer for 30 days${esLine('Keep as trainer for 30 days')}</button>`).join('');
+  const awayOf = hires.filter(mine).map(n => [n, nhTrainerElsewhere(section, date, dpIndex, n, person)]).filter(x => x[1]);
+  const away = awayOf.length ? nhAwayHtml(person, awayOf[0][1], (Object.keys(posAssignments).find(k => k.startsWith([section, date, (suDaypartsFor(section)[dpIndex] || {}).name].join('||') + '||') && suSplitNames(posAssignments[k]).some(x => nhSame(x, awayOf[0][0]))) || '').split('||')[3] || '') : '';
   return `<div class="nh-pair">
     <span class="sp-eyebrow sp-sec">${escapeHtml(first)} is training${esSpan(esText('Training'))}</span>
     <p class="nh-pair-sub">New hires on this daypart${esLine('New hires on this daypart')}</p>
     <div class="nh-pair-chips">${hires.map(chip).join('')}</div>
+    ${away}
     ${keeps}</div>`;
+}
+
+// A pick whose trainer holds another spot: said once on the sheet, since the
+// rows no longer show them as paired.
+function nhAwayHtml(trainer, away, slot){
+  const short = String(trainer).split(/\s+/)[0];
+  return `<p class="nh-pair-std">${NH_ICON_PAIR}<span>${escapeHtml(short)} is on ${escapeHtml(away)}, so they aren’t paired. A trainer works the same position: clear ${escapeHtml(short)}’s spot and they train on ${escapeHtml(slot || 'this spot')}.${esLine('Paired means the same position')}</span></p>`;
 }
 
 // Taps on the sheet's chips (setups-sheet.js listens on the board).

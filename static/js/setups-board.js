@@ -979,19 +979,18 @@ function suDragTileAt(x, y){
   const card = tile.closest('[data-su-card]');
   return !suDrag.card || (card && card.dataset.suCard === suDrag.card) ? tile : null;
 }
-// Where the name would land. With a finger it's the spot under the floating
-// name, which sits above the fingertip so it can be seen (Tim, Nov 11 2026:
-// a drag "swapped random different positions": the spot under the fingertip
-// took the name, a row below the one the floating name was put on). Where
-// the floating name is over no spot (the last row at the bottom of the
-// screen), the spot under the fingertip. A mouse aims with its pointer.
+// Where the name would land: the spot on the fingertip's row. The floating
+// name rides beside the fingertip on that same row, so what it shows and
+// where it drops never disagree (Tim, Nov 11 2026: the name landed a row
+// off the floating name; Dec 19 2026: the floating name "gets stuck for a
+// moment" and trails the finger, dropping on the wrong spot). The row is
+// read across the middle of the row it came from on the list, so a fingertip
+// over the pencil or the edge still finds its row; the board's tiles go by
+// the fingertip. A mouse aims with its pointer.
 function suDragTarget(){
   const d = suDrag;
   let hit = null;
-  if(!d.mouse && d.ghost){
-    const r = d.ghost.getBoundingClientRect();
-    hit = suDragTileAt(r.left + r.width / 2, r.top + r.height / 2);
-  }
+  if(!d.mouse && d.midX != null) hit = suDragTileAt(d.midX, d.y);
   if(!hit) hit = suDragTileAt(d.x, d.y);
   return hit === 'source' ? null : hit;
 }
@@ -1009,6 +1008,9 @@ function suDragStart(){
   ghost.innerHTML = `${SU_ICON_GRIP}<span>${escapeHtml(suFirstNames(moving))}</span>`;
   document.body.appendChild(ghost);
   d.ghost = ghost;
+  d.ghostW = ghost.offsetWidth; d.ghostH = ghost.offsetHeight;
+  const from = [...document.querySelectorAll('#allDayparts [data-su-tile]')].find(t => t.dataset.suTile === d.slot);
+  if(from && from.closest('.su-sheet-list')){ const r = from.getBoundingClientRect(); d.midX = r.left + r.width / 2; }   // a list of rows; the board's tiles aim with the fingertip
   document.getElementById('allDayparts').classList.add('su-dragging');
   suDragMove();
   d.raf = requestAnimationFrame(suDragAutoScroll);
@@ -1016,11 +1018,13 @@ function suDragStart(){
 
 function suDragMove(){
   const d = suDrag;
-  // The floating name starts under the fingertip and lifts above it as the
-  // finger moves away, so a hold that doesn't go anywhere stays on its own
-  // spot and a real drag can be seen above the finger.
-  const lift = d.mouse ? SU_DRAG_LIFT : Math.min(SU_DRAG_LIFT, Math.hypot(d.x - d.x0, d.y - d.y0));
-  d.ghost.style.transform = `translate(${Math.round(d.x - 24)}px, ${Math.round(d.y - 18 - lift)}px)`;
+  if(!d || !d.ghost) return;
+  // A finger: the floating name sits just left of the fingertip, on its row,
+  // moving with it from the first pixel (no lift that grows as it moves).
+  // A mouse: just above and right of the pointer, as before.
+  const gx = d.mouse ? d.x - 24 : Math.max(8, d.x - d.ghostW - 18);
+  const gy = d.mouse ? d.y - 18 - SU_DRAG_LIFT : d.y - d.ghostH / 2;
+  d.ghost.style.transform = `translate(${Math.round(gx)}px, ${Math.round(gy)}px)`;
   // Marked afresh each move: a sync can redraw the list mid-drag.
   const source = [...document.querySelectorAll('#allDayparts [data-su-tile]')].find(t => t.dataset.suTile === d.slot);
   if(source) source.classList.add('is-drag-source');
@@ -1054,6 +1058,7 @@ function suDragEnd(){
   if(!d) return;
   clearTimeout(d.timer);
   cancelAnimationFrame(d.raf);
+  cancelAnimationFrame(d.moveRaf);
   if(d.ghost) d.ghost.remove();
   if(d.active) suDragEndedAt = Date.now();
   document.querySelectorAll('#allDayparts .is-drag-source, #allDayparts .is-drop-target').forEach(t => t.classList.remove('is-drag-source', 'is-drop-target'));
@@ -1105,7 +1110,9 @@ document.addEventListener('pointermove', e=>{
     return;
   }
   e.preventDefault();
-  suDragMove();
+  // One redraw a frame: a phone sends more moves than it draws, and each
+  // finds the spot under the finger.
+  if(!d.moveRaf) d.moveRaf = requestAnimationFrame(() => { if(suDrag === d){ d.moveRaf = 0; suDragMove(); } });
 });
 
 document.addEventListener('pointerup', e=>{

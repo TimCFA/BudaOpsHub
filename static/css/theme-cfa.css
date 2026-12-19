@@ -1111,7 +1111,11 @@ body.launch-mode .su-row-notebtn{width:36px;height:36px;}
 #allDayparts [data-su-tile]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
 #allDayparts.su-dragging, #allDayparts.su-dragging *{cursor:grabbing !important;}
 #allDayparts [data-su-tile].is-drag-source{opacity:0.4;}
-#allDayparts [data-su-tile].is-drop-target{outline:2px dashed var(--cfa-red);outline-offset:-2px;background:#FCEBE9;}
+/* The spot a dragged name will land on: a solid red ring and a red wash, so
+   it can't be missed mid-drag (Tim, Dec 19 2026: the dashed line was "too
+   faint and hard to distinguish"). */
+#allDayparts [data-su-tile].is-drop-target{outline:3px solid var(--cfa-red);outline-offset:-3px;background:#FAD9DF;}
+#allDayparts .su-sheet-list .su-row.is-drop-target .su-row-slotname{color:var(--cfa-red);}
 .su-drag-ghost{position:fixed;left:0;top:0;z-index:2000;pointer-events:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px 8px 10px;border-radius:999px;background:var(--cfa-navy, #004F71);color:#fff;font-family:var(--font-ui);font-size:15px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,0.25);white-space:nowrap;}
 .su-drag-ghost svg{opacity:0.7;}
 .su-drag-tip{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-family:var(--font-ui);font-size:12px;color:var(--text-secondary);}
@@ -2840,7 +2844,7 @@ body.rn-evs-on{overflow:hidden;}
 /* A new hire's name with its New and Plan chips is wider than a phone's
    name column: the line wraps, chips under the name, never over the
    position (Tim, Dec 19 2026: "Name overlap"). */
-#allDayparts .su-sheet-list .su-row-who{flex-wrap:wrap;justify-content:flex-end;row-gap:4px;max-width:100%;}
+#allDayparts .su-sheet-list .su-row-who,#allDayparts .su-sheet-list .su-row-note.is-trainee{flex-wrap:wrap;justify-content:flex-end;row-gap:4px;max-width:100%;}
 #allDayparts .su-sheet-list .su-row-note{max-width:100%;text-align:right;}
 #allDayparts .su-sheet-list .su-row-note.is-out{justify-content:flex-end;}
 .su-row-note.is-break{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;}
@@ -4227,7 +4231,7 @@ body.cem-off .gx-cem-link{display:none !important;}
 @media (hover:hover) and (pointer:fine) and (min-width:900px){
   #allDayparts .su-sheet-list .su-row{grid-template-columns:300px minmax(0,1fr);gap:20px;}
   #allDayparts .su-sheet-list .su-row-name{align-items:flex-start;text-align:left;max-width:none;}
-  #allDayparts .su-sheet-list .su-row-who{justify-content:flex-start;}
+  #allDayparts .su-sheet-list .su-row-who,#allDayparts .su-sheet-list .su-row-note.is-trainee{justify-content:flex-start;}
   #allDayparts .su-sheet-list .su-row-note.is-out{justify-content:flex-start;}
 }
 
@@ -5018,3 +5022,6 @@ body.locked-out #hdrWaste{display:none !important;}
 .safe-log-row > .safe-log-meta{margin:0;padding:0 var(--sp-md) var(--sp-sm);}
 .safe-log-row[open] > summary{border-bottom:1px solid var(--inset-line);margin-bottom:var(--sp-sm);}
 
+/* The drop target's wash wins over the striped and coming rows (Set Ups
+   drag, Dec 19 2026). */
+#allDayparts .su-sheet-list .su-rowwrap .su-row.is-drop-target,#allDayparts .su-sheet-list .su-rowwrap:nth-child(even) .su-row.is-drop-target{background:#FAD9DF;}

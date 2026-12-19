@@ -114,6 +114,7 @@ const ES = {
   'No trainer today': 'Sin entrenador hoy',
   'Past their first week here. No trainer needed.': 'Ya pasó su primera semana aquí. No necesita entrenador.',
   'Pair a trainer anyway': 'Asignar un entrenador de todos modos',
+  'Paired means the same position': 'Un entrenador trabaja la misma posición: libere su lugar para entrenar aquí.',
   'Stop': 'Quitar',
   'Start break': 'Iniciar descanso',
   'On break': 'En descanso',
