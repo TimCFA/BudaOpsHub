@@ -2,8 +2,8 @@
 // he picked the mock-up, "Build it as mocked up"): one list of what is
 // waiting on the person holding the phone, each row a tap to the exact
 // place to fix it. Nothing new on Home (Tim, Dec 12 2026: "there is already
-// too much clutter on the homepage"): the way in is one row at the top of
-// Hub and a count on the bar's Hub tab (bottom-nav.js, nyCount / nyHubRow).
+// too much clutter on the homepage"): the way in is a pill at the foot of
+// Hub (Dec 19 2026; it was a card atop Hub) and a count on the bar's Hub tab (bottom-nav.js, nyCount / nyHubFoot).
 //
 // Nothing here is new data. Every row is something a page already knows:
 //   - Home's own card for this person (right-now.js rnCardFor): its banner
@@ -121,16 +121,16 @@ function nyItems(){
 function nyCount(){ try{ return nyItems().length; }catch(e){ return 0; } }
 window.nyCount = nyCount;
 
-// The row at the top of Hub: what the first two are, and how many more.
-function nyHubRow(){
+// On Hub, a small pill at the foot beside Manage, only while something waits
+// (Tim, Dec 19 2026: "let's get rid of the needs you card at the top"). The
+// count on the bar's Hub tab and the sidebar's line stay the ways in.
+function nyHubFoot(){
   const items = nyItems();
   if(!items.length) return '';
-  const firsts = items.slice(0, 2).map(i => i.what.charAt(0).toLowerCase() + i.what.slice(1));
-  const sum = nyCap(firsts.join(', ')) + (items.length > 2 ? `, and ${items.length - 2} more` : '');
   const bad = items.some(i => i.now);
-  return `<button type="button" class="ny-hub${bad ? ' is-bad' : ''}" data-ny-open><span class="ny-hub-ic">${nyIcon('alert', 20)}</span><span class="ny-hub-tx"><b>Needs you <i>Te necesitan</i></b><span>${nyEsc(sum)}</span></span><span class="ny-hub-n">${items.length}</span></button>`;
+  return `<button type="button" class="hub-ft ny-ft${bad ? ' is-bad' : ''}" data-ny-open>${nyIcon('alert', 17)}<span>Needs you</span><span class="ny-ft-n">${items.length}</span></button>`;
 }
-window.nyHubRow = nyHubRow;
+window.nyHubFoot = nyHubFoot;
 
 const NY_ICONS = {
   alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',

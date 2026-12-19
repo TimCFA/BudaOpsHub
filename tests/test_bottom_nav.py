@@ -293,7 +293,8 @@ class HubLayout(unittest.TestCase):
         self.assertIn('@media (min-width:900px){.hub{max-width:1180px;}}', self.css)
 
     def test_the_foot(self):
-        for bit in ('data-hub-go="manage"', 'data-hub-feedback', 'data-hub-theme role="switch"'):
+        # Needs you, Feedback, dark mode; Manage went up to the go-tos (Tim, Dec 19 2026).
+        for bit in ('foot += nyHubFoot()', 'data-hub-feedback', 'data-hub-theme role="switch"'):
             self.assertIn(bit, self.js)
         self.assertNotIn('hub-recent', self.css)
 

@@ -200,9 +200,10 @@ saying it ("time punch", "my schedule") goes in `find`.
 Needs you (Tim, Dec 13 2026: "5. Yes", then "Build it as mocked up";
 `static/js/needs-you.js`, prefix `ny`, "Needs you" in theme-cfa.css): one
 list of what waits on the person holding the phone, `/needs-you`. Nothing
-new on Home: the way in is one row atop Hub while something waits
-(`nyHubRow`, red on its edge when something is red) and its count on the
-bar's Hub tab (`needCount` in bottom-nav.js). No new data: Home's own card
+new on Home: the way in is a pill at Hub's foot while something waits
+(`nyHubFoot`, red when something is red; Tim, Dec 19 2026: "let's get rid
+of the needs you card at the top") and its count on the bar's Hub tab
+(`needCount` in bottom-nav.js). No new data: Home's own card
 (`rnCardFor`: a red or amber banner, lines with an `RN_NEEDS` tone, a
 leader's zones with nobody, the orderers' hospitality order), the Admin
 Team's Forms inbox count (`hlFormsWaiting`), Admin's counts
@@ -293,8 +294,9 @@ after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
 other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
-phone in the groups' order; Manage, Feedback and Dark mode in a small row at
-the foot. A page added later lands in a group by its `PAGES` group
+phone in the groups' order; Needs you, Feedback and Dark mode in a small row at
+the foot; Manage is the first go-to for whoever opens it (Tim, Dec 19
+2026: "I personally need manage higher on the page"). A page added later lands in a group by its `PAGES` group
 (`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page

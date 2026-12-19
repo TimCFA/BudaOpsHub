@@ -77,7 +77,7 @@
     home: {label: 'Home', es: 'Inicio', about: "Your day at a glance"},
     positions: {label: 'Set Ups', es: 'Configuración', barEs: 'Posiciones', about: "Who's on which position, and breaks"},
     hub: {label: 'Hub', es: 'Todo', about: "Every page in one place"},
-    // Needs you (Tim, Dec 13 2026): what's waiting on you, in one list (needs-you.js). Its way in is the row atop Hub.
+    // Needs you (Tim, Dec 13 2026): what's waiting on you, in one list (needs-you.js). Its way in is a pill at Hub's foot.
     needsyou: {label: 'Needs you', es: 'Te necesitan', find: 'to do todo waiting alerts attention open spots requests inbox', about: "What's waiting on you, in one list"},
     zonereset: {label: 'Zone Resets', es: 'Reinicios', bar: 'Lists', barEs: 'Listas', group: 'shift', find: 'lists oe walkthrough zones handoff', about: "Each handoff's zones and their checklists"},
     timers: {label: 'Timers', es: 'Temporizadores', group: 'shift', find: 'oe', about: "Recurring tasks on the clock"},
@@ -441,18 +441,22 @@
     }
     let html = '';
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
-    const gos = goTos(who, mine);
-    // Needs you (needs-you.js): one row on top, only while something waits.
-    if(typeof nyHubRow === 'function') html += nyHubRow();
+    // Manage first among the go-tos for whoever opens it (Tim, Dec 19 2026:
+    // "I personally need manage higher on the page"), so it sits right under
+    // Find a page; the foot no longer repeats it.
+    const manageUp = can('manage') && !mine.includes('manage');
+    let gos = goTos(who, mine);
+    if(manageUp){ gos = ['manage'].concat(gos.filter(v => v !== 'manage')); if(gos.length > (GOTO_N[who] || 8)){ const drop = gos.map(v => !GOTOS_PINNED.includes(v)).lastIndexOf(true); gos.splice(drop > 0 ? drop : gos.length - 1, 1); } }
     if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
     const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
     if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
       `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
-    // The foot: Manage, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
+    // The foot: Needs you, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
     // away from every page's Hub) and dark mode.
     const dark = document.documentElement.dataset.theme === 'dark';
     let foot = '';
-    if(can('manage') && !mine.includes('manage')) foot += `<button type="button" class="hub-ft" data-hub-go="manage">${svg('manage', 17)}<span>${esc(PAGES.manage.label)}</span></button>`;
+    // Needs you (needs-you.js): a pill here only while something waits.
+    if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();
     if(can('forms')) foot += `<button type="button" class="hub-ft" data-hub-feedback>${svg('chat', 17)}<span>Feedback</span></button>`;
     foot += `<button type="button" class="hub-ft" data-hub-theme role="switch" aria-checked="${dark}">${svg('moon', 17)}<span>Dark mode</span><span class="hub-sw" aria-hidden="true"></span></button>`;
     html += `<div class="hub-foot">${foot}</div>`;
