@@ -21,6 +21,7 @@
 // same places as a director, with fewer rows.
 (function(){
   const ICON = {
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     positions: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     zonereset: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
@@ -578,9 +579,75 @@
     o = o || {};
     const p = PAGES[view], n = o.count != null ? o.count : badge(view);
     const on = o.on != null ? o.on : view === now;
-    return `<button type="button" class="snav-it${on ? ' is-on' : ''}" data-snav-go="${o.go || view}"${o.board ? ` data-snav-board="${o.board}"` : ''}${on ? ' aria-current="page"' : ''} title="${esc(o.label || p.label)}">${svg(o.icon || view, 18)}<span class="snav-lb">${esc(o.label || p.label)}</span>${n ? `<span class="snav-ct">${esc(n)}</span>` : ''}</button>`;
+    return `<button type="button" class="snav-it${on ? ' is-on' : ''}" data-snav-go="${o.go || view}"${o.board ? ` data-snav-board="${o.board}"` : ''}${on ? ' aria-current="page"' : ''} title="${esc(o.label || p.label)}">${svg(o.icon || view, 18)}<span class="snav-lb">${esc(o.label || p.label)}</span>${n ? sideCount(n, o.tone) : ''}</button>`;
   }
-  function sideCat(cat, now, top){
+  // A row's count says how it stands by its colour (Tim, Dec 19 2026, "A" of
+  // the sidebar ideas): solid red waits on you, washed red is open spots (the
+  // same tag as Home's "2 open spots"), quiet is a plain count. The rail
+  // shows only the solid red ones.
+  const sideCount = (n, tone) => `<span class="snav-ct${tone ? ' is-' + tone : ''}">${esc(n)}</span>`;
+
+  // ----- Right now (Tim, Dec 19 2026, "A") -----
+  // For a leader on the floor's side of the house (Team Leads, directors,
+  // the manager PIN; never the Admin Team, who are never in the restaurant):
+  // the open spots on Set Ups' row, the zone resets of the handoff that's
+  // up on Lists' row, and a card at the foot with the daypart, who leads it,
+  // who's on each side and the next timer. Read from what Home reads
+  // (right-now.js), nothing new is asked of the server; quiet while the
+  // store is closed. Home already says all of it, so the card is off there.
+  function sideFloor(who){
+    if(!['director', 'lead'].includes(who)) return null;
+    if(typeof acUser !== 'undefined' && acUser && acUser.role === 'admin') return null;
+    if(typeof rnDay !== 'function' || typeof rnDaypartGaps !== 'function' || typeof today === 'undefined') return null;
+    try{
+      const day = rnDay();
+      if(day.closed || day.now < day.opensAt) return null;
+      const sides = ['foh', 'boh'].map(side => {
+        const i = rnDaypartIndex(side, day.now), g = rnDaypartGaps(side, today, i);
+        return {side, dp: g.dp, open: g.open.length, on: typeof g.m.onShift === 'number' ? g.m.onShift : g.m.filled + g.unplaced.length,
+                leads: side === 'foh' ? rnLeading(side, today, i) : []};
+      });
+      const hand = typeof rnHandoff === 'function' ? rnHandoff(today) : null;
+      const zones = hand && hand.zones.length ? `${hand.zones.filter(z => z.done).length} of ${hand.zones.length}` : '';
+      let timer = '';
+      if(typeof rnTimers !== 'undefined' && typeof siTimersOpen === 'function' && siTimersOpen()){
+        if(typeof rnTimersLoad === 'function') rnTimersLoad();
+        const list = rnTimers.list || [], late = list.filter(t => t.cls === 'late' || t.cls === 'missed');
+        const next = list.filter(t => t.cls === 'ok' || t.cls === 'soon').sort((a, b) => a.left - b.left)[0];
+        if(late.length) timer = {text: `Timer due now: ${late[0].name}${late.length > 1 ? ` and ${late.length - 1} more` : ''}`, tone: 'bad'};
+        else if(next) timer = {text: `Next timer: ${next.name}, ${Math.max(1, Math.round(next.left / 60000))} min`, tone: next.cls === 'soon' ? 'warn' : ''};
+      }
+      return {sides, open: sides.reduce((a, s) => a + s.open, 0), zones, timer};
+    }catch(e){ return null; }   // Home's helpers not ready yet: the plain rows
+  }
+  function sideNowCard(f){
+    const foh = f.sides[0], short = d => String(d && d.name || '').replace(/\s*\(.*\)\s*$/, '');
+    const leads = foh.leads.length ? foh.leads.join(' & ') : '';
+    const dot = tone => `<span class="snav-dot${tone ? ' is-' + tone : ''}" aria-hidden="true"></span>`;
+    return `<button type="button" class="snav-now" data-snav-go="positions" title="Today's Set Ups">
+      <span class="snav-now-k">Right now · ${esc(short(foh.dp))}</span>
+      <span class="snav-now-big">${leads ? `${esc(leads)} <small>leading</small>` : '<small>No Lead Captain on Set Ups</small>'}</span>
+      <span class="snav-now-ln">${dot(f.open ? 'bad' : 'good')}Front ${f.sides[0].on} on · Kitchen ${f.sides[1].on} on${f.open ? ` · ${f.open} open` : ''}</span>
+      ${f.timer ? `<span class="snav-now-ln">${dot(f.timer.tone)}${esc(f.timer.text)}</span>` : ''}
+    </button>`;
+  }
+  // Who's signed in, at the foot (Tim, Dec 19 2026, "A"): it stands in for
+  // the header's badge on a computer and does what the badge does (their own
+  // page, the sign-in sheet, or under View as the sheet to change who).
+  function sideMe(){
+    const id = typeof siIdentity !== 'undefined' && siIdentity ? siIdentity : {};
+    const words = String(id.name || '').trim().split(/\s+/).filter(Boolean);
+    const ini = words.length ? (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase() : '';
+    const roleLb = id.name && typeof acRoleLabel === 'function' ? acRoleLabel(id.role) : '';
+    const name = id.name || id.device || '';
+    const va = typeof vaAllowed !== 'undefined' && vaAllowed;
+    const vaOn = typeof vaActive === 'function' && vaActive();
+    const me = name
+      ? `<button type="button" class="snav-me-who" data-snav-me title="${id.name ? 'Your page' : 'Who’s signed in on this device'}"><span class="snav-ini" aria-hidden="true">${ini ? esc(ini) : svg('home', 16)}</span><span class="snav-lb"><b>${esc(name)}</b>${roleLb || !id.name ? `<small>${esc(roleLb || 'Store device')}</small>` : ''}</span></button>`
+      : `<button type="button" class="snav-me-who" data-snav-me title="Sign in with your clock-in PIN or Google"><span class="snav-ini is-out" aria-hidden="true">${svg('positions', 16)}</span><span class="snav-lb"><b>Sign in</b></span></button>`;
+    return `<div class="snav-me">${me}${va ? `<button type="button" class="snav-va" data-snav-va title="${vaOn ? 'Back to your own view' : 'View as: see the hub as each role sees it'}" aria-label="${vaOn ? 'Back to me' : 'View as'}">${svg(vaOn ? 'home' : 'eye', 18)}</button>` : ''}</div>`;
+  }
+  function sideCat(cat, now, top, topCount){
     let items = '', has = false;
     hubGroupViews(cat).filter(v => can(v)).forEach(v => {
       if(v === 'scoreboard'){
@@ -598,19 +665,21 @@
     const open = has || sideOpen.includes(cat.key);
     // Lists sits with the bar's places: its name opens the list last used, as the bar's tab does.
     const head = top
-      ? `<div class="snav-h-top"><button type="button" class="snav-it snav-cat-go${has ? ' is-in' : ''}" data-snav-go="lists" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key], 18)}<span class="snav-lb">${esc(cat.label)}</span></button><button type="button" class="snav-tog" data-snav-cat="${cat.key}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} ${esc(cat.label)}"><span class="snav-chev">${svg('chev', 16)}</span></button></div>`
+      ? `<div class="snav-h-top"><button type="button" class="snav-it snav-cat-go${has ? ' is-in' : ''}" data-snav-go="lists" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key], 18)}<span class="snav-lb">${esc(cat.label)}</span>${topCount ? sideCount(topCount, 'quiet') : ''}</button><button type="button" class="snav-tog" data-snav-cat="${cat.key}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} ${esc(cat.label)}"><span class="snav-chev">${svg('chev', 16)}</span></button></div>`
       : `<button type="button" class="snav-h" data-snav-cat="${cat.key}" aria-expanded="${open}" title="${esc(cat.label)}">${svg(CAT_ICON[cat.key] || 'chart', 18)}<span class="snav-lb">${esc(cat.label)}</span><span class="snav-chev">${svg('chev', 16)}</span></button>`;
     return `<section class="snav-cat${open ? ' is-open' : ''}${has ? ' has-on' : ''}${top ? ' is-top' : ''}" data-snav-key="${cat.key}">${head}<div class="snav-items"><div class="snav-fly-h">${esc(cat.label)}</div>${items}</div></section>`;
   }
   function side(){
     const who = role(), now = currentView();
+    let card = '';
     let html = `<a class="snav-logo" href="/" data-snav-go="home" aria-label="Ops Hub Buda, go to Home"><span class="snav-lb"><b>Ops Hub</b> <span>Buda</span></span><span class="snav-mark" aria-hidden="true">OH</span></a>`;
     if(who === 'locked'){
       html += `<div class="snav-grp">${barFor(who).map(v => sideItem(v, now)).join('')}</div>`;
     } else {
       html += `<button type="button" class="snav-find" data-snav-find title="Find a page (/)">${svg('search', 17)}<span class="snav-lb">Find a page</span><kbd>/</kbd></button>`;
-      const n = needCount(), lists = CATS.find(c => c.key === 'lists');
-      html += `<div class="snav-grp">${sideItem('home', now)}${n && can('needsyou') ? sideItem('needsyou', now, {count: n}) : ''}${sideItem('positions', now)}${sideCat(lists, now, true)}${sideItem('wastelog', now)}</div>`;
+      const n = needCount(), lists = CATS.find(c => c.key === 'lists'), floor = sideFloor(who);
+      // Needs you at the foot of the group (Tim, Dec 19 2026: "move needs you to the bottom of its section").
+      html += `<div class="snav-grp">${sideItem('home', now)}${sideItem('positions', now, floor && floor.open ? {count: `${floor.open} open`, tone: 'open'} : {})}${sideCat(lists, now, true, floor && floor.zones)}${sideItem('wastelog', now)}${n && can('needsyou') ? sideItem('needsyou', now, {count: n}) : ''}</div>`;
       const gos = goTos(who, BAR.concat('wastelog', 'needsyou'), SIDE_GOTOS);
       if(gos.length) html += `<div class="snav-grp snav-gos"><div class="snav-sec">Your go-tos</div>${gos.map(v => sideItem(v, now, {on: false})).join('')}</div>`;
       const cats = CATS.filter(c => c.key !== 'lists').map(c => sideCat(c, now)).join('');
@@ -619,7 +688,10 @@
       if(can('manage')) foot += sideItem('manage', now);
       if(can('forms')) foot += `<button type="button" class="snav-it" data-snav-feedback title="Feedback">${svg('chat', 18)}<span class="snav-lb">Feedback</span></button>`;
       if(foot) html += `<div class="snav-foot">${foot}</div>`;
+      card = floor && now !== 'home' ? sideNowCard(floor) : '';
     }
+    // The card and who's signed in stay in sight at the foot while the rest scrolls.
+    html += `<div class="snav-dock">${card}${sideMe()}</div>`;
     if(html === sideDrawn) return;
     sideDrawn = html;
     nav.innerHTML = html;
@@ -627,6 +699,8 @@
   nav.addEventListener('click', e => {
     if(e.target.closest('[data-snav-find]')){ hubOpenSearch(); return; }
     if(e.target.closest('[data-snav-feedback]')){ if(typeof fmOpenForm === 'function') fmOpenForm('hub_feedback'); return; }
+    if(e.target.closest('[data-snav-me]')){ const b = document.getElementById('initialsBadge'); if(b) b.click(); return; }
+    if(e.target.closest('[data-snav-va]')){ if(typeof vaButtonClick === 'function') vaButtonClick(); return; }
     const t = e.target.closest('[data-snav-cat]');
     if(t){
       const key = t.dataset.snavCat, sec = t.closest('.snav-cat');
@@ -656,6 +730,14 @@
     const r = box.getBoundingClientRect();
     box.style.top = Math.min(0, window.innerHeight - 8 - r.bottom) + 'px';
   };
+  // The Right now card and the person at the foot keep up: a minute at a
+  // time (the next timer's minutes), and whenever the badge is drawn again
+  // (a sign-in, a sign-out, View as). Drawn only when something changed.
+  setInterval(() => { if(getComputedStyle(nav).display !== 'none') side(); }, 60 * 1000);
+  if(typeof renderInitialsBadge === 'function'){
+    const badge0 = renderInitialsBadge;
+    window.renderInitialsBadge = function(){ const out = badge0.apply(this, arguments); try{ side(); }catch(e){ /* drawn with the next page */ } return out; };
+  }
   nav.addEventListener('mouseover', fit);
   nav.addEventListener('focusin', fit);
   // Scoreboards' own tabs change the board without opening a page: the sidebar follows.

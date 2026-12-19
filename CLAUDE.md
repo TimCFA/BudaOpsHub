@@ -231,7 +231,22 @@ into the page as a touch screen's does (Dec 15 2026: it ended in a hard line). U
 go-tos left out, and a category's pages open beside it on hover or focus.
 Set Ups and the Schedule Builder, which take the screen's whole width
 from 1160px, take the width beside it (Dec 15 2026: they slid under it),
-and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. A touch screen
+and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. Counts, Right now and
+you (Tim, Dec 19 2026: of three ideas from other apps' sidebars he took
+A, "but let's move needs you to the bottom of its section"; project files,
+`sidebar-ideas/`): Needs you is the last of Home, Set Ups, Lists, Waste;
+a row's count says how it stands (solid red waits on you, washed red is
+Set Ups' open spots now, quiet grey a plain count such as Lists' "4 of 9"
+zones at the handoff that's up); for a leader on the floor (Team Leads,
+directors, the manager PIN, never the Admin Team) while the store is open
+a Right now card (the daypart, its Lead Captain, Front and Kitchen on,
+open spots, the next or late timer; a tap opens Set Ups) sits above who's
+signed in (initials, name, role, View as) in a dock kept in sight at the
+foot (`sideFloor`, `sideNowCard`, `sideMe`); the card is off on Home,
+which says the same. Read from Home's own helpers in right-now.js, nothing
+new asked of the server. The person stands in for the header's badge and
+View as on a computer; the rail has no dock and keeps them in the header.
+A touch screen
 (hover:none and pointer:coarse) never gets it: the bar stays. The old tab
 row stays in the page, hidden, for the code that presses its tabs
 (`launchShowTab`). English only (leaders' computers). Tests:
