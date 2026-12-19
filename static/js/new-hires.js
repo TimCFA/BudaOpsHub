@@ -375,6 +375,29 @@ function nhTrainerSheetHtml(section, date, dpIndex, person){
     ${keeps}</div>`;
 }
 
+// A trainer just paired comes off a spot of their own in the daypart on
+// screen, so they are in one place: on their new hire's spot, which counts
+// them as placed (nhShadowing) and keeps them out of the free names in the
+// picker. A hand-off keeps the other name. Returns the spot let go, or ''.
+function nhTakeOffOwnSpot(section, date, trainee, trainer){
+  if(typeof suCurrentDaypart !== 'function' || typeof suEvalKey !== 'function') return '';
+  const cur = suCurrentDaypart(section, date);
+  if(!cur || !cur.dp) return '';
+  const key = suEvalKey(section, date, cur.dp.name) + '||';
+  const mine = Object.keys(posAssignments).find(k => k.startsWith(key) && suSplitNames(posAssignments[k]).some(n => nhSame(n, trainee)));
+  const lead = typeof SU_LEAD_CAPTAIN !== 'undefined' ? '||' + SU_LEAD_CAPTAIN : null;
+  let left = '';
+  Object.keys(posAssignments).forEach(k => {
+    if(!k.startsWith(key) || k === mine || (lead && k.endsWith(lead))) return;
+    const names = suSplitNames(posAssignments[k]);
+    if(!names.some(n => nhSame(n, trainer))) return;
+    const rest = names.filter(n => !nhSame(n, trainer));
+    if(rest.length) posAssignments[k] = rest.join('/'); else delete posAssignments[k];
+    left = left || k.split('||')[3];
+  });
+  return left;
+}
+
 // Taps on the sheet's chips (setups-sheet.js listens on the board).
 function nhPairClick(e){
   const pick = e.target.closest('[data-nh-pair]'), keep = e.target.closest('[data-nh-std]');
@@ -386,7 +409,12 @@ function nhPairClick(e){
   const trainee = el.dataset.nhTrainee;
   if(pick){
     nhPair(currentPosSection, date, trainee, pick.dataset.nhPair);
-    showToast(pick.dataset.nhPair ? `${trainee.split(/\s+/)[0]} is with ${pick.dataset.nhPair.split(/\s+/)[0]}` : `${trainee.split(/\s+/)[0]}: no trainer today`);
+    // Paired is their position (Tim, Dec 19 2026: the team was confused
+    // where a trainer "truly" was when paired on OMD and also on the set up
+    // at Bagging; "treat the trainer as assigned a position already if they
+    // are paired up"): a spot of their own in this daypart is let go.
+    const left = pick.dataset.nhPair ? nhTakeOffOwnSpot(currentPosSection, date, trainee, pick.dataset.nhPair) : '';
+    showToast(pick.dataset.nhPair ? `${trainee.split(/\s+/)[0]} is with ${pick.dataset.nhPair.split(/\s+/)[0]}${left ? ` (off ${left})` : ''}` : `${trainee.split(/\s+/)[0]}: no trainer today`);
   } else {
     nhSetStanding(trainee, keep.dataset.nhStd);
     if(keep.dataset.nhStd) nhPair(currentPosSection, date, trainee, keep.dataset.nhStd);
