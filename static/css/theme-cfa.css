@@ -2837,6 +2837,10 @@ body.rn-evs-on{overflow:hidden;}
    into the position's name (Tim, Nov 23 2026). */
 #allDayparts .su-sheet-list .su-row-name{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;text-align:right;max-width:58vw;}
 #allDayparts .su-sheet-list .su-row-who{color:var(--cfa-navy);}
+/* A new hire's name with its New and Plan chips is wider than a phone's
+   name column: the line wraps, chips under the name, never over the
+   position (Tim, Dec 19 2026: "Name overlap"). */
+#allDayparts .su-sheet-list .su-row-who{flex-wrap:wrap;justify-content:flex-end;row-gap:4px;max-width:100%;}
 #allDayparts .su-sheet-list .su-row-note{max-width:100%;text-align:right;}
 #allDayparts .su-sheet-list .su-row-note.is-out{justify-content:flex-end;}
 .su-row-note.is-break{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;}
@@ -4223,6 +4227,7 @@ body.cem-off .gx-cem-link{display:none !important;}
 @media (hover:hover) and (pointer:fine) and (min-width:900px){
   #allDayparts .su-sheet-list .su-row{grid-template-columns:300px minmax(0,1fr);gap:20px;}
   #allDayparts .su-sheet-list .su-row-name{align-items:flex-start;text-align:left;max-width:none;}
+  #allDayparts .su-sheet-list .su-row-who{justify-content:flex-start;}
   #allDayparts .su-sheet-list .su-row-note.is-out{justify-content:flex-start;}
 }
 
