@@ -622,6 +622,7 @@ function pfRecordHtml(d){
     hcProfile = {name: d.name, role: team ? team.role : '', ...(hcProfileFor(d.name) || {})};
   }
   return `
+    ${typeof payCardHtml === 'function' ? payCardHtml(d.name) : ''}
     <section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">Attendance</span><small>last 90 days</small></div>
       <div class="pf-line"><span class="pf-ico${ro ? ' is-warn' : ''}">${pfSvg('leave')}</span><span class="pf-grow"><span class="pf-k">Off the roster</span><span class="pf-v">${pfH(roLine)}</span></span>${pfRo && pfRo.records && pfRo.records.length ? `<button type="button" class="pf-btn" data-ro-person="${pfH(d.name)}">See them</button>` : ''}</div>

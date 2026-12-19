@@ -200,9 +200,10 @@ saying it ("time punch", "my schedule") goes in `find`.
 Needs you (Tim, Dec 13 2026: "5. Yes", then "Build it as mocked up";
 `static/js/needs-you.js`, prefix `ny`, "Needs you" in theme-cfa.css): one
 list of what waits on the person holding the phone, `/needs-you`. Nothing
-new on Home: the way in is one row atop Hub while something waits
-(`nyHubRow`, red on its edge when something is red) and its count on the
-bar's Hub tab (`needCount` in bottom-nav.js). No new data: Home's own card
+new on Home: the way in is a pill at Hub's foot while something waits
+(`nyHubFoot`, red when something is red; Tim, Dec 19 2026: "let's get rid
+of the needs you card at the top") and its count on the bar's Hub tab
+(`needCount` in bottom-nav.js). No new data: Home's own card
 (`rnCardFor`: a red or amber banner, lines with an `RN_NEEDS` tone, a
 leader's zones with nobody, the orderers' hospitality order), the Admin
 Team's Forms inbox count (`hlFormsWaiting`), Admin's counts
@@ -230,7 +231,22 @@ into the page as a touch screen's does (Dec 15 2026: it ended in a hard line). U
 go-tos left out, and a category's pages open beside it on hover or focus.
 Set Ups and the Schedule Builder, which take the screen's whole width
 from 1160px, take the width beside it (Dec 15 2026: they slid under it),
-and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. A touch screen
+and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. Counts, Right now and
+you (Tim, Dec 19 2026: of three ideas from other apps' sidebars he took
+A, "but let's move needs you to the bottom of its section"; project files,
+`sidebar-ideas/`): Needs you is the last of Home, Set Ups, Lists, Waste;
+a row's count says how it stands (solid red waits on you, washed red is
+Set Ups' open spots now, quiet grey a plain count such as Lists' "4 of 9"
+zones at the handoff that's up); for a leader on the floor (Team Leads,
+directors, the manager PIN, never the Admin Team) while the store is open
+a Right now card (the daypart, its Lead Captain, Front and Kitchen on,
+open spots, the next or late timer; a tap opens Set Ups) sits above who's
+signed in (initials, name, role, View as) in a dock kept in sight at the
+foot (`sideFloor`, `sideNowCard`, `sideMe`); the card is off on Home,
+which says the same. Read from Home's own helpers in right-now.js, nothing
+new asked of the server. The person stands in for the header's badge and
+View as on a computer; the rail has no dock and keeps them in the header.
+A touch screen
 (hover:none and pointer:coarse) never gets it: the bar stays. The old tab
 row stays in the page, hidden, for the code that presses its tabs
 (`launchShowTab`). English only (leaders' computers). Tests:
@@ -293,8 +309,9 @@ after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
 other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
-phone in the groups' order; Manage, Feedback and Dark mode in a small row at
-the foot. A page added later lands in a group by its `PAGES` group
+phone in the groups' order; Needs you, Feedback and Dark mode in a small row at
+the foot; Manage is the first go-to for whoever opens it (Tim, Dec 19
+2026: "I personally need manage higher on the page"). A page added later lands in a group by its `PAGES` group
 (`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
@@ -454,6 +471,18 @@ attendance points this quarter (`pfPointsTile`: your own from
 leaders' Off the roster count, Tim the same day); the Next level steps head PEAs & training, naming
 the PEAs still to get there (`pfPeaToGo`). The keys stay `growth` and
 `record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
+
+Pay rate (Tim, Dec 19 2026: "just directors and up for now until we
+finalize who is at what pay rate. I don't want them to see an inaccurate
+number"): the first card on the HR file (`static/js/pay-rate.js`, prefix
+`pay`, `static/css/pay-rate.css`; app.py `/api/team/pay`): the rate in
+force, one dated ahead as Next, and every change with its start date, a
+reason (`PAY_REASONS`; Other needs a note) and who entered it; Remove is
+for a mistake. A director signed in or the owner reads and enters it
+(`_pay_access`, `payShown`); never the Admin Team, the shared manager PIN,
+the person or under View as. Kept under `secure/payRates`, never in
+`teamProfiles` (the Admin Team reads that) or a saved-state section.
+Tests: `tests/test_pay_rate.py`.
 
 ## Onboarding a new team member
 
@@ -1557,6 +1586,11 @@ Team under the PIN list's name (`_admin_team_name` in app.py; never the
 owner, never someone the Directors list names), and the owner can list a
 Google account as Director or Admin Team (Team and sign-in → Accounts,
 `GOOGLE_ROLES`). Tests: GoogleSignInTest in `tests/test_accounts.py`.
+View as the Admin Team (Tim, Dec 19 2026: "I as the website architect need
+to see what admin is seeing"): Points is drawn as the Admin Team sees it,
+every button there (`ptViewingAdmin`, `ptLooksAdmin` for drawing), and a
+tap on anything that writes says "View as: a look only. Nothing changes."
+(`ptLookOnly`, `PT_WRITES`); `ptIsAdmin` still decides what saves.
 
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
