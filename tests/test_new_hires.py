@@ -191,7 +191,7 @@ class Pairing(unittest.TestCase):
             {}])
 
     def test_the_lines_on_the_spots(self):
-        pa = {'foh||2026-12-01||Lunch||iPOS 3': 'Maria Lopez'}
+        pa = {'foh||2026-12-01||Lunch||iPOS 3': 'Maria Lopez', 'foh||2026-12-01||Lunch||FC Bagger': 'Devon Hart'}
         pairs = {'std||maria lopez': 'Devon Hart'}
         r = pair([
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
@@ -204,7 +204,7 @@ class Pairing(unittest.TestCase):
             {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhTraineeLineHtml('Maria Lopez', {day: 5})"},
         ])
         self.assertEqual(r[0], '')    # a paired new hire's row leads with the trainer instead (nhTrainerRow)
-        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': '', 'role': 'Trainer'})
+        self.assertEqual(json.loads(r[5]), {'name': 'Devon Hart', 'at': 'FC Bagger', 'role': 'Trainer'})
         self.assertIn(r[6], ('', 'null'))   # no trainer: the row is the new hire's as before
         self.assertIn('is-trainee', r[7]); self.assertIn('Maria', r[7])
         self.assertIn('training Maria', r[1])
@@ -212,26 +212,25 @@ class Pairing(unittest.TestCase):
         self.assertEqual(r[3], '')    # someone who can't change the set up sees nothing
         self.assertEqual(r[4], '')
 
-    def test_a_trainer_on_another_spot_is_not_paired(self):
-        # Tim, Dec 19 2026: paired means working the same position
-        # (Demonstrate, Imitate, Repeat); a trainer on another spot who only
-        # watches isn't shown as paired. The pick is kept, so clearing the
-        # trainer's own spot pairs them again.
-        pa = {'foh||2026-12-01||Lunch||iPOS 3': 'Maria Lopez', 'foh||2026-12-01||Lunch||FC Bagger': 'Devon Hart'}
-        pairs = {'foh||2026-12-01||maria lopez': 'Devon Hart'}
-        r = pair([
-            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "JSON.stringify(nhTrainerRow('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez']))"},
-            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Devon Hart'])"},
-            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'editor': True, 'op': "nhPairNoteHtml('foh', '2026-12-01', 0, 'foh||2026-12-01||Lunch', ['Maria Lopez'])"},
-            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "JSON.stringify(nhTrainerPick('foh', '2026-12-01', 0, 'Maria Lopez'))"},
-            {'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs, 'op': "nhAwayHtml('Devon Hart', 'FC Bagger', 'iPOS 3')"},
-        ])
-        self.assertIn(r[0], ('', 'null'))           # no trainer row
-        self.assertEqual(r[1], '')                  # no "training Maria" on Devon's spot
-        self.assertIn('Pair a trainer', r[2])       # Maria's spot asks again
-        self.assertEqual(json.loads(r[3])['name'], 'Devon Hart')   # the pick is kept
-        self.assertIn('FC Bagger', r[4]); self.assertIn('iPOS 3', r[4])
-        self.assertIn('nhAwayHtml(', js('new-hires.js'))
+    def test_pairing_takes_the_trainer_off_a_spot_of_their_own(self):
+        # Tim, Dec 19 2026: a trainer paired with a new hire on OMD and also
+        # on Bagging confused the team; paired is their position, so their
+        # own spot in the daypart is let go (a hand-off keeps the other name).
+        pa = {'foh||2026-12-01||Lunch||OMD 1': 'Maria Lopez', 'foh||2026-12-01||Lunch||DT Bagger 1': 'Devon Hart',
+              'foh||2026-12-01||Lunch||Drinks 1': 'Avery Brooks/Devon Hart', 'foh||2026-12-01||Lunch||Lead Captain': 'Devon Hart',
+              'foh||2026-12-01||Dinner||FC Bagger': 'Devon Hart'}
+        op = """suCurrentDaypart = () => ({dp: {name: 'Lunch'}}); suEvalKey = (s, d, n) => [s, d, n].join('||'); SU_LEAD_CAPTAIN = 'Lead Captain';
+            const left = nhTakeOffOwnSpot('foh', '2026-12-01', 'Maria Lopez', 'Devon Hart'); JSON.stringify([left, posAssignments])"""
+        left, after = json.loads(pair([{'foh': FOH, 'onShift': ON, 'pa': pa, 'op': op}])[0])
+        self.assertEqual(left, 'DT Bagger 1')
+        self.assertNotIn('foh||2026-12-01||Lunch||DT Bagger 1', after)
+        self.assertEqual(after['foh||2026-12-01||Lunch||Drinks 1'], 'Avery Brooks')
+        self.assertEqual(after['foh||2026-12-01||Lunch||OMD 1'], 'Maria Lopez')
+        self.assertEqual(after['foh||2026-12-01||Lunch||Lead Captain'], 'Devon Hart')   # Lead Captain also works a spot
+        self.assertEqual(after['foh||2026-12-01||Dinner||FC Bagger'], 'Devon Hart')     # another daypart is untouched
+        src = js('new-hires.js')
+        click = src[src.index('function nhPairClick('):]
+        self.assertIn("nhTakeOffOwnSpot(currentPosSection, date, trainee, pick.dataset.nhPair)", click)
 
     def test_team_leads_train_too(self):
         roles = {'Devon Hart': 'Trainer', 'Avery Brooks': 'Team Lead'}
