@@ -111,12 +111,19 @@ class TheWayIn(unittest.TestCase):
         # After the pages it reads.
         self.assertLess(self.page.index('/static/js/home-lines.js'), self.page.index('/static/js/needs-you.js'))
 
-    def test_a_row_atop_hub_and_a_count_on_its_tab(self):
-        self.assertIn("if(typeof nyHubRow === 'function') html += nyHubRow();", self.nav)
-        self.assertLess(self.nav.index('html += nyHubRow()'), self.nav.index('Your go-tos <i>Lo de siempre</i>'))
+    def test_a_pill_at_hubs_foot_and_a_count_on_its_tab(self):
+        # Tim, Dec 19 2026: "let's get rid of the needs you card at the top".
+        self.assertNotIn('nyHubRow', self.nav)
+        self.assertIn("if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();", self.nav)
+        self.assertGreater(self.nav.index('foot += nyHubFoot()'), self.nav.index('Your go-tos <i>Lo de siempre</i>'))
         self.assertIn("n = v === 'hub' ? needCount() : badge(v)", self.nav)
         # The row shows only while something waits.
         self.assertIn("if(!items.length) return '';", self.js)
+
+    def test_manage_first_among_the_go_tos(self):
+        # Tim, Dec 19 2026: "I personally need manage higher on the page".
+        self.assertIn("gos = ['manage'].concat(gos.filter(v => v !== 'manage'))", self.nav)
+        self.assertNotIn('data-hub-go="manage"', self.nav)
 
     def test_nothing_new_on_home(self):
         self.assertNotIn('nyItems', read('static', 'js', 'right-now.js'))
@@ -130,9 +137,9 @@ class TheWayIn(unittest.TestCase):
 
     def test_the_look(self):
         css = read('static', 'css', 'theme-cfa.css')
-        for sel in ('.ny-hub{', '.ny-hub.is-bad{', '.ny-row{', '.ny-tag{', '.ny-clear{'):
+        for sel in ('.ny-ft svg{', '.ny-ft.is-bad .ny-ft-n{', '.ny-row{', '.ny-tag{', '.ny-clear{'):
             self.assertIn(sel, css)
-        block = css[css.index('.ny-hub{'):css.index('.ny-note{')]
+        block = css[css.index('.ny-ft svg{'):css.index('.hub-ft[aria-checked')]
         self.assertFalse(re.search(r'#[0-9a-fA-F]{3,6}\b(?!.*fff)', block.replace('#fff', '')), 'colour by token only')
 
 
