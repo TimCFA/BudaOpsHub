@@ -455,6 +455,18 @@ leaders' Off the roster count, Tim the same day); the Next level steps head PEAs
 the PEAs still to get there (`pfPeaToGo`). The keys stay `growth` and
 `record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
 
+Pay rate (Tim, Dec 19 2026: "just directors and up for now until we
+finalize who is at what pay rate. I don't want them to see an inaccurate
+number"): the first card on the HR file (`static/js/pay-rate.js`, prefix
+`pay`, `static/css/pay-rate.css`; app.py `/api/team/pay`): the rate in
+force, one dated ahead as Next, and every change with its start date, a
+reason (`PAY_REASONS`; Other needs a note) and who entered it; Remove is
+for a mistake. A director signed in or the owner reads and enters it
+(`_pay_access`, `payShown`); never the Admin Team, the shared manager PIN,
+the person or under View as. Kept under `secure/payRates`, never in
+`teamProfiles` (the Admin Team reads that) or a saved-state section.
+Tests: `tests/test_pay_rate.py`.
+
 ## Onboarding a new team member
 
 One mark, set once, that every page reads (Tim, Dec 17 2026: "address the
