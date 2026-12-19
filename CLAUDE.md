@@ -1574,6 +1574,11 @@ Team under the PIN list's name (`_admin_team_name` in app.py; never the
 owner, never someone the Directors list names), and the owner can list a
 Google account as Director or Admin Team (Team and sign-in → Accounts,
 `GOOGLE_ROLES`). Tests: GoogleSignInTest in `tests/test_accounts.py`.
+View as the Admin Team (Tim, Dec 19 2026: "I as the website architect need
+to see what admin is seeing"): Points is drawn as the Admin Team sees it,
+every button there (`ptViewingAdmin`, `ptLooksAdmin` for drawing), and a
+tap on anything that writes says "View as: a look only. Nothing changes."
+(`ptLookOnly`, `PT_WRITES`); `ptIsAdmin` still decides what saves.
 
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
