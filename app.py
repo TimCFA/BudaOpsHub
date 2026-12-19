@@ -2204,6 +2204,91 @@ def team_profiles():
     return resp
 
 
+# ===== PAY RATE (Tim, Dec 18-19 2026) =====
+# A person's pay rate on their profile's HR file, with a dated history
+# (effective date and reason). "Let's do just directors and up for now until
+# we finalize who is at what pay rate. I don't want them to see an inaccurate
+# number": a director signed in (by name, the director PIN or Google) or the
+# owner reads and writes it; never the Admin Team, the shared manager PIN or
+# the person themselves. Kept under its own path, never in teamProfiles (which
+# goes to the Admin Team with the headcount) and never a saved-state section.
+PAY_PATH = 'secure/payRates'      # {profileKey: {entryId: {name, cents, effective, reason, note, by, at}}}
+PAY_REASONS = ('Hired', 'Raise', 'Certified', 'Promotion', 'Correction', 'Other')
+PAY_MAX_CENTS = 20000             # $200.00 an hour: anything above is a typo
+
+
+def _pay_access():
+    if not session.get('manager') or not session.get('director'):
+        return False
+    if session.get('owner'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'director'
+
+
+def _pay_entries(name):
+    raw = db.reference(f'{PAY_PATH}/{_profile_key(name)}').get() or {}
+    out = [dict({k: v for k, v in e.items() if k in ('cents', 'effective', 'reason', 'note', 'by', 'at')}, id=i)
+           for i, e in raw.items() if isinstance(e, dict) and isinstance(e.get('cents'), int)]
+    # Newest effective date first; the same day, the later entry first.
+    out.sort(key=lambda e: (str(e.get('effective') or ''), int(e.get('at') or 0)), reverse=True)
+    return out
+
+
+def _pay_current(entries, today):
+    """The rate in force today: the latest entry whose date has come. One
+    dated ahead (next pay period) waits as `next`."""
+    now = next((e for e in entries if str(e.get('effective') or '') <= today), None)
+    ahead = [e for e in entries if str(e.get('effective') or '') > today]
+    return now, (ahead[-1] if ahead else None)
+
+
+@app.route('/api/team/pay', methods=['GET', 'POST'])
+def team_pay():
+    if not _pay_access():
+        return jsonify({'error': 'Directors only.'}), 403
+    body = request.get_json(silent=True) or {} if request.method == 'POST' else {}
+    name = re.sub(r'\s+', ' ', str((body.get('name') if request.method == 'POST' else request.args.get('name')) or '')).strip()[:80]
+    if not name:
+        return jsonify({'error': 'Whose pay rate?'}), 400
+    base = f'{PAY_PATH}/{_profile_key(name)}'
+    if request.method == 'POST':
+        if body.get('remove'):
+            eid = str(body.get('id') or '')
+            if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', eid):
+                return jsonify({'error': 'Which entry?'}), 400
+            db.reference(base).update({eid: None})   # None deletes the one entry
+            print('[PAY] entry removed')
+        else:
+            try:
+                cents = int(round(float(str(body.get('rate') or '').replace('$', '').strip()) * 100))
+            except ValueError:
+                return jsonify({'error': 'The rate as dollars an hour, like 15.50.'}), 400
+            if cents <= 0 or cents > PAY_MAX_CENTS:
+                return jsonify({'error': 'The rate as dollars an hour, like 15.50.'}), 400
+            effective = str(body.get('effective') or '').strip()
+            if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', effective):
+                return jsonify({'error': 'When does it start?'}), 400
+            reason = str(body.get('reason') or '').strip()
+            if reason not in PAY_REASONS:
+                return jsonify({'error': 'Pick a reason.'}), 400
+            note = str(body.get('note') or '').strip()[:200]
+            if reason == 'Other' and not note:
+                return jsonify({'error': 'Say what the change is for.'}), 400
+            user = session.get('user') if isinstance(session.get('user'), dict) else {}
+            rec = {'name': name, 'cents': cents, 'effective': effective, 'reason': reason,
+                   'by': str(user.get('name') or 'Director').strip()[:80], 'at': int(time.time())}
+            if note:
+                rec['note'] = note
+            db.reference(base).update({f'{int(time.time() * 1000):x}{secrets.token_hex(3)}': rec})
+            print('[PAY] entry saved')
+    entries = _pay_entries(name)
+    now, ahead = _pay_current(entries, _turnover_today())
+    resp = jsonify({'entries': entries, 'current': now, 'next': ahead, 'reasons': list(PAY_REASONS)})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @app.route('/api/team/headcount', methods=['GET'])
 def team_headcount():
     if not _turnover_access():

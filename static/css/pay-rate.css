@@ -1,0 +1,34 @@
+/* ===== Pay rate (pay-rate.js; Tim, Dec 19 2026): a card on a profile's HR
+   file, directors only. Profiles' own pieces (pf-card, pf-chip, pf-btn). */
+.pay-now{display:flex;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-xs) var(--sp-lg) var(--sp-md);}
+.pay-big{font-family:var(--font-display);font-size:var(--fs-stat);font-weight:700;line-height:1;color:var(--text-primary);}
+.pay-big small{margin-left:var(--sp-xs);font-family:var(--font-ui);font-size:var(--fs-body);font-weight:600;color:var(--text-tertiary);}
+.pay-m{font-size:var(--fs-small);color:var(--text-secondary);}
+.pay-k{font-size:var(--fs-row);font-weight:700;color:var(--text-primary);}
+.pay-next{margin:0 var(--sp-lg) var(--sp-md);padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--info-fill);border:1px solid var(--info-line);font-size:var(--fs-small);color:var(--info-ink);}
+.pay-next .pay-k{font-size:var(--fs-small);color:var(--info-ink);}
+.pay-hd2{padding:var(--sp-md) var(--sp-lg) var(--sp-xs);border-top:1px solid var(--border);font-size:var(--fs-label);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--eyebrow);}
+.pay-list{list-style:none;margin:0;padding:0;}
+.pay-row{display:flex;align-items:flex-start;gap:var(--sp-md);padding:var(--sp-md) var(--sp-lg);border-top:1px solid var(--border);}
+.pay-list .pay-row:first-child{border-top:0;}
+.pay-rate{flex:none;min-width:64px;font-family:var(--font-display);font-size:var(--fs-h4);font-weight:700;line-height:1.2;}
+.pay-grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.pay-note{font-size:var(--fs-small);color:var(--text-primary);}
+.pay-step{margin-left:var(--sp-sm);padding:2px 6px;border-radius:6px;font-size:var(--fs-meta);font-weight:700;}
+.pay-step.is-up{background:var(--good-fill);color:var(--good-ink);}
+.pay-step.is-down{background:var(--warn-fill);color:var(--warn-ink);}
+.pay-x{flex:none;min-height:44px;padding:0 var(--sp-sm);border:0;background:none;font:600 var(--fs-small) var(--font-ui);color:var(--text-tertiary);cursor:pointer;}
+.pay-x:hover{color:var(--bad-ink);}
+.pay-more{display:block;margin:0 var(--sp-lg) var(--sp-md);}
+.pay-form{display:flex;flex-direction:column;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-lg) var(--sp-lg);border-top:1px solid var(--border);}
+.pay-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-md);}
+.pay-field{display:flex;flex-direction:column;gap:var(--sp-xs);font-size:var(--fs-meta);font-weight:700;color:var(--text-secondary);}
+.pay-field input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);font:500 var(--fs-lead) var(--font-ui);color:var(--text-primary);}
+.pay-dollar{position:relative;display:block;}
+.pay-dollar::before{content:'$';position:absolute;left:var(--sp-md);top:50%;transform:translateY(-50%);font-size:var(--fs-lead);color:var(--text-tertiary);}
+.pay-dollar input{padding-left:var(--sp-xl);}
+.pay-lbl{margin-top:var(--sp-xs);font-size:var(--fs-meta);color:var(--text-secondary);}
+.pay-reasons{display:flex;flex-wrap:wrap;gap:6px;}
+.pay-reasons .pf-chip{min-height:36px;}
+.pay-err{margin:0;font-size:var(--fs-small);font-weight:600;color:var(--bad-ink);}
+.pay-actions{display:flex;justify-content:flex-end;gap:var(--sp-sm);margin-top:var(--sp-xs);}
