@@ -558,6 +558,9 @@ const ES = {
   'New here?': '¿Eres nuevo?',
   'Learn your first position': 'Aprende tu primera posición en las Guías de entrenamiento',
   'How to sign in': 'Cómo iniciar sesión',
+  // The log in page (log-in.js; Dec 19 2026).
+  'Not working? Ask a director or the Admin Team.': '¿No funciona? Pregunta a un director o al equipo de administración.',
+  'Type your clock-in PIN': 'Escribe tu PIN de entrada',
   'Sign in with the PIN you clock in with': 'Tu PIN es el de 6 dígitos con el que marcas tu entrada. Toca Iniciar sesión y escríbelo.',
   'Ask a director or the Admin Team': '¿No funciona? Puede que aún no estés en la lista. Pregunta a un director o al equipo de administración.',
   'Your phone stays signed in': 'Basta una vez: tu teléfono sigue con la sesión iniciada hasta que la cierres.',

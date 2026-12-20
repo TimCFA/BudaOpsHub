@@ -1738,6 +1738,25 @@ sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
 and ends when its address comes off the Google accounts list. Tests:
 `tests/test_active_employees.py`.
 
+## The log in page
+
+A device with nobody signed in lands on a page of its own (Tim, Dec 19
+2026: "Can we create log in page?"; of three mock-ups he picked A, "Own
+page, number pad"; project files, `login-page/`; `static/js/log-in.js`,
+prefix `lg`, `static/css/log-in.css`): the store's mark, "Welcome to Ops
+Hub", and on a touch screen the clock-in PIN on a round number pad, a team
+PIN going in at its sixth digit (`LG_PIN_LEN`); Keyboard swaps to the box
+for a manager or director PIN of another length. A computer opens on the
+box beside the day's quote on navy, Google under it. Our Why and Training
+Guides at its foot. While Require sign-in is on it opens on every load and
+has no Not now (closing it would show nothing more); off, it comes once a
+day as the sheet did, with Not now. Never a store device, a manager
+session or View as. The badge's Sign in and a change that needs a sign-in
+open it for someone not signed in; someone signed in keeps the sheet
+(a Team Lead's PIN for a change, Who's signed in). The same sign-in call as
+the sheet, nothing new on the server. The kitchen's Spanish under its few
+lines. Tests: `tests/test_log_in.py`.
+
 ## A store device's page
 
 A shared store device goes back to its own page (Tim, Dec 13 2026: "Store

@@ -165,6 +165,10 @@ function siOpen(reason){
     if(reason && typeof showToast === 'function') showToast(reason);
     return;
   }
+  // Nobody signed in here: the log in page, not the sheet (Tim, Dec 19
+  // 2026; log-in.js). Someone signed in (a Team Lead's PIN for a change,
+  // Who's signed in) keeps the sheet.
+  if(!siIdentity.name && !siIdentity.device && typeof lgOpen === 'function' && lgOpen(reason)) return;
   // Opened by a change (waste, a zone check) with nobody signed in: say why.
   siReason = reason || (typeof hubLockedOut === 'function' && hubLockedOut() ? 'Sign in with your clock-in PIN to see Set Ups, the schedule and the rest of the hub.'
     : siIdentity.required && !siSignedIn() && !siIdentity.device ? 'Sign in with your clock-in PIN to make changes.' : '');
