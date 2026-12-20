@@ -377,6 +377,23 @@ class RemovingPoints(unittest.TestCase):
                   adm: [adm.includes('data-pt-remove'), adm.includes('data-pt-takeoff')]}; }""")
         self.assertEqual(got['dir'], [False, False, True])
         self.assertEqual(got['adm'], [True, True])
+    def test_view_as_the_admin_team_draws_their_page(self):
+        # Tim, Dec 19 2026: "I as the website architect need to see what
+        # admin is seeing". Every button shows; nothing tapped writes.
+        got = run("""c => { setup(); ptDetail = 'torres-maya'; let toast = '';
+          showToast = m => { toast = m; };
+          acUser = {name: 'Paige Holloway', role: 'admin'}; vaActive = () => true;
+          const page = ptBodyHtml(); ptDetail = ''; const foot = ptBoardHtml();
+          const looks = [ptIsAdmin(), ptLooksAdmin(), ptLookOnly(), toast];
+          acUser = {name: 'Leo Park', role: 'lead'}; const lead = [ptLooksAdmin(), ptLookOnly()];
+          vaActive = () => false; acUser = {name: 'Paige Holloway', role: 'admin'}; const own = [ptLooksAdmin(), ptLookOnly()];
+          return {btns: [page.includes('data-pt-remove'), page.includes('data-pt-takeoff'), foot.includes('Add points by hand'), page.includes('View as the Admin Team')],
+                  looks, lead, own}; }""")
+        self.assertEqual(got['btns'], [True, True, True, True])
+        self.assertEqual(got['looks'], [False, True, True, 'View as: a look only. Nothing changes.'])
+        self.assertEqual(got['lead'], [False, False])
+        self.assertEqual(got['own'], [True, False])
+
     def test_put_back(self):
         got = run("""c => { setup(); acUser = {name: 'Timothy Lane', role: 'director'};
           const ev = pointsRecords['2026-Q4']['ruiz-ana'].events.find(e => e.type === 'ncns');

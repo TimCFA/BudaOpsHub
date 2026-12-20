@@ -431,10 +431,19 @@ def week_pea(ratings, pos, start, end_day):
     if not hits:
         return None
     at, score = hits[-1][0], hits[-1][2]
+    day = (datetime.strptime(at[:10], '%Y-%m-%d').date() - start).days + 1
+    return dict(pea_score(score), day=day)
+
+
+def pea_score(score):
+    """{score, tier, label}: one PEA's overall and Levelset's tier for it."""
+    try:
+        score = float(score)
+    except (TypeError, ValueError):
+        return {}
     rounded = math.floor(score * 100 + 0.5) / 100
     key, label, _ = next(t for t in PEA_TIERS if rounded >= t[2])
-    day = (datetime.strptime(at[:10], '%Y-%m-%d').date() - start).days + 1
-    return {'score': round(score, 2), 'tier': key, 'label': label, 'day': day}
+    return {'score': round(score, 2), 'tier': key, 'label': label}
 
 
 # Off the roster reasons that mean a scheduled shift wasn't worked (roster_off_api
@@ -541,6 +550,37 @@ def week_plan(side, weeks, today, start, days, ratings=None, off=None, coming=No
     return out
 
 
+def first_weeks(side, days, weeks):
+    """When each position's first week of training ends (Tim, Dec 18 2026:
+    "once an in training team member moves past their first week of training
+    in a position they no longer need to be assigned a trainer for that
+    position"): [{side, position, until}], until the Sunday that ends it.
+    The first week is the calendar week of their first shift on it; when the
+    plan gives the position a week that ends later (a shift on it before its
+    week, or a week added again because they were behind), that week, so the
+    week on the plan is always trained. Only positions they have worked: one
+    still to come needs a trainer. days: report()'s, any order; weeks:
+    week_plan()'s."""
+    first = {}
+    for d in days or ():
+        for x in d.get('positions') or ():
+            if x.get('position') == NOT_PLACED:
+                continue
+            k = (x['side'], x['position'])
+            if k not in first or d['date'] < first[k]:
+                first[k] = d['date']
+    out = []
+    for (side_, pos), day in sorted(first.items(), key=lambda kv: _pos_key(*kv[0])):
+        until = monday_of(datetime.strptime(day, '%Y-%m-%d').date()) + timedelta(days=6)
+        for w in weeks or ():
+            if w.get('flex') or side_ != side:
+                continue
+            if pos in set(PLAN_CHOICES.get(side, {}).get(w.get('position')) or [w.get('position')]):
+                until = max(until, datetime.strptime(w['from'], '%Y-%m-%d').date() + timedelta(days=6))
+        out.append({'side': side_, 'position': pos, 'until': until.isoformat()})
+    return out
+
+
 # ----- A PEA for every shift (Tim, Dec 3 2026: "verify if a pea was completed
 # for their corresponding shifts and track which days are missing PEA
 # submissions") -----
@@ -568,6 +608,16 @@ def pea_day(at):
     return when.date().isoformat()
 
 
+# The standing trainer is off for now (Tim, Dec 17 2026); NH_STANDING_SHOWN
+# in new-hires.js says the same. Off, a "std||" pairing is never read.
+STANDING_TRAINER = False
+
+
+def without_standing(pairs):
+    pairs = pairs if isinstance(pairs, dict) else {}
+    return pairs if STANDING_TRAINER else {k: v for k, v in pairs.items() if not str(k).startswith('std||')}
+
+
 def day_trainers(pairs, rows, day):
     """Who trained whom on one day, from Set Ups' pairing (trainPairs,
     new-hires.js: "std||<trainee>" the standing trainer, "<side>||<date>||
@@ -577,7 +627,7 @@ def day_trainers(pairs, rows, day):
     the standing trainer, when they worked that side that day too (Set Ups
     asks the same of the daypart). Names as Set Ups and the schedule wrote
     them."""
-    pairs = pairs if isinstance(pairs, dict) else {}
+    pairs = without_standing(pairs)
     rows = rows or []
     trainees = []
     for k in pairs:
@@ -634,9 +684,10 @@ def trainers_on(name, day, rows, pairs, kept):
 
 def pea_shifts(days, ratings, missed=()):
     """Each shift day, newest first: {day, date, worked: [positions on Set
-    Ups], peas: [{position, by, at}], skip: '' or why it isn't counted}.
-    days: report's days (each with its positions); ratings: [(at, position,
-    overall, rater?)] of this person; missed: dates they came off the roster
+    Ups], peas: [{position, by, at, score, tier, label, note?}], skip: '' or
+    why it isn't counted}. days: report's days (each with its positions);
+    ratings: [(at, position, overall, rater?, note?)] of this person (Tim,
+    Dec 17 2026: "attach the score and notes from the PEA"); missed: dates they came off the roster
     as a call-in, no-show, sent home or left early.
 
     A day only counts when Set Ups had them on a spot (Tim, Dec 3 2026: the
@@ -650,8 +701,11 @@ def pea_shifts(days, ratings, missed=()):
     for r in ratings or ():
         d = pea_day(r[0])
         if d:
-            by_day.setdefault(d, []).append({'position': r[1], 'by': str(r[3]) if len(r) > 3 and r[3] else '',
-                                             'at': str(r[0])[11:16]})
+            e = {'position': r[1], 'by': str(r[3]) if len(r) > 3 and r[3] else '', 'at': str(r[0])[11:16]}
+            e.update(pea_score(r[2]))
+            if len(r) > 4 and r[4]:
+                e['note'] = str(r[4])          # only when the reader may see notes (app.py _new_hire_peas)
+            by_day.setdefault(d, []).append(e)
     missed = set(missed or ())
     out = []
     for d in sorted(days, key=lambda x: x.get('date') or '', reverse=True):
@@ -663,6 +717,22 @@ def pea_shifts(days, ratings, missed=()):
         skip = '' if peas else ('off' if d['date'] in missed else '' if worked else 'nospot')
         out.append({'day': d['day'], 'date': d['date'], 'worked': worked, 'peas': peas, 'skip': skip})
     return out
+
+
+def pea_received(ratings, first):
+    """Every PEA this person has received since Day 1 (`first`, an ISO
+    date), today's included (Tim, Dec 18 2026: "track how many PEAs total
+    they have received"): {total, positions: [[position, n], ...]}, most
+    first. A shift can have more than one, so it isn't the shifts count."""
+    n, by = 0, {}
+    for r in ratings or ():
+        d = pea_day(r[0])
+        if not d or d < first:
+            continue
+        n += 1
+        p = str(r[1] or '').strip() or 'Other'
+        by[p] = by.get(p, 0) + 1
+    return {'total': n, 'positions': [[p, c] for p, c in sorted(by.items(), key=lambda kv: (-kv[1], kv[0]))]}
 
 
 def schedule_trainees(rosters):
@@ -830,6 +900,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                                            for e in entries or [] if isinstance(e, dict)),
             'positions': placed,
             'days': list(reversed(days)),   # newest first
+            'firstWeeks': first_weeks(side, days, weeks),   # a trainer only in a position's first week
         })
         if found is not None:
             missed = {d for d, reason in mine_off if reason in MISSED_REASONS}
@@ -842,6 +913,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
                 # Days not counted, said on the card so nothing is hidden.
                 'peaSkipped': [x for x in every if x['skip']],
                 'peaMissing': sum(1 for x in shifts if not x['peas']),
+                'peaReceived': pea_received(found['ratings'], hired.isoformat()),
                 # Not in Levelset under this name: no PEA yet, or Levelset
                 # spells them differently (Manage -> Levelset -> Name Matching).
                 'peaName': found['name'],

@@ -204,6 +204,19 @@
    ]
   }
  },
+ "certification": {
+  "audience": "leaders",
+  "sensitive": true,
+  "files": {
+   "": [
+    [
+     "eval_photo",
+     "file",
+     4
+    ]
+   ]
+  }
+ },
  "applicant": {
   "audience": "all",
   "sensitive": true,

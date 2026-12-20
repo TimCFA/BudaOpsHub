@@ -112,11 +112,42 @@ class Page(unittest.TestCase):
     def test_who_sees_what_on_the_page(self):
         self.assertIn('function pfAllowed(){ return pfLeadUp() || !!pfMyName(); }', self.pf)
         self.assertIn('function pfMayList(){ return pfLeadUp(); }', self.pf)
-        self.assertIn("if(pfFull()) tabs.push(['record', 'Record']);", self.pf)          # Record: directors and the Admin Team
+        self.assertIn("if(pfFull()) tabs.push(['record', 'HR file']);", self.pf)          # HR file: directors and the Admin Team
         self.assertIn("['leaders', 'Leaders', 'full']", self.pf)
         self.assertIn("['needs', 'Needs something', 'full']", self.pf)
         # View as: never the /api/me/ answers (they'd be Tim's own).
         self.assertIn("const mine = pfIsMine(name) && !(typeof vaActive === 'function' && vaActive());", self.pf)
+
+    def test_at_a_glance_is_admin_facts(self):
+        """Tim, Dec 18 2026: position (certified or not), hire date and time
+        with us, anything expiring soon; the steps to what's next sit on
+        PEAs & training, naming the PEAs still to get there."""
+        js = open(os.path.join(ROOT, 'static', 'js', 'profiles.js'), encoding='utf-8').read()
+        tiles = js[js.index('function pfTilesHtml(d){'):js.index('function pfPermitTile(d){')]
+        self.assertIn('`Position${', tiles)
+        self.assertIn('Hired ${mpDateSafe(d.hireDate)}', tiles)
+        self.assertIn('pfPermitTile(d)', tiles)
+        self.assertNotIn('pfPeaAvg', tiles)
+        self.assertNotIn('pfTrial', tiles)
+        self.assertIn('return `${pfNextHtml(d)}${pfPeaHtml(d)}', js)
+        self.assertNotIn('${pfTilesHtml(d)}${pfNextHtml(d)}', js)
+        self.assertIn('Still to get there:', js)
+        # Points in place of Off the roster (Tim, Dec 18 2026).
+        self.assertIn('pfPointsTile(d)', tiles)
+        self.assertNotIn('pfRoTotal', tiles)
+
+    def test_tabs_say_what_is_in_them_and_no_shift(self):
+        # Tim, Dec 18 2026: tabs named for what they hold, and no "working
+        # today" or week on a profile: Profiles is the support team's deep dive.
+        self.assertIn("['growth', 'PEAs & training']", self.pf)
+        self.assertNotIn("'Growth']", self.pf)
+        self.assertNotIn("'Record']", self.pf)
+        self.assertNotIn('rnOnRoster', self.pf)
+        self.assertNotIn('Not on today', self.pf)
+        self.assertNotIn('function pfWeekHtml', self.pf)
+        self.assertNotIn('tsWeekRows', self.pf)
+        self.assertNotIn("'growth-badges'));", self.pf)          # no Badges tile at a glance
+        self.assertIn('${pfBadgesHtml()}', self.pf)                      # badges stay on PEAs & training
 
     def test_our_teams_tools_are_on_profiles(self):
         for attr in ('data-hc-import', 'data-hc-export', 'data-hc-add', 'id="hcImportFile"'):
@@ -148,7 +179,7 @@ class Page(unittest.TestCase):
 
     def test_kitchen_spanish_and_line_icons(self):
         es = read('static', 'js', 'spanish.js')
-        for phrase in re.findall(r"pfEs\('([^']+)'\)", self.pf) + re.findall(r"mpEs\('([^']+)'\)", read('static', 'js', 'me-page.js')) + ['Overview', 'Growth', 'Record', 'My profile']:
+        for phrase in re.findall(r"pfEs\('([^']+)'\)", self.pf) + re.findall(r"mpEs\('([^']+)'\)", read('static', 'js', 'me-page.js')) + ['Overview', 'PEAs & training', 'HR file', 'My profile']:
             self.assertIn(f"\n  '{phrase}': ", es, phrase)
         self.assertIn('.pf-page:not(.is-boh) .es{display:none;}', read('static', 'css', 'theme-cfa.css'))
         self.assertIsNone(re.search('[\U0001F300-\U0001FAFF☀-➿]', self.pf))

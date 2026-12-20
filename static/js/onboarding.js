@@ -133,6 +133,7 @@ function obPersonHtml(r, i){
     <div class="ob-field ob-train"><span class="ob-k">In training</span>
       <button type="button" class="ob-switch" role="switch" aria-checked="${r.training}" aria-label="${obEsc(r.name)} in training" data-ob-train="${i}"><i></i></button>
       <p class="ob-note">${r.training ? `${obEsc(first)} New Hires, the New tag on Set Ups and their Home card for 60 days.` : 'Off: not on New Hires or tagged New (a rehire or a transfer).'}</p></div>
+    <button type="button" class="ob-notnew" data-ob-notnew="${obEsc(r.name)}">Not a new hire</button>
   </li>`;
 }
 
@@ -191,6 +192,24 @@ async function obSave(){
   }
 }
 
+// Already on the team, only new to the PIN list (Tim, Dec 18 2026:
+// Katherine Gomez was listed the day a PIN was set for her). Off the list
+// for good, not in training, no hire date guessed.
+async function obNotNew(name){
+  if(!name || (obForm && obForm.busy)) return;
+  if(typeof hubConfirm === 'function' && !(await hubConfirm({title: `${name} isn’t a new hire?`, body: 'They come off this list and stay off New Hires and the New tag on Set Ups. Nothing else on their profile changes.', ok: 'Not a new hire'}))) return;
+  try{
+    const r = await fetch('/api/team/onboarding', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, notNew: true})});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || 'Not saved, try again.');
+    obData = d; obAt = Date.now();
+    if(obForm) obForm.rows = obForm.rows.filter(x => x.name !== name);
+    obChanged(); renderOnboarding();
+    if(typeof showToast === 'function') showToast(`${name.split(' ')[0]} is off the list`);
+  }catch(e){ if(typeof showToast === 'function') showToast(e.message); }
+}
+window.obNotNew = obNotNew;
+
 // Done training, from their New Hires card (trainee-hours.js).
 async function obDone(name){
   if(!name) return;
@@ -222,6 +241,8 @@ document.addEventListener('click', e => {
   }
   if(!obForm) return;
   if(e.target.closest('[data-ob-save]')) return obSave();
+  const nn = e.target.closest('[data-ob-notnew]');
+  if(nn) return obNotNew(nn.getAttribute('data-ob-notnew'));
   const s = e.target.closest('[data-ob-sched]');
   if(s){
     const r = obForm.rows[+s.getAttribute('data-ob-sched')];

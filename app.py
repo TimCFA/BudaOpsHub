@@ -941,8 +941,45 @@ def old_team_page():
 
 @app.route('/')
 def serve_html():
-    resp = Response(_page_html(), mimetype='text/html')
+    # A phone that already holds this build's page gets a 304 and nothing
+    # more (Render bandwidth, Dec 18 2026: the page is ~25 KB a load).
+    html = _page_html()
+    resp = Response(html, mimetype='text/html')
     resp.headers['Cache-Control'] = 'no-cache'
+    resp.set_etag(_page_etag(html))
+    return resp.make_conditional(request)
+
+_PAGE_ETAGS = {}
+
+def _page_etag(html):
+    if html not in _PAGE_ETAGS:
+        _PAGE_ETAGS.clear()
+        _PAGE_ETAGS[html] = 'p-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+    return _PAGE_ETAGS[html]
+
+# The page's own files kept on the device (static/sw.js; Render bandwidth,
+# Dec 18 2026: 165 MB of scripts and styles a day, about 120 files every
+# open, because the phones didn't keep them). Served from the root so it
+# covers every page's address. HUB_SW=off sends one that clears what it
+# kept and steps aside.
+SW_OFF = ''''use strict';
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for(const name of await caches.keys()) await caches.delete(name);
+  await self.registration.unregister();
+})()));
+'''
+
+@app.route('/sw.js')
+def service_worker():
+    if os.environ.get('HUB_SW', '').lower() == 'off':
+        body = SW_OFF
+    else:
+        with open(os.path.join(app.static_folder, 'sw.js'), encoding='utf-8') as f:
+            body = f.read()
+    resp = Response(body, mimetype='text/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    resp.headers['Service-Worker-Allowed'] = '/'
     return resp
 
 # The applicants' page (Tim, Dec 17 2026): the Applicant Questionnaire alone,
@@ -1152,6 +1189,11 @@ ACCOUNT_OWNER_EMAILS = {e.strip().lower() for e in os.environ.get('ACCOUNT_OWNER
 DIRECTOR_EMAIL_DOMAINS = {d.strip().lower().lstrip('@') for d in os.environ.get('DIRECTOR_EMAIL_DOMAINS', 'cfabuda.com').split(',') if d.strip()}
 ACCOUNTS_PATH = 'secure/accounts'        # {key: {email, name, role, addedAt}}
 TEAM_PINS_PATH = 'secure/teamPins'       # {hmac: {name, role, addedAt}}
+# On payroll, so on the PIN report, but never in the restaurant (Tim, Dec 18
+# 2026: "a label for people that are not in restaurants", Katherine Gomez the
+# marketing consultant; the Admin Team keeps its own role). Kept apart from
+# the PIN list so a report never wipes it: {profile key: {name, by, at}}.
+OUTSIDE_PATH = 'secure/notInRestaurant'
 TEAM_PIN_SALT_PATH = 'secure/teamPinSalt'
 TEAM_ROLES = ('lead', 'trainer', 'member', 'admin')   # what a team PIN can carry: never Manage
 ROLES = ('director',) + TEAM_ROLES
@@ -1190,7 +1232,7 @@ _auth_cache_lock = threading.Lock()
 def _auth_read():
     """Read the lists at once (not one after another)."""
     paths = {'settings': SETTINGS_PATH, 'pins': TEAM_PINS_PATH, 'gen': SESSION_GEN_PATH, 'devices': DEVICES_PATH,
-             'accounts': ACCOUNTS_PATH}
+             'accounts': ACCOUNTS_PATH, 'outside': OUTSIDE_PATH}
     out, threads = {}, []
     def one(name, path):
         try:
@@ -1225,6 +1267,12 @@ def _auth_lists(force=False):
 def _auth_changed():
     """A list changed here: read it again now, so the change counts at once."""
     _auth_read()
+
+def _outside_keys(outside=None):
+    """Names marked Not in restaurant, as _turnover_key: on the PIN list (they
+    can still sign in) but never counted on the team."""
+    rows = _auth_lists().get('outside') if outside is None else outside
+    return {_turnover_key(v.get('name')) for v in (rows or {}).values() if isinstance(v, dict) and v.get('name')}
 
 def _require_sign_in():
     settings = _auth_lists().get('settings')
@@ -1377,7 +1425,7 @@ def _google_still_listed(email, accounts):
     if not email or email in ACCOUNT_OWNER_EMAILS or email.rsplit('@', 1)[-1] in DIRECTOR_EMAIL_DOMAINS:
         return True
     rec = accounts.get(_email_key(email)) if isinstance(accounts, dict) else None
-    return isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email
+    return isinstance(rec, dict) and rec.get('role') in GOOGLE_ROLES and str(rec.get('email') or '').lower() == email
 
 # ===== ACTIVE EMPLOYEES ONLY (Tim, Dec 6 2026) =====
 # "Greatly restrict what a non-signed in phone can access to mainly just
@@ -1594,14 +1642,34 @@ def _google_role(email):
     domain = email.rsplit('@', 1)[-1]
     if email in ACCOUNT_OWNER_EMAILS:
         return {'role': 'director', 'owner': True}
+    rec = db.reference(f'{ACCOUNTS_PATH}/{_email_key(email)}').get()
+    # Listed addresses are directors or the Admin Team (Manage is for both);
+    # a record from an earlier build with a team role still isn't let in.
+    listed = isinstance(rec, dict) and rec.get('role') in GOOGLE_ROLES and str(rec.get('email') or '').lower() == email
+    if listed and rec.get('role') == 'admin':
+        return {'role': 'admin', 'name': rec.get('name') or ''}
     if domain in DIRECTOR_EMAIL_DOMAINS:
         return {'role': 'director'}
-    rec = db.reference(f'{ACCOUNTS_PATH}/{_email_key(email)}').get()
-    # Listed addresses are directors (Manage is for directors and up); a
-    # record from an earlier build with a team role still isn't let in.
-    if isinstance(rec, dict) and rec.get('role') == 'director' and str(rec.get('email') or '').lower() == email:
+    if listed:
         return {'role': 'director', 'name': rec.get('name') or ''}
     return None
+
+# The Admin Team on a Google sign-in (Dec 18 2026: the Admin Team asked to
+# edit Points "like the artifact"; a store address signed them in as a
+# director, and Points is the Admin Team's to change, directors read only).
+# A Google sign-in whose name is an Admin Team member's on the PIN list signs
+# in as the Admin Team, under the PIN list's name, as their PIN would. The
+# owner stays the owner, and someone the Directors list names stays a director.
+GOOGLE_ROLES = ('director', 'admin')
+
+def _admin_team_name(name):
+    """The PIN list's name for the Admin Team member called `name`, else ''."""
+    if not str(name or '').strip():
+        return ''
+    for rec in (_auth_lists().get('pins') or {}).values():
+        if isinstance(rec, dict) and rec.get('role') == 'admin' and rec.get('name') and _same_person(rec.get('name'), name) and _pin_role(rec) == 'admin':
+            return str(rec['name'])
+    return ''
 
 @app.route('/api/auth/google', methods=['POST'])
 def auth_google():
@@ -1630,6 +1698,10 @@ def auth_google():
         _record_failure(ip)
         return jsonify({'error': 'That Google account isn’t on the hub’s list. Ask Tim to add it.'}), 403
     name = str(claims.get('name') or who.get('name') or email.split('@')[0]).strip()
+    if who['role'] == 'director' and not who.get('owner'):
+        admin = _admin_team_name(who.get('name')) or _admin_team_name(name)
+        if admin:
+            who = {'role': 'admin', 'name': admin}
     print(f"[SIGN-IN] google {who['role']}")
     return jsonify(_sign_in(dict(who, name=who.get('name') or name, email=email, via='google')))
 
@@ -1668,9 +1740,10 @@ def accounts_google():
     if request.method == 'DELETE':
         ref.delete()
     else:
-        # Every listed Google account is a director for now (executive and
-        # operator permissions come later).
-        ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': 'director', 'addedAt': int(time.time())})
+        # A listed Google account is a director, or the Admin Team when the
+        # owner says so (executive and operator permissions come later).
+        role = 'admin' if body.get('role') == 'admin' else 'director'
+        ref.set({'email': email, 'name': str(body.get('name') or '').strip()[:80], 'role': role, 'addedAt': int(time.time())})
     return jsonify(dict(_accounts_out(), success=True))
 
 def _profiles_follow_pins(before, after):
@@ -1851,7 +1924,9 @@ def _turnover_after_pins(before, after, source, directors=None):
     report or a removed PIN (source), the people who dropped off it. Never
     fails the PIN save it follows."""
     try:
-        names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values() if isinstance(v, dict) and v.get('name')}
+        outside = _outside_keys()
+        names = lambda pins: {_turnover_key(v.get('name')): v for v in (pins or {}).values()
+                              if isinstance(v, dict) and v.get('name') and _turnover_key(v.get('name')) not in outside}
         old, new = names(before), names(after)
         # A PIN on both lists is the same person under a new spelling: never
         # someone who left plus a new hire (Dec 3 2026: "Dulce (Valeria)
@@ -2004,7 +2079,10 @@ def _turnover_out():
     data, pins, profiles = data or {}, pins or {}, profiles or {}
     counts = data.get('counts') or {}
     last = counts[max(counts)] if counts else {}
-    team = [{'name': v.get('name'), 'role': v.get('role') or 'member'} for v in pins.values() if isinstance(v, dict) and v.get('name')]
+    outside = _outside_keys()
+    everyone = [{'name': v.get('name'), 'role': v.get('role') or 'member'} for v in pins.values() if isinstance(v, dict) and v.get('name')]
+    team = [p for p in everyone if _turnover_key(p['name']) not in outside]
+    away = sorted((dict(p, outside=True) for p in everyone if _turnover_key(p['name']) in outside), key=lambda p: _turnover_key(p['name']))
     directors = int(last.get('directors') or 0)
     # A departure keeps the PIN it took off the list (to put back if it was
     # logged by mistake); that never leaves the server.
@@ -2017,7 +2095,7 @@ def _turnover_out():
             'departures': departures, 'hires': hires[:200],
             'names': sorted(p['name'] for p in team),
             'departed': sorted(_departed(data, pins).values(), key=lambda d: d['name']),
-            'team': sorted(team, key=lambda p: _turnover_key(p['name'])),
+            'team': sorted(team, key=lambda p: _turnover_key(p['name'])) + away,
             'types': [{'id': k, 'label': v} for k, v in DEPARTURE_TYPES.items()],
             'profiles': sorted((v for v in profiles.values() if isinstance(v, dict) and v.get('name')),
                                key=lambda p: _turnover_key(p['name']))}
@@ -2126,6 +2204,91 @@ def team_profiles():
     return resp
 
 
+# ===== PAY RATE (Tim, Dec 18-19 2026) =====
+# A person's pay rate on their profile's HR file, with a dated history
+# (effective date and reason). "Let's do just directors and up for now until
+# we finalize who is at what pay rate. I don't want them to see an inaccurate
+# number": a director signed in (by name, the director PIN or Google) or the
+# owner reads and writes it; never the Admin Team, the shared manager PIN or
+# the person themselves. Kept under its own path, never in teamProfiles (which
+# goes to the Admin Team with the headcount) and never a saved-state section.
+PAY_PATH = 'secure/payRates'      # {profileKey: {entryId: {name, cents, effective, reason, note, by, at}}}
+PAY_REASONS = ('Hired', 'Raise', 'Certified', 'Promotion', 'Correction', 'Other')
+PAY_MAX_CENTS = 20000             # $200.00 an hour: anything above is a typo
+
+
+def _pay_access():
+    if not session.get('manager') or not session.get('director'):
+        return False
+    if session.get('owner'):
+        return True
+    user = session.get('user') if isinstance(session.get('user'), dict) else {}
+    return user.get('role') == 'director'
+
+
+def _pay_entries(name):
+    raw = db.reference(f'{PAY_PATH}/{_profile_key(name)}').get() or {}
+    out = [dict({k: v for k, v in e.items() if k in ('cents', 'effective', 'reason', 'note', 'by', 'at')}, id=i)
+           for i, e in raw.items() if isinstance(e, dict) and isinstance(e.get('cents'), int)]
+    # Newest effective date first; the same day, the later entry first.
+    out.sort(key=lambda e: (str(e.get('effective') or ''), int(e.get('at') or 0)), reverse=True)
+    return out
+
+
+def _pay_current(entries, today):
+    """The rate in force today: the latest entry whose date has come. One
+    dated ahead (next pay period) waits as `next`."""
+    now = next((e for e in entries if str(e.get('effective') or '') <= today), None)
+    ahead = [e for e in entries if str(e.get('effective') or '') > today]
+    return now, (ahead[-1] if ahead else None)
+
+
+@app.route('/api/team/pay', methods=['GET', 'POST'])
+def team_pay():
+    if not _pay_access():
+        return jsonify({'error': 'Directors only.'}), 403
+    body = request.get_json(silent=True) or {} if request.method == 'POST' else {}
+    name = re.sub(r'\s+', ' ', str((body.get('name') if request.method == 'POST' else request.args.get('name')) or '')).strip()[:80]
+    if not name:
+        return jsonify({'error': 'Whose pay rate?'}), 400
+    base = f'{PAY_PATH}/{_profile_key(name)}'
+    if request.method == 'POST':
+        if body.get('remove'):
+            eid = str(body.get('id') or '')
+            if not re.fullmatch(r'[A-Za-z0-9_-]{6,40}', eid):
+                return jsonify({'error': 'Which entry?'}), 400
+            db.reference(base).update({eid: None})   # None deletes the one entry
+            print('[PAY] entry removed')
+        else:
+            try:
+                cents = int(round(float(str(body.get('rate') or '').replace('$', '').strip()) * 100))
+            except ValueError:
+                return jsonify({'error': 'The rate as dollars an hour, like 15.50.'}), 400
+            if cents <= 0 or cents > PAY_MAX_CENTS:
+                return jsonify({'error': 'The rate as dollars an hour, like 15.50.'}), 400
+            effective = str(body.get('effective') or '').strip()
+            if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', effective):
+                return jsonify({'error': 'When does it start?'}), 400
+            reason = str(body.get('reason') or '').strip()
+            if reason not in PAY_REASONS:
+                return jsonify({'error': 'Pick a reason.'}), 400
+            note = str(body.get('note') or '').strip()[:200]
+            if reason == 'Other' and not note:
+                return jsonify({'error': 'Say what the change is for.'}), 400
+            user = session.get('user') if isinstance(session.get('user'), dict) else {}
+            rec = {'name': name, 'cents': cents, 'effective': effective, 'reason': reason,
+                   'by': str(user.get('name') or 'Director').strip()[:80], 'at': int(time.time())}
+            if note:
+                rec['note'] = note
+            db.reference(base).update({f'{int(time.time() * 1000):x}{secrets.token_hex(3)}': rec})
+            print('[PAY] entry saved')
+    entries = _pay_entries(name)
+    now, ahead = _pay_current(entries, _turnover_today())
+    resp = jsonify({'entries': entries, 'current': now, 'next': ahead, 'reasons': list(PAY_REASONS)})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @app.route('/api/team/headcount', methods=['GET'])
 def team_headcount():
     if not _turnover_access():
@@ -2151,15 +2314,45 @@ def team_names():
         print(f'[TEAM] departed not read: {type(e).__name__}')
         turnover = None
     pins = _auth_lists().get('pins') or {}
+    outside = _outside_keys()
     seen, out = set(), []
     for rec in pins.values():
         name = str((rec or {}).get('name') or '').strip() if isinstance(rec, dict) else ''
+        if name and _turnover_key(name) in outside:
+            continue
         if name and name.lower() not in seen:
             seen.add(name.lower())
             out.append({'name': name, 'role': _team_role(rec) or ''})
     out.sort(key=lambda r: r['name'].lower())
     left = sorted(_departed(turnover, pins).values(), key=lambda d: d['name']) if turnover is not None else []
     resp = jsonify({'names': out, 'departed': left})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+@app.route('/api/team/outside', methods=['POST'])
+def team_outside():
+    """Mark someone on the PIN list Not in restaurant, or back ({name, on}):
+    on payroll but never in the restaurant (Tim, Dec 18 2026). They keep
+    their PIN and sign-in; every team list and count leaves them out.
+    Directors, the manager PIN and the Admin Team (who keep the team list)."""
+    if not session.get('manager'):
+        return jsonify({'error': 'Directors only.'}), 403
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    listed = next((v.get('name') for v in pins.values() if isinstance(v, dict) and _turnover_key(v.get('name')) == _turnover_key(name)), '')
+    if not listed:
+        return jsonify({'error': 'That name isn’t on the PIN list. Reload and try again.'}), 404
+    ref = db.reference(f'{OUTSIDE_PATH}/{_profile_key(listed)}')
+    if body.get('on'):
+        by = str((session.get('user') or {}).get('name') or 'Director').strip()[:80]
+        ref.set({'name': listed, 'by': by, 'at': int(time.time())})
+    else:
+        ref.delete()
+    print(f"[TEAM] not in restaurant: {'on' if body.get('on') else 'off'}")
+    _auth_changed()
+    resp = jsonify(dict(_turnover_out(), success=True))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3061,27 +3254,29 @@ TRAINING_NOW_SECONDS = 120
 _training_now_cache = {'data': None, 'at': 0.0, 'day': None}
 
 def _training_now(today=None):
-    """{people: [{name, day, side}], off: [names], plan: [...]}."""
+    """{people: [{name, day, side}], off: [names], plan: [...], firstWeeks: [{name, weeks}]}."""
     today = today or _turnover_today()
     c = _training_now_cache
     if (c['data'] is not None and c['day'] == today and c.get('src') is db.reference
             and time.monotonic() - c['at'] < TRAINING_NOW_SECONDS):
         return c['data']
     profiles = _profiles_all()
-    people, plan = None, []
+    people, plan, firsts = None, [], []
     try:
         if _ensure_cache():
             set_ups, rosters, history = _trainee_hours_live()
             people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
                                           plans=_trainee_plans())['people']
             plan = trainee_hours.plans_ahead(people, today)
+            # When each position's first week ends: a trainer after it isn't asked for.
+            firsts = [{'name': p['name'], 'weeks': p['firstWeeks']} for p in people if p.get('firstWeeks')]
     except Exception as e:
         print(f'[NEW HIRES] report not read: {type(e).__name__}')
-        people, plan = None, []
+        people, plan, firsts = None, [], []
     if people is None:          # the saved state isn't read yet: hire dates, as before
         people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
                   if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
-    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan)
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan, firstWeeks=firsts)
     c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
     return data
 
@@ -3123,7 +3318,7 @@ def setups_new_hires():
         return jsonify({'error': 'Not read, try again.'}), 503
     resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
                     'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'off': got['off'], 'plan': got['plan']})
+                    'off': got['off'], 'plan': got['plan'], 'firstWeeks': got.get('firstWeeks') or []})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3139,7 +3334,7 @@ def _onboarding_waiting():
     pins = db.reference(TEAM_PINS_PATH).get() or {}
     _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
     return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
-                              _profile_key)
+                              _profile_key, left=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)])
 
 @app.route('/api/team/onboarding', methods=['GET', 'POST'])
 def team_onboarding():
@@ -3160,9 +3355,20 @@ def team_onboarding():
             db.reference(f'{PROFILES_PATH}/{key}').set(onboarding.done(prof, today, by, int(time.time())))
             _profiles_changed()
             return jsonify({'ok': True})
+        if body.get('notNew'):
+            pins = db.reference(TEAM_PINS_PATH).get() or {}
+            listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+            name = listed.get(_turnover_key(body.get('name')))
+            if not name:
+                return jsonify({'error': f'{body.get("name") or "Someone"} isn’t on the PIN list.'}), 400
+            ref = db.reference(f'{PROFILES_PATH}/{_profile_key(name)}')
+            ref.set(onboarding.not_new(ref.get(), name, by, int(time.time())))
+            _profiles_changed()
+            print('[ONBOARDING] not new: 1')
+            body = {}
         rows = body.get('people') if isinstance(body.get('people'), list) else []
         rows = [r for r in rows if isinstance(r, dict)][:40]
-        if not rows:
+        if not rows and not (request.get_json(silent=True) or {}).get('notNew'):
             return jsonify({'error': 'Who are you setting up?'}), 400
         pins = db.reference(TEAM_PINS_PATH).get() or {}
         listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
@@ -3178,8 +3384,9 @@ def team_onboarding():
                 return jsonify({'error': f'{name}: {e}'}), 400
         for ref, rec in recs:
             ref.set(rec)
-        _profiles_changed()
-        print(f'[ONBOARDING] set up: {len(recs)}')
+        if recs:
+            _profiles_changed()
+            print(f'[ONBOARDING] set up: {len(recs)}')
     try:
         waiting = _onboarding_waiting()
     except Exception as e:
@@ -3459,7 +3666,7 @@ def _trainee_hours_upkeep(today):
         trainers[day] = rec
     return sorted(todo)
 
-def _new_hire_peas(pea):
+def _new_hire_peas(pea, notes=None, reader=None):
     """(pea_of, source) for New Hires: each new hire's PEAs, from Levelset
     itself when it answers (the PEA Scores page's read, kept 90 seconds), so
     a shift's PEA shows without anyone syncing; else the last sync saved in
@@ -3467,24 +3674,38 @@ def _new_hire_peas(pea):
     (pea_mine.match_name: a link made in Name Matching, the same name, else
     one loose match and only one), so a PEA never lands on the wrong person
     (the Nov 24 2026 mix-up). Tim, Dec 3 2026: "verify if a pea was
-    completed for their corresponding shifts"."""
+    completed for their corresponding shifts".
+
+    notes: the rater's notes, handed in only for someone My PEAs lets read
+    them (_pea_reads_notes; Tim, Dec 17 2026: "attach the score and notes
+    from the PEA"). Each goes on its rating the way My PEAs puts it there
+    (pea_mine.history_for), never on the reader's own ratings."""
     pea = pea if isinstance(pea, dict) else {}
     aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
     token = levelset_sync.configured_token()
     live = _pea_board_ratings(token)[0] if token else None
+
+    def with_notes(name, who, got):
+        if not notes or not who or not got or (reader and _turnover_key(reader) in (_turnover_key(name), _turnover_key(who))):
+            return got
+        h = pea_mine.history_for(pea, who, live=live or (), notes=notes)
+        by = {(pea_mine._minute(r['at']), r['position'], r['rater']): r['note'] for r in h['ratings'] if r.get('note')}
+        return [r + (by.get((pea_mine._minute(r[0]), r[1], r[3] if len(r) > 3 else '')) or '',) for r in got]
+
     if live is not None:
         names = sorted({r['employee'] for r in live if r.get('employee')})
         def pea_of(name):
             who = pea_mine.match_name(name, names, aliases)
             got = sorted((r['at'], r['position'], r['overall'], r.get('leader') or '')
                          for r in live if who and r.get('employee') == who)
-            return {'name': who, 'ratings': got}
+            return {'name': who, 'ratings': with_notes(name, who, got)}
         return pea_of, 'levelset'
     ratings = pea.get('peaRatings') if isinstance(pea.get('peaRatings'), dict) else {}
     names = [n for n in (ratings.get('names') or []) if isinstance(n, str)]
     def saved_of(name):
         who = pea_mine.match_name(name, names, aliases)
-        return {'name': who, 'ratings': pea_mine.ratings_for(pea, name, with_rater=True) if who else []}
+        got = pea_mine.ratings_for(pea, name, with_rater=True) if who else []
+        return {'name': who, 'ratings': with_notes(name, who, got)}
     return saved_of, ('saved' if names else None)
 
 @app.route('/api/newhires/hours')
@@ -3515,11 +3736,22 @@ def new_hire_hours():
             off = list(roster_off_api.fold(store.events.values()).values())
         except roster_off_api.Unavailable:
             pass
-    pea_of, pea_source = _new_hire_peas(pea)
+    # The rater's note on each PEA (Tim, Dec 17 2026), for those My PEAs
+    # lets read notes: Trainers and up, never on their own ratings.
+    me = _seen_me()
+    reads = _pea_reads_notes(me)
+    notes = None
+    if reads:
+        live_notes = []
+        if levelset_sync.configured_token():
+            live_notes = list(_pea_board_cache.get('notes') or [])
+        notes = live_notes + list(_pea_saved_notes())
+    pea_of, pea_source = _new_hire_peas(pea, notes=notes, reader=(me or {}).get('name') if me and not (me['id'] == 'director' and not me.get('seen')) else None)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
                                off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
                                pairs=_train_pairs(), kept_trainers=kept_trainers)
     out['today'] = today
+    out['peaNotes'] = bool(reads)
     resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -4541,7 +4773,7 @@ def _stuck_clean(rec):
     out = {'kind': rec['kind']}
     if rec.get('role') in HEALTH_ROLES:
         out['role'] = rec['role']
-    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400)):
+    for k, n in (('view', 80), ('device', 80), ('size', 60), ('build', 20), ('at', 200), ('top', 400), ('clock', 10)):
         v = rec.get(k)
         if isinstance(v, str) and v.strip():
             out[k] = v.strip()[:n]
@@ -4669,7 +4901,26 @@ def server_error(e):
     return jsonify({'error': 'Internal server error'}), 500
 
 # ===== FORMS (forms_api.py; Tim, Oct 21 2026) =====
-forms_api.register(app, _client_ip)
+def _cert_set_level(name, level):
+    """A Certification Review's approval (Tim, Dec 18 2026): set `name`'s
+    level on Profiles the way Profiles' own Level does (team_extras
+    LEVELS_PATH, the same key), or take it off with None. Returns the level
+    that was set before, so taking the approval back puts it back."""
+    import team_extras as _te
+    r = db.reference(f'{_te.LEVELS_PATH}/{_profile_key(name)}')
+    cur = r.get()
+    was = cur.get('level') if isinstance(cur, dict) else None
+    if level:
+        me = _pass_me()
+        who = (me or {}).get('name') or 'Director'
+        r.set({'name': name, 'level': level, 'by': who, 'at': int(time.time()), 'from': 'certification'})
+    else:
+        r.delete()
+    print(f'[FORMS] certification approved: level {level or "taken off"}')
+    return was
+
+
+forms_api.register(app, _client_ip, set_level=_cert_set_level)
 
 # ===== TASKS: THE PASS (Oct 28 2026) =====
 # Delegation for the leadership team on the Tasks tab (pass_api.py; the
@@ -4739,9 +4990,12 @@ def _pass_people():
         if isinstance(d, dict):
             add(str(d.get('name') or '').strip(), 'director')
     director_keys = _director_names()          # once, not per PIN (_pin_role reads the list each time)
+    outside = _outside_keys()
     for rec in (_auth_lists().get('pins') or {}).values():
         if isinstance(rec, dict):
             name = str(rec.get('name') or '').strip()
+            if _turnover_key(name) in outside and _name_key(name) not in director_keys:
+                continue
             add(name, 'director' if _name_key(name) in director_keys else _team_role(rec))
     return out
 
@@ -5018,7 +5272,8 @@ def _home_huddles():
 home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
-    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who)})
+    'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
+    'certs': lambda who=None: forms_api.certs_waiting(who)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"

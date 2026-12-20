@@ -242,8 +242,8 @@ class InStep(unittest.TestCase):
     def test_server_rules_match_the_definitions(self):
         out = subprocess.run(['node', os.path.join(ROOT, 'tools', 'forms_meta.js')], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), forms_api.BUILT_IN, 'run: node tools/forms_meta.js > forms_meta.json')
-        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['applicant', 'harassment_report', 'injury_report', 'termination'])
-        self.assertEqual(len(forms_api.BUILT_IN), 18)   # the Applicant Questionnaire, Dec 17 2026
+        self.assertEqual(sorted(k for k, m in forms_api.BUILT_IN.items() if m['sensitive']), ['applicant', 'certification', 'harassment_report', 'injury_report', 'termination'])
+        self.assertEqual(len(forms_api.BUILT_IN), 19)   # the Applicant Questionnaire and the Certification Review, Dec 17 2026
         # Two Connecteam forms added (Tim, Oct 23 2026): everyone can fill them in.
         for fid in ('clockout_exception', 'time_punch'):
             self.assertEqual((forms_api.BUILT_IN[fid]['audience'], forms_api.BUILT_IN[fid]['sensitive']), ('all', False))
@@ -651,6 +651,146 @@ class ApplicantQuestionnaire(Base):
                      'Kitchen team members must be 18 years of age or older.',
                      'drive.google.com/file/d/16uUPx6sDG9q9CfWE3Dxg1o7InZ6lE4kA'):
             self.assertIn(line, d)
+
+
+class CertificationReview(Base):
+    """Tim, Dec 17 2026: a form for certifying team members: their eval's
+    score, Pathway done, green on all PEAs, recommended to certify, their IDP,
+    and a picture of the paper evaluation. Leaders send it; it moves pay, so
+    directors and the Admin Team read it."""
+
+    ANSWERS = {'store': 'buda', 'employee': 'Jordan Testcase', 'level': 'cert_member', 'side': 'front', 'eval_date': '2026-12-17',
+               'eval_score': 2.7, 'pathway': True, 'peas': 'yes', 'recommend': 'yes',
+               'idp': 'Lead a lunch rush on iPOS.', 'name': 'Lee Lead'}
+
+    def test_leaders_send_it_and_directors_and_admin_read_it(self):
+        meta = forms_api.BUILT_IN['certification']
+        self.assertEqual((meta['audience'], meta['sensitive']), ('leaders', True))
+        self.assertEqual(meta['files'], {'': [['eval_photo', 'file', 4]]})
+        self.assertEqual(forms_api.default_access(meta, 'certification'), {'send': 'lead', 'read': 'admin'})
+        self.assertEqual(self.send(client(**MEMBER), 'certification', self.ANSWERS).status_code, 403)
+        r = self.send(client(**LEAD), 'certification', self.ANSWERS, {'eval_photo': [png()]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        sid = r.get_json()['id']
+        for who in (DIRECTOR, ADMIN):
+            self.assertIn(sid, [i['id'] for i in client(**who).get('/api/forms/submissions?formId=certification').get_json()['items']])
+        self.assertNotIn(sid, [i['id'] for i in client(**MANAGER).get('/api/forms/submissions?formId=certification').get_json()['items']])
+
+    def test_the_six_things_on_it(self):
+        d = read('static', 'forms', 'form-definitions.js')
+        block = d[d.index("id: 'certification'"):d.index("id: 'applicant'")]
+        for want in ("id: 'eval_score'", "id: 'pathway', type: 'yesno'", "id: 'peas'", "id: 'recommend'", "id: 'idp'",
+                     "id: 'eval_photo', type: 'file'"):
+            self.assertIn(want, block)
+
+
+class CertificationPass(Base):
+    """Tim, Dec 17 2026: a review with 2.5 or better, every required item yes
+    and ready to proceed tells the Admin Team someone passed and their pay
+    rate (and the rest) needs changing."""
+
+    def tearDown(self):
+        forms_api._changed()
+
+    def answers(self, **kw):
+        return dict(CertificationReview.ANSWERS, **kw)
+
+    def test_the_rule(self):
+        r = forms_api.cert_result
+        self.assertTrue(r(self.answers())['passed'])
+        self.assertTrue(r(self.answers(eval_score=2.5))['passed'])
+        self.assertEqual(r(self.answers(eval_score=2.49))['missing'], ['score'])
+        self.assertEqual(r(self.answers(eval_score=''))['missing'], ['score'])
+        self.assertEqual(r(self.answers(pathway=False))['missing'], ['pathway'])
+        self.assertEqual(r(self.answers(peas='unrated', recommend='not_yet'))['missing'], ['peas', 'recommend'])
+        # The page says the same before it is sent.
+        d = read('static', 'forms', 'form-definitions.js')
+        for want in ('s < 2.5', "v.pathway !== true", "v.peas !== 'yes'", "v.recommend !== 'yes'"):
+            self.assertIn(want, d)
+
+    def sent(self, **kw):
+        r = self.send(client(**LEAD), 'certification', self.answers(**kw))
+        self.assertEqual(r.status_code, 200, r.get_json())
+        forms_api._changed()
+        return r.get_json()['id']
+
+    def test_a_pass_waits_on_the_admin_team_until_every_change_is_made(self):
+        sid, no = self.sent(), self.sent(eval_score=2.2)
+        self.assertTrue(TREE['forms']['subs']['certification'][sid]['passed'])
+        self.assertFalse(TREE['forms']['subs']['certification'][no]['passed'])
+        waiting = client(**ADMIN).get('/api/home/lines').get_json().get('certs')
+        self.assertEqual([c['id'] for c in waiting], [sid])
+        self.assertEqual(waiting[0]['name'], 'Jordan Testcase')
+        sub = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()
+        self.assertTrue(sub['cert']['passed'])
+        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'level'])
+        self.assertEqual(client(**ADMIN).get(f'/api/forms/submission/certification/{no}').get_json()['cert']['todo'], [])
+        url = f'/api/forms/submission/certification/{sid}/todo'
+        self.assertEqual(client(**LEAD).post(url, json={'item': 'pay', 'done': True}).status_code, 403)
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'nope', 'done': True}).status_code, 400)
+        self.assertEqual(client(**ADMIN).post(f'/api/forms/submission/certification/{no}/todo', json={'item': 'pay', 'done': True}).status_code, 400)
+        # The approval waits for the rest.
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'level', 'done': True}).status_code, 400)
+        r = client(**ADMIN).post(url, json={'item': 'pay', 'done': True}).get_json()
+        self.assertEqual(r['status'], 'seen')
+        self.assertEqual(r['todo'][0]['by'], 'Avery Office')
+        forms_api._changed()
+        self.assertEqual(len(forms_api.certs_waiting('admin')), 1)
+        r = client(**ADMIN).post(url, json={'item': 'level', 'done': True}).get_json()
+        self.assertEqual(r['status'], 'done')
+        rec = TREE['forms']['subs']['certification'][sid]
+        self.assertEqual(rec['history'][-1]['note'], 'Certification changes made')
+        forms_api._changed()
+        self.assertEqual(forms_api.certs_waiting('admin'), [])
+        self.assertIsNone(client(**LEAD).get('/api/home/lines').get_json().get('certs'))
+
+    def test_the_approval_makes_them_certified_on_the_hub(self):
+        """Tim, Dec 18 2026: once the Admin Team confirms, the person is
+        switched to the certified version of their position: their level on
+        Profiles, which their Next level card and stars read."""
+        sid = self.sent()
+        key = appmod._profile_key('Jordan Testcase')
+        TREE.setdefault('secure', {}).setdefault('teamLevels', {})[key] = {'name': 'Jordan Testcase', 'level': 'member'}
+        url = f'/api/forms/submission/certification/{sid}/todo'
+        client(**ADMIN).post(url, json={'item': 'pay', 'done': True})
+        r = client(**ADMIN).post(url, json={'item': 'level', 'done': True})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        lv = TREE['secure']['teamLevels'][key]
+        self.assertEqual((lv['level'], lv['from'], lv['by']), ('cert_member', 'certification', 'Avery Office'))
+        self.assertNotIn('was', json.dumps(r.get_json()))
+        # Nothing under it comes off while it's approved.
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'pay', 'done': False}).status_code, 400)
+        # Taken back: the level they had, and the ticket open again.
+        r = client(**ADMIN).post(url, json={'item': 'level', 'done': False}).get_json()
+        self.assertEqual(r['status'], 'in_progress')
+        self.assertEqual(TREE['secure']['teamLevels'][key]['level'], 'member')
+        # Someone with no level set before goes back to none.
+        sid2 = self.sent(employee='Riley Newname', level='cert_trainer')
+        url2 = f'/api/forms/submission/certification/{sid2}/todo'
+        client(**ADMIN).post(url2, json={'item': 'pay', 'done': True})
+        client(**ADMIN).post(url2, json={'item': 'level', 'done': True})
+        k2 = appmod._profile_key('Riley Newname')
+        self.assertEqual(TREE['secure']['teamLevels'][k2]['level'], 'cert_trainer')
+        client(**ADMIN).post(url2, json={'item': 'level', 'done': False})
+        self.assertNotIn(k2, TREE['secure']['teamLevels'])
+
+    def test_stars(self):
+        js = read('static', 'js', 'certification.js')
+        self.assertIn("CRT_STARS = {cert_member: 1, cert_trainer: 2, cert_lead: 3}", js)
+        self.assertIn('crtStars(p.level)', read('static', 'js', 'profiles.js'))
+        self.assertIn('crtStars(d.level)', read('static', 'js', 'profiles.js'))
+        self.assertIn('crtStars(apMine.level)', read('static', 'js', 'me-page.js'))
+
+    def test_wiring(self):
+        js = read('static', 'js', 'certification.js')
+        self.assertIn('/todo`', js)
+        self.assertIn("crtTicketCard(sub)", read('static', 'js', 'forms.js'))
+        self.assertIn('crtNeedsYou().forEach(add)', read('static', 'js', 'needs-you.js'))
+        self.assertIn("key: 'certifications'", read('static', 'js', 'bottom-nav.js'))
+        self.assertIn('open: detail', read('static', 'forms', 'forms-engine.js'))
+        page = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn('/static/js/certification.js', page)
+        self.assertIn('/static/css/certification.css', page)
 
 
 TRAINER = {'user': {'name': 'Morgan Sample', 'role': 'trainer'}, 'teamEnds': int(time.time()) + 3600}

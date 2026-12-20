@@ -27,6 +27,8 @@ Each part is left out, never an error, when its source can't be read.
 static/js/home-lines.js draws them. Tests: tests/test_home_lines.py.
 """
 import time
+
+import trainee_hours
 from datetime import date as _date, datetime, timedelta
 
 from flask import jsonify, request
@@ -132,7 +134,7 @@ def trainees_of(name, pairs, days, today_iso):
     has one. `days`: [{name, day}]. Names are as the pairs hold them (lower
     case); the phone matches them to its roster."""
     out, off = [], set()
-    pairs = pairs if isinstance(pairs, dict) else {}
+    pairs = trainee_hours.without_standing(pairs)   # the standing trainer is off for now
     for k, v in pairs.items():                       # today's picks win over the standing trainer
         parts = str(k).split('||')
         if len(parts) == 3 and parts[1] == today_iso:
@@ -213,6 +215,10 @@ def register(app, me, sources):
             part(out, 'trainees', lambda: sources['trainees'](name))
         if role == 'admin':
             part(out, 'forms', lambda: forms_waiting(seen))
+            # Passed Certification Reviews with changes still to make (forms_api.certs_waiting;
+            # read from the inbox's own one-minute copy, so never kept here).
+            if sources.get('certs'):
+                part(out, 'certs', lambda: sources['certs']('admin' if seen else None))
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)

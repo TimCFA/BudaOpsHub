@@ -417,11 +417,11 @@ function ptNextWord(steps){
 function ptHeadHtml(){
   const ups = pointsUploads.filter(u => u.quarter === ptQ());
   const last = ups[0] && ups[0].runDate, since = last ? Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5) : null;
-  const due = ptIsAdmin() && ptPane === 'todo' && !ptDetail && (since === null || since >= 7);
+  const due = ptLooksAdmin() && ptPane === 'todo' && !ptDetail && (since === null || since >= 7);
   return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
       <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
     ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
-    ${ptIsAdmin() ? '' : `<p class="acp-ro">${typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : 'You can look. The Admin Team keeps Points.'}</p>`}`;
+    ${ptIsAdmin() ? '' : `<p class="acp-ro">${ptViewingAdmin() ? 'View as the Admin Team: their page as they see it. A look only: nothing you tap here saves.' : typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : ptReadOnlyWhy()}</p>`}`;
 }
 
 function ptTabsHtml(n){
@@ -497,7 +497,7 @@ function ptChoicesHtml(e){
 
 // One step on a person's page. `n` its number; `now` the first one open.
 function ptStepHtml(x, n, now, name){
-  const admin = ptIsAdmin(), first = ptFirst(name);
+  const admin = ptLooksAdmin(), first = ptFirst(name);
   const head = (title, sub, cls) => `<li class="acp-stp ${cls || ''} ${now ? 'is-now' : ''}"><span class="acp-stp-n">${n}</span><div class="tr-grow"><b class="acp-stp-t">${title}</b>${sub ? `<span class="tr-meta">${sub}</span>` : ''}`;
   if(x.kind === 'note'){
     const m = x.note, d = ptReplyDrafts[m.id] || '';
@@ -534,7 +534,7 @@ function ptStepHtml(x, n, now, name){
 
 function ptPersonHtml(tm, s){
   const rec = s ? s.rec : (ptQuarterRecords()[tm] || {tmName: tm, events: []});
-  const total = s ? s.score.total : 0, lv = APS.ladderLevel(total), nx = APS.nextStep(total), admin = ptIsAdmin();
+  const total = s ? s.score.total : 0, lv = APS.ladderLevel(total), nx = APS.nextStep(total), admin = ptLooksAdmin();
   const name = APS.displayName(rec.tmName);
   const tone = total >= 50 ? 'is-bad' : total >= 20 ? 'is-warn' : total > 0 ? 'is-navy' : 'is-ok';
   const steps = ptStepsOf(tm);
@@ -586,14 +586,14 @@ function ptBoardHtml(){
   if(ptDetail && (sc[ptDetail] || ptQuarterRecords()[ptDetail])) return ptPersonHtml(ptDetail, sc[ptDetail]);
   const todo = ptTodoList(sc);
   return `${ptTabsHtml(todo.length)}${ptPane === 'everyone' ? ptEveryoneHtml(sc) : ptTodoHtml(todo)}
-    <nav class="acp-foot-links" aria-label="More">${ptIsAdmin() ? '<button type="button" data-pt-pane="add">Add points by hand</button>' : ''}<button type="button" data-pt-pane="memos">Memos</button>${ptIsAdmin() ? '<button type="button" data-pt-pane="upload">Punch reports</button><button type="button" data-pt-pane="settings">Settings</button>' : ''}</nav>`;
+    <nav class="acp-foot-links" aria-label="More">${ptLooksAdmin() ? '<button type="button" data-pt-pane="add">Add points by hand</button>' : ''}<button type="button" data-pt-pane="memos">Memos</button>${ptLooksAdmin() ? '<button type="button" data-pt-pane="upload">Punch reports</button><button type="button" data-pt-pane="settings">Settings</button>' : ''}</nav>`;
 }
 
 const PT_SUB_TITLES = {memos: 'Memos', upload: 'Punch reports', add: 'Add points by hand', settings: 'Settings'};
 function ptBodyHtml(){
   if(typeof APS === 'undefined') return '<p class="dir-empty">The points engine didn’t load. Reload the page.</p>';
   const banner = ptSettings().testMode ? `<p class="pt-test-banner" role="status"><b>Test run.</b> Nothing here counts. End it in Settings to wipe it and go live.</p>` : '';
-  if(!['todo', 'everyone', 'memos'].includes(ptPane) && !ptIsAdmin()) ptPane = 'todo';
+  if(!['todo', 'everyone', 'memos'].includes(ptPane) && !ptLooksAdmin()) ptPane = 'todo';
   let body;
   if(ptPane === 'memos' && ptMemoDraft) body = ptMemoFormHtml();
   else if(PT_SUB_TITLES[ptPane]){
@@ -625,6 +625,22 @@ function ptIsAdmin(){
   const u = typeof acUser !== 'undefined' ? acUser : null;
   return !!(u && u.name && u.role === 'admin');
 }
+// View as the Admin Team (Tim, Dec 19 2026: "I as the website architect
+// need to see what admin is seeing"): the page is drawn as the Admin Team
+// sees it, every button there, and nothing tapped saves: the steps that
+// write go through ptLookOnly, and a change to the saved points is put back
+// as every change is under View as (siMayChange, sign-in.js).
+const PT_WRITES = ['commit', 'sent', 'memo-save', 'add-go', 'rules-save', 'close-go', 'onteam', 'resolve', 'status', 'zero', 'test', 'test-end', 'team', 'team-lang', 'assign', 'restore', 'seen', 'reply', 'sheet-go'].map(a => `[data-pt-${a}]`).join(', ');
+function ptViewingAdmin(){
+  const u = typeof acUser !== 'undefined' ? acUser : null;
+  return !!(typeof vaActive === 'function' && vaActive() && u && u.role === 'admin');
+}
+function ptLooksAdmin(){ return ptIsAdmin() || ptViewingAdmin(); }
+function ptLookOnly(){
+  if(!ptViewingAdmin()) return false;
+  if(typeof showToast === 'function') showToast('View as: a look only. Nothing changes.');
+  return true;
+}
 // Who can open Admin → Points: the Admin Team and the owner, and directors
 // signed in by name to look (Tim, Dec 12 2026: "this will be an exclusively
 // admin tool"; directors read only was the build's recommendation). Never
@@ -635,6 +651,12 @@ function ptCanSee(){
   const u = typeof acUser !== 'undefined' ? acUser : null;
   if(!u || !u.name) return false;
   return u.role === 'director' || (u.role === 'admin' && typeof vaActive === 'function' && vaActive());
+}
+// Why this sign-in only looks (Dec 18 2026: the Admin Team, signed in by
+// their store Google account, came in as a director and couldn't edit).
+function ptReadOnlyWhy(){
+  const u = typeof acUser !== 'undefined' ? acUser : null;
+  return `${u && u.name ? escapeHtml(u.name) + ' is' : 'You’re'} signed in as a director, so you can look. The Admin Team keeps Points.`;
 }
 function ptWho(){ const u = typeof acUser !== 'undefined' ? acUser : null; return (u && u.name) || (typeof getInitials === 'function' ? getInitials() : ''); }
 
@@ -717,7 +739,7 @@ function ptModal(){
   return el;
 }
 function ptCloseSheet(){ ptSheet = null; const el = document.getElementById('pointsModal'); if(el) el.classList.remove('active'); }
-function ptOpenSheet(s){ if(!ptIsAdmin()) return; ptSheet = s; ptDrawSheet(); }
+function ptOpenSheet(s){ if(!ptLooksAdmin()) return; ptSheet = s; ptDrawSheet(); }
 function ptDrawSheet(){
   if(!ptSheet) return ptCloseSheet();
   const el = ptModal(), html = ptSheetHtml();
@@ -776,7 +798,7 @@ function ptPickRows(names, cur){
 }
 function ptSheetGo(){
   const s = ptSheet;
-  if(!s || !ptIsAdmin()) return;
+  if(!s || ptLookOnly() || !ptIsAdmin()) return;
   if(s.kind === 'remove'){
     if(!String(s.why || '').trim()){ s.err = 'Say why. It stays on their record.'; return ptDrawSheet(); }
     if(ptRemoveEvent(s.tm, s.id, s.why)){ saveState(); showToast('Removed. It stays on the record.'); }
@@ -1003,7 +1025,7 @@ ${memos ? `<h2>Memos on file</h2><ul>${memos}</ul>` : ''}${msgs ? `<h2>Messages 
 
 function ptEventRowHtml(tm, e, opts){
   const d = new Date(e.date + 'T12:00:00');
-  const rm = opts && opts.remove && e.type !== 'fix' && ptIsAdmin() ? `<span class="acp-acts"><button type="button" class="acp-link is-bad" data-pt-remove="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Remove</button></span>` : '';
+  const rm = opts && opts.remove && e.type !== 'fix' && ptLooksAdmin() ? `<span class="acp-acts"><button type="button" class="acp-link is-bad" data-pt-remove="${escapeHtml(e.id)}" data-pt-tm="${escapeHtml(tm)}">Remove</button></span>` : '';
   return `<li class="acp-ev ${e.pts < 0 ? 'is-credit' : ''}"><span class="acp-day"><b>${d.getDate()}</b><span>${d.toLocaleDateString('en-US', {month: 'short'}).toUpperCase()}</span></span>
     <span class="tr-grow"><b class="acp-ev-what">${escapeHtml(ptLabel(e))}${e.type === 'fix' && e.note ? `: ${escapeHtml(e.note)}` : ''}</b>${e.detail && e.detail !== ptLabel(e) ? `<span class="tr-meta">${escapeHtml(e.detail)}</span>` : ''}${rm}</span>
     <span class="acp-ev-pts ${e.pts < 0 ? 'is-credit' : ''}">${ptPts(e.pts)}</span></li>`;
@@ -1288,7 +1310,10 @@ document.addEventListener('click', e => {
   if(pane){ ptPane = pane.dataset.ptPane; ptDetail = ''; ptMemoDraft = null; ptConfirm = ''; ptAddForm.out = ''; ptRender(); window.scrollTo(0, 0); return; }
   const open = t.closest('[data-pt-open]');
   if(open){ ptFrom = ptPane === 'everyone' ? 'everyone' : 'todo'; ptDetail = open.dataset.ptOpen; ptRender(); window.scrollTo(0, 0); return; }
+  // View as the Admin Team: every step that writes stops here.
+  if(t.closest(PT_WRITES) && ptLookOnly()) return;
   const reply = t.closest('[data-pt-reply]');
+  if(reply && ptLookOnly()) return;
   if(reply && ptIsAdmin()){
     const id = reply.dataset.ptReply, text = String(ptReplyDrafts[id] || '').trim();
     if(text.length < 2){ showToast('Write a reply, or mark it read'); return; }
@@ -1297,6 +1322,7 @@ document.addEventListener('click', e => {
     return;
   }
   const seenB = t.closest('[data-pt-seen]');
+  if(seenB && ptLookOnly()) return;
   if(seenB && ptIsAdmin()){ seenB.disabled = true; ptPostNote('seen', {note: seenB.dataset.ptSeen}, () => showToast('Marked read')); return; }
   if(t.closest('[data-pt-back]')){ ptDetail = ''; ptRender(); return; }
   if(t.closest('[data-pt-cancel]')){ ptPending = null; ptRender(); return; }
@@ -1333,7 +1359,7 @@ document.addEventListener('click', e => {
   if(rm){ ptOpenSheet({kind: 'remove', tm: rm.dataset.ptTm, id: rm.dataset.ptRemove, why: ''}); return; }
   const back = t.closest('[data-pt-restore]');
   if(back){
-    if(ptIsAdmin() && ptRestoreEvent(back.dataset.ptTm, back.dataset.ptRestore)){ saveState(); showToast('Put back. It counts again.'); }
+    if(!ptLookOnly() && ptIsAdmin() && ptRestoreEvent(back.dataset.ptTm, back.dataset.ptRestore)){ saveState(); showToast('Put back. It counts again.'); }
     ptRender();
     return;
   }
@@ -1477,6 +1503,7 @@ document.addEventListener('change', async e => {
     return;
   }
   if(t.matches('[data-pt-add]')){ ptAddForm[t.dataset.ptAdd] = t.value; return; }
+  if(t.matches('[data-pt-team], [data-pt-assign], [data-pt-file]') && ptLookOnly()){ if(t.type === 'file') t.value = ''; ptRender(); return; }
   if(t.matches('[data-pt-team]')){
     const tm = t.dataset.ptTm, what = t.dataset.ptTeam;
     if(what === 'lang') ptSetLang(tm, t.value);

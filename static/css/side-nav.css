@@ -58,8 +58,49 @@ body{padding-left:var(--snav-w);}
 .snav-h-top:hover{background:var(--inset);}
 .snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}
 .snav-tog:hover .snav-chev{color:var(--text-primary);}
+/* The arrow sits in the middle of its button, so it ends where the "/" on
+   Find a page, a count and every other category's arrow end (Tim, Dec 18
+   2026: "less margin to the right of the down arrow on lists"). */
+.snav-tog .snav-chev{margin-left:0;}
 
 .snav-foot{margin-top:auto;padding-top:var(--sp-sm);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:var(--sp-2xs);}
+/* The dock: the Right now card and who's signed in, kept in sight at the
+   foot while the rest of the sidebar scrolls. */
+.snav-dock{position:sticky;bottom:calc(var(--sp-lg) * -1);z-index:1;margin:auto calc(var(--sp-md) * -1) calc(var(--sp-lg) * -1);padding:var(--sp-sm) var(--sp-md) var(--sp-md);background:var(--cfa-white);border-top:1px solid var(--border);}
+.snav-foot + .snav-dock{margin-top:var(--sp-sm);}
+
+/* A count says how it stands by its colour (Tim, Dec 19 2026, "A"): solid
+   red waits on you (the plain .snav-ct), washed red is open spots (Home's
+   own "open spots" tag), quiet is a plain count. */
+.snav-ct.is-open{background:var(--bad-fill);color:var(--bad-ink);}
+.snav-ct.is-quiet{background:transparent;color:var(--text-secondary);font-weight:600;}
+.snav-it.is-on .snav-ct.is-quiet{color:var(--cfa-white);}
+
+/* Right now: the daypart, who leads it, who's on and the next timer, a tap
+   to today's Set Ups. Off on Home, which says the same. */
+.snav-now{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-2xs);width:100%;margin-bottom:var(--sp-sm);padding:var(--sp-md);box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font:inherit;text-align:left;cursor:pointer;}
+.snav-now:hover{background:var(--inset-faint);border-color:var(--inset-line);}
+.snav-now-k{font-size:var(--fs-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);}
+.snav-now-big{font-family:var(--font-display);font-weight:700;font-size:var(--fs-h4);line-height:1.2;}
+.snav-now-big small{font-family:var(--font-ui);font-weight:500;font-size:var(--fs-small);color:var(--text-secondary);}
+.snav-now-ln{display:flex;align-items:center;gap:var(--sp-xs);font-size:var(--fs-meta);color:var(--text-secondary);}
+.snav-dot{flex:none;width:8px;height:8px;border-radius:999px;background:var(--text-secondary);}
+.snav-dot.is-good{background:var(--good);}
+.snav-dot.is-warn{background:var(--warn);}
+.snav-dot.is-bad{background:var(--bad);}
+
+/* Who's signed in, at the very foot; it stands in for the header's badge
+   and View as on a computer. */
+.snav-me{display:flex;align-items:center;gap:var(--sp-xs);}
+.snav-me-who{display:flex;align-items:center;gap:var(--sp-md);flex:1;min-width:0;min-height:44px;padding:0 var(--sp-xs);border:0;border-radius:10px;background:transparent;color:var(--text-primary);font:inherit;text-align:left;cursor:pointer;}
+.snav-me-who:hover{background:var(--inset);}
+.snav-me-who .snav-lb b{display:block;font-size:var(--fs-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;}
+.snav-me-who .snav-lb small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.snav-ini{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:999px;background:var(--cfa-navy);color:var(--cfa-white);font-size:var(--fs-small);font-weight:700;}
+.snav-ini.is-out{background:var(--inset-strong);color:var(--cfa-navy);}
+.snav-va{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-secondary);cursor:pointer;}
+.snav-va:hover{color:var(--cfa-navy);border-color:var(--inset-line);}
+.app > .hdr #initialsBadge,.app > .hdr #vaBtn{display:none !important;}
 .snav :focus-visible{outline:2px solid var(--ink-navy,var(--cfa-navy));outline-offset:-2px;}
 
 
@@ -94,6 +135,11 @@ body{padding-left:var(--snav-w);}
   .snav-cat .snav-items .snav-lb{display:block;}
   .snav-fly-h{display:block;padding:var(--sp-xs) var(--sp-md);font-size:var(--fs-label);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--eyebrow);}
   .snav-h-top .snav-it{width:44px;flex:none;}
+  .snav-ct.is-open,.snav-ct.is-quiet,.snav-now{display:none;}   /* the rail keeps the red ones */
+  /* No room for a name on the rail: the header keeps its badge and View as. */
+  .snav-dock{display:none;}
+  .app > .hdr #initialsBadge{display:inline-flex !important;}
+  .app > .hdr #vaBtn:not([hidden]){display:inline-flex !important;}
   .snav-cat.has-on > .snav-h,.snav-cat.has-on .snav-cat-go{background:var(--inset);}
 }
 /* A short window: the rail scrolls rather than run off the screen. */

@@ -321,5 +321,43 @@ button.th-cal-d{cursor:pointer;}
 .th-ps-trainers li.is-bad .th-ps-init{background:var(--bad-fill);color:var(--bad-ink);}
 .th-ps-trainers li.is-none .th-ps-n{color:var(--text-secondary);}
 .th-ps-sheet .th-peas-list{margin:0 0 12px;}
+.th-ps-got{display:flex;flex-wrap:wrap;gap:var(--sp-xs) var(--sp-sm);align-items:center;margin:0 0 var(--sp-md);font-size:var(--fs-small);color:var(--text-secondary);}
+.th-ps-got b{color:var(--text-primary);font-size:var(--fs-body);margin-right:var(--sp-xs);}
+.th-ps-got span{padding:2px var(--sp-sm);border-radius:999px;background:var(--inset-faint);}
 .th-ps-foot{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--text-tertiary);}
 @media (min-width:600px){ .th-cal-d{aspect-ratio:auto;height:54px;} }
+
+/* ----- Each PEA with its score and note (Tim, Dec 17 2026: "attach the
+   score and notes from the PEA"). The score is the board's tier chip; the
+   note reads as written, on the pale inset, a long one folded. */
+.th-pea-given{display:flex;flex-direction:column;gap:2px;}
+.th-pea-given + .th-pea-given{margin-top:var(--sp-sm);padding-top:var(--sp-sm);border-top:1px dashed var(--inset-line);}
+.th-pea-head{display:flex;align-items:center;gap:var(--sp-sm);}
+.th-peas-list .th-pea-head b,.th-pd .th-pea-head b{color:var(--text-primary);font-weight:700;}
+.th-pea-head .th-pea{flex:none;}
+.th-pea-note{margin:var(--sp-xs) 0 0;padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--inset);border-left:3px solid var(--inset-line);font-size:var(--fs-small);line-height:1.45;color:var(--text-primary);white-space:pre-line;overflow-wrap:anywhere;}
+.th-pea-note.is-long summary{display:block;list-style:none;cursor:pointer;font-weight:400;color:inherit;padding:0;}
+.th-pea-note.is-long summary::-webkit-details-marker{display:none;}
+.th-pea-note.is-long summary b{display:inline-block;margin-left:var(--sp-xs);color:var(--cfa-red);font-weight:700;}
+.th-pea-note.is-long[open] summary span{display:none;}
+.th-pea-note.is-long[open] summary b{margin:0;}
+.th-pea-note.is-long p{margin:var(--sp-xs) 0 0;}
+
+/* ----- A row a new hire, open on a tap, and Find a new hire (Tim, Dec 17
+   2026: "make each team member a dropdown ... a search for team member
+   option on that page"). */
+#newhiresRoot [hidden]{display:none !important;}
+.th-find{position:relative;display:flex;align-items:center;margin:0 0 var(--sp-md);}
+.th-find svg{position:absolute;left:var(--sp-md);color:var(--text-tertiary);pointer-events:none;}
+.th-find input{width:100%;min-height:44px;box-sizing:border-box;padding:0 var(--sp-md) 0 40px;border-radius:999px;border:1px solid var(--inset-line);background:var(--cfa-white);box-shadow:var(--card-shadow);font:500 var(--fs-lead) var(--font-ui);color:var(--text-primary);}
+.th-find input:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.th-top{width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.th-top:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:4px;border-radius:12px;}
+.th-top .th-name,.th-top .th-dayline,.th-top .th-rowline{display:block;}
+.th-top .th-dayline > span:first-child{flex:initial;}
+.th-rowline{margin-top:var(--sp-xs);font-size:var(--fs-small);color:var(--text-secondary);}
+.th-rowline em{font-style:normal;font-weight:700;color:var(--bad-ink);}
+.th-chev{flex:none;display:grid;place-items:center;width:28px;height:28px;color:var(--text-tertiary);}
+.th-person.is-open .th-chev svg{transform:rotate(180deg);}
+.th-person.is-shut{padding:var(--sp-md) var(--sp-lg);}
+.th-person.is-open > .th-top{margin-bottom:var(--sp-xs);}

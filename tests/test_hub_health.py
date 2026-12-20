@@ -290,5 +290,35 @@ class PageWiring(unittest.TestCase):
         self.assertNotIn('acUser.name', hh)                         # never a name
 
 
+class Download(unittest.TestCase):
+    """Tim, Dec 17 2026: "a way to download the information from the health
+    tab so i can just easily upload here to give you updates". One text file:
+    the page in words, then every count it was drawn from."""
+
+    def test_the_file(self):
+        import subprocess
+        out = subprocess.run(['node', os.path.join(ROOT, 'tests', 'hub_health_report_runner.js')],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        t = out.stdout
+        self.assertIn('Build abc1234', t)
+        self.assertIn('Saves landed: 15 · refused: 1 (1 × HTTP 400) · retried: 2', t)
+        self.assertIn('- Home: 5 (9 in the week)', t)
+        self.assertIn('Taps on buttons stopped working · manage · iPad · Directors', t)
+        self.assertIn('- Saved data, checks every 30 s: 3.0 MB · 900 calls', t)
+        self.assertIn('2026-12-16 | 4 | 10 | 1 | 2 | 3.0 MB | 2.0 MB', t)
+        raw = t.split('```json\n', 1)[1].split('\n```', 1)[0]
+        self.assertEqual(json.loads(raw)['days']['2026-12-17']['saves'], 5)   # every count, whole
+
+    def test_the_button(self):
+        hh = read('static', 'js', 'hub-health.js')
+        self.assertIn('data-hh-download>Download</button>', hh)
+        self.assertIn("if(e.target.closest('[data-hh-download]')) hhDownload();", hh)
+        # A phone or iPad gets the share sheet (Save to Files, the Claude app).
+        self.assertIn('navigator.share({files: [file], title: name})', hh)
+        self.assertIn('ops-hub-health-${toLocalISODate(new Date())}.txt', hh)
+        self.assertNotIn('acUser.name', hh)                         # never a name
+
+
 if __name__ == '__main__':
     unittest.main()

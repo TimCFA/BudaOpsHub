@@ -421,9 +421,24 @@ class PeaEachShift(unittest.TestCase):
                          [(3, '2026-12-03', ['Drinks 1/3'], ['Drinks 1/3']),
                           (2, '2026-12-02', ['Host'], []),
                           (1, '2026-12-01', ['OMD'], ['OMD'])])
-        self.assertEqual(mara['peaShifts'][2]['peas'][0], {'position': 'OMD', 'by': 'Rae Lund', 'at': '12:15'})
+        self.assertEqual(mara['peaShifts'][2]['peas'][0], {'position': 'OMD', 'by': 'Rae Lund', 'at': '12:15',
+                                                         'score': 1.8, 'tier': 'rise', 'label': 'On the Rise'})
         self.assertEqual(mara['peaMissing'], 1)
         self.assertEqual(mara['plan'][0]['pea']['score'], 1.8)      # the plan's PEA reads the same ratings
+
+    def test_every_pea_received_since_day_one_is_counted(self):
+        # Tim, Dec 18 2026: "track how many PEAs total they have received".
+        prof, set_ups, rosters = self.setup()
+        ratings = [('2026-11-20T12:00', 'OMD', 1.5, 'Rae Lund'),           # before Day 1: not theirs as a new hire
+                   ('2026-12-01T12:15', 'OMD', 1.8, 'Rae Lund'),
+                   ('2026-12-01T12:40', 'OMD', 2.0, 'Kit Moss'),           # two on one shift count twice
+                   ('2026-12-04T00:40', 'Drinks 1/3', 2.0, 'Kit Moss'),
+                   ('2026-12-04T11:00', 'Host', 2.2, 'Rae Lund')]          # today's counts too
+        out = TH.report(prof, set_ups, rosters, {}, {}, self.TODAY,
+                        pea_of=lambda n: {'name': 'Mara Ortiz', 'ratings': ratings}, pea_source='levelset')
+        mara = out['people'][0]
+        self.assertEqual(mara['peaReceived'], {'total': 4, 'positions': [['OMD', 2], ['Drinks 1/3', 1], ['Host', 1]]})
+        self.assertEqual(TH.pea_received([], '2026-12-01'), {'total': 0, 'positions': []})
 
     def test_any_position_counts_and_a_rating_before_4am_is_the_night_before(self):
         self.assertEqual(TH.pea_day('2026-12-04T03:59'), '2026-12-03')
@@ -432,7 +447,17 @@ class PeaEachShift(unittest.TestCase):
         self.assertIsNone(TH.pea_day('soon'))
         days = [{'day': 1, 'date': '2026-12-01', 'positions': [{'position': 'OMD', 'side': 'foh'}]}]
         got = TH.pea_shifts(days, [('2026-12-01T15:00', 'Host', 2.0)])       # no rater on an old row
-        self.assertEqual(got[0]['peas'], [{'position': 'Host', 'by': '', 'at': '15:00'}])
+        self.assertEqual(got[0]['peas'], [{'position': 'Host', 'by': '', 'at': '15:00',
+                                            'score': 2.0, 'tier': 'rise', 'label': 'On the Rise'}])
+
+    def test_each_pea_carries_its_score_tier_and_note_when_handed_one(self):
+        # Tim, Dec 17 2026: "attach the score and notes from the PEA".
+        days = [{'day': 1, 'date': '2026-12-01', 'positions': [{'position': 'OMD', 'side': 'foh'}]}]
+        got = TH.pea_shifts(days, [('2026-12-01T12:00', 'OMD', 2.75, 'Rae Lund', 'Greeted every car.'),
+                                   ('2026-12-01T15:00', 'Host', 1.2, 'Kit Moss', '')])
+        omd, host = got[0]['peas']
+        self.assertEqual((omd['score'], omd['tier'], omd['note']), (2.75, 'crushing', 'Greeted every car.'))
+        self.assertEqual((host['tier'], 'note' in host), ('notyet', False))      # no note, no key
 
     def test_no_levelset_name_shows_every_shift_without_one(self):
         prof, set_ups, rosters = self.setup()
@@ -501,6 +526,41 @@ class PeaEachShift(unittest.TestCase):
             pea_of, _ = appmod._new_hire_peas({'peaNameAliases': {'mara o': 'Mara Ortiz-Vega'}})
         self.assertEqual(pea_of('Mara O')['name'], 'Mara Ortiz-Vega')
 
+    def test_the_raters_note_goes_on_its_pea_for_a_reader_never_their_own(self):
+        # Tim, Dec 17 2026: "attach the score and notes from the PEA".
+        live = [{'at': '2026-12-01T12:00', 'employee': 'Mara Ortiz', 'leader': 'Rae Lund', 'position': 'OMD',
+                 'overall': 2.0, 'criteria': [2, 2, 2, 2, 2]},
+                {'at': '2026-12-02T12:00', 'employee': 'Mara Ortiz', 'leader': 'Kit Moss', 'position': 'Host',
+                 'overall': 3.0, 'criteria': [3, 3, 3, 3, 3]}]
+        notes = [{'at': '2026-12-01T12:00', 'employee': 'Mara Ortiz', 'position': 'OMD', 'leader': 'Rae Lund',
+                  'text': 'Read the screen before every car.'}]
+        with mock.patch.object(appmod.levelset_sync, 'configured_token', return_value='t'), \
+             mock.patch.object(appmod, '_pea_board_ratings', return_value=(live, 0, None)):
+            got = appmod._new_hire_peas({}, notes=notes, reader='Rae Lund')[0]('Mara Ortiz')['ratings']
+            self.assertEqual(got, [('2026-12-01T12:00', 'OMD', 2.0, 'Rae Lund', 'Read the screen before every car.'),
+                                   ('2026-12-02T12:00', 'Host', 3.0, 'Kit Moss', '')])
+            # Never the notes about the one reading.
+            own = appmod._new_hire_peas({}, notes=notes, reader='Mara Ortiz')[0]('Mara Ortiz')['ratings']
+            self.assertEqual([len(r) for r in own], [4, 4])
+            # No notes handed in (not a reader): as before.
+            self.assertEqual(len(appmod._new_hire_peas({})[0]('Mara Ortiz')['ratings'][0]), 4)
+
+    def test_the_route_hands_notes_only_to_those_who_read_them(self):
+        src = read('app.py')
+        route = src[src.index("def new_hire_hours"):src.index("@app.route('/api/newhires/plan'")]
+        self.assertIn('reads = _pea_reads_notes(me)', route)
+        self.assertIn("out['peaNotes'] = bool(reads)", route)
+        js = read('static', 'js', 'trainee-hours.js')
+        for bit in ('thPeaNoteHtml(e.note)', 'th-pea is-${thEsc(e.tier)}', 'TH_NOTE_FOLD'):
+            self.assertIn(bit, js)
+
+    def test_a_row_a_new_hire_and_a_find_box(self):
+        # Tim, Dec 17 2026: "make each team member a dropdown ... a search for team member".
+        js = read('static', 'js', 'trainee-hours.js')
+        for bit in ('data-th-toggle', 'aria-expanded="${open}"', 'data-th-find', 'thApplyFind()', "'No new hire named", 'thRowLine(p)'):
+            self.assertIn(bit.strip("'"), js)
+        self.assertIn('=== 1', js[js.index('const thIsOpen'):js.index('const thFold')])   # one new hire opens by itself
+
     def test_levelset_down_falls_back_to_the_last_sync(self):
         pea = {'peaRatings': {'names': ['Mara Ortiz', 'Rae Lund'], 'positions': ['OMD'],
                               'rows': [['2026-12-01T12:00', 0, 0, 1, 0, 0, 0, 0, 0, 0, 2.0]]}}
@@ -525,6 +585,11 @@ class TrainerOnTheDay(unittest.TestCase):
     pick first, else the standing trainer when both worked that side. Kept
     for good, since Set Ups' day picks go after two weeks. Names made up."""
     TODAY = '2026-12-04'
+
+    def setUp(self):
+        # The standing trainer is off for now (Dec 17 2026); checked here as it comes back.
+        p = mock.patch.object(TH, 'STANDING_TRAINER', True)
+        p.start(); self.addCleanup(p.stop)
 
     def rows(self, *names, side='foh'):
         return [[n, side, 'OMD', 120, 0] for n in names]
@@ -650,6 +715,14 @@ class Page(unittest.TestCase):
         tile = tile[:tile.index('</button>')]
         self.assertNotIn('is-bad', tile)
         self.assertIn("${p.peaMissing ? '' : ' is-good'}", tile)
+
+    def test_the_tile_leads_with_every_pea_received(self):
+        js = read('static', 'js', 'trainee-hours.js')
+        tile = js[js.index('tiles.push(`<button type="button" class="th-stat is-tap'):]
+        tile = tile[:tile.index('</button>')]
+        self.assertIn('<span class="th-stat-k">PEAs</span><b>${got}<small> received</small></b>', tile)
+        self.assertIn('${thPeaGotHtml(p)}', js)                       # by position on the sheet
+        self.assertIn("${thPlural(thPeaGot(p), 'PEA')} received`", js)  # and on the shut row
 
     def test_wired_like_our_team(self):
         nav, bn = read('static', 'js', 'navigation.js'), read('static', 'js', 'bottom-nav.js')

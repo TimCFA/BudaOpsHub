@@ -16,6 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
+import trainee_hours as th  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 js = lambda name: open(os.path.join(ROOT, 'static', 'js', name), encoding='utf-8').read()
@@ -142,7 +143,10 @@ const out = JSON.parse(casesJson).map(c => {
     siMayChange: () => !!c.editor, setupHistoryDateCutoff: () => '2026-11-17',
     suLeaderRole: (s, d, n) => (c.roles || {})[n] || null, peaStrengthByPerson: () => ({})};
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
+  // The standing trainer is off for now (Dec 17 2026); these cases check it
+  // as it comes back with the switch on, unless a case says `standingOff`.
+  const src = fs.readFileSync(file, 'utf8');
+  vm.runInContext(c.standingOff ? src : src.replace('const NH_STANDING_SHOWN = false;', 'const NH_STANDING_SHOWN = true;'), ctx);
   vm.runInContext(`trainPairs = ${JSON.stringify(c.pairs || {})}`, ctx);
   return vm.runInContext(c.op, ctx);
 });
@@ -208,6 +212,26 @@ class Pairing(unittest.TestCase):
         self.assertEqual(r[3], '')    # someone who can't change the set up sees nothing
         self.assertEqual(r[4], '')
 
+    def test_pairing_takes_the_trainer_off_a_spot_of_their_own(self):
+        # Tim, Dec 19 2026: a trainer paired with a new hire on OMD and also
+        # on Bagging confused the team; paired is their position, so their
+        # own spot in the daypart is let go (a hand-off keeps the other name).
+        pa = {'foh||2026-12-01||Lunch||OMD 1': 'Maria Lopez', 'foh||2026-12-01||Lunch||DT Bagger 1': 'Devon Hart',
+              'foh||2026-12-01||Lunch||Drinks 1': 'Avery Brooks/Devon Hart', 'foh||2026-12-01||Lunch||Lead Captain': 'Devon Hart',
+              'foh||2026-12-01||Dinner||FC Bagger': 'Devon Hart'}
+        op = """suCurrentDaypart = () => ({dp: {name: 'Lunch'}}); suEvalKey = (s, d, n) => [s, d, n].join('||'); SU_LEAD_CAPTAIN = 'Lead Captain';
+            const left = nhTakeOffOwnSpot('foh', '2026-12-01', 'Maria Lopez', 'Devon Hart'); JSON.stringify([left, posAssignments])"""
+        left, after = json.loads(pair([{'foh': FOH, 'onShift': ON, 'pa': pa, 'op': op}])[0])
+        self.assertEqual(left, 'DT Bagger 1')
+        self.assertNotIn('foh||2026-12-01||Lunch||DT Bagger 1', after)
+        self.assertEqual(after['foh||2026-12-01||Lunch||Drinks 1'], 'Avery Brooks')
+        self.assertEqual(after['foh||2026-12-01||Lunch||OMD 1'], 'Maria Lopez')
+        self.assertEqual(after['foh||2026-12-01||Lunch||Lead Captain'], 'Devon Hart')   # Lead Captain also works a spot
+        self.assertEqual(after['foh||2026-12-01||Dinner||FC Bagger'], 'Devon Hart')     # another daypart is untouched
+        src = js('new-hires.js')
+        click = src[src.index('function nhPairClick('):]
+        self.assertIn("nhTakeOffOwnSpot(currentPosSection, date, trainee, pick.dataset.nhPair)", click)
+
     def test_team_leads_train_too(self):
         roles = {'Devon Hart': 'Trainer', 'Avery Brooks': 'Team Lead'}
         r = pair([
@@ -264,6 +288,22 @@ class Pairing(unittest.TestCase):
         self.assertIn('slots.filter(held).length + sharing', board)            # in the daypart's count
         self.assertIn('shadowing.forEach(n => placedNames.add(lo(n)))', js('setup-fill.js'))   # Fill leaves them
 
+    def test_the_standing_trainer_is_off_for_now(self):
+        # Tim, Dec 17 2026: "we probably don't need that functionality at all for the moment".
+        self.assertIn('const NH_STANDING_SHOWN = false;', js('new-hires.js'))
+        self.assertIs(th.STANDING_TRAINER, False)
+        std = {'std||maria lopez': 'Devon Hart', 'foh||2026-12-01||maria lopez': 'Avery Brooks'}
+        r = pair([
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'pairs': {'std||maria lopez': 'Devon Hart'}, 'op': WHO},
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'pairs': std, 'op': "pruneTrainPairs(); JSON.stringify(trainPairs)"},
+            {'standingOff': True, 'foh': FOH, 'onShift': ON, 'roles': {'Devon Hart': 'Trainer'}, 'pairs': {'foh||2026-12-01||maria lopez': 'Devon Hart'},
+             'op': "nhPairSheetHtml('foh', '2026-12-01', 0, 'Maria Lopez') + nhTrainerSheetHtml('foh', '2026-12-01', 0, 'Devon Hart')"},
+        ])
+        self.assertIn(r[0], (None, 'null'))   # never read
+        self.assertEqual(json.loads(r[1]), {'foh||2026-12-01||maria lopez': 'Avery Brooks'})   # a left-over one is cleared
+        self.assertNotIn('nh-pair-keep', r[2]); self.assertNotIn('data-nh-std', r[2]); self.assertNotIn('30 days', r[2])
+        self.assertEqual(th.day_trainers(std, [['Maria Lopez', 'foh'], ['Devon Hart', 'foh']], '2026-12-02'), [])
+
     def test_a_paired_trainer_isnt_offered_for_another_spot(self):
         # Tim, Dec 17 2026: Leland, paired with Samuel, could still be placed on another spot.
         key = 'foh||2026-12-01||Lunch'
@@ -289,7 +329,7 @@ class Pairing(unittest.TestCase):
         self.assertIn('trainPairs', appmod.STATE_SECTIONS['setups'])
         self.assertIn('trainPairs', appmod.LEAD_ONLY_KEYS)   # Team Leads and up, enforced by the server
         self.assertIn("'trainPairs'", js('storage.js'))
-        self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
+        self.assertIn('nhPairSheetHtml(section, date, dpIndex, t.names[0], slot)', js('setups-sheet.js'))
         self.assertIn('nhTrainerSheetHtml(section, date, dpIndex, t.names[0])', js('setups-sheet.js'))
         self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
 
@@ -505,3 +545,52 @@ class PlanOnSetUps(unittest.TestCase):
         self.assertIn("nhPlanTagHtml(section, date, n, t.slot, 'pick')", sheet)
         self.assertIn("p.name, currentPosName, 'pick')", js('daypicker-and-positions.js'))
         self.assertIn("'Plan': 'Plan'", js('spanish.js'))
+
+
+FIRST_WEEKS = [{'name': 'Maria Lopez', 'weeks': [{'side': 'foh', 'position': 'iPOS', 'until': '2026-12-06'},
+                                                  {'side': 'foh', 'position': 'Bagging', 'until': '2026-12-13'}]}]
+PEA_RULES = "peaPositionsForSlot = (s, slot) => /zone/i.test(slot) ? [] : /ipos/i.test(slot) ? ['iPOS'] : /bagger/i.test(slot) ? ['Bagging'] : [];"
+
+
+class TrainerOnlyTheFirstWeek(unittest.TestCase):
+    """Tim, Dec 18 2026: "once an in training team member moves past their
+    first week of training in a position they no longer need to be assigned
+    a trainer for that position"."""
+
+    def run_on(self, date, slot, op):
+        key = f'foh||{date}||Lunch'
+        foh = {date: [{'name': 'Maria Lopez', 'training': True}, {'name': 'Devon Hart'}, {'name': 'Avery Brooks'}]}
+        recent = {'asOf': date, 'people': [], 'recent': [], 'off': [], 'plan': [], 'firstWeeks': FIRST_WEEKS}
+        return pair([{'foh': foh, 'onShift': ON, 'editor': True, 'roles': {'Devon Hart': 'Trainer'},
+                      'pa': {f'{key}||{slot}': 'Maria Lopez'}, 'standingOff': True,
+                      'op': PEA_RULES + f"nhRecent = {json.dumps(recent)};" + op.replace('KEY', key).replace('DATE', date).replace('SLOT', slot)}])[0]
+
+    def test_the_row_stops_asking_once_the_week_is_over(self):
+        note = "nhPairNoteHtml('foh', 'DATE', 0, 'KEY', ['Maria Lopez'])"
+        self.assertIn('Pair a trainer', self.run_on('2026-12-06', 'iPOS 3', note))     # the Sunday ending it: still asked
+        self.assertEqual(self.run_on('2026-12-07', 'iPOS 3', note), '')                # past it on iPOS
+        self.assertIn('Pair a trainer', self.run_on('2026-12-07', 'FC Bagger', note))   # Bagging's first week still running
+        self.assertIn('Pair a trainer', self.run_on('2026-12-07', 'Host', note))        # never worked Host: asked
+
+    def test_the_sheet_folds_the_trainers_behind_one_line(self):
+        sheet = "nhPairSheetHtml('foh', 'DATE', 0, 'Maria Lopez', 'SLOT')"
+        past = self.run_on('2026-12-07', 'iPOS 3', sheet)
+        self.assertIn('Past their first week on iPOS. No trainer needed.', past)
+        self.assertIn('Pair a trainer anyway', past)
+        self.assertIn('data-nh-pair="Devon Hart"', past)        # still a tap away
+        self.assertNotIn('Past their first week', self.run_on('2026-12-05', 'iPOS 3', sheet))
+
+    def test_a_trainer_picked_anyway_still_pairs(self):
+        r = self.run_on('2026-12-07', 'iPOS 3', "nhPair('foh', 'DATE', 'Maria Lopez', 'Devon Hart'); JSON.stringify(nhTrainerFor('foh', 'DATE', 0, 'Maria Lopez'))")
+        self.assertEqual(json.loads(r)['name'], 'Devon Hart')
+
+    def test_the_server_sends_when_each_first_week_ends(self):
+        days = [{'date': '2026-12-02', 'positions': [{'side': 'foh', 'position': 'iPOS'}]},
+                {'date': '2026-12-04', 'positions': [{'side': 'foh', 'position': 'OMD'}, {'side': 'foh', 'position': th.NOT_PLACED}]},
+                {'date': '2026-12-09', 'positions': [{'side': 'foh', 'position': 'Drinks 1/3'}]}]
+        weeks = [{'position': 'iPOS', 'from': '2026-11-30', 'flex': False},
+                 {'position': 'Drinks 1/3', 'from': '2026-12-07', 'flex': False},
+                 {'position': 'OMD', 'from': '2026-12-14', 'flex': False},       # worked once before its week
+                 {'position': th.WEAKEST, 'from': '2026-12-21', 'flex': True}]
+        got = {w['position']: w['until'] for w in th.first_weeks('foh', days, weeks)}
+        self.assertEqual(got, {'iPOS': '2026-12-06', 'Drinks 1/3': '2026-12-13', 'OMD': '2026-12-20'})

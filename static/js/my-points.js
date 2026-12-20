@@ -42,6 +42,7 @@ function mptLoad(force){
       mptData = d && Array.isArray(d.events) ? d : null;
       if(typeof mpShown !== 'undefined' && mpShown && typeof mpDraw === 'function') mpDraw();
       if(mptView) mptDraw();
+      if(typeof pfRenderIfShown === 'function') pfRenderIfShown();   // the profile's At a glance
     })
     .catch(() => {});
 }

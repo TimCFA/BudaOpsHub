@@ -200,9 +200,10 @@ saying it ("time punch", "my schedule") goes in `find`.
 Needs you (Tim, Dec 13 2026: "5. Yes", then "Build it as mocked up";
 `static/js/needs-you.js`, prefix `ny`, "Needs you" in theme-cfa.css): one
 list of what waits on the person holding the phone, `/needs-you`. Nothing
-new on Home: the way in is one row atop Hub while something waits
-(`nyHubRow`, red on its edge when something is red) and its count on the
-bar's Hub tab (`needCount` in bottom-nav.js). No new data: Home's own card
+new on Home: the way in is a pill at Hub's foot while something waits
+(`nyHubFoot`, red when something is red; Tim, Dec 19 2026: "let's get rid
+of the needs you card at the top") and its count on the bar's Hub tab
+(`needCount` in bottom-nav.js). No new data: Home's own card
 (`rnCardFor`: a red or amber banner, lines with an `RN_NEEDS` tone, a
 leader's zones with nobody, the orderers' hospitality order), the Admin
 Team's Forms inbox count (`hlFormsWaiting`), Admin's counts
@@ -230,7 +231,22 @@ into the page as a touch screen's does (Dec 15 2026: it ended in a hard line). U
 go-tos left out, and a category's pages open beside it on hover or focus.
 Set Ups and the Schedule Builder, which take the screen's whole width
 from 1160px, take the width beside it (Dec 15 2026: they slid under it),
-and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. A touch screen
+and Needs you is never also a go-to. It is drawn by the same `can()` as Hub and the bar. Counts, Right now and
+you (Tim, Dec 19 2026: of three ideas from other apps' sidebars he took
+A, "but let's move needs you to the bottom of its section"; project files,
+`sidebar-ideas/`): Needs you is the last of Home, Set Ups, Lists, Waste;
+a row's count says how it stands (solid red waits on you, washed red is
+Set Ups' open spots now, quiet grey a plain count such as Lists' "4 of 9"
+zones at the handoff that's up); for a leader on the floor (Team Leads,
+directors, the manager PIN, never the Admin Team) while the store is open
+a Right now card (the daypart, its Lead Captain, Front and Kitchen on,
+open spots, the next or late timer; a tap opens Set Ups) sits above who's
+signed in (initials, name, role, View as) in a dock kept in sight at the
+foot (`sideFloor`, `sideNowCard`, `sideMe`); the card is off on Home,
+which says the same. Read from Home's own helpers in right-now.js, nothing
+new asked of the server. The person stands in for the header's badge and
+View as on a computer; the rail has no dock and keeps them in the header.
+A touch screen
 (hover:none and pointer:coarse) never gets it: the bar stays. The old tab
 row stays in the page, hidden, for the code that presses its tabs
 (`launchShowTab`). English only (leaders' computers). Tests:
@@ -296,8 +312,9 @@ columns from 900px (`hubColumns`, each group to the shortest) and one on a
 phone in the groups' order; since Dec 19 2026 (Tim: "I find it hard to locate what i need on the hub
 page"; he picked A of the mock-ups, project files `hub-scan/`) a page is one line, its icon and
 name (what it is for only on search results, the Spanish only on the kitchen's side), the groups in
-one fixed order in four columns from 900px (`HUB_COLS`) and two across on a phone; Manage, Feedback and Dark mode in a small row at
-the foot. A page added later lands in a group by its `PAGES` group
+one fixed order in four columns from 900px (`HUB_COLS`) and two across on a phone; Needs you, Feedback and Dark mode in a small row at
+the foot; Manage is the first go-to for whoever opens it (Tim, Dec 19
+2026: "I personally need manage higher on the page"). A page added later lands in a group by its `PAGES` group
 (`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules
 activateView keeps (`can()` in bottom-nav.js; keep the two in step). Every page
@@ -397,6 +414,26 @@ removes. Require sign-in is a switch that says On / Off, store devices are
 rows with Remove in words, and the sign-in sheet says "Sign in" until
 someone is. Tests: TheLook in `tests/test_team_list.py`.
 
+Off-site (Tim, Dec 18 2026: "we should probably have a label for
+people that are not in restaurants", like Katherine Gomez, the marketing
+consultant on payroll; the Admin Team keeps its own role; he picked the
+shorter "Off-site" over "Not in restaurant" the same night, and since it is
+"exceptionally rare", "still a functionality but not really a pronounced
+one", never part of onboarding): a quiet "Mark off-site" link at the foot of
+an open Team Member, Trainer or Team Lead row on Team and sign-in, beside
+Done ("Back in the restaurant" on an off-site row; `.tl-quiet`), asked once
+on `hubConfirm`. The mark is
+kept apart from the PIN list under `secure/notInRestaurant` (app.py
+`OUTSIDE_PATH`, `/api/team/outside`, `_outside_keys`, read with the auth
+lists), so a PIN report never wipes it. They keep their PIN and sign-in;
+`/api/team/names`, `_pass_people` (Profiles, Tenure, Celebrate, Points,
+PEAs, View as), the headcount and turnover counts and Onboarding leave them
+out; Team and sign-in lists them last under their own heading. Directors,
+the manager PIN and the Admin Team set it. Tests:
+`tests/test_not_in_restaurant.py`. On Onboarding each person waiting also
+has "Not a new hire" (`onboarding.not_new`: set up, not in training, no hire
+date guessed).
+
 Add a team member (Tim, Dec 9 2026: "Is there an easy way to add individual
 team members when they're hired for easy onboarding? Or do i have to just
 upload a new pin list"): Profiles → Team's "Add and bring in" card, and a
@@ -418,6 +455,37 @@ PIN optional (it goes on the PIN list as a Team Member's, and the Directors
 list, which the page saves, makes it sign in as a director); Team and
 sign-in has no Add a director of its own, and the Google accounts card's
 button says Add Google account. Tests: `tests/test_team_add.py`.
+
+## Profiles
+
+A person's profile is the deep dive the support team needs to run the
+restaurant from off site (Tim, Dec 18 2026), never today's floor: no
+"Today" spot or shift on its banner and no week of shifts on it (Set Ups
+and the Schedule have those). Its tabs say what is in them: Overview,
+PEAs and training (PEA by position, My PEAs, a trial, the first 60 days,
+badges), and for directors and the Admin Team HR file (attendance,
+employment details, level, points, PTO, notes). Badges are not an At a
+glance tile, only their card on PEAs & training (a point of pride, not an
+admin fact). At a glance (Tim, Dec 18 2026) is the admin facts: Position
+(which says certified or not), time with us and the hire date, the food
+handler permit (own profile, directors and the Admin Team) and time and
+attendance points this quarter (`pfPointsTile`: your own from
+`/api/me/points`, anyone's for directors and the Admin Team; it replaced
+leaders' Off the roster count, Tim the same day); the Next level steps head PEAs & training, naming
+the PEAs still to get there (`pfPeaToGo`). The keys stay `growth` and
+`record` (`pfOpenMine('growth')`). Tests: `tests/test_profiles.py`.
+
+Pay rate (Tim, Dec 19 2026: "just directors and up for now until we
+finalize who is at what pay rate. I don't want them to see an inaccurate
+number"): the first card on the HR file (`static/js/pay-rate.js`, prefix
+`pay`, `static/css/pay-rate.css`; app.py `/api/team/pay`): the rate in
+force, one dated ahead as Next, and every change with its start date, a
+reason (`PAY_REASONS`; Other needs a note) and who entered it; Remove is
+for a mistake. A director signed in or the owner reads and enters it
+(`_pay_access`, `payShown`); never the Admin Team, the shared manager PIN,
+the person or under View as. Kept under `secure/payRates`, never in
+`teamProfiles` (the Admin Team reads that) or a saved-state section.
+Tests: `tests/test_pay_rate.py`.
 
 ## Onboarding a new team member
 
@@ -989,6 +1057,42 @@ name never fills the applicant's. The words are the Google form's; the
 women's and men's pant and belt sizes show after one pick (`fit`). Tests:
 ApplicantQuestionnaire in `tests/test_forms.py`.
 
+## Certification Review
+
+One of the Forms (Tim, Dec 17 2026: "a form for certifying team members"):
+`certification` in form-definitions.js, under Team & HR. The leader's record
+that someone is ready for certified pay: who and as what (Certified Team
+Member, Trainer, Team Lead, Director; Front or Kitchen for a Team Member),
+1. the evaluation's overall score on the 3-point scale and a picture of the
+paper evaluation (photo or PDF, four at most), 2. Pathway done (if not,
+which are open), 3. green on every PEA (typed: the profile's Next level card
+shows it), 4. ready to proceed or not yet, 5. areas to focus on (IDP), then
+the leader's name. Team Leads and up send it; sensitive, read by directors
+and the Admin Team (`ADMIN_READS_SENSITIVE`), not the shared manager PIN;
+Manage → Forms can change both. English only.
+
+The pass and the Admin Team (Tim, Dec 17-18 2026: 2.5 or better, every
+required item yes and ready to proceed "sends to the admin team a
+notification of sorts"; "once the admin team completes their portion and
+confirms ... it will officially switch that team member over to the
+certified version of their position"): the server decides the pass when it
+is sent (`cert_result`, `passed` on the record; the form says the same
+before it is sent, `certMissing`). A pass waits for the Admin Team as one
+row on Needs you and a count on Admin (`crtNeedsYou`, the `certifications`
+row in `ADMIN`, both from `certs` on `/api/home/lines`; never Home), and its
+ticket in Forms → Inbox carries the changes to make (`CERT_TODO`, the card
+`crtTicketCard` in static/js/certification.js): the pay rate for the next
+pay period, then the approval, always last and only once the rest are done.
+The approval sets their level on Profiles (`set_level`, app.py
+`_cert_set_level`, the same record Profiles' own Level writes, marked
+`from: certification`) and moves the ticket to Done; taken back, the level
+they had returns and the ticket reopens. Their profile's Next level card
+then shows the next role and its steps (team_extras.py `NEXT_LEVEL`), and
+stars sit by their name on Profiles, their profile and the Me menu
+(`crtStars`: one for a Certified Team Member, two for a Certified Trainer,
+three for a Certified Team Lead). Tests: CertificationReview and
+CertificationPass in `tests/test_forms.py`.
+
 ## Hospitality Supplies
 
 The hospitality kits' supplies (Tim, Dec 6 2026, from the Admin Team's
@@ -1421,7 +1525,7 @@ Tests: Compare in `tests/test_team_pea.py`.
 
 ## My PEAs
 
-Every rating of one person on their profile's Growth tab (Tim, Dec 13
+Every rating of one person on their profile's PEAs and training tab (Tim, Dec 13
 2026: "Do we have functionality for team members to deep dive on all their
 own personal PEAs"; `static/js/pea-history.js`, prefix `ph`,
 `static/css/pea-history.css`, app.py `/api/pea/history`,
@@ -1477,10 +1581,24 @@ for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
 
 ## Accountability Points
 
+The Admin Team on Google (Dec 18 2026: the Admin Team asked to edit Points
+"like the artifact" and could only look): a store-domain Google sign-in was
+always a director, and directors only read Points. A Google sign-in whose
+name is an Admin Team member's on the PIN list now signs in as the Admin
+Team under the PIN list's name (`_admin_team_name` in app.py; never the
+owner, never someone the Directors list names), and the owner can list a
+Google account as Director or Admin Team (Team and sign-in → Accounts,
+`GOOGLE_ROLES`). Tests: GoogleSignInTest in `tests/test_accounts.py`.
+View as the Admin Team (Tim, Dec 19 2026: "I as the website architect need
+to see what admin is seeing"): Points is drawn as the Admin Team sees it,
+every button there (`ptViewingAdmin`, `ptLooksAdmin` for drawing), and a
+tap on anything that writes says "View as: a look only. Nothing changes."
+(`ptLookOnly`, `PT_WRITES`); `ptIsAdmin` still decides what saves.
+
 Admin → Points (`/admin/points`; it was Directors → Points until Dec 12
 2026, and an old link there opens it). The Admin Team by name and the
 owner's Google sign-in keep it (`ptIsAdmin`); a director by name reads it
-(`ptCanSee`, "You can look. The Admin Team keeps Points."; Tim, Dec 13
+(`ptCanSee`, "… signed in as a director, so you can look. The Admin Team keeps Points.", `ptReadOnlyWhy`; Tim, Dec 13
 2026: "Directors should keep read-only access"). History brought in from
 the artifact's export is handled (Tim, the same night): an imported event
 needs no message, and a step its points alone reached (`ptImportedTotal`)
@@ -2055,7 +2173,7 @@ itself (app.py `_new_hire_peas`, the PEA Scores page's read), else the last
 sync, said on the page; names match only the hub's one way
 (`pea_mine.match_name`), never a guess. The board's row says how many
 shifts have none; the card lists those days in red; a director's Profiles
-Growth tab carries the count. A missed week sorts first; a row opens the
+PEAs and training tab carries the count. A missed week sorts first; a row opens the
 person's card, which lists the six weeks. 60 days here, and
 on Set Ups' "New · Day N" tag since Dec 17 2026 (one window: see
 Onboarding a new team member). Someone marked not in training or Done
@@ -2082,10 +2200,30 @@ no PEA, and the days without one. The tile stays the other tiles' shade
 when PEAs are missing (Tim, Dec 9 2026: "I don't like it being red if we
 miss a single submission"), green when every shift has one. The trainer is Set Ups' pairing
 (`trainPairs`: the day's pick, else the standing trainer when both worked
-that side that day; `day_trainers`), kept for good beside the hours under
+that side that day; `day_trainers`; the standing trainer is off for now,
+Tim, Dec 17 2026: "we probably don't need that functionality at all for
+the moment": no "Keep for 30 days" on Set Ups, no `std||` key read and any
+left cleared, `NH_STANDING_SHOWN` in new-hires.js and
+`trainee_hours.STANDING_TRAINER` bring it back), kept for good beside the hours under
 `training/trainers/<date>` because day picks go after two weeks; a day
 with nobody paired says "No trainer paired on Set Ups". A PEA from anyone
 that day still counts.
+
+Each PEA on a card with its score and note (Tim, Dec 17 2026: "can it
+attach the score and notes from the PEA as well?"): the days with a PEA, on
+the card and on the PEA days sheet, show each PEA's score as the board's
+tier chip, its position, who gave it and when, then the rater's note as
+written, folded past `TH_NOTE_FOLD` characters. The note is My PEAs' rule
+(`_pea_reads_notes`: Trainers and up, never on their own ratings), matched
+to its rating the way My PEAs matches it (`pea_mine.history_for`, app.py
+`_new_hire_peas(notes=, reader=)`); the score is for everyone who opens the
+page. A row a new hire (the same day): with more than one, each card is
+shut to a row (initials, name, day, the pill, this week's position and
+PEAs missing) that opens on a tap (`thOpen`, in memory), one alone opens
+by itself, and a board row opens its card; "Find a new hire" over the
+board narrows the board and the cards as typed (every word, accents
+ignored, `thApplyFind`), one match opening. Tests: in
+`tests/test_trainee_hours.py`.
 
 The plan shows on Set Ups to Team Leads and up (Tim, Dec 3 2026: "directors
 can plan all new hires positions"; `plans_ahead`, sent with
@@ -2094,6 +2232,18 @@ a new hire's name in the picker, green when the spot being filled is their
 week's position, and amber on their row only when they sit somewhere else.
 Names, weeks and positions only, in memory. Nothing is placed or moved by
 itself and Fill is as it was. Tests: `tests/test_new_hires.py`.
+
+A trainer only in a position's first week (Tim, Dec 18 2026: "once an in
+training team member moves past their first week of training in a
+position they no longer need to be assigned a trainer for that
+position"): `/api/setups/newhires` sends `firstWeeks`, when each position
+a new hire has worked ends its first week (`trainee_hours.first_weeks`:
+the calendar week of their first shift on it, or its week on their plan
+when that ends later). On a spot whose positions are all past it the row
+no longer asks "Pair a trainer" and the sheet says "No trainer needed",
+the trainers folded under "Pair a trainer anyway" (`nhPastFirstWeek`). A
+position not worked yet, a zone, or no word from the server still asks.
+Tests: TrainerOnlyTheFirstWeek in `tests/test_new_hires.py`.
 
 ## Schedule Builder
 
@@ -2438,6 +2588,34 @@ goes out, about (`_out_meter`, zipped size plus headers), logged hourly as
 by day). Anything new that polls sends only what changed. Tests:
 `tests/test_sync_deltas.py`.
 
+The page's own files are kept on the device (Dec 18 2026: Health's first
+day counted 165 MB of scripts and styles, 17,713 calls over 147 page loads,
+about 120 files every open, although each is stamped and sent "keep for a
+year"; the phones, above all the Home screen app, weren't keeping them). A
+service worker (`static/sw.js`, served at `/sw.js` by app.py
+`service_worker`, registered by storage.js `hubFilesKeep` three seconds
+after load) answers only a GET of `/static/…?v=` from its own cache, and
+keeps a file only when the server marked it `immutable` (the stamp is that
+file's own), so a kept file is never stale; a new stamp puts out the old
+one. The page, every `/api/` call and unstamped files go to the network as
+before, and a failure falls back to it. Off: `HUB_SW=off` on Render sends a
+worker that empties its cache and unregisters; `?nosw` does it on one
+device. The page answers 304 to a phone holding this build's copy
+(`_page_etag`). Tests: `tests/test_files_kept.py`.
+
+## Health download
+
+Manage → Health has Download beside Refresh (Tim, Dec 17 2026: "a way to
+download the information from the health tab so i can just easily upload
+here to give you updates"): one text file, `ops-hub-health-<date>.txt`
+(`hhReportText`, `hhDownload` in hub-health.js), the page in words (saves,
+opening, what the team opens, slowest tabs, frozen pages, data sent,
+database downloads, day by day) then every count as `/api/health` and
+`/api/health/stuck` sent it, as JSON. The same read, nothing new kept, no
+names. A touch screen gets the share sheet (Save to Files, or straight into
+the Claude app); a computer saves the file. Tests: Download in
+`tests/test_hub_health.py`.
+
 ## Frozen pages
 
 Tim's iPad (the Home screen app) stopped taking taps while it still
@@ -2457,6 +2635,13 @@ busy code, a page that ended frozen, and script errors, sends a note with no
 names to `/api/health/stuck` (one record each under `healthStuck/`, 30
 days, 30 an hour from one address, open signed out); Manage → Health lists
 the week under Frozen pages (its own read, so the week stays one read).
+Busy is timed on the page's own clock (Dec 18 2026: of 42 "busy" notes
+in a day, nearly all on Set Ups, the ones with a time were phones locked on
+the page and picked up minutes later, iOS waking the page's timer before it
+says the page is visible; `performance.now` stops while it sleeps, the wall
+clock doesn't): a gap the page's clock didn't see, or one over two minutes,
+is a sleep, never sent (`ASLEEP_SLACK_MS`, `STALL_MAX_MS`); a note says
+`clock: 'awake'`, and Health leaves out older ones without it, in one line.
 Tests: `tests/test_stuck_check.py`.
 
 ## Deploying

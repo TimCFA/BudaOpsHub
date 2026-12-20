@@ -43,6 +43,8 @@ class TheSidebar(unittest.TestCase):
         self.assertIn("<span class=\"snav-chev\">${svg('chev', 16)}</span>", self.js)
         self.assertIn('.snav-h-top:hover{background:var(--inset);}', self.css)
         self.assertIn('.snav-h-top .snav-it:hover,.snav-tog:hover{background:transparent;}', self.css)
+        # Lists' arrow ends where every other arrow, a count and "/" end (Dec 18 2026).
+        self.assertIn('.snav-tog .snav-chev{margin-left:0;}', self.css)
 
     def test_a_computer_only(self):
         # Hidden by default; shown only where there is hover or a fine pointer,
@@ -74,6 +76,45 @@ class TheSidebar(unittest.TestCase):
 
     def test_needs_you_only_while_something_waits(self):
         self.assertIn("n && can('needsyou') ? sideItem('needsyou'", self.js)
+
+    def test_needs_you_at_the_foot_of_its_group(self):
+        # Tim, Dec 19 2026: "move needs you to the bottom of its section".
+        side = self.js[self.js.index('function side()'):self.js.index("nav.addEventListener('click'")]
+        grp = side[side.index("sideItem('home', now)"):]
+        grp = grp[:grp.index('</div>`')]
+        self.assertLess(grp.index("sideItem('wastelog'"), grp.index("sideItem('needsyou'"))
+
+
+class TheSidebarA(unittest.TestCase):
+    """Tim, Dec 19 2026: "A" of the sidebar ideas (counts on rows, a Right
+    now card, who's signed in at the foot)."""
+    def setUp(self):
+        self.js = read('static', 'js', 'bottom-nav.js')
+        self.css = read('static', 'css', 'side-nav.css')
+
+    def test_counts_say_how_they_stand(self):
+        self.assertIn("{count: `${floor.open} open`, tone: 'open'}", self.js)
+        self.assertIn('.snav-ct.is-open{background:var(--bad-fill);color:var(--bad-ink);}', self.css)
+        self.assertIn('.snav-ct.is-quiet{', self.css)
+
+    def test_right_now_is_for_leaders_on_the_floor_and_off_on_home(self):
+        floor = self.js[self.js.index('function sideFloor('):self.js.index('function sideNowCard(')]
+        self.assertIn("['director', 'lead'].includes(who)", floor)
+        self.assertIn("acUser.role === 'admin') return null", floor)   # never the Admin Team
+        self.assertIn('day.closed', floor)
+        self.assertIn("floor && now !== 'home' ? sideNowCard(floor) : ''", self.js)
+
+    def test_the_person_stands_in_for_the_header_badge(self):
+        self.assertIn("document.getElementById('initialsBadge'); if(b) b.click();", self.js)
+        self.assertIn('vaButtonClick()', self.js)
+        self.assertIn('.app > .hdr #initialsBadge,.app > .hdr #vaBtn{display:none !important;}', self.css)
+        # The rail has no room for a name: the header keeps them there.
+        rail = self.css[self.css.index('(hover:hover) and (max-width:1099px), (pointer:fine) and (max-width:1099px)'):]
+        self.assertIn('.snav-dock{display:none;}', rail)
+        self.assertIn('.app > .hdr #initialsBadge{display:inline-flex !important;}', rail)
+
+    def test_the_dock_stays_in_sight(self):
+        self.assertIn('.snav-dock{position:sticky;', self.css)
 
     def test_lists_opens_the_last_list_like_the_bar(self):
         self.assertIn("g.dataset.snavGo === 'lists' ? lastList() : g.dataset.snavGo", self.js)

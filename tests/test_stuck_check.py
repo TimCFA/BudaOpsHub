@@ -12,6 +12,7 @@ Run: python3 -m unittest discover tests
 import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 
@@ -157,6 +158,64 @@ class Page(unittest.TestCase):
     def test_no_names_leave_the_page(self):
         self.assertNotIn('siIdentity', self.JS)
         self.assertNotIn('acUser', self.JS)
+
+
+# The stall check run in node on a fake clock: the wall clock (Date.now) and
+# the page's own clock (performance.now), stepped apart or together.
+STALL_HARNESS = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+let wall = 1e12, perf = 1000, tick = null; const sent = [], listeners = {};
+const on = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+const fire = (ev, e) => (listeners[ev] || []).forEach(f => f(e || {}));
+global.Date = class extends Date { static now(){ return wall; } };
+global.performance = {now: () => perf};
+global.setInterval = fn => { tick = fn; return 1; };
+global.setTimeout = () => 1;
+global.localStorage = {getItem: () => null, setItem(){}};
+global.sessionStorage = {getItem: () => null, setItem(){}};
+global.fetch = (u, o) => { sent.push(JSON.parse(o.body)); return Promise.resolve(); };
+global.getComputedStyle = () => ({getPropertyValue: () => '#fff', position: 'static'});
+global.navigator = {userAgent: 'iPhone OS 18_1 Version/18.1', standalone: true, maxTouchPoints: 5};
+global.location = {pathname: '/setups', hash: ''};
+global.innerWidth = 390; global.innerHeight = 800;
+global.document = {readyState: 'loading', visibilityState: 'visible', querySelector: () => null,
+  addEventListener: (ev, fn) => on('d:' + ev, fn), documentElement: {}, body: null};
+global.window = {matchMedia: () => ({matches: true}), addEventListener: (ev, fn) => on('w:' + ev, fn)};
+eval(src);
+const step = (w, p) => { wall += w; perf += p; tick(); };
+const out = {};
+step(1000, 1000);
+// Busy for 6 s: both clocks move together.
+step(6000, 6000); out.busy = sent.filter(r => r.kind === 'stall').map(r => [r.ms, r.clock]);
+// Locked for 40 minutes: the page's clock barely moved.
+step(2400000, 1200); out.asleep = sent.filter(r => r.kind === 'stall').length;
+// The timer wakes first, then iOS says it is visible.
+document.visibilityState = 'hidden'; fire('d:visibilitychange');
+step(600000, 600000); out.hidden = sent.filter(r => r.kind === 'stall').length;
+document.visibilityState = 'visible'; fire('d:visibilitychange');
+step(9000, 9000); out.after = sent.filter(r => r.kind === 'stall').length;
+console.log(JSON.stringify(out));
+"""
+
+
+class Stall(unittest.TestCase):
+    def run_it(self):
+        path = os.path.join(ROOT, 'static', 'js', 'stuck-check.js')
+        r = subprocess.run(['node', '-e', STALL_HARNESS, path], capture_output=True, text=True, check=True)
+        return json.loads(r.stdout)
+
+    def test_busy_code_counts_and_a_phone_asleep_never_does(self):
+        out = self.run_it()
+        self.assertEqual(out['busy'], [[6000, 'awake']])
+        self.assertEqual(out['asleep'], 1)    # 40 minutes locked on Set Ups: not a freeze
+        self.assertEqual(out['hidden'], 1)    # put away: never counted
+        self.assertEqual(out['after'], 2)     # busy again once it is back: counted
+
+    def test_the_server_keeps_the_clock_and_health_leaves_out_the_old_notes(self):
+        self.assertEqual(appmod._stuck_clean({'kind': 'stall', 'ms': 6000, 'clock': 'awake'})['clock'], 'awake')
+        health = read('static', 'js', 'hub-health.js')
+        self.assertIn("r.kind === 'stall' && r.clock !== 'awake'", health)
+        self.assertIn('counted a phone asleep on the page', health)
 
 
 if __name__ == '__main__':
