@@ -113,7 +113,7 @@ class TheWayIn(unittest.TestCase):
 
     def test_a_row_atop_hub_and_a_count_on_its_tab(self):
         self.assertIn("if(typeof nyHubRow === 'function') html += nyHubRow();", self.nav)
-        self.assertLess(self.nav.index('html += nyHubRow()'), self.nav.index('Your go-tos <i>Lo de siempre</i>'))
+        self.assertLess(self.nav.index('html += nyHubRow()'), self.nav.index('<h3 class="hub-h">Your go-tos'))
         self.assertIn("n = v === 'hub' ? needCount() : badge(v)", self.nav)
         # The row shows only while something waits.
         self.assertIn("if(!items.length) return '';", self.js)

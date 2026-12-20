@@ -293,7 +293,10 @@ after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
 other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
-phone in the groups' order; Manage, Feedback and Dark mode in a small row at
+phone in the groups' order; since Dec 19 2026 (Tim: "I find it hard to locate what i need on the hub
+page"; he picked A of the mock-ups, project files `hub-scan/`) a page is one line, its icon and
+name (what it is for only on search results, the Spanish only on the kitchen's side), the groups in
+one fixed order in four columns from 900px (`HUB_COLS`) and two across on a phone; Manage, Feedback and Dark mode in a small row at
 the foot. A page added later lands in a group by its `PAGES` group
 (`HUB_OF`). Manage keeps its own four groups. A
 page shows there only to those who can open it, by the same rules

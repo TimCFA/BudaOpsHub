@@ -210,7 +210,7 @@ class PageDescriptions(unittest.TestCase):
             self.assertLessEqual(len(m.group(1)), 48, row)
 
     def test_hub_talent_and_menus_show_it(self):
-        self.assertIn('<span class="hub-about">${esc(p.about)}</span>', self.js)
+        self.assertIn('${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : \'\'}', self.js)
         self.assertIn("t.about || PAGES[t.key].about", self.js)
         self.assertIn("(PAGES[v].about || '')", self.js)   # search finds a page by what it's for
         self.assertIn(".tab-dropdown-item[data-view]", self.js)
@@ -273,7 +273,7 @@ class HubLayout(unittest.TestCase):
         self.assertIn("HUB_OF[PAGES[v].group] === g.key", self.js)
 
     def test_go_tos(self):
-        self.assertIn('Your go-tos <i>Lo de siempre</i>', self.js)
+        self.assertIn("Your go-tos${es ? ' <i>Lo de siempre</i>' : ''}", self.js)
         self.assertIn('const GOTOS_LEARN = true;', self.js)   # Tim's call, asked Dec 8 2026
         self.assertIn("const VISITS_KEY = 'cfaBudaVisits';", self.js)
         self.assertIn('if(now !== was) noteVisit(now);', self.js)
@@ -285,10 +285,19 @@ class HubLayout(unittest.TestCase):
             for v in re.findall(r"'(\w+)'", views):
                 self.assertIn(v, placed, (role, v))
 
-    def test_three_columns_on_an_ipad_one_on_a_phone(self):
-        self.assertIn('function hubColumns(groups, n)', self.js)
+    def test_four_columns_on_an_ipad_one_on_a_phone(self):
+        # Tim, Dec 19 2026, A of the mock-ups: groups in one fixed order, never moved to even out columns.
+        self.assertIn("const HUB_COLS = [['lists', 'scoreboards'], ['plan', 'requests', 'leaderboards'], ['talent'], ['culture', 'admin']];", self.js)
+        self.assertIn('function hubColumns(groups)', self.js)
         self.assertIn('.hub-col{display:contents;}', self.css)
-        self.assertIn('.hub-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));', self.css)
+        self.assertIn('.hub-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));', self.css)
+        self.assertIn('.hub-cols .hub-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}', self.css)   # a phone: two across
+
+    def test_one_line_a_page(self):
+        # The name alone; what it is for only on a search's results; Spanish only on the kitchen's side.
+        self.assertIn('es = full || kitchenSide()', self.js)
+        self.assertIn('hits.map(v => row(v, true))', self.js)
+        self.assertIn('.hub-row:not(.is-full){min-height:44px;', self.css)
         self.assertIn('style="order:${i}"', self.js)   # a phone reads the groups in their order
         self.assertIn('@media (min-width:900px){.hub{max-width:1180px;}}', self.css)
 

@@ -4077,14 +4077,17 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-go-ic{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--inset-strong);color:var(--cfa-navy);}
 .hub-go-ic .bnav-count{position:absolute;top:-5px;right:-7px;}
 .hub-go-lb{max-width:100%;font-size:12px;font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;}
+/* An iPad and a computer: go-tos a little shorter, so the whole Hub fits one screen. */
+@media (min-width:900px){.hub-go{padding:10px 4px 9px;gap:6px;}.hub-go-ic{width:36px;height:36px;border-radius:11px;}.hub-top{margin-bottom:var(--sp-md);}.hub .hub-grp{margin-bottom:var(--sp-md);}}
 /* The groups: each one white card of rows, a page's line on what it is for
    (PAGES `about`; Tim, Dec 6 2026, from Levelset's menu) under its name. */
-/* The three columns are filled in JS, each group to the shortest
-   (hubColumns); on a phone they melt into one, back in the groups' order. */
+/* Four columns from 900px in one fixed order (HUB_COLS; Tim, Dec 19 2026,
+   A of the mock-ups: the whole Hub on one iPad screen); on a phone they
+   melt into one, in the same order, each group's pages two across. */
 .hub-cols{display:flex;flex-direction:column;}
 .hub-col{display:contents;}
 @media (min-width:900px){
-  .hub-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start;}
+  .hub-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-lg);align-items:start;}
   .hub-col{display:block;}
 }
 .hub-card{background:var(--cfa-white);border-radius:16px;box-shadow:var(--card-shadow,none);overflow:hidden;}
@@ -4098,6 +4101,19 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-row .hub-ic{width:32px;height:32px;border-radius:9px;}
 .hub-row .hub-about{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hub-chev{flex:none;font-size:20px;line-height:1;color:var(--text-tertiary);}
+/* One line a page (A of the mock-ups): the name alone, a smaller icon;
+   a search's results keep what the page is for (.is-full). */
+.hub-row:not(.is-full){min-height:44px;padding:6px 12px;gap:10px;}
+.hub-row:not(.is-full) .hub-ic{width:28px;height:28px;border-radius:8px;}
+.hub-row:not(.is-full) .hub-lb{font-size:var(--fs-row);font-weight:600;}
+@media (max-width:899px){
+  .hub-cols .hub-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .hub-cols .hub-row{min-height:48px;border-top:1px solid var(--inset-line);}
+  .hub-cols .hub-row:nth-child(-n+2){border-top:0;}
+  .hub-cols .hub-row:nth-child(odd){border-right:1px solid var(--inset-line);}
+  .hub-cols .hub-row .hub-lb{white-space:normal;line-height:1.15;}
+  .hub-cols .hub-chev{display:none;}
+}
 .hub-hits{margin-bottom:18px;}
 /* The foot: Manage, Feedback and Dark mode, small. */
 .hub-foot{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px;}
