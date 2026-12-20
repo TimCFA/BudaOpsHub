@@ -1,6 +1,6 @@
 """A team member's own PEA scores on their Right Now card (Tim, Oct 28 2026):
 app.py /api/me/pea, from pea_mine.py. Only the signed-in person's scores,
-per position (the latest five overall ratings averaged, and the tier), never
+per position (the latest four overall ratings averaged, as Levelset's Last 4 avg, and the tier), never
 another person's, never a rater, never notes; the name matched the way the
 hub matches it (pea-ratings.js), which this checks against the page's own
 code. Names are made up.
@@ -57,14 +57,14 @@ class Matching(unittest.TestCase):
 
 
 class Scores(unittest.TestCase):
-    def test_latest_five_per_position_and_the_tier(self):
+    def test_latest_four_per_position_and_the_tier(self):
         pea = {'peaRatings': ratings([
             ('2026-10-0%dT10:00' % d, 'Ana Ruiz Lopez', 'Lee Park', 'iPOS', o) for d, o in ((1, 1), (2, 3), (3, 3), (4, 3), (5, 3), (6, 2.5))
         ] + [('2026-10-07T10:00', 'Ana Ruiz Lopez', 'Lee Park', 'Host', 1.5), ('2026-10-07T11:00', 'Ben Cole', 'Lee Park', 'Host', 3)])}
         got = pea_mine.scores_for(pea, 'Ana Ruiz')
         self.assertEqual(got['name'], 'Ana Ruiz Lopez')
         self.assertEqual([(p['position'], p['avg'], p['n'], p['total'], p['last'], p['tier']) for p in got['positions']],
-                         [('iPOS', 2.9, 5, 6, '2026-10-06', 'crushing'), ('Host', 1.5, 1, 1, '2026-10-07', 'notyet')])
+                         [('iPOS', 2.88, 4, 6, '2026-10-06', 'crushing'), ('Host', 1.5, 1, 1, '2026-10-07', 'notyet')])
         self.assertNotIn('Lee Park', json.dumps(got))                       # never a rater
         self.assertNotIn('Ben Cole', json.dumps(got))                       # never anyone else
         self.assertEqual(pea_mine.scores_for(None, 'Ana Ruiz'), {'name': None, 'positions': []})
