@@ -1486,7 +1486,13 @@ manager session has them in the saved `pea` section; a Team Lead's phone asks
 keeps it in memory (`tpLead`), drawn through `tpUsing` / `peaOverride`, never
 in `peaRatings`; Set Ups' cut-down lead copy is untouched. Team Leads read
 only: no notes (teamNotes and Levelset's notes stay with directors). Team has
-Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
+Moving up / Slipping / Due a PEA (`tpMoveOf`). Raters by role (Tim, Dec 19 2026: "a team lead, trainers and directors
+filters, directors only being visible to directors"): All / Team Leads /
+Trainers chips over the board, and Directors for a director alone
+(`tpRaterFilter`, `tpSeesDirectors` from `siIdentity`, so View as
+follows); a filter ranks that role alone. Directors' PEAs (their section,
+their count, Compare and the copy) show to directors only.
+Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
 Notes (Tim, Dec 13 2026: the PEA's "deep dive" was posted again on the chat
