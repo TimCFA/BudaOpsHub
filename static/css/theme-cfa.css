@@ -4962,6 +4962,52 @@ body.locked-out #hdrWaste{display:none !important;}
 }
 
 
+/* ===== Home on one screen on a tablet (Tim, Dec 19 2026: "on a tablet i
+   would love for more information to fit on one screen without having to
+   scroll"; he picked mock-up B, "so everything fits symmetrically and
+   cleanly"; project files, tablet-home/) =====
+   A touch screen from 860px wide (an iPad on its side, a counter tablet): a
+   slimmer header, the greeting on one line with the day at its right, then
+   the quote and the banner side by side at the same height, and under them
+   the day across the width in the same two equal columns, so every edge
+   lines up. The page's own boxes keep their look; a computer keeps its
+   roomier Home. */
+@media (min-width:860px) and (hover:none) and (pointer:coarse){
+  html:not([data-theme="dark"]) .app > .hdr{padding:var(--sp-lg) 0 var(--sp-sm);margin-bottom:var(--sp-xs);}
+  #homeView.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-lg);align-items:start;}
+  #homeView .home-welcome,#homeView #rightNow{display:contents;}
+  #homeView .home-logo{display:none;}
+  #homeView .home-greeting{grid-column:1 / -1;grid-row:1;margin:0 0 var(--sp-md);padding:0 2px;font-size:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #homeView .home-date{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0 0 var(--sp-md);padding:0 2px;}
+  /* The quote and the banner: one row, the same height, the same corners. */
+  #homeView .home-quote-box{grid-column:1;grid-row:2;align-self:stretch;max-width:none;margin:0;padding:var(--sp-lg) var(--sp-xl) var(--sp-lg) 64px;border-radius:16px;}
+  #homeView .home-quote-box::before{left:18px;top:8px;font-size:72px;}
+  #homeView .home-quote,#homeView .home-quote-box.is-short .home-quote{font-size:var(--fs-h1);line-height:1.2;}
+  #homeView .home-quote-box.is-long .home-quote{font-size:18px;line-height:1.28;}
+  #homeView .home-quote-es{margin-top:var(--sp-xs);font-size:var(--fs-body);}
+  #homeView .home-quote-author{margin-top:var(--sp-sm);}
+  #homeView .home-quote-author::before{width:24px;margin-bottom:var(--sp-sm);}
+  #homeView .rn-top:not(.is-switch){display:none;}
+  #homeView .rn-top.is-switch{grid-column:1 / -1;grid-row:3;margin:var(--sp-md) 2px 0;}
+  #homeView .rn-hero{grid-column:2;grid-row:2;align-self:stretch;margin:0;padding:var(--sp-lg) var(--sp-xl);border-radius:16px;}
+  #homeView .rn-hero-big{font-size:34px;}
+  #homeView .rn-hero.is-text .rn-hero-big{font-size:var(--fs-h1);}
+  /* The day under them in the same two columns. */
+  #homeView .rn-cols,#homeView .rn-cols.is-one{grid-column:1 / -1;grid-row:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--sp-lg);max-width:none;margin-top:var(--sp-lg);}
+  /* One column of sections (a team member's day and calendar) is laid
+     across the two, side by side. */
+  #homeView .rn-cols.is-one > .rn-col{display:contents;}
+  #homeView .rn-cols.is-one > .rn-col > *{grid-column:auto;}
+  #homeView .rn-cols.is-one > .rn-col > .rn-edit,#homeView .rn-cols.is-one > .rn-col > .rn-cta,#homeView .rn-cols.is-one > .rn-col > .rn-new{grid-column:1 / -1;}
+  #homeView .rn-sec-h{margin-top:0;}
+  /* A little shorter inside, never smaller to read: rows, boxes and the
+     PEA chips (five across in half the screen). */
+  #homeView .rn-row{min-height:52px;padding:6px;}
+  #homeView .rn-box{padding:10px 12px 12px;}
+  #homeView .rn-pea-chips{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));}
+}
+
+
 /* ===== Change fund (Tim, Dec 14 2026: "simplify the team lead facing one and move the
    ordering piece to the admin tab") =====
    The Safe Count's one card at its top (safe-order.js renderSafeOrderStatus): the order on its
