@@ -57,6 +57,15 @@ class AuditFeedTest(unittest.TestCase):
             self.assertEqual(body['stuck'], STUCK)
             self.assertEqual(r.headers['Cache-Control'], 'no-store')
 
+    def test_todays_set_ups_as_one_count(self):
+        today = appmod.datetime.now(appmod.levelset_sync.STORE_TZ).date().isoformat()
+        pos = {f'foh||{today}||Lunch||Runner': 'Noah', f'boh||{today}||Lunch||Breader': 'Maya',
+               f'foh||{today}||Lunch||Host': '', 'foh||2020-01-01||Lunch||Runner': 'Old'}
+        with mock.patch.object(appmod, '_read_sections', return_value={'setups': {'posAssignments': pos}}):
+            r = self.get({'AUDIT_TOKEN': KEY}, headers={'Authorization': 'Bearer ' + KEY})
+        self.assertEqual(r.get_json()['setUpsToday'], {'day': today, 'spots': 2})
+        self.assertNotIn('Noah', r.get_data(as_text=True))
+
     def test_a_key_shared_with_the_briefing_feeds_is_refused(self):
         for other in ('SETUP_FEED_TOKEN', 'BRIEFING_PEOPLE_TOKEN'):
             r = self.get({'AUDIT_TOKEN': KEY, other: KEY}, headers={'Authorization': 'Bearer ' + KEY})

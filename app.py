@@ -4907,6 +4907,16 @@ def audit_feed():
     except Exception as e:
         print(f'[AUDIT] stuck read failed: {e}')
         out['stuck'] = None
+    # Today's Set Ups as one count (spots filled), so the audit still sees
+    # they're intact once Require sign-in closes the state calls to it.
+    try:
+        today = datetime.now(levelset_sync.STORE_TZ).date().isoformat()
+        pos = ((_read_sections() or {}).get('setups') or {}).get('posAssignments') or {}
+        out['setUpsToday'] = {'day': today, 'spots': sum(1 for k, v in pos.items()
+                                                         if v and str(k).split('||')[1:2] == [today])}
+    except Exception as e:
+        print(f'[AUDIT] set ups read failed: {e}')
+        out['setUpsToday'] = None
     response = jsonify(out)
     response.headers['Cache-Control'] = 'no-store'
     return response

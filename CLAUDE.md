@@ -2619,8 +2619,10 @@ Claude audits the hub on a schedule (Tim, Dec 19 2026: "a schedule of
 auditing the website. Without ... having to manually upload ... downloads
 from the website"; he picked a Claude audit over the hub emailing a
 report). `/api/audit` (app.py, "AUDIT FEED") sends what Manage → Health
-reads, `_health_week()` and `_stuck_recent()`: counts only, no names,
-nothing written. It is off unless `AUDIT_TOKEN` (32+ characters, never the
+reads, `_health_week()` and `_stuck_recent()`, plus today's Set Ups as
+one count of spots filled (`setUpsToday`, for when Require sign-in closes
+the state calls to a signed-out reader): counts only, no names, nothing
+written. It is off unless `AUDIT_TOKEN` (32+ characters, never the
 briefing feeds' key) is set on Render; a wrong key is "not found", with
 the feeds' guess limit. The run is `node tools/audit/audit.js` (`--quick`
 for Home alone; `--main <sha>`, `--out <dir>`): the feed, the live build

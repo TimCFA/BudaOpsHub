@@ -12,7 +12,8 @@
 // words, then FLAGS (what needs someone) and the JSON; --out also writes
 // <date>.json there so the next run can compare. Read only: it never saves.
 // --quick loads Home alone on each device (the daily run); the Sunday run
-// loads every page.
+// loads every page. With Require sign-in on, the pages are what a
+// signed-out phone gets (Home's sign-in, Our Why, Guides).
 
 const BASE = process.env.HUB_URL || 'https://budaopshub-sxp9.onrender.com';
 const PAGES = ['/', '/hub', '/setups', '/lists/zones', '/waste', '/scoreboards', '/talent', '/talent/guides', '/our-why', '/manage'];
@@ -46,7 +47,7 @@ async function readState(){
   if(typeof setups === 'string'){ try{ setups = JSON.parse(setups); }catch(e){ setups = {}; } }
   const today = storeDay();
   const spots = Object.entries((setups && setups.posAssignments) || {}).filter(([k, v]) => k.split('||')[1] === today && v).length;
-  return {build: d.build, today, setUpsSpotsToday: spots};
+  return {build: d.build, today, setUpsSpotsToday: spots, locked: !!d.locked};
 }
 
 async function loadPages(quick){
@@ -127,6 +128,8 @@ if(require.main !== module){ module.exports = {judge}; } else (async () => {
   const quick = process.argv.includes('--quick');
   const [audit, state] = await Promise.all([readAudit().catch(e => ({error: `Audit feed: ${e.message}`})), readState().catch(e => ({error: `State sync: ${e.message}`}))]);
   const pages = await loadPages(quick).catch(e => ({error: `Page check: ${e.message}`}));
+  // With Require sign-in on, the state calls send a signed-out reader no Set Ups: the feed's count stands in.
+  if(!state.error && audit.setUpsToday && (state.locked || !state.setUpsSpotsToday)) state.setUpsSpotsToday = audit.setUpsToday.spots;
   const {flags, lines} = judge(audit, state, pages, arg('--main'));
   const report = {at: new Date().toISOString(), storeDay: storeDay(), quick, flags, lines, state, pages: pages.pages || null, audit};
   console.log(`# Hub audit ${report.storeDay}${quick ? ' (daily)' : ' (weekly)'}`);
