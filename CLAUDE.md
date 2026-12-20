@@ -2613,6 +2613,23 @@ names. A touch screen gets the share sheet (Save to Files, or straight into
 the Claude app); a computer saves the file. Tests: Download in
 `tests/test_hub_health.py`.
 
+## Scheduled audit
+
+Claude audits the hub on a schedule (Tim, Dec 19 2026: "a schedule of
+auditing the website. Without ... having to manually upload ... downloads
+from the website"; he picked a Claude audit over the hub emailing a
+report). `/api/audit` (app.py, "AUDIT FEED") sends what Manage → Health
+reads, `_health_week()` and `_stuck_recent()`: counts only, no names,
+nothing written. It is off unless `AUDIT_TOKEN` (32+ characters, never the
+briefing feeds' key) is set on Render; a wrong key is "not found", with
+the feeds' guess limit. The run is `node tools/audit/audit.js` (`--quick`
+for Home alone; `--main <sha>`, `--out <dir>`): the feed, the live build
+against main, today's Set Ups, and the pages signed out on a phone, an
+iPad and a computer, then what needs someone as FLAGS (refused saves, slow
+opens, frozen pages, Render and Firebase on pace past 80% of their plans,
+page errors). The key reaches the run as a Claude network secret for the
+live host, never in the repository. Tests: `tests/test_audit_feed.py`.
+
 ## Frozen pages
 
 Tim's iPad (the Home screen app) stopped taking taps while it still

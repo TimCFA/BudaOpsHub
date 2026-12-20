@@ -1444,7 +1444,7 @@ OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', 
             '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
             '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
             '/api/health/stuck',   # a page that stopped taking taps says so (stuck-check.js): written, never read back
-            '/api/setup-feed', '/api/briefing',   # read by token, never by a phone (_feed_token_matches)
+            '/api/setup-feed', '/api/briefing', '/api/audit',   # read by token, never by a phone (_feed_token_matches)
             '/api/forms/submit'}   # the Applicant Questionnaire (/apply) needs no sign-in; every other form still does (forms_api.py)
 OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
 
@@ -4843,22 +4843,16 @@ def _stuck_recent(days=7):
     return sorted(rows, key=lambda r: r.get('ts') or 0, reverse=True)[:50]
 
 
-@app.route('/api/health', methods=['GET'])
-def health_read():
+def _health_week():
     """The last week, day by day (what Firebase has plus what's pending), and
-    the deploy: its build, when it went live, the last save that landed."""
-    if not session.get('manager'):
-        return jsonify({'error': 'Manager sign-in required'}), 403
+    the deploy: its build, when it went live, the last save that landed.
+    Manage → Health and the audit feed read the same answer."""
     today = date.fromisoformat(_health_today())
     week = [(today - timedelta(days=n)).isoformat() for n in range(7)]
-    try:
-        # The week in one read (days are keyed by date), not one per day:
-        # seven trips to Firebase made Health slow to open (Tim, Oct 22 2026).
-        got = db.reference(HEALTH_PATH).order_by_key().start_at(week[-1]).end_at(week[0]).get() or {}
-        days = {day: got[day] if isinstance(got.get(day), dict) else {} for day in week}
-    except Exception as e:
-        print(f'[HEALTH] read failed: {e}')
-        return jsonify({'error': 'Could not read the counts'}), 500
+    # The week in one read (days are keyed by date), not one per day:
+    # seven trips to Firebase made Health slow to open (Tim, Oct 22 2026).
+    got = db.reference(HEALTH_PATH).order_by_key().start_at(week[-1]).end_at(week[0]).get() or {}
+    days = {day: got[day] if isinstance(got.get(day), dict) else {} for day in week}
     with _health_lock:
         for day, delta in _health_pending.items():
             if day in days:
@@ -4868,8 +4862,54 @@ def health_read():
                  'webOut': dict(_fb_meter['out']), 'webCalls': dict(_fb_meter['outCalls'])}
     if (meter['fbDown'] or meter['webOut']) and today.isoformat() in days:
         _health_add(days[today.isoformat()], meter)   # since the last hourly note
-    return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
-                    'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})
+    return {'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
+            'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)}
+
+
+@app.route('/api/health', methods=['GET'])
+def health_read():
+    if not session.get('manager'):
+        return jsonify({'error': 'Manager sign-in required'}), 403
+    try:
+        return jsonify(_health_week())
+    except Exception as e:
+        print(f'[HEALTH] read failed: {e}')
+        return jsonify({'error': 'Could not read the counts'}), 500
+
+
+# ===== AUDIT FEED (Tim, Dec 19 2026) =====
+# A scheduled Claude audit reads Manage → Health without anyone signing in
+# or downloading it ("a schedule of auditing the website. Without ... having
+# to manually upload ... downloads from the website"). The same counts
+# Health shows, as /api/health and /api/health/stuck send them: no names,
+# nothing written, nothing else of the hub's. Off unless AUDIT_TOKEN (32+
+# characters, its own, never the briefing's) is set on Render; until then,
+# and for a wrong key, it answers like any unknown address, with the feeds'
+# guess limit. Changing the variable cuts off the old key. The key comes as
+# "Authorization: Bearer" (a Claude network secret) or ?token=.
+@app.route('/api/audit', methods=['GET'])
+def audit_feed():
+    ip = _client_ip()
+    if _feed_throttled(ip):
+        return jsonify({'error': 'Too many attempts. Try again later.'}), 429
+    taken = {os.environ.get('SETUP_FEED_TOKEN', ''), os.environ.get('BRIEFING_PEOPLE_TOKEN', '')}
+    if os.environ.get('AUDIT_TOKEN', '') in taken or not _feed_token_matches('AUDIT_TOKEN'):
+        if os.environ.get('AUDIT_TOKEN'):
+            _setup_feed_failures[ip].append(time.time())
+        return jsonify({'error': 'Endpoint not found'}), 404
+    try:
+        out = _health_week()
+    except Exception as e:
+        print(f'[AUDIT] health read failed: {e}')
+        return jsonify({'error': 'Could not read the counts'}), 500
+    try:
+        out['stuck'] = _stuck_recent()
+    except Exception as e:
+        print(f'[AUDIT] stuck read failed: {e}')
+        out['stuck'] = None
+    response = jsonify(out)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 # ===== COMPRESSION =====
