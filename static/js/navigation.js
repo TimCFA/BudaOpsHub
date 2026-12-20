@@ -4,7 +4,10 @@
 // (saved data coming in), and never a step inside the page (a profile and
 // back to the list keeps what was typed).
 function hubFreshSearch(view){
-  if(view === 'headcount' && typeof pfQuery !== 'undefined') pfQuery = '';          // Profiles
+  if(view === 'headcount'){                                                         // Profiles, and My PEAs' Find a teammate
+    if(typeof pfQuery !== 'undefined') pfQuery = '';
+    if(typeof phMateQuery !== 'undefined') phMateQuery = '';
+  }
   if(view === 'schedule' && typeof tsSearch !== 'undefined') tsSearch = '';         // Schedule
   if(view === 'newhires' && typeof thFind !== 'undefined') thFind = '';             // New Hires
   if(view === 'guides' && typeof pgQuery !== 'undefined') pgQuery = '';             // Training Guides
@@ -18,8 +21,9 @@ function hubFreshSearch(view){
     if(typeof ptSearch !== 'undefined') ptSearch = '';
     if(typeof ptMemoSearch !== 'undefined') ptMemoSearch = '';
   }
-  if(view === 'manage'){                                                            // Team and sign-in, Waste items
+  if(view === 'manage'){                                                            // Team and sign-in, Waste items, Levelset
     if(typeof tlSearch !== 'undefined') tlSearch = '';
+    if(typeof peaPersonFilter !== 'undefined') peaPersonFilter = '';
     if(typeof wiQuery !== 'undefined') wiQuery = '';
   }
 }
