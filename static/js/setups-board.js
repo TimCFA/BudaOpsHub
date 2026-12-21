@@ -748,6 +748,7 @@ function suApplySwap(c){
   const replaceIn = (s, from, to) => suSplitNames(posAssignments[prefix + s]).map(n => n.toLowerCase() === from.toLowerCase() ? to : n).join('/');
   if(c.kind === 'in'){
     posAssignments[prefix + slot] = replaceIn(slot, outgoing, incoming);
+    nhEndPairing(currentPosSection, date, prefix.split('||')[2], [outgoing], incoming);
   } else {
     if(!theirSlot){ showToast(`${incoming.split(/\s+/)[0]} isn’t placed in this daypart any more`); suSheet = {kind: 'person', slot}; renderAllDayparts(); return; }
     posAssignments[prefix + theirSlot] = replaceIn(theirSlot, incoming, outgoing);

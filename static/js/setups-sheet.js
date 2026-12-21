@@ -374,12 +374,14 @@ document.getElementById('allDayparts').addEventListener('click', e=>{
     const date = document.getElementById('daySelect').value;
     const {dp} = suCurrentDaypart(currentPosSection, date);
     const k = suEvalKey(currentPosSection, date, dp.name) + '||' + clear.dataset.suUnassign;
+    const was = suSplitNames(posAssignments[k]);
     delete posAssignments[k];
     delete posVacancyFlags[k];
+    const ended = nhEndPairing(currentPosSection, date, dp.name, was);   // off the spot, off the pairing
     touchLastUpdated(date);
     suSheet = null;
     renderAllDayparts();
-    showToast('Spot cleared');
+    showToast(`Spot cleared${nhEndedText(ended, was)}`);
     saveState();
   }
 }, true);

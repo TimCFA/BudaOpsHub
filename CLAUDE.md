@@ -2242,6 +2242,16 @@ the trainers folded under "Pair a trainer anyway" (`nhPastFirstWeek`). A
 position not worked yet, a zone, or no word from the server still asks.
 Tests: TrainerOnlyTheFirstWeek in `tests/test_new_hires.py`.
 
+Taken off is taken off (Tim, Dec 21 2026: a team member paired with a
+trainee, removed and added back, was still paired): the pairing
+(`trainPairs`) is saved for the day, apart from the spots, so anything that
+takes someone off must end it too. Off the roster ends the day's pairings
+they were in (`nhEndPairingsFor`); off their spot, with none other in that
+daypart, ends it there (`nhEndPairing`; a `<side>||<date>||<trainee>||
+<daypart>` key of '' while the new hire has spots in other dayparts, else
+the day's key goes). A move to another spot keeps it. Tests: TakenOff in
+`tests/test_new_hires.py`.
+
 ## Schedule Builder
 
 The hub's own schedule, in place of HotSchedules (Tim, Dec 3 2026: "replace
