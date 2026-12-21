@@ -211,7 +211,7 @@ function teamLeftSweep(){
 // the bottom (Add Team Member, Sign in, an event, the spot picker) ended up
 // under it, the box being typed in out of sight. While the keyboard is up,
 // the part of the page still showing (the visual viewport) is kept in --vvt
-// and --vvh, the open sheets sit inside it (theme-cfa.css, .kb-open), and
+// and --vvb (what is hidden above it and below it), the open sheets sit inside it (theme-cfa.css, .kb-open), and
 // the box being typed in is scrolled into view.
 const KB_SHEETS = '.overlay, .si-sheet, .rn-evs';
 function kbSync(){
@@ -220,9 +220,12 @@ function kbSync(){
   const root = document.documentElement;
   const hidden = window.innerHeight - vv.height;          // keyboard (and any zoom)
   root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
-  root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
-  root.classList.toggle('kb-open', hidden > 120 && vv.scale <= 1.01);
-  const kb = root.classList.contains('kb-open');
+  root.style.setProperty('--vvb', Math.max(0, Math.round(hidden - vv.offsetTop)) + 'px');
+  const was = root.classList.contains('kb-open');
+  const kb = hidden > 120 && vv.scale <= 1.01;
+  root.classList.toggle('kb-open', kb);
+  // The tab bar is back on the screen: its ink tile can't be measured while the bar is hidden (bottom-nav.js).
+  if(was && !kb) window.dispatchEvent(new Event('hub:kbclosed'));
   // The browser's own bar over the bottom of the page (Dec 2 2026: Chrome for
   // iPhone's bottom toolbar covered the tab bar as Tim scrolled): what of the
   // page sits below the part still showing. Small, and never while the

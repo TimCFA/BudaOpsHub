@@ -261,6 +261,9 @@
     pill.classList.add('is-on');
   }
   window.addEventListener('resize', () => { pill.classList.remove('is-on'); placePill(); });
+  // Drawn while the keyboard hid the bar, the tile had no width and the open tab stayed white on
+  // white once the bar was back (Tim's iPad, Dec 21 2026): placed again as the keyboard goes.
+  window.addEventListener('hub:kbclosed', placePill);
   // The kitchen's Spanish under the names, only where the screen is the kitchen's (Tim, Dec 15 2026;
   // the front stays English only): a kitchen iPad, or someone on the kitchen's floor alone today.
   const kitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
