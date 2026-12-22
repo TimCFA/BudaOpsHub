@@ -176,6 +176,90 @@ class TheEndpoint(unittest.TestCase):
         self.assertTrue(all(p.get('onboarded') for p in got))
 
 
+class LeftTheTeam(unittest.TestCase):
+    """Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+    the new hires list"."""
+    setUp, upload, login = th.HeadcountTest.setUp, th.HeadcountTest.upload, th.HeadcountTest.login
+    TAGGED = {'foh': {'2026-12-16': [{'name': 'Sam Ortiz', 'start': '14:00', 'end': '20:00', 'training': True},
+                                     {'name': 'Jordan Testcase', 'start': '9:00', 'end': '15:00', 'training': True}]}, 'boh': {}}
+    NEW = [{'name': 'Samuel Ortiz', 'pin': '676767', 'role': 'Team Member'}]
+
+    def setup_team(self, hired=True):
+        self.upload(TEAM)
+        self.upload(TEAM + self.NEW)
+        if hired:
+            store['secure/teamProfiles'] = {KEY('Samuel Ortiz'): {'name': 'Samuel Ortiz', 'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True}}
+            appmod._profiles_changed()
+
+    def day(self, today):
+        return [mock.patch.object(appmod, '_ensure_cache', return_value=True),
+                mock.patch.object(appmod, '_trainee_hours_live', return_value=({}, self.TAGGED, {})),
+                mock.patch.object(appmod, '_turnover_today', return_value=today)]
+
+    def on(self, today='2026-12-18'):
+        """(the New Hires page's names, Set Ups' names, Set Ups' off)."""
+        a, b, c = self.day(today)
+        with a, b, c:
+            page = self.owner.get('/api/newhires/hours').get_json()
+            tag = self.owner.get('/api/setups/newhires').get_json()
+        return [p['name'] for p in page['people'] + page['starting']] + page['untracked'], [p['name'] for p in tag['people']], tag['off']
+
+    def leave(self, last, today='2026-12-18'):
+        self.skew += 5
+        a, b, c = self.day(today)
+        with a, b, c:
+            r = self.owner.post('/api/team/departures', json={'name': 'Samuel Ortiz', 'lastDay': last, 'type': 'quit'})
+        self.assertEqual(r.status_code, 200, r.get_json())
+
+    def test_a_logged_departure_takes_them_off(self):
+        for hired in (True, False):                                 # by their hire date, and by the roster's tag alone
+            with self.subTest(hired=hired):
+                th.HeadcountTest.setUp(self)
+                self.setup_team(hired)
+                self.assertIn('Sam Ortiz', self.on()[0])
+                self.assertIn('Sam Ortiz', self.on()[1])
+                self.leave('2026-12-17')
+                page, tag, off = self.on()                          # at once, though both were just read
+                self.assertEqual((page, tag), (['Jordan Testcase'],) * 2)
+                self.assertIn('Sam Ortiz', off)                     # the roster's tag doesn't bring them back
+
+    def test_notice_keeps_them_through_their_last_day(self):
+        self.setup_team()
+        self.leave('2026-12-19')
+        self.assertIn('Sam Ortiz', self.on('2026-12-19')[0])
+        self.assertNotIn('Sam Ortiz', self.on('2026-12-20')[0])
+
+    def test_logged_by_mistake_or_hired_again_brings_them_back(self):
+        self.setup_team()
+        self.leave('2026-12-17')
+        self.assertNotIn('Sam Ortiz', self.on()[0])
+        did = next(iter(store['secure/teamTurnover']['departures']))
+        self.owner.delete('/api/team/departures', json={'id': did})
+        self.assertIn('Sam Ortiz', self.on()[0])
+        self.leave('2026-12-17')
+        self.skew += 5
+        a, b, c = self.day('2026-12-18')
+        with a, b, c:                                               # hired again: Add a team member
+            r = self.owner.post('/api/team/add', json={'name': 'Samuel Ortiz', 'pin': '676767', 'role': 'member', 'hireDate': '2026-12-18'})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertTrue([n for n in self.on()[0] if 'Ortiz' in n])
+
+    def test_off_the_pin_list_before_anyone_says_why(self):
+        self.setup_team()
+        self.upload(TEAM)
+        self.assertNotIn('Sam Ortiz', self.on()[0])
+
+    def test_someone_on_the_list_with_a_close_name_stays(self):
+        profiles = {'a': {'name': 'Samuel Ortiz'}, 'b': {'name': 'Sam Ortiz'}}
+        self.assertEqual(trainee_hours.left_names(['Sam Ortiz'], profiles, {}, ['Samuel Ortiz']), ['Sam Ortiz'])
+        self.assertEqual(trainee_hours.left_names(['Sam Ortiz'], profiles, {}, []), ['Sam Ortiz', 'Samuel Ortiz'])
+
+    def test_a_log_that_cannot_be_read_hides_nobody(self):
+        self.setup_team()
+        with mock.patch.object(appmod, '_turnover_all', side_effect=RuntimeError):
+            self.assertIn('Sam Ortiz', self.on()[0])
+
+
 class ThePage(unittest.TestCase):
     def test_wired_in(self):
         page = read('cfa-buda-ops-hub-complete.html')

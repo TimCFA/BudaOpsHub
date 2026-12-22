@@ -2174,8 +2174,14 @@ PEAs and training tab carries the count. A missed week sorts first; a row opens 
 person's card, which lists the six weeks. 60 days here, and
 on Set Ups' "New · Day N" tag since Dec 17 2026 (one window: see
 Onboarding a new team member). Someone marked not in training or Done
-training is off the page, the roster's tag included. Tests:
-`tests/test_trainee_hours.py`.
+training is off the page, the roster's tag included. So is anyone who has
+left (Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+the new hires list"; `_left_team` in app.py, `left_names`): a departure past
+its last day, or off the PIN list and not explained yet, off Set Ups' New
+tag and Home's line too; notice keeps them through their last day, adding
+them again brings them back. Their hours, plan and PEAs are kept, and a
+trainer's PEA rate still counts those shifts. Tests:
+`tests/test_trainee_hours.py`, LeftTheTeam in `tests/test_onboarding.py`.
 
 A person's card reads top to bottom (Tim, Dec 4 2026: "easy for the human
 eye to decipher quickly"; `thPersonHtml`): the name with one pill (On
