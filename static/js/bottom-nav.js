@@ -340,7 +340,7 @@
     {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'onboarding', 'changefund']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
-  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
+  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows; it is one for whoever keeps talent, hubGroupViews) and Manage (the foot).
   const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];
   // Inside Scoreboards, each board has a line of its own in the computer's
   // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
@@ -357,7 +357,10 @@
   const boardShown = b => (!b.full || !(typeof launchIsOn === 'function' && launchIsOn())) && (!b.lead || (typeof siLeadOrUp === 'function' && siLeadOrUp()));
   window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
-    const named = g.views.filter(v => PAGES[v]);
+    // Talent's own page is a row, the first, for whoever it is more than a
+    // list of these rows (talent-center.js; Dec 23 2026).
+    const own = g.key === 'talent' && typeof tcShown === 'function' && tcShown() ? ['talent'] : [];
+    const named = own.concat(g.views.filter(v => PAGES[v] && !own.includes(v)));
     const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !CATS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
     return named.concat(others);
   }
@@ -786,9 +789,15 @@
     const root = document.getElementById('talentRoot');
     if(!root) return;
     const rows = TALENT.filter(talentShown);
+    // Whoever keeps talent gets the command center (talent-center.js; Tim,
+    // Dec 23 2026: "Who needs you"), these rows its tools.
+    if(typeof tcShown === 'function' && tcShown()){
+      tcActivate(rows.map(t => ({key: t.key, label: t.label || PAGES[t.key].label, icon: svg(t.icon || t.key, 18)})));
+      return;
+    }
+    root.classList.remove('tc');
     root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
-      ${typeof siAreaLead === 'function' && siAreaLead('talent') ? `<p class="talent-area"><b>Talent Leader.</b> New Hires, everyone's profiles and starting trials are open to you.</p>` : ''}
       ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }

@@ -1899,6 +1899,39 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## The Talent command center
+
+`/talent` for whoever keeps talent (Tim, Dec 23 2026: "build out our talent
+hub for the sake of the talent director to have a clean infrastructure and
+command center for all things talent"; of three mock-ups he picked A, "Who
+needs you"; project files, `talent-command-center/`): `talent_api.py` (pure
+`build`), app.py `/api/talent` (`_talent_sources`), `static/js/talent-center.js`
+(prefix `tc`), `static/css/talent-center.css`. For `hcTalentFull`: directors,
+the manager PIN, the Admin Team, a Talent Leader (server `_talent_access`);
+everyone else's Talent stays the list of pages. It answers "Who needs help?".
+Needs you, one button a row: a check-in due, last week's position on a plan
+not worked, a trial to decide. This week: check-ins coming, first shifts, who
+is Crushing It on every position rated (`READY_MIN` 3: Certify for a Team
+Member, a Trainer trial for a certified one), a trial ready or behind. Where
+everyone is: each person once (`STAGES`), a tap lists them. Then Trials, This
+month and Tools, behind one button on a phone. Talent is the first row of
+its own group in Hub and the sidebar for them, so it can be reached.
+
+The one new record is a check-in: going well or needs support (which needs a
+line), a note, who and when; events under `secure/talent/events/<id>`, never
+a saved-state section, never shown to the person it is about, taken off by
+who held it, a director or the Admin Team. The ladder is Tim's Talent
+Director page's (`rungs`): 5, 15 and 30 shifts, then day 30, 90 and 180, from
+the first shift. The build's picks until Tim changes them: only the latest
+rung reached is asked for; one up to seven days early covers it; one nobody
+held leaves after 14 days and counts as missed; Needs support comes back a
+week later. Nobody sees or holds their own. Hires here at 90 days is
+Turnover's own rule and never shows to a Talent Leader. Trials are read from
+`trials_store`; a trial's `stage` and `evaluation`, `may_start` on the store
+and `trStartOpen` on the page are used once Trials has them. Not on Home.
+Assigning a check-in to someone isn't built. English only. Tests:
+`tests/test_talent_center.py`.
+
 ## Role areas
 
 A Team Lead's focus opens that role's area in full (Tim, Dec 11 2026: "I

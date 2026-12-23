@@ -5813,6 +5813,75 @@ trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: 
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people,
                     talent=lambda: _area_lead('talent'))   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
 
+# ===== TALENT: THE COMMAND CENTER (Dec 23 2026) =====
+# Who needs the talent director, who comes next and where everyone is
+# (talent_api.py; the page is static/js/talent-center.js, /talent). Put
+# together from New Hires' report, Levelset's PEAs, Profiles, levels, trials
+# and the departure log, all kept in memory already; only the check-ins are
+# new, one record each under secure/talent/events, never a saved-state
+# section.
+import talent_api
+import team_extras as _talent_extras
+
+def _talent_trials():
+    """(the open trials, may_start or None): a director picks who starts trials
+    once Trials has that setting (trials_store.may_start)."""
+    store = app.extensions['trials_store']
+    store.ensure()
+    store.carry_over(_trials_legacy)
+    with store.lock:
+        trials = trials_api.fold(list(store.events.values()))
+    return trials_api.board(trials, _badges_today())[0], getattr(store, 'may_start', None)
+
+def _talent_numbers(who, today):
+    out = {'peaGoal': scoreboard_api.GOALS['pea']}
+    ratings = _scoreboard_ratings()
+    if ratings is not None:
+        out['peas'] = pea_board.board(ratings, full=True, today=date.fromisoformat(today))['month']['perDay']
+    if _turnover_access() and who.get('role') != 'lead':      # retention stays with directors and the Admin Team
+        out['kept'] = talent_api.kept_90(_turnover_all(), date.fromisoformat(today))
+    return out
+
+def _talent_sources(who):
+    """What talent_api.build reads, but the check-ins. A part that can't be
+    read leaves its lines out; the page still draws."""
+    if not _ensure_cache():
+        raise talent_api.Unavailable()
+    today = _badges_today()
+    def part(name, read, empty):
+        try:
+            return read()
+        except Exception as e:
+            print(f'[TALENT] {name} not read: {type(e).__name__}')
+            return empty
+    try:
+        profiles, people = _profiles_all(), _pass_people()
+        set_ups, rosters, history = _trainee_hours_live()
+        kept, left = _trainee_hours_kept(), _left_team(profiles, rosters, today)
+        pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+        report = trainee_hours.report(profiles, set_ups, rosters, history, kept, today, plans=_trainee_plans(), pea_of=pea_of, left=left)
+    except Exception as e:
+        print(f'[TALENT] not read: {type(e).__name__}')
+        raise talent_api.Unavailable()
+    trials, may_start = part('trials', _talent_trials, ([], None))
+    owner = who.get('role') in trials_api.OWNERS
+    start = may_start() if callable(may_start) else owner or who.get('role') == 'lead'
+    gone = {_turnover_key(n) for n in left}
+    certs = part('certifications', lambda: forms_api.certs_waiting('director') or [], [])
+    return {
+        'people': [p for p in people if _turnover_key(p['name']) not in gone],
+        'profiles': profiles, 'profile_key': _profile_key,
+        'levels': part('levels', lambda: db.reference(_talent_extras.LEVELS_PATH).get() or {}, {}),
+        'report': report, 'pea_of': pea_of, 'trials': trials, 'kinds': trials_api.KINDS,
+        'start_of': lambda name, hired: trainee_hours.first_shift(name, rosters, kept, hired, history, after=trainee_hours.START_DAYS, set_ups=set_ups),
+        'certs': [c['name'] for c in certs], 'may': {'start': bool(start), 'decide': owner},
+        'numbers': part('numbers', lambda: _talent_numbers(who, today), {}),
+    }
+
+talent_api.register(app, me=_pass_me, seen=lambda: _seen_me(), access=_talent_access,
+                    director=_turnover_access,
+                    sources=_talent_sources, today=_badges_today, ref=lambda path: db.reference(path))
+
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules
 # (schedule_api.py; the page is static/js/schedule-builder.js,
