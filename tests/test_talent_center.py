@@ -143,6 +143,17 @@ class ThePage(unittest.TestCase):
         rep = {'people': [new('A A', 33), new('B B', 33)]}
         self.assertEqual(page(people, report=rep, checkins=[held('A A', 1, 'day30')])['numbers']['checkins'], {'held': 1, 'due': 2})
 
+    def test_a_trial_waiting_for_its_evaluation_or_its_day_one_needs_someone(self):
+        def rows(**kw):
+            out = page([('A A', 'member')], trials=[trial('A A', kw.pop('status', 'ontrack'), **kw)])
+            return [(r['tag'], r['do']) for r in out['needs'] if r['kind'] == 'trial'], [r['tag'] for r in out['week'] if r['kind'] == 'trial']
+        self.assertEqual(rows(status='decide', stage='evaluation', evaluation=None, needsEval=True, begun=True), ([('Not booked', 'trial')], []))
+        self.assertEqual(rows(status='decide', stage='evaluation', evaluation=None, needsEval=False, begun=True)[0][0][0], 'Decision due')
+        late = dict(status='prep', stage='ready', begun=False, start=TODAY, prep=[{}, {}], prepDone=1, behind=['x'])
+        self.assertEqual(rows(**late), ([('Day 1 waiting', 'trial')], []))
+        ahead = (date.fromisoformat(TODAY) + timedelta(days=3)).isoformat()
+        self.assertEqual(rows(**dict(late, start=ahead)), ([], ['Pre-work']))
+
     def test_trials_say_their_own_stage_once_they_have_one(self):
         cols = lambda *t: [c['key'] for c in page([('A A', 'member')], trials=t)['trials']]
         self.assertEqual(cols(trial('A A', 'ontrack')), ['ready', 'trial', 'decision'])

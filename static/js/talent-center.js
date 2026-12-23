@@ -264,8 +264,18 @@ async function tcOnTrials(then){
 }
 function tcStartTrial(name, kind){
   if(tcLooking()){ tcToast('View as: a look only. Nothing changes.'); return; }
-  if(typeof window.trStartOpen === 'function'){ window.trStartOpen({name: name || '', kind: kind || 'trainer'}); return; }
-  tcOnTrials(() => { trSheet = {type: 'start', kind: kind || 'trainer', name: name || '', coach: '', start: typeof today !== 'undefined' ? today : ''}; trDrawSheet(); });
+  tcOnTrials(() => {
+    if(typeof window.trStartOpen === 'function'){          // Trials' own sheet, with the person filled in
+      window.trStartOpen();
+      if(!trSheet || trSheet.type !== 'start') return;
+      Object.assign(trSheet, {name: name || '', kind: kind || trSheet.kind});
+      trDrawSheet();
+      if(name && typeof trpCheck === 'function') trpCheck();
+      return;
+    }
+    trSheet = {type: 'start', kind: kind || 'trainer', name: name || '', coach: '', start: typeof today !== 'undefined' ? today : ''};
+    trDrawSheet();
+  });
 }
 function tcDo(r){
   if(!r) return;
@@ -279,7 +289,7 @@ function tcDo(r){
   else if(r.do === 'trial') tcOnTrials(() => trOpenTrial(r.arg));
   else if(r.do === 'decide') tcOnTrials(() => {
     trOpenTrial(r.arg);
-    if(!tcLooking()){ trSheet = {type: 'decide', trial: r.arg, outcome: '', note: ''}; trDrawSheet(); }
+    if(!tcLooking() && typeof trpDecisionHtml !== 'function'){ trSheet = {type: 'decide', trial: r.arg, outcome: '', note: ''}; trDrawSheet(); }
   });
   else if(r.do === 'ready'){ launchShowTab('onboarding'); window.scrollTo(0, 0); }
   else if(r.do === 'certify') fmOpenForm('certification', {employee: r.name, level: 'cert_member'});

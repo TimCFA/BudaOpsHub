@@ -208,8 +208,17 @@ def trial_stage(t):
     """The trial's stage. Trials says it itself once it has all four; until
     then it is read from how the trial stands."""
     if t.get('stage') in dict(TRIAL_STAGES):
+        # One with no evaluation to wait for (begun before Trials had them)
+        # is decided at its end as it always was.
+        if t['stage'] == 'evaluation' and t.get('status') == 'decide' and t.get('needsEval') is False:
+            return 'decision'
         return t['stage']
     return {'soon': 'ready', 'decide': 'decision'}.get(t.get('status'), 'trial')
+
+
+def prep_words(t):
+    """How far the pre-work is, while a trial waits for its Day 1."""
+    return f'{t.get("prepDone") or 0} of {_plural(len(t["prep"]), "step")} of pre-work done' if t.get('prep') else 'Not started yet'
 
 
 def _clock(hhmm):
@@ -345,7 +354,14 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
                 ended = bool(ends and ends < t)
                 needs.append(row('trial', f'{lb} trial {"ended" if ended else "ends"}' + (f' {_words(ends)}' if ends else ''), signed, 'Decision due', 'bad',
                                  'decide' if may.get('decide') else 'trial', trial['id'], 0))
-            elif st == 'evaluation' and evaluation:
+            elif st == 'evaluation' and not evaluation:
+                needs.append(row('trial', f'{lb} evaluation isn’t booked' + (f' · trial ends {_words(ends)}' if ends else ''), signed, 'Not booked', 'bad', 'trial', trial['id'], 0))
+            elif st == 'ready' and trial.get('begun') is False:
+                first = _day(trial.get('start'))
+                if first and first <= t + timedelta(days=AHEAD_DAYS):
+                    (needs if first <= t else week).append(row('trial', f'{lb} trial hasn’t begun' if first <= t else f'{lb} trial starts {_words(first)}', prep_words(trial),
+                                                               'Day 1 waiting' if first <= t else 'Pre-work', 'bad' if first <= t else 'warn', 'trial', trial['id'], (first - t).days))
+            elif st == 'evaluation':
                 e = _day(trial['evaluation']['date'])
                 if e <= t + timedelta(days=AHEAD_DAYS):
                     (needs if e <= t else week).append(row('trial', f'{lb} evaluation', evaluation, 'Today' if e == t else 'Was due' if e < t else e.strftime('%a'),
@@ -370,7 +386,8 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         side = (new or {}).get('side') or g['side']
         floor = 'Kitchen' if side == 'boh' else 'Front'
         if trial:
-            stage, sub = 'trial', f'{(kinds.get(trial["kind"]) or {}).get("label", "")} trial · day {max(1, trial["day"])} of {trial["length"]}'
+            waits = trial.get('begun') is False
+            stage, sub = 'trial', f'{(kinds.get(trial["kind"]) or {}).get("label", "")} trial · ' + ('getting ready' if waits else f'day {max(1, trial["day"])} of {trial["length"]}')
         elif start_soon:
             stage, sub = 'soon', f'First shift {_words(_day(start_soon["firstShift"]))}' if _day(start_soon.get('firstShift')) else 'Not on the schedule yet'
         elif new:
@@ -405,7 +422,7 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         if k == 'soon':
             note = tag(sum(1 for r in week if r['kind'] == 'soon' and r['tag'] != 'Not scheduled'), 'this week', 'warn')
         elif k == 'trial':
-            note = tag(sum(1 for r in needs if r['kind'] == 'trial'), 'to decide', 'bad')
+            note = tag(sum(1 for r in needs if r['kind'] == 'trial'), 'to act on', 'bad')
         elif k == 'toward':
             note = tag(sum(1 for p in who if p['ready']), 'ready', 'warn')
         elif k == 'certified':
