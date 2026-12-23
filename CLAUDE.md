@@ -2094,6 +2094,37 @@ the old trackers' playbook items, word for word, until Tim's playbooks are
 checked against them. English only (FOH leaders), but the Home line carries
 its Spanish. Tests: `tests/test_trials.py`.
 
+One path (Tim, Dec 23 2026: "a button a director can push to open up a
+checklist of pre-work to get the trial started"; "completing the actual
+evaluation in operations hub"; "Our talent director will be the one person
+who has the functionality to start someone's team member trial, trainer trial
+and/or team lead trial"; of two mock-ups he picked A, "One path on the trial
+page"; project files, `trial-evaluations/`). `trial_prep.py` (the lists and
+areas, pure), `static/js/trial-path.js` (prefix `trp`, loads after trials.js),
+`static/css/trial-path.css`. A Team Member has a trial too (`member`, 30 days,
+no items of its own: their plan is New Hires'). Four stages on the person's
+trial (`stage`): Getting ready, Trial, Evaluation, Decision; the board groups
+by them. Pre-work (`PREP`: resources and touchpoints) is copied onto the trial
+as it starts and Day 1 waits for it (`begin`); one started for a day already
+past is under way with none. Passwords and keys, Team Lead only, are the Admin
+Team's or a director's to tick: never a place to type one. The evaluation is
+booked, the person rates themselves, the coach writes notes, then leaders
+score the areas (`AREAS`: the 3H for a Team Member, the Trainer's five
+pillars, the Team Lead's five responsibilities) on the PEA scale beside what
+the hub knows; 2.5 passes (`PASS_SCORE`). The person never gets a score, a
+leader's note or the coach's notes before the decision, nor the notes after
+it (`private`). Certify (directors) also needs Pathway, every PEA and next
+steps, and sends the Certification Review itself first
+(`forms_api.send_certification`, one a trial), so the Admin Team's steps start
+the one way; if it can't be sent, no decision is kept. Extend starts another
+evaluation. Who starts trials: the talent director a director signed in by
+name picks on the page (`director` event), alone; until one is picked, as
+before (directors, the manager PIN, Talent Leaders). That person also changes
+the pre-work lists (`preplist`, for trials started after it). What waits on
+someone is on Needs you (`waiting`, `trials` on `/api/home/lines`), never a
+Home card. The lists and areas are the build's draft until Tim's paper
+evaluations are in. The person's own trial carries the kitchen's Spanish.
+
 ## New Hires
 
 Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to

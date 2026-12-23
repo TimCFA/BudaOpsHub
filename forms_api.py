@@ -256,6 +256,28 @@ def cert_result(values):
     return {'passed': not missing, 'missing': missing, 'score': score}
 
 
+def send_certification(review):
+    """A Certification Review sent by a trial's decision (trials_api.py; Tim,
+    Dec 23 2026: the evaluation done in the hub), kept as the form keeps one,
+    so the Admin Team's steps start the same way. One a trial: asked again
+    after a lost answer, it is the one already there."""
+    sub_id = hashlib.sha256(f"trial|{review['trial']}".encode()).hexdigest()[:18]   # an id like any other (SUB_ID_RE)
+    ref = db.reference(f'{SUBS}/{CERT_FORM}/{sub_id}')
+    if ref.get():
+        return sub_id
+    by = review['by']
+    values = {'store': 'buda', 'employee': review['name'], 'level': review['level'], 'eval_date': review['date'],
+              'eval_score': review['score'], 'pathway': True, 'peas': 'yes', 'recommend': 'yes',
+              'idp': review['idp'], 'name': by['name']}
+    ref.set({'id': sub_id, 'formId': CERT_FORM, 'version': 2, 'store': 'buda', 'status': 'new',
+             'createdAt': int(time.time() * 1000), 'values': values, 'files': {}, 'fileKinds': {}, 'anonymous': False,
+             'submittedBy': by['name'], 'lang': 'en', 'passed': cert_result(values)['passed'], 'from': 'trial',
+             'signedIn': {'name': by['name'], 'role': by['role']}})
+    _changed()
+    print(f'[FORMS] {CERT_FORM} {sub_id} from a trial')
+    return sub_id
+
+
 def cert_todo(rec):
     done = rec.get('todo') if isinstance(rec.get('todo'), dict) else {}
     return [dict({'key': k, 'label': l, 'done': False}, **{a: b for a, b in (done.get(k) if isinstance(done.get(k), dict) else {}).items() if a != 'was'})

@@ -277,7 +277,10 @@ function pfTag(p){
   if(leaving) return ['bad', leaving[2]];
   if(mark('is-expired')) return ['bad', 'Permit expired'];
   const t = pfTrialOf(p.name);
-  if(t) return ['ink', `${t.kind === 'lead' ? 'Lead' : 'Trainer'} trial · Day ${Math.max(1, Math.min(t.day, t.length))}`];
+  if(t){
+    const kind = {member: 'Member', trainer: 'Trainer', lead: 'Lead'}[t.kind] || 'Trainer';
+    return ['ink', t.begun === false ? `${kind} trial · getting ready` : `${kind} trial · Day ${Math.max(1, Math.min(t.day, t.length))}`];
+  }
   const day = pfDayOf(p.hireDate);
   if(day !== null && day <= PF_NEW_DAYS) return ['quiet', `New · Day ${day}`];
   if(mark('is-soon')) return ['warn', 'Permit due'];
@@ -546,14 +549,14 @@ function pfPeaHtml(d){
 }
 function pfTrialHtml(){
   const t = pfTrial;
-  if(!t) return '';
-  const label = t.label || (t.kind === 'lead' ? 'Team Lead trial' : 'Trainer trial');
+  if(!t || t.decided) return '';
+  const label = t.label || ({member: 'Team Member trial', lead: 'Team Lead trial'}[t.kind] || 'Trainer trial');
   const pct = t.total ? Math.round(t.done / t.total * 100) : 0;
   const behind = Array.isArray(t.behind) ? t.behind.length : (t.behind || 0);
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">${pfH(label)}${pfEs('Your trial')}</span><small>${t.coach ? `coach: ${pfH(t.coach)}` : ''}</small></div>
-      <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${Math.max(1, Math.min(t.day, t.length))} of ${t.length} · ${t.done} of ${t.total} signed off${behind ? ` · <b class="is-bad">${behind} behind</b>` : ''}</span>
-        </span>${pfRing(pct)}</div>
+      <div class="pf-line"><span class="pf-grow"><span class="pf-v">${t.begun === false ? 'Getting ready for Day 1' : `Day ${Math.max(1, Math.min(t.day, t.length))} of ${t.length}`}${t.total && t.begun !== false ? ` · ${t.done} of ${t.total} signed off` : ''}${behind ? ` · <b class="is-bad">${behind} behind</b>` : ''}</span>
+        </span>${t.total && t.begun !== false ? pfRing(pct) : ''}</div>
       <div class="pf-foot"><button type="button" class="ld-link" data-pf-trial="${pfH(t.id || '')}">Open the trial</button></div>
     </section>`;
 }

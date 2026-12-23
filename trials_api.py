@@ -35,12 +35,30 @@ same records), and trials/imported marks it done.
   GET  /api/trials            the trials this person may see, the playbooks
   GET  /api/trials/mine       the signed-in person's own open trial, or none (Home)
   POST /api/trials/events     {type, cid, data}
-        start   {kind, name, coach, start}             directors
+        start   {kind, name, coach, start}             the talent director (else directors, Talent Leaders)
         mark    {trial, item, grade 1-3, note}          Team Leads and up
         ready   {trial}                                 the person in it (or a leader)
         coach   {trial, coach}                          directors
         decide  {trial, outcome, note}                  directors
         remove  {trial}                                 directors
+      The path (Tim, Dec 23 2026; trial_prep.py has the lists and areas):
+        prep      {trial, item, done, date, time, note} Team Leads and up; passwords and keys the Admin Team or a director
+        begin     {trial}                               whoever may start one, once every item is ready
+        book      {trial, date, time, with}             Team Leads and up
+        self      {trial, scores, note}                 the person in it
+        coachnote {trial, note}                         Team Leads and up
+        score     {trial, scores, notes}                Team Leads and up
+        preplist  {kind, items}                         whoever may start one
+        director  {name}                                a director signed in by name
+  GET  /api/trials/check      ?name=&kind=: what the hub knows before a trial starts
+
+One path: getting ready (the pre-work), the trial, the evaluation, the
+decision (`stage` on each). A trial started for today or later waits for its
+pre-work before Day 1; one whose Day 1 has passed is under way already and
+has none. "Our talent director will be the one person who has the
+functionality to start someone's ... trial": the `director` event names that
+person; until a director has, it is as it was. Certifying needs a finished
+evaluation and sends the Certification Review (`certify`, forms_api.py).
 """
 import hashlib
 import re
@@ -52,18 +70,23 @@ from datetime import date as _date, datetime, timedelta, timezone
 from flask import jsonify, request
 
 import pea_mine
+import trial_prep as path
 
 ROOT = 'trials'
 LEADS = ('director', 'manager', 'admin', 'lead')
 OWNERS = ('director', 'manager')
-EVENT_TYPES = ('start', 'mark', 'ready', 'coach', 'decide', 'remove')
+EVENT_TYPES = ('start', 'mark', 'ready', 'coach', 'decide', 'remove',
+               'prep', 'begin', 'book', 'self', 'coachnote', 'score', 'preplist', 'director')
 OUTCOMES = ('certify', 'extend', 'notyet')
 GRADES = {1: 'Not yet', 2: 'On the rise', 3: 'Crushing it'}
 SIGNED_OFF = 2                   # On the rise or better signs an item off
 EXTEND_DAYS = 14
 DECIDE_WITHIN = 6                # the decision is due this many days before the end
-MAX_BODY = 8_000
+MAX_BODY = 12_000
 NOTE_MAX = 400
+IDP_MAX = 800
+EVAL_NEAR = 7                    # the evaluation is up this many days before it is due
+RESULT_DAYS = 30                 # the person can look back at their result this long
 FINISHED_SHOWN = 40
 IMPORTED_BY = 'Carried over'
 
@@ -71,6 +94,15 @@ IMPORTED_BY = 'Carried over'
 # The two playbooks. Periods are the playbook's weeks (Trainer) and two-week
 # blocks (Team Lead), each with its first and last day of the trial.
 KINDS = {
+    # No playbook of its own: their positions, week by week, are New Hires'.
+    'member': {
+        'label': 'Team Member', 'days': 30, 'book': 'New Hires',
+        'about': '30 days from new hire to Certified Team Member',
+        'tracks': {},
+        'periods': [{'id': 1, 'label': 'The 30 days', 'short': 'DAYS', 'theme': 'Learning the positions', 'motto': 'Their training plan is on New Hires', 'first': 1, 'last': 30}],
+        'sitdowns': [{'item': '', 'day': 30, 'title': 'Certify, extend or not yet', 'about': 'The end of the 30 days'}],
+        'items': [],
+    },
     'trainer': {
         'label': 'Trainer', 'days': 30, 'book': 'Trainer Playbook',
         'about': '30 days from Certified Team Member to certified Trainer',
@@ -169,6 +201,7 @@ LEAD_ITEMS = [
 ]
 KINDS['trainer']['items'] = TRAINER_ITEMS
 KINDS['lead']['items'] = LEAD_ITEMS
+CERT_LEVEL = {'member': 'cert_member', 'trainer': 'cert_trainer', 'lead': 'cert_lead'}
 ITEM_OF = {k: {i['id']: i for i in v['items']} for k, v in KINDS.items()}
 
 
@@ -211,6 +244,22 @@ def same_person(a, b):
 
 # ----- The rules -----
 
+def _new_eval():
+    return {'book': None, 'self': None, 'coachNote': None, 'scores': {}, 'notes': {}, 'by': [], 'at': 0}
+
+
+def settings(events):
+    """{director: the talent director's name or '', lists: {kind: pre-work}}."""
+    out = {'director': '', 'lists': {}}
+    for e in sorted(events, key=lambda e: e['id']):
+        d = e.get('data') or {}
+        if e.get('type') == 'director':
+            out['director'] = d.get('name') or ''
+        elif e.get('type') == 'preplist':
+            out['lists'][d['kind']] = d['items']
+    return out
+
+
 def fold(events):
     """Every trial ({id: trial}) from its events, oldest first."""
     trials = {}
@@ -219,7 +268,9 @@ def fold(events):
         if t == 'start':
             trials[e['id']] = {'id': e['id'], 'kind': d['kind'], 'name': d['name'], 'coach': d.get('coach') or '',
                                'start': d['start'], 'startedBy': e.get('byName') or '', 'at': e.get('at') or 0,
-                               'marks': {}, 'extended': 0, 'decision': None, 'ready': None, 'removed': False, 'decisions': []}
+                               'marks': {}, 'extended': 0, 'decision': None, 'ready': None, 'removed': False, 'decisions': [],
+                               'prepList': d.get('prep') or [], 'prep': {}, 'begun': not d.get('prep'), 'path': bool(d.get('path')),
+                               'eval': _new_eval(), 'evals': []}
             continue
         tr = trials.get(d.get('trial'))
         if not tr:
@@ -237,11 +288,33 @@ def fold(events):
             tr['coach'] = d.get('coach') or ''
         elif t == 'decide':
             rec = {'outcome': d['outcome'], 'note': d.get('note') or '', 'by': e.get('byName') or '', 'at': e.get('at') or 0}
+            rec.update({k: d[k] for k in ('idp', 'pathway', 'peas', 'score', 'review') if k in d})
             tr['decisions'].append(rec)
             if d['outcome'] == 'extend':
                 tr['extended'] += 1
+                if tr['eval']['scores'] or tr['eval']['book']:
+                    tr['evals'].append(tr['eval'])
+                    tr['eval'] = _new_eval()           # another evaluation at the end of the two weeks
             else:
                 tr['decision'] = rec
+        elif t == 'prep':
+            tr['prep'][d['item']] = {'done': bool(d.get('done')), 'date': d.get('date') or '', 'time': d.get('time') or '',
+                                     'note': d.get('note') or '', 'by': e.get('byName') or '', 'at': e.get('at') or 0}
+        elif t == 'begin':
+            tr['begun'], tr['start'] = True, d['start']
+        elif t == 'book':
+            tr['eval']['book'] = {'date': d['date'], 'time': d.get('time') or '', 'with': d.get('with') or '', 'by': e.get('byName') or ''}
+        elif t == 'self':
+            tr['eval']['self'] = {'scores': d['scores'], 'note': d.get('note') or '', 'at': e.get('at') or 0}
+        elif t == 'coachnote':
+            tr['eval']['coachNote'] = {'note': d['note'], 'by': e.get('byName') or '', 'at': e.get('at') or 0}
+        elif t == 'score':
+            ev = tr['eval']
+            ev['scores'].update(d['scores'])           # two leaders can each score their part
+            ev['notes'].update(d.get('notes') or {})
+            ev['at'] = e.get('at') or 0
+            if e.get('byName') and e['byName'] not in ev['by']:
+                ev['by'].append(e['byName'])
         elif t == 'remove':
             tr['removed'] = True
     return trials
@@ -258,6 +331,36 @@ def state_of(mark):
     if not mark:
         return 'open'
     return 'done' if mark['grade'] >= SIGNED_OFF else 'notyet'
+
+
+def prep_rows(trial):
+    """The pre-work as the page draws it: each item and where it stands."""
+    out = []
+    for it in trial['prepList']:
+        st = trial['prep'].get(it['id']) or {}
+        row = {k: it.get(k) or '' for k in ('id', 'group', 'how', 'who', 'label', 'about')}
+        row.update(day=it.get('day') or 0, done=bool(st.get('done')), date=st.get('date', ''), time=st.get('time', ''),
+                   note=st.get('note', ''), by=st.get('by', ''), at=st.get('at', 0))
+        if it['how'] == 'coach':
+            row['done'], row['note'] = bool(trial['coach']), trial['coach']
+        elif it['how'] == 'eval':
+            b = trial['eval']['book'] or {}
+            row.update(done=bool(b), date=b.get('date', ''), time=b.get('time', ''), by=b.get('by', ''))
+        out.append(row)
+    return out
+
+
+def needs_eval(trial):
+    """Certified only after an evaluation: every trial started on the path,
+    and an older one somebody has begun to score."""
+    return trial['path'] or bool(trial['eval']['scores'])
+
+
+def _days_to(iso, today_iso):
+    try:
+        return (_date.fromisoformat(iso) - _date.fromisoformat(today_iso)).days
+    except (TypeError, ValueError):
+        return None
 
 
 def view(trial, today_iso):
@@ -294,8 +397,14 @@ def view(trial, today_iso):
     total = len(kind['items'])
     late_first = [i for i in now if i in behind] + [i for i in now if i not in behind]
     nxt = next((i for i in late_first if state_of(trial['marks'].get(i)) != 'done'), '')
+    prep, ev = prep_rows(trial), trial['eval']
+    score = path.average(ev['scores'], trial['kind'])
+    book = ev['book']
+    left = _days_to(book['date'], today_iso) if book else None
     if trial['decision']:
         status = 'certified' if trial['decision']['outcome'] == 'certify' else 'notyet'
+    elif not trial['begun']:
+        status = 'prep'
     elif not started:
         status = 'soon'
     elif day >= length - DECIDE_WITHIN:
@@ -308,7 +417,20 @@ def view(trial, today_iso):
         ends = (_date.fromisoformat(trial['start']) + timedelta(days=length - 1)).isoformat()
     except ValueError:
         ends = ''
+    if trial['decision'] or score is not None:
+        stage = 'decision'
+    elif not trial['begun'] or not started:
+        stage = 'ready'
+    elif ev['scores'] or day >= length - DECIDE_WITHIN or (left is not None and left <= EVAL_NEAR):
+        stage = 'evaluation'
+    else:
+        stage = 'trial'
     return {
+        'stage': stage, 'begun': trial['begun'], 'prep': prep, 'prepDone': sum(1 for p in prep if p['done']),
+        'evaluation': {'date': book['date'], 'time': book['time']} if book else None,
+        'eval': dict(ev, score=score, self=dict(ev['self'], score=path.average(ev['self']['scores'], trial['kind'])) if ev['self'] else None),
+        'evals': [{'date': (x['book'] or {}).get('date', ''), 'score': path.average(x['scores'], trial['kind'])} for x in trial['evals']],
+        'needsEval': needs_eval(trial),
         'id': trial['id'], 'kind': trial['kind'], 'name': trial['name'], 'coach': trial['coach'],
         'start': trial['start'], 'ends': ends, 'startedBy': trial['startedBy'],
         'day': day, 'length': length, 'base': base, 'extended': trial['extended'],
@@ -318,7 +440,7 @@ def view(trial, today_iso):
     }
 
 
-STATUS_RANK = {'decide': 0, 'behind': 1, 'soon': 3, 'ontrack': 2}
+STATUS_RANK = {'decide': 0, 'behind': 1, 'prep': 2, 'soon': 4, 'ontrack': 3}
 
 
 def board(trials, today_iso):
@@ -334,37 +456,130 @@ def board(trials, today_iso):
     return open_, finished[:FINISHED_SHOWN]
 
 
-def mine(trials, name, today_iso):
-    """The person's own open trial (the newest), or None."""
-    own = [t for t in trials.values() if not t['removed'] and not t['decision'] and same_person(t['name'], name)]
+def mine(trials, name, today_iso, now_ms=None):
+    """The person's own open trial (the newest), else the one decided in the
+    last RESULT_DAYS so they can look back at it, or None."""
+    now_ms = now_ms or int(time.time() * 1000)
+    own = [t for t in trials.values() if not t['removed'] and same_person(t['name'], name)
+           and (not t['decision'] or now_ms - t['decision']['at'] < RESULT_DAYS * 86400000)]
     if not own:
         return None
-    own.sort(key=lambda t: t['id'])
-    return view(own[-1], today_iso)
+    own.sort(key=lambda t: (not t['decision'], t['id']))
+    return private(view(own[-1], today_iso))
 
 
-def clean(typ, d, trials, me, role, today_iso, talent=False):
+def private(v):
+    """A trial as the person in it gets it: what leaders write for each other
+    before a decision stays with leaders; after it they see how each area
+    went and their next steps, never the notes on the decision."""
+    v = dict(v, own=True, eval=dict(v['eval'], coachNote=None, notes={}))
+    if not v['decision']:
+        v['eval'].update(scores={}, score=None, by=[])
+        if v['stage'] == 'decision':
+            v['stage'] = 'evaluation'                  # scored, not decided: theirs to hear in person
+    keep = lambda d: {k: d[k] for k in ('outcome', 'idp', 'at', 'score') if k in d}
+    v['decision'] = keep(v['decision']) if v['decision'] else None
+    v['decisions'] = [keep(d) for d in v['decisions']]
+    v['evals'] = [dict(x, score=None) for x in v['evals']]
+    return v
+
+
+def may_start(me, role, sets, talent=False):
+    """Who starts a trial: the talent director alone, once one is named;
+    until then a director, the manager PIN or a Talent Leader, as before."""
+    if sets.get('director'):
+        return key(me.get('name')) == key(sets['director'])
+    return role in OWNERS or bool(talent)
+
+
+def waiting(trials, today_iso, me, role, sets, talent=False):
+    """What waits on this person, for Needs you: [{id, what, name, kind, ...}]."""
+    out, runs = [], me.get('id') != 'director' and may_start(me, role, sets, talent)
+    for tr in trials.values():
+        if tr['removed'] or tr['decision']:
+            continue
+        own = me.get('id') != 'director' and same_person(tr['name'], me['name'])
+        v = view(tr, today_iso)
+        row = {'id': tr['id'], 'name': tr['name'], 'kind': KINDS[tr['kind']]['label'], 'date': (v['evaluation'] or {}).get('date', '')}
+        left = _days_to(row['date'], today_iso)
+        if own:
+            if tr['begun'] and not v['eval']['self'] and not v['eval']['scores'] and left is not None and 0 <= left <= EVAL_NEAR:
+                out.append(dict(row, what='self'))
+            continue
+        if not tr['begun']:
+            todo = [p for p in v['prep'] if not p['done']]
+            admin = [p['label'] for p in todo if p['who'] == 'admin']
+            if role == 'admin' and admin:
+                out.append(dict(row, what='access', items=admin))
+            elif runs and not todo:
+                out.append(dict(row, what='begin'))
+            continue
+        with_me = any(same_person(n.strip(), me['name']) for n in ((v['eval']['book'] or {}).get('with') or '').split(',') if n.strip())
+        if with_me and v['eval']['score'] is None and left is not None and left <= 0:
+            out.append(dict(row, what='score'))
+        elif role == 'director' and (v['eval']['score'] is not None or v['day'] >= v['length']):
+            out.append(dict(row, what='decide'))
+        elif runs and tr['path'] and not v['evaluation'] and v['day'] >= v['length'] - 2 * EVAL_NEAR:
+            out.append(dict(row, what='book'))
+    return out
+
+
+def _when(d, today_iso):
+    """(date, time) of something booked, or Refused."""
+    day, at = _iso(d.get('date')), str(d.get('time') or '')
+    if not day:
+        raise Refused('Pick the day.')
+    if at and not re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', at):
+        raise Refused('Pick the time.')
+    if _date.fromisoformat(day).weekday() == 6:
+        raise Refused('We’re closed on Sundays. Pick another day.')
+    if abs(_days_to(day, today_iso)) > 400:
+        raise Refused('Check the date.')
+    return day, at
+
+
+def clean(typ, d, trials, me, role, today_iso, talent=False, sets=None):
     """The event's data as it's kept, or Refused. `talent`: a Talent
     Leader (Tim, Dec 11 2026), who starts a trial and changes its coach as a
-    director does; deciding and removing one stay with directors."""
+    director does; deciding and removing one stay with directors. `sets`:
+    the talent director and the pre-work lists (settings)."""
     if not isinstance(d, dict):
         raise Refused('Too much at once.')
+    sets = sets or settings([])
+    starts = may_start(me, role, sets, talent)
+    who_starts = f'{sets["director"]} starts trials.' if sets['director'] else 'Directors and Talent Leaders start a trial.'
+    if typ == 'director':
+        if role != 'director':
+            raise Refused('A director signed in by name picks the talent director.', 403)
+        return {'name': _text(d.get('name'), 80)}
+    if typ == 'preplist':
+        if not starts:
+            raise Refused(who_starts, 403)
+        if d.get('kind') not in KINDS:
+            raise Refused('Which trial’s list?')
+        items = path.clean_list(d['kind'], d.get('items'))
+        if items is None:
+            raise Refused('The coach and the evaluation stay on every list, 20 items at most.')
+        return {'kind': d['kind'], 'items': items}
     if typ == 'start':
-        if role not in OWNERS and not talent:
-            raise Refused('Directors and Talent Leaders start a trial.', 403)
+        if not starts:
+            raise Refused(who_starts, 403)
         kind, name = d.get('kind'), _text(d.get('name'), 80)
         if kind not in KINDS:
-            raise Refused('A Trainer trial or a Team Lead trial?')
+            raise Refused('A Team Member, Trainer or Team Lead trial?')
         if not name:
             raise Refused('Who is starting a trial?')
-        if role not in OWNERS and same_person(name, me['name']):
+        if me['id'] != 'director' and same_person(name, me['name']):
             raise Refused('Someone else starts your own trial.', 403)
         start = _iso(d.get('start')) or today_iso
         if abs((_date.fromisoformat(start) - _date.fromisoformat(today_iso)).days) > 120:
             raise Refused('Pick a start date within the last few months.')
         if any(not t['removed'] and not t['decision'] and t['kind'] == kind and same_person(t['name'], name) for t in trials.values()):
             raise Refused(f'{name} is already in a {KINDS[kind]["label"]} trial.', 409)
-        return {'kind': kind, 'name': name, 'coach': _text(d.get('coach'), 80), 'start': start}
+        out = {'kind': kind, 'name': name, 'coach': _text(d.get('coach'), 80), 'start': start, 'path': True}
+        if start >= today_iso:                          # not begun yet: its pre-work first, the list as it is today
+            out['prep'] = path.list_for(kind, sets['lists'])
+        return out
     tr = trials.get(_text(d.get('trial'), 40))
     if not tr or tr['removed']:
         raise Refused('That trial isn’t here any more.', 404)
@@ -375,7 +590,63 @@ def clean(typ, d, trials, me, role, today_iso, talent=False):
             raise Refused('Only the person in the trial.', 403)
         if tr['decision']:
             raise Refused('This trial is finished.', 409)
+        if not tr['begun']:
+            raise Refused('The trial hasn’t begun yet.', 409)
         return {'trial': tr['id']}
+    if typ == 'self':
+        if not own:
+            raise Refused('Only the person in the trial rates themselves.', 403)
+        if tr['decision'] or tr['eval']['scores']:
+            raise Refused('Your evaluation is already being scored.', 409)
+        if not tr['begun']:
+            raise Refused('The trial hasn’t begun yet.', 409)
+        scores = path.clean_scores(tr['kind'], d.get('scores'))
+        if not scores or path.average(scores, tr['kind']) is None:
+            raise Refused('Rate yourself in every area.')
+        return {'trial': tr['id'], 'scores': scores, 'note': _text(d.get('note'), NOTE_MAX)}
+    if typ in ('prep', 'begin', 'book', 'coachnote', 'score'):
+        if not leader:
+            raise Refused('Team Leads and up do that.', 403)
+        if own:
+            raise Refused('Someone else does that on your own trial.', 403)
+        if tr['decision']:
+            raise Refused('This trial is finished.', 409)
+        if typ == 'prep':
+            it = next((i for i in tr['prepList'] if i['id'] == d.get('item')), None)
+            if tr['begun'] or not it or it['how'] not in ('tick', 'book'):
+                raise Refused('That isn’t on this trial’s checklist.')
+            if it.get('who') == 'admin' and role not in ('admin', 'director', 'manager'):
+                raise Refused('The Admin Team or a director ticks that.', 403)
+            done = d.get('done') is True
+            day, at = _when(d, today_iso) if done and it['how'] == 'book' else ('', '')
+            return {'trial': tr['id'], 'item': it['id'], 'done': done, 'date': day, 'time': at, 'note': _text(d.get('note'), 120)}
+        if typ == 'book':
+            day, at = _when(d, today_iso)
+            if day < max(today_iso, tr['start']):
+                raise Refused('Pick a day still to come, after Day 1.')
+            return {'trial': tr['id'], 'date': day, 'time': at, 'with': _text(d.get('with'), 160)}
+        if typ == 'begin':
+            if not starts:
+                raise Refused(who_starts, 403)
+            if tr['begun']:
+                raise Refused('This trial has begun.', 409)
+            left = [p['label'] for p in prep_rows(tr) if not p['done']]
+            if left:
+                raise Refused('Still to do: ' + ', '.join(left) + '.', 409)
+            return {'trial': tr['id'], 'start': max(tr['start'], today_iso)}
+        if not tr['begun']:
+            raise Refused('The trial hasn’t begun yet.', 409)
+        if typ == 'coachnote':
+            return {'trial': tr['id'], 'note': _text(d.get('note'), IDP_MAX)}
+        scores = path.clean_scores(tr['kind'], d.get('scores'))
+        if not scores:
+            raise Refused('Pick how each area went.')
+        raw = d.get('notes') if isinstance(d.get('notes'), dict) else {}
+        notes = {a['id']: _text(raw.get(a['id']), NOTE_MAX) for a in path.AREAS[tr['kind']] if a['id'] in raw}
+        for a in path.AREAS[tr['kind']]:
+            if scores.get(a['id']) == 1 and not notes.get(a['id'], tr['eval']['notes'].get(a['id'])):
+                raise Refused(f'Say what was missing for {a["title"]}.')
+        return {'trial': tr['id'], 'scores': scores, 'notes': notes}
     if typ == 'mark':
         if not leader:
             raise Refused('Team Leads and up sign items off.', 403)
@@ -383,6 +654,8 @@ def clean(typ, d, trials, me, role, today_iso, talent=False):
             raise Refused('Someone else signs off your own trial.', 403)
         if tr['decision']:
             raise Refused('This trial is finished.', 409)
+        if not tr['begun']:
+            raise Refused('The trial hasn’t begun yet.', 409)
         item = _text(d.get('item'), 40)
         if item not in ITEM_OF[tr['kind']]:
             raise Refused('That item isn’t in this playbook.')
@@ -396,7 +669,7 @@ def clean(typ, d, trials, me, role, today_iso, talent=False):
         if grade < SIGNED_OFF and not note:
             raise Refused('Say what to work on before next time.')
         return {'trial': tr['id'], 'item': item, 'grade': grade, 'note': note}
-    if role not in OWNERS and not (talent and typ == 'coach'):
+    if role not in OWNERS and not (typ == 'coach' and (talent or starts)):
         raise Refused('Directors do that.', 403)
     if own:
         raise Refused('Someone else decides your own trial.', 403)
@@ -411,7 +684,30 @@ def clean(typ, d, trials, me, role, today_iso, talent=False):
         note = _text(d.get('note'), NOTE_MAX)
         if outcome != 'certify' and not note:
             raise Refused('Say why, in a sentence or two.')
-        return {'trial': tr['id'], 'outcome': outcome, 'note': note}
+        out = {'trial': tr['id'], 'outcome': outcome, 'note': note}
+        idp = _text(d.get('idp'), IDP_MAX)
+        if idp:
+            out['idp'] = idp
+        if outcome == 'extend':
+            return out
+        if not tr['begun']:
+            raise Refused('The trial hasn’t begun yet.', 409)
+        score = path.average(tr['eval']['scores'], tr['kind'])
+        if score is not None:
+            out['score'] = score
+        if outcome == 'certify' and needs_eval(tr):
+            if score is None:
+                raise Refused('Finish the evaluation first.', 409)
+            if score < path.PASS_SCORE:
+                raise Refused(f'The evaluation came to {score:g}. It passes at 2.5.', 409)
+            if d.get('pathway') is not True:
+                raise Refused('Pathway has to be finished first.')
+            if d.get('peas') is not True:
+                raise Refused('Every PEA has to be Crushing It first.')
+            if not idp:
+                raise Refused('Write their next steps (IDP).')
+            out.update(pathway=True, peas=True)
+        return out
     return {'trial': tr['id']}                        # remove
 
 
@@ -563,14 +859,16 @@ def playbooks():
                 'periods': v['periods'], 'sitdowns': v['sitdowns'], 'items': v['items']} for k, v in KINDS.items()}
 
 
-def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, talent=None):
+def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, talent=None, facts=None, certify=None):
     """Add /api/trials to the app. `me()` is the signed-in person ({id, name,
     role}) or None; `ref(path)` a Firebase reference; `legacy()` the saved
     `people` section (the old trackers); `today()` the store's date;
     `numbers(view)` the tiles the hub already keeps for a trial (a list,
     never fails); `people()` the names a trial can be started for;
     `talent()` a Talent Leader signed in (they start trials and change
-    coaches)."""
+    coaches); `facts(name, kind)` what the hub knows about someone's level and
+    PEAs; `certify(review)` sends a Certification Review and returns its id
+    (the same trial asked twice is the same review)."""
     store = Store(ref)
     app.extensions['trials_store'] = store
     is_talent = lambda: bool(talent and talent())
@@ -586,6 +884,35 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, 
         store.carry_over(legacy)
         with store.lock:
             return fold(list(store.events.values()))
+
+    def sets():
+        with store.lock:
+            return settings(list(store.events.values()))
+
+    def starts(p):
+        return may_start(p, p['role'], sets(), p['role'] == 'lead' and is_talent())
+
+    def store_may_start():
+        """Whether whoever is signed in may start a trial (the Talent page asks)."""
+        p = me()
+        store.ensure()
+        return bool(p) and starts(p)
+    store.may_start = store_may_start
+
+    def store_waiting(p, talented=False):
+        """What waits on `p`, for Needs you (home_lines.py)."""
+        trials = loaded()
+        return waiting(trials, today(), p, p['role'], sets(), talented)
+    store.waiting_on = store_waiting
+
+    def known(v):
+        if not facts:
+            return None
+        try:
+            return facts(v['name'], v['kind'])
+        except Exception as e:
+            print(f'[TRIALS] level and PEAs not read: {type(e).__name__}')
+            return None
 
     def tiles(v):
         if not numbers:
@@ -617,24 +944,42 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, 
         leader = p['role'] in LEADS
         if leader:
             open_, finished = board(trials, day)
+            is_me = lambda v: p['id'] != 'director' and same_person(v['name'], p['name'])
+            open_, finished = [[private(v) if is_me(v) else v for v in vs] for vs in (open_, finished)]
             for v in open_:
                 v['numbers'] = tiles(v)
+                if not v.get('own'):
+                    v['facts'] = known(v)
         else:
             own = mine(trials, p['name'], day) if p['id'] != 'director' else None
             if not own:
                 raise Refused('Trials are for Team Leads and up, and the person in one.', 403)
             own['numbers'] = tiles(own)
             open_, finished = [own], []
-        starts = p['role'] in OWNERS or (leader and is_talent())
+        may, cur = leader and starts(p), sets()
         names = []
-        if starts and people:
+        if leader and people:
             try:
                 names = sorted({x['name'] for x in people() if x.get('name')}, key=str.lower)
             except Exception as e:
                 print(f'[TRIALS] names not read: {type(e).__name__}')
         return jsonify({'today': day, 'trials': open_, 'finished': finished, 'playbooks': playbooks(), 'grades': GRADES,
-                        'me': {'name': p['name'], 'role': p['role']}, 'names': names,
-                        'may': {'mark': leader, 'start': starts, 'coach': starts, 'decide': p['role'] in OWNERS}})
+                        'me': {'name': p['name'], 'role': p['role']}, 'names': names, 'areas': path.AREAS,
+                        'pass': path.PASS_SCORE, 'director': cur['director'] if leader else '',
+                        'lists': {k: path.list_for(k, cur['lists']) for k in KINDS} if may else {},
+                        'may': {'mark': leader, 'start': may, 'coach': may or p['role'] in OWNERS, 'decide': p['role'] in OWNERS,
+                                'access': p['role'] in ('admin', 'director', 'manager'), 'director': p['role'] == 'director'}})
+
+    @app.route('/api/trials/check')
+    def trials_check():
+        p = who()
+        store.ensure()
+        if p['role'] not in LEADS or not starts(p):
+            raise Refused('Only whoever starts trials.', 403)
+        name, kind = _text(request.args.get('name'), 80), request.args.get('kind')
+        if not name or kind not in KINDS:
+            raise Refused('Who, and which trial?')
+        return jsonify({'facts': known({'name': name, 'kind': kind})})
 
     @app.route('/api/trials/mine')
     def trials_mine():
@@ -652,7 +997,9 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, 
         nxt = ITEM_OF[own['kind']].get(own['next'])
         return jsonify({'trial': {'id': own['id'], 'kind': own['kind'], 'label': kind['label'], 'day': own['day'],
                                   'length': own['length'], 'done': own['done'], 'total': own['total'],
-                                  'next': nxt['title'] if nxt else '', 'behind': len(own['behind'])}})
+                                  'next': nxt['title'] if nxt else '', 'behind': len(own['behind']),
+                                  'stage': own['stage'], 'begun': own['begun'], 'start': own['start'], 'coach': own['coach'],
+                                  'evaluation': own['evaluation'], 'rated': bool(own['eval']['self']), 'decided': bool(own['decision'])}})
 
     @app.route('/api/trials/events', methods=['POST'])
     def trials_event():
@@ -675,15 +1022,28 @@ def register(app, me, ref, legacy, today, numbers=None, people=None, seen=None, 
                 store.ensure(force=True)                # started on the other server a moment ago?
                 trials = fold(list(store.events.values()))
             role = p['role']
-            data = clean(typ, data, trials, p, role, today(), talent=role == 'lead' and is_talent())
+            data = clean(typ, data, trials, p, role, today(), talent=role == 'lead' and is_talent(), sets=settings(list(store.events.values())))
+            if typ == 'decide' and data['outcome'] == 'certify' and 'peas' in data and certify:
+                tr = trials[data['trial']]
+                try:                                    # the review first: a decision is only kept once it is sent
+                    data['review'] = certify({'trial': tr['id'], 'name': tr['name'], 'level': CERT_LEVEL[tr['kind']], 'score': data['score'],
+                                              'date': (tr['eval']['book'] or {}).get('date') or today(), 'idp': data['idp'], 'by': p})
+                except Exception as e:
+                    print(f'[TRIALS] certification review not sent: {type(e).__name__}')
+                    raise Unavailable()
             at, eid = store.next_id()
             ev = {'id': eid, 'at': at, 'type': typ, 'by': p['id'], 'byName': p['name'], 'data': data}
             if cid:
                 ev['cid'] = cid
             store.append(ev)
             trials = fold(list(store.events.values()))
+        if typ in ('preplist', 'director'):
+            return jsonify({'ok': True, 'id': eid})
         tid = eid if typ == 'start' else data['trial']
         v = view(trials[tid], today())
-        if p['role'] in LEADS or same_person(v['name'], p['name']):
-            v['numbers'] = tiles(v)
+        if p['id'] != 'director' and same_person(v['name'], p['name']):
+            v = private(v)
+        else:
+            v['facts'] = known(v)
+        v['numbers'] = tiles(v)
         return jsonify({'ok': True, 'id': eid, 'trial': v})
