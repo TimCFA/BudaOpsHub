@@ -212,11 +212,11 @@ function fmNeedSignIn(def){
 // Open one form from anywhere (Hub's Feedback tile), or from the address:
 // /forms#feedback opens the Feedback form, a link Tim can text the team.
 const FM_HASH_FORMS = {feedback: 'hub_feedback'};
-async function fmOpenForm(id){
+async function fmOpenForm(id, preset){
   if(typeof launchShowTab === 'function') launchShowTab('forms');
   fmMode = 'fill';
   await renderForms();
-  if(fmApp) fmApp.open(id);
+  if(fmApp) fmApp.open(id, preset);
   window.scrollTo(0, 0);
 }
 let fmHashDone = false;
