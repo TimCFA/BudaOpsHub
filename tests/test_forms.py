@@ -723,7 +723,7 @@ class CertificationPass(Base):
         self.assertEqual(waiting[0]['name'], 'Jordan Testcase')
         sub = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()
         self.assertTrue(sub['cert']['passed'])
-        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'level'])
+        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'tell', 'level', 'announce'])
         self.assertEqual(client(**ADMIN).get(f'/api/forms/submission/certification/{no}').get_json()['cert']['todo'], [])
         url = f'/api/forms/submission/certification/{sid}/todo'
         self.assertEqual(client(**LEAD).post(url, json={'item': 'pay', 'done': True}).status_code, 403)
@@ -736,7 +736,12 @@ class CertificationPass(Base):
         self.assertEqual(r['todo'][0]['by'], 'Avery Office')
         forms_api._changed()
         self.assertEqual(len(forms_api.certs_waiting('admin')), 1)
+        # The announcement waits for the approval.
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'announce', 'done': True}).status_code, 400)
         r = client(**ADMIN).post(url, json={'item': 'level', 'done': True}).get_json()
+        self.assertEqual(r['status'], 'seen')
+        client(**ADMIN).post(url, json={'item': 'tell', 'done': True})
+        r = client(**ADMIN).post(url, json={'item': 'announce', 'done': True}).get_json()
         self.assertEqual(r['status'], 'done')
         rec = TREE['forms']['subs']['certification'][sid]
         self.assertEqual(rec['history'][-1]['note'], 'Certification changes made')
@@ -761,6 +766,9 @@ class CertificationPass(Base):
         # Nothing under it comes off while it's approved.
         self.assertEqual(client(**ADMIN).post(url, json={'item': 'pay', 'done': False}).status_code, 400)
         # Taken back: the level they had, and the ticket open again.
+        client(**ADMIN).post(url, json={'item': 'tell', 'done': True})
+        client(**ADMIN).post(url, json={'item': 'announce', 'done': True})
+        self.assertEqual(TREE['forms']['subs']['certification'][sid]['status'], 'done')
         r = client(**ADMIN).post(url, json={'item': 'level', 'done': False}).get_json()
         self.assertEqual(r['status'], 'in_progress')
         self.assertEqual(TREE['secure']['teamLevels'][key]['level'], 'member')
@@ -773,6 +781,35 @@ class CertificationPass(Base):
         self.assertEqual(TREE['secure']['teamLevels'][k2]['level'], 'cert_trainer')
         client(**ADMIN).post(url2, json={'item': 'level', 'done': False})
         self.assertNotIn(k2, TREE['secure']['teamLevels'])
+
+    def test_the_messages_to_send(self):
+        """Tim, Dec 23 2026: tell the person when their new pay starts and
+        announce it to the team. The pay start comes from their pay rate
+        marked Certified (the date only); the hub sends nothing itself."""
+        sid = self.sent()
+        key = appmod._profile_key('Jordan Testcase')
+        TREE.setdefault('secure', {}).setdefault('payRates', {})[key] = {
+            'a': {'name': 'Jordan Testcase', 'cents': 1500, 'effective': '2026-11-01', 'reason': 'Hired', 'at': 1},
+            'b': {'name': 'Jordan Testcase', 'cents': 1650, 'effective': '2027-01-04', 'reason': 'Certified', 'at': 2}}
+        cert = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()['cert']
+        self.assertEqual(cert['payStarts'], '2027-01-04')
+        self.assertNotIn('1650', json.dumps(cert))
+        del TREE['secure']['payRates'][key]['b']
+        cert = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()['cert']
+        self.assertEqual(cert['payStarts'], '')
+        # The page writes the two messages.
+        js = read('static', 'js', 'certification.js')
+        out = subprocess.run(['node', '-e', js.replace('window.', 'globalThis.') + """
+            const m = crtMessages({employee: 'Jordan Testcase', level: 'cert_member'}, '2027-01-04');
+            const n = crtMessages({employee: 'Ava Lee', level: 'cert_trainer'}, '');
+            console.log(JSON.stringify([m, n]));"""], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        m, n = json.loads(out.stdout)
+        self.assertIn('Hi Jordan! Congratulations on becoming a Certified Team Member.', m['tell'])
+        self.assertIn('Monday, January 4', m['tell'])
+        self.assertIn('with the next pay period', n['tell'])
+        self.assertIn('Please join us in congratulating Jordan Testcase on becoming a Certified Team Member!', m['announce'])
+        self.assertNotIn('2.7', m['announce'])
 
     def test_stars(self):
         js = read('static', 'js', 'certification.js')
