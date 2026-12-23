@@ -403,17 +403,19 @@
     if(n) GOTOS_PINNED.forEach(v => { if(ok(v) && !out.includes(v)){ if(out.length >= n) out.pop(); out.push(v); } });
     return out;
   }
-  // Each group to the column with the fewest rows so far, in the groups'
-  // order, so three columns come out about as long as each other (a group's
-  // label counts as a row and a half).
-  function hubColumns(groups, n){
-    const cols = Array.from({length: n}, () => ({len: 0, items: []}));
-    groups.forEach(x => {
-      const c = cols.reduce((a, b) => b.len < a.len ? b : a);
-      c.items.push(x); c.len += x.views.length + 1.5;
-    });
-    return cols.map(c => c.items).filter(c => c.length);
+  // The groups in one fixed order, the same for everyone (Tim, Dec 19 2026:
+  // "I find it hard to locate what i need on the hub page"; he picked A of
+  // the mock-ups, project files hub-scan/): four columns from 900px, read
+  // left to right, never moved to even out their lengths; a phone reads
+  // them in the same order, top to bottom. A group nobody gave a column
+  // goes in the last one.
+  const HUB_COLS = [['lists', 'scoreboards'], ['plan', 'requests', 'leaderboards'], ['talent'], ['culture', 'admin']];
+  function hubColumns(groups){
+    const cols = HUB_COLS.map(keys => keys.map(k => groups.find(x => x.g.key === k)).filter(Boolean));
+    groups.forEach(x => { if(!HUB_COLS.some(c => c.includes(x.g.key))) cols[cols.length - 1].push(x); });
+    return cols.filter(c => c.length);
   }
+  const hubOrder = k => [].concat(...HUB_COLS).indexOf(k);
   // The page someone was on before Hub or Forms, this visit only: the
   // Feedback form (form-definitions.js, hub_feedback) starts with its name.
   // A page counts once it was in view a moment, so an address that opens a
@@ -421,9 +423,13 @@
   let feedbackFrom = '', viewSince = Date.now() + 4000;
   window.hubFeedbackPage = () => feedbackFrom && PAGES[feedbackFrom] ? PAGES[feedbackFrom].label : '';
   let query = '';
-  function row(view){
-    const p = PAGES[view], n = badge(view);
-    return `<button type="button" class="hub-row" data-hub-go="${view}"><span class="hub-ic">${svg(view, 18)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+  // A page is one line: its icon and name (Tim, Dec 19 2026, A of the
+  // mock-ups). What it is for (`about`) shows on a search's results, where
+  // it helps tell pages apart, and the Spanish only where the screen is the
+  // kitchen's (FOH stays English only).
+  function row(view, full){
+    const p = PAGES[view], n = badge(view), es = full || kitchenSide();
+    return `<button type="button" class="hub-row${full ? ' is-full' : ''}" data-hub-go="${view}"><span class="hub-ic">${svg(view, full ? 18 : 16)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${es ? `<i class="hub-es">${esc(p.es)}</i>` : ''}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
   }
   function goTile(view){
     const n = badge(view);
@@ -440,10 +446,11 @@
         const hay = hubFold(PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || ''));
         return words.every(w => hay.includes(w));
       });
-      return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
+      return hits.length ? `<div class="hub-card hub-hits">${hits.map(v => row(v, true)).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
+    const es = kitchenSide();
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     // Manage first among the go-tos for whoever opens it (Tim, Dec 19 2026:
     // "I personally need manage higher on the page"), so it sits right under
@@ -451,10 +458,10 @@
     const manageUp = can('manage') && !mine.includes('manage');
     let gos = goTos(who, mine);
     if(manageUp){ gos = ['manage'].concat(gos.filter(v => v !== 'manage')); if(gos.length > (GOTO_N[who] || 8)){ const drop = gos.map(v => !GOTOS_PINNED.includes(v)).lastIndexOf(true); gos.splice(drop > 0 ? drop : gos.length - 1, 1); } }
-    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
-    const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
-    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
-      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
+    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos${es ? ' <i>Lo de siempre</i>' : ''}</h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
+    const shown = CATS.map(g => ({g, i: hubOrder(g.key), views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
+    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
+      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label}${es ? ` <i>${g.es}</i>` : ''}</h3><div class="hub-card">${views.map(v => row(v)).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
     // The foot: Needs you, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
     // away from every page's Hub) and dark mode.
     const dark = document.documentElement.dataset.theme === 'dark';
