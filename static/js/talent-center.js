@@ -289,7 +289,8 @@ function tcDo(r){
   else if(r.do === 'trial') tcOnTrials(() => trOpenTrial(r.arg));
   else if(r.do === 'decide') tcOnTrials(() => {
     trOpenTrial(r.arg);
-    if(!tcLooking() && typeof trpDecisionHtml !== 'function'){ trSheet = {type: 'decide', trial: r.arg, outcome: '', note: ''}; trDrawSheet(); }
+    if(typeof trpDecisionHtml === 'function'){ trStage = 'decision'; trRender(); }      // decided on the trial's own page
+    else if(!tcLooking()){ trSheet = {type: 'decide', trial: r.arg, outcome: '', note: ''}; trDrawSheet(); }
   });
   else if(r.do === 'ready'){ launchShowTab('onboarding'); window.scrollTo(0, 0); }
   else if(r.do === 'certify') fmOpenForm('certification', {employee: r.name, level: 'cert_member'});
