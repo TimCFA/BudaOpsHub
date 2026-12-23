@@ -5424,7 +5424,8 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
     'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
-    'certs': lambda who=None: forms_api.certs_waiting(who)})
+    'certs': lambda who=None: forms_api.certs_waiting(who),
+    'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent'))})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -5786,7 +5787,22 @@ import trials_api
 
 TRIAL_PEA_GOAL = 80             # the Trainer Playbook's quarterly PEAs (p.20)
 
+def _trials_facts(name, kind):
+    """What the hub knows about someone before a trial and at its end: their
+    level against the one the trial starts from, and their PEAs."""
+    import team_extras as te
+    key = _turnover_key(name)
+    role = next((p['role'] for p in _pass_people() if _turnover_key(p['name']) == key), 'member')
+    level = te.level_of(db.reference(f'{te.LEVELS_PATH}/{_profile_key(name)}').get(), role)
+    pos = (pea_mine.scores_for((_read_sections() or {}).get('pea'), name) or {}).get('positions') or []
+    from_level = {'member': 'member', 'trainer': 'cert_member', 'lead': 'cert_trainer'}[kind]
+    return {'level': te.LEVEL_LABEL.get(level, ''), 'needs': te.LEVEL_LABEL[from_level],
+            'levelOk': level in te.LEVEL_IDS and te.LEVEL_IDS.index(level) >= te.LEVEL_IDS.index(from_level),
+            'peas': len(pos), 'crushing': len([p for p in pos if p.get('tier') == 'crushing'])}
+
 def _trials_numbers(v):
+    if v['kind'] == 'member':
+        return []                               # their PEAs are on the evaluation, their hours on New Hires
     idx = _badges_index()
     ls = idx.levelset_name(v['name'])
     gave = idx.gave.get(ls, []) if ls else []
@@ -5811,7 +5827,8 @@ def _trials_legacy():
 
 trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people,
-                    talent=lambda: _area_lead('talent'))   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
+                    talent=lambda: _area_lead('talent'),   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
+                    facts=_trials_facts, certify=lambda review: forms_api.send_certification(review))
 
 # ===== TALENT: THE COMMAND CENTER (Dec 23 2026) =====
 # Who needs the talent director, who comes next and where everyone is
