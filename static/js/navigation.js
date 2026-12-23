@@ -1,3 +1,33 @@
+// A page's Find box starts empty each time the page is opened again (Tim,
+// Dec 19 2026: letters typed on Profiles were still there after he went
+// away and came back). Only an open, never a redraw of the page on screen
+// (saved data coming in), and never a step inside the page (a profile and
+// back to the list keeps what was typed).
+function hubFreshSearch(view){
+  if(view === 'headcount'){                                                         // Profiles, and My PEAs' Find a teammate
+    if(typeof pfQuery !== 'undefined') pfQuery = '';
+    if(typeof phMateQuery !== 'undefined') phMateQuery = '';
+  }
+  if(view === 'schedule' && typeof tsSearch !== 'undefined') tsSearch = '';         // Schedule
+  if(view === 'newhires' && typeof thFind !== 'undefined') thFind = '';             // New Hires
+  if(view === 'guides' && typeof pgQuery !== 'undefined') pgQuery = '';             // Training Guides
+  if(view === 'wastelog' && typeof wasteQuery !== 'undefined') wasteQuery = '';     // Waste
+  if(view === 'scoreboard' && typeof wdQuery !== 'undefined') wdQuery = '';         // Scoreboards → Waste summary
+  if(view === 'pea'){                                                               // PEAs
+    if(typeof pscQuery !== 'undefined') pscQuery = '';
+    if(typeof tpSearch !== 'undefined') tpSearch = '';
+  }
+  if(view === 'points'){                                                            // Points
+    if(typeof ptSearch !== 'undefined') ptSearch = '';
+    if(typeof ptMemoSearch !== 'undefined') ptMemoSearch = '';
+  }
+  if(view === 'manage'){                                                            // Team and sign-in, Waste items, Levelset
+    if(typeof tlSearch !== 'undefined') tlSearch = '';
+    if(typeof peaPersonFilter !== 'undefined') peaPersonFilter = '';
+    if(typeof wiQuery !== 'undefined') wiQuery = '';
+  }
+}
+
 function activateView(view){
   if(typeof launchIsOn === 'function' && launchIsOn() && LAUNCH_FULL_ONLY_VIEWS.includes(view)) view = 'home';
   // Directors is managers-only (Tim, Oct 2026); the Calendar is for
@@ -57,6 +87,7 @@ function activateView(view){
   const was = document.querySelector('.view.active');
   const opened = !was || was.id !== view + 'View';
   const t0 = performance.now();
+  if(opened) hubFreshSearch(view);
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   document.getElementById(view+'View').classList.add('active');
   if(view === 'positions') renderPositionsTab();
