@@ -520,6 +520,27 @@ Directors, the manager PIN, the Admin Team and Talent Leaders
 (`_talent_access`), never under View as. English only. The PIN report
 still puts nobody on New Hires by itself, and nothing guesses a hire date.
 
+The checklist (Tim, Dec 21 2026: "confirm availability, uniform sizes,
+uniform was given to the team member, ensuring all apps are downloaded
+(Hotschedules, pathway, Buda Ops Hub, Connectteams), first week schedule
+assigned already, all paperwork is acquired (I-9 form, copy of government
+issued I.D. from the front and back, social security number that will not
+be stored on the website, food handlers license)"): "Getting them ready" on
+Admin → Onboarding, a card a person (a `.hub-ring` of steps done) for
+everyone on the PIN list as a Team Member, Trainer or Team Lead hired or
+set up in the last 30 days (`CHECK_DAYS`; a hire date ahead counts),
+never off-site or "Not a new hire"; a finished one folds under "All done"
+for 14 days. Steps are `CHECKLIST` in onboarding.py, Tim's words; apps and
+paperwork tick part by part. Ticks only: no file, no number. The only text
+kept is the uniform sizes (60 characters, refused if it holds a run of
+seven digits or more, so a Social Security number can never be typed in).
+One record a person under `secure/onboardingChecklist/<profile key>`
+(app.py `CHECKLIST_PATH`), never a saved-state section; POST
+`/api/team/onboarding` with `tick` or `sizes`. Directors, the manager PIN
+and the Admin Team (`_turnover_access`); a Talent Leader sees no checklist
+(paperwork is outside their area). Tests: Checklist and ChecklistEndpoint
+in `tests/test_onboarding.py`.
+
 Every page reads one answer (`_training_now`, kept two minutes, dropped on
 a profile save): New Hires' own report, Day 1 their first shift, the first
 60 days, the roster's In training tag counting too unless the mark says

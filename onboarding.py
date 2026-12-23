@@ -23,6 +23,7 @@ offers the day the report first had them and saves what is confirmed.
 
 Everything here is pure: app.py reads and writes Firebase and calls these.
 """
+import re
 from datetime import datetime, timedelta
 
 import trainee_hours
@@ -212,3 +213,152 @@ def training_view(people, off, today):
     return {'today': today,
             'people': [{'name': p['name'], 'day': p['day']} for p in people or () if p.get('name') and p.get('day')],
             'off': sorted(set(off or ()), key=_key)}
+
+
+# ----- The checklist (Tim, Dec 21 2026) -------------------------------------
+# "Onboarding checklist: confirm availability, uniform sizes, uniform was
+# given to the team member, ensuring all apps are downloaded (Hotschedules,
+# pathway, Buda Ops Hub, Connectteams), first week schedule assigned already,
+# all paperwork is acquired (I-9 form, copy of government issued I.D. from the
+# front and back, social security number that will not be stored on the
+# website, food handlers license)".
+#
+# Ticks only: who ticked and when. No document, number or copy is ever kept
+# here: the paperwork stays where the store keeps it. The one thing typed is
+# the uniform sizes, and a line that looks like a number someone shouldn't
+# type (seven digits or more) is refused. One record a person under
+# secure/onboardingChecklist/<profile key>, never a saved-state section.
+
+CHECKLIST = [
+    {'id': 'availability', 'label': 'Availability confirmed'},
+    {'id': 'sizes', 'label': 'Uniform sizes', 'sizes': True},
+    {'id': 'uniform', 'label': 'Uniform given'},
+    {'id': 'apps', 'label': 'Apps downloaded', 'parts': [
+        {'id': 'hotschedules', 'label': 'HotSchedules'},
+        {'id': 'pathway', 'label': 'Pathway'},
+        {'id': 'opshub', 'label': 'Ops Hub'},
+        {'id': 'connecteam', 'label': 'Connecteam'}]},
+    {'id': 'schedule', 'label': 'First week on the schedule'},
+    {'id': 'paperwork', 'label': 'Paperwork in', 'parts': [
+        {'id': 'i9', 'label': 'I-9 form'},
+        {'id': 'photoid', 'label': 'Photo ID copied, front and back'},
+        {'id': 'ssn', 'label': 'Social Security number', 'note': 'Seen only, never typed or kept here'},
+        {'id': 'foodhandler', 'label': 'Food handler’s license'}]},
+]
+CHECK_DAYS = 30            # on the checklist: hired or set up this recently
+DONE_SHOWN_DAYS = 14       # an all-done person stays (folded) this long
+SIZES_MAX = 60
+
+
+def _tick_ids():
+    out = []
+    for it in CHECKLIST:
+        if it.get('parts'):
+            out += [f"{it['id']}_{p['id']}" for p in it['parts']]
+        elif not it.get('sizes'):
+            out.append(it['id'])
+    return out
+
+
+TICKS = tuple(_tick_ids())
+
+
+def check_state(rec):
+    """{items: [{id, done, parts: [{id, done}]}], done, of, complete} from a
+    checklist record {ticks: {id: {by, at}}, sizes}."""
+    rec = rec if isinstance(rec, dict) else {}
+    ticks = rec.get('ticks') if isinstance(rec.get('ticks'), dict) else {}
+    sizes = str(rec.get('sizes') or '').strip()
+    items, done = [], 0
+    for it in CHECKLIST:
+        if it.get('sizes'):
+            ok = bool(sizes)
+            items.append({'id': it['id'], 'done': ok, 'sizes': sizes})
+        elif it.get('parts'):
+            parts = [{'id': p['id'], 'done': bool(ticks.get(f"{it['id']}_{p['id']}"))} for p in it['parts']]
+            ok = all(p['done'] for p in parts)
+            items.append({'id': it['id'], 'done': ok, 'parts': parts})
+        else:
+            ok = bool(ticks.get(it['id']))
+            items.append({'id': it['id'], 'done': ok})
+        done += ok
+    return {'items': items, 'done': done, 'of': len(CHECKLIST), 'complete': done == len(CHECKLIST)}
+
+
+def tick(rec, tick_id, on, by, now):
+    """The record with one tick set or taken off. Raises ValueError."""
+    if tick_id not in TICKS:
+        raise ValueError('That isn’t on the checklist.')
+    rec = dict(rec) if isinstance(rec, dict) else {}
+    ticks = dict(rec.get('ticks') or {}) if isinstance(rec.get('ticks'), dict) else {}
+    if on:
+        ticks[tick_id] = {'by': by, 'at': now}
+    else:
+        ticks.pop(tick_id, None)
+    rec['ticks'] = ticks
+    return _stamp_complete(rec, now)
+
+
+def set_sizes(rec, sizes, by, now):
+    """The record with its uniform sizes. Never a long number (Tim: the
+    Social Security number "will not be stored on the website")."""
+    text = ' '.join(str(sizes or '').split())[:SIZES_MAX]
+    if re.search(r'\d(?:[\s-]?\d){6,}', text):
+        raise ValueError('Just the sizes, please: no long numbers here.')
+    rec = dict(rec) if isinstance(rec, dict) else {}
+    if text:
+        rec['sizes'] = text
+        rec['sizesBy'] = {'by': by, 'at': now}
+    else:
+        rec.pop('sizes', None)
+        rec.pop('sizesBy', None)
+    return _stamp_complete(rec, now)
+
+
+def _stamp_complete(rec, now):
+    if check_state(rec)['complete']:
+        rec.setdefault('completeAt', now)
+    else:
+        rec.pop('completeAt', None)
+    return rec
+
+
+def checklist_people(pins, profiles, records, today, profile_key, outside=(), now=None):
+    """Who is on the checklist, newest hire first: on the PIN list as a Team
+    Member, Trainer or Team Lead, not off-site, never marked "Not a new hire",
+    and hired (or set up here) in the last CHECK_DAYS days or hired for a day
+    still to come. An all-done person stays DONE_SHOWN_DAYS, marked done.
+    [{name, role, hireDate, state, sizes}]."""
+    t = _date(today)
+    if not t:
+        return []
+    since = t - timedelta(days=CHECK_DAYS)
+    gone = {_key(n) for n in outside}
+    now = now if now is not None else int(datetime.combine(t, datetime.min.time()).timestamp())
+    out = []
+    for v in (pins or {}).values() if isinstance(pins, dict) else ():
+        if not (isinstance(v, dict) and v.get('name')):
+            continue
+        role = str(v.get('role') or 'member')
+        if role not in WAITING_ROLES or _key(v['name']) in gone:
+            continue
+        key = profile_key(v['name'])
+        prof = (profiles or {}).get(key) if isinstance(profiles, dict) else None
+        if not isinstance(prof, dict) or (prof.get('onboarded') or {}).get('notNew'):
+            continue
+        hire = _date(prof.get('hireDate'))
+        at = (prof.get('onboarded') or {}).get('at')
+        set_on = datetime.fromtimestamp(at).date() if isinstance(at, (int, float)) and at > 0 else None
+        if not ((hire and hire >= since) or (set_on and set_on >= since)):
+            continue
+        rec = (records or {}).get(key) if isinstance(records, dict) else None
+        state = check_state(rec)
+        done_at = (rec or {}).get('completeAt') if isinstance(rec, dict) else None
+        if state['complete'] and isinstance(done_at, (int, float)) and now - done_at > DONE_SHOWN_DAYS * 86400:
+            continue
+        out.append({'name': v['name'], 'role': role, 'hireDate': str(prof.get('hireDate') or ''),
+                    'state': state})
+    # Newest hire first, the ones still going before the ones done.
+    going = sorted((p for p in out if not p['state']['complete']), key=lambda p: p['hireDate'], reverse=True)
+    finished = sorted((p for p in out if p['state']['complete']), key=lambda p: p['hireDate'], reverse=True)
+    return going + finished

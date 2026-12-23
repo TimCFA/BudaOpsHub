@@ -73,3 +73,39 @@
 .hc-add-train{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);margin:var(--sp-md) 0;padding:var(--sp-md);border-radius:10px;background:var(--inset-faint);}
 .hc-add-train b{display:block;font-size:var(--fs-row);}
 .hc-add-train small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+
+/* The checklist (Tim, Dec 21 2026): a card a person, its steps as rows to
+   tick; ticks only. */
+.ob-cks{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-sm);}
+@media (min-width:900px){ .ob-cks{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;} }
+.ob-ck{border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);overflow:hidden;}
+.ob-ck-head{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:64px;padding:var(--sp-md) var(--sp-lg);border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+.ob-ck-who{flex:1;min-width:0;}
+.ob-ck-who b{display:block;font-size:var(--fs-row);font-weight:700;}
+.ob-ck-who small{display:block;font-size:var(--fs-meta);color:var(--text-secondary);}
+.ob-ck-list{list-style:none;margin:0;padding:0 var(--sp-md) var(--sp-sm);display:grid;gap:var(--sp-xs);}
+.ob-ck-row{display:flex;align-items:center;gap:var(--sp-md);min-height:48px;padding:var(--sp-xs) var(--sp-sm);border-radius:10px;background:var(--inset-faint);}
+.ob-ck-row.is-parts,.ob-ck-row.is-sizes{align-items:flex-start;padding-top:var(--sp-sm);padding-bottom:var(--sp-sm);}
+.ob-ck-tap{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+.ob-ck-tap:disabled{opacity:.6;cursor:default;}
+.ob-ck-mark{flex:none;position:relative;width:24px;height:24px;border-radius:999px;border:2px solid var(--inset-line);background:var(--cfa-white);box-sizing:border-box;}
+.ob-ck-row.is-done .ob-ck-mark{border-color:var(--good-ink);background:var(--good-ink);}
+.ob-ck-row.is-done .ob-ck-mark::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:10px;border:solid #FFFFFF;border-width:0 2px 2px 0;transform:rotate(45deg);}
+.ob-ck-row.is-parts .ob-ck-mark,.ob-ck-row.is-sizes .ob-ck-mark{margin-top:2px;}
+.ob-ck-label{flex:1;min-width:0;font-size:var(--fs-row);font-weight:600;}
+.ob-ck-label small{display:block;font-size:var(--fs-meta);font-weight:500;color:var(--text-secondary);}
+.ob-ck-body{flex:1;min-width:0;display:grid;gap:var(--sp-sm);}
+.ob-ck-parts{display:flex;flex-wrap:wrap;gap:var(--sp-xs);}
+.ob-ck-part{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px;padding:var(--sp-xs) var(--sp-md);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-small);font-weight:600;text-align:left;cursor:pointer;}
+.ob-ck-part small{font-size:var(--fs-label);font-weight:500;color:var(--text-secondary);}
+.ob-ck-part[aria-pressed="true"]{border-color:var(--good-line);background:var(--good-fill);color:var(--good-ink);}
+.ob-ck-part[aria-pressed="true"] small{color:inherit;}
+.ob-ck-part:disabled{opacity:.6;cursor:default;}
+.ob-ck-sizes{flex:1;min-width:0;display:grid;gap:var(--sp-xs);font-size:var(--fs-row);font-weight:600;}
+.ob-ck-sizes input{min-height:44px;width:100%;box-sizing:border-box;padding:0 var(--sp-sm);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);font-weight:500;}
+.ob-ck-save{align-self:flex-end;}
+.ob-ck-change{min-height:44px;padding:0 var(--sp-xs);border:0;background:none;color:var(--text-secondary);font:inherit;font-size:var(--fs-small);font-weight:600;text-decoration:underline;cursor:pointer;}
+.ob-ck-foot{padding:0 var(--sp-lg) var(--sp-md);}
+.ob-ck-done{margin-top:var(--sp-sm);}
+.ob-ck-done summary{min-height:44px;display:flex;align-items:center;font-size:var(--fs-small);font-weight:700;color:var(--text-secondary);cursor:pointer;}
+.ob-ck.is-complete .ob-ck-head{opacity:.85;}

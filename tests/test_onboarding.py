@@ -325,3 +325,120 @@ class NotANewHire(unittest.TestCase):
         self.assertIn('Not a new hire', js)
         self.assertIn("body.get('notNew')", app)
         self.assertIn('onboarding.not_new(', app)
+
+
+class Checklist(unittest.TestCase):
+    """Tim, Dec 21 2026: availability, uniform sizes, uniform given, the four
+    apps, the first week on the schedule, the paperwork (I-9, photo ID front
+    and back, the Social Security number "that will not be stored on the
+    website", food handler's license). Ticks only."""
+
+    def test_the_steps_are_tims(self):
+        self.assertEqual([i['label'] for i in onboarding.CHECKLIST],
+                         ['Availability confirmed', 'Uniform sizes', 'Uniform given', 'Apps downloaded',
+                          'First week on the schedule', 'Paperwork in'])
+        apps = next(i for i in onboarding.CHECKLIST if i['id'] == 'apps')
+        self.assertEqual([p['label'] for p in apps['parts']], ['HotSchedules', 'Pathway', 'Ops Hub', 'Connecteam'])
+        paper = next(i for i in onboarding.CHECKLIST if i['id'] == 'paperwork')
+        self.assertEqual([p['id'] for p in paper['parts']], ['i9', 'photoid', 'ssn', 'foodhandler'])
+
+    def test_ticks_and_done(self):
+        rec = {}
+        for t in onboarding.TICKS:
+            self.assertFalse(onboarding.check_state(rec)['complete'])
+            rec = onboarding.tick(rec, t, True, 'Tim', 100)
+        self.assertFalse(onboarding.check_state(rec)['complete'])          # sizes still to come
+        self.assertNotIn('completeAt', rec)
+        rec = onboarding.set_sizes(rec, 'Shirt M, pants 32x30', 'Tim', 200)
+        st = onboarding.check_state(rec)
+        self.assertEqual((st['done'], st['of'], st['complete']), (6, 6, True))
+        self.assertEqual(rec['completeAt'], 200)
+        rec = onboarding.tick(rec, 'apps_pathway', False, 'Tim', 300)
+        apps = next(i for i in onboarding.check_state(rec)['items'] if i['id'] == 'apps')
+        self.assertFalse(apps['done'])
+        self.assertNotIn('completeAt', rec)
+        self.assertEqual(rec['ticks']['availability'], {'by': 'Tim', 'at': 100})
+        with self.assertRaises(ValueError):
+            onboarding.tick(rec, 'ssn_number', True, 'Tim', 1)
+
+    def test_no_numbers_kept(self):
+        for bad in ('123-45-6789', 'M 123456789', '123 45 6789'):
+            with self.assertRaises(ValueError, msg=bad):
+                onboarding.set_sizes({}, bad, 'Tim', 1)
+        self.assertEqual(onboarding.set_sizes({}, "Women's 10-12, hat S/M", 'Tim', 1)['sizes'], "Women's 10-12, hat S/M")
+        self.assertNotIn('sizes', onboarding.set_sizes({'sizes': 'M'}, '  ', 'Tim', 1))
+        # Nothing but ticks and sizes: no field for a document or a number.
+        self.assertFalse(any('upload' in str(i).lower() or 'file' in str(i).lower() for i in onboarding.CHECKLIST))
+
+    def test_who_is_on_it(self):
+        pins = {'a': {'name': 'New One', 'role': 'member'}, 'b': {'name': 'Old Hand', 'role': 'member'},
+                'c': {'name': 'Office Person', 'role': 'admin'}, 'd': {'name': 'Kate Away', 'role': 'member'},
+                'e': {'name': 'Rehire Ray', 'role': 'trainer'}, 'f': {'name': 'Done Dana', 'role': 'lead'},
+                'g': {'name': 'No Profile', 'role': 'member'}}
+        key = lambda n: n.lower().replace(' ', '_')
+        profiles = {key('New One'): {'name': 'New One', 'hireDate': '2026-12-15'},
+                    key('Old Hand'): {'name': 'Old Hand', 'hireDate': '2025-03-01'},
+                    key('Office Person'): {'name': 'Office Person', 'hireDate': '2026-12-15'},
+                    key('Kate Away'): {'name': 'Kate Away', 'hireDate': '2026-12-15'},
+                    key('Rehire Ray'): {'name': 'Rehire Ray', 'onboarded': {'notNew': True, 'at': 1}},
+                    key('Done Dana'): {'name': 'Done Dana', 'hireDate': '2026-12-01'}}
+        full = {'sizes': 'M', 'ticks': {t: {'by': 'x', 'at': 1} for t in onboarding.TICKS}, 'completeAt': 0}
+        now = 1766300000   # Dec 21 2026
+        got = onboarding.checklist_people(pins, profiles, {key('Done Dana'): dict(full, completeAt=now - 86400)},
+                                          '2026-12-21', key, outside=['Kate Away'], now=now)
+        self.assertEqual([p['name'] for p in got], ['New One', 'Done Dana'])   # still going first
+        self.assertTrue(got[1]['state']['complete'])
+        got = onboarding.checklist_people(pins, profiles, {key('Done Dana'): dict(full, completeAt=now - 20 * 86400)},
+                                          '2026-12-21', key, outside=['Kate Away'], now=now)
+        self.assertEqual([p['name'] for p in got], ['New One'])               # done long ago: off
+
+
+class ChecklistEndpoint(unittest.TestCase):
+    setUp0, upload, login = th.HeadcountTest.setUp, th.HeadcountTest.upload, th.HeadcountTest.login
+    go, team = TheEndpoint.go, TheEndpoint.team
+
+    def setUp(self):
+        self.setUp0()
+        store['secure/onboardingChecklist'] = {}
+
+    def set_up_samuel(self):
+        self.team()
+        r = self.go(people=[{'name': 'Samuel Ortiz', 'hireDate': '2026-12-15', 'training': True}])
+        self.assertEqual(r.status_code, 200, r.get_json())
+        return r.get_json()
+
+    def test_listed_and_ticked(self):
+        got = self.set_up_samuel()
+        self.assertEqual([p['name'] for p in got['checklist']], ['Samuel Ortiz'])
+        self.assertEqual(got['checkItems'], onboarding.CHECKLIST)
+        r = self.go(name='Samuel Ortiz', tick='paperwork_i9', on=True)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        rec = store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]
+        self.assertEqual(rec['ticks']['paperwork_i9']['by'], 'Tim Owner')
+        paper = next(i for i in r.get_json()['checklist'][0]['state']['items'] if i['id'] == 'paperwork')
+        self.assertEqual([p['done'] for p in paper['parts']], [True, False, False, False])
+        self.assertEqual(self.go(name='Samuel Ortiz', tick='paperwork_i9', on=False).status_code, 200)
+        self.assertNotIn('paperwork_i9', store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['ticks'])
+        self.assertEqual(self.go(name='Samuel Ortiz', sizes='Shirt L').status_code, 200)
+        self.assertEqual(store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['sizes'], 'Shirt L')
+
+    def test_refused(self):
+        self.set_up_samuel()
+        self.assertEqual(self.go(name='Samuel Ortiz', sizes='SSN 123456789').status_code, 400)
+        self.assertEqual(self.go(name='Samuel Ortiz', tick='nope', on=True).status_code, 400)
+        self.assertEqual(self.go(name='Nobody Here', tick='uniform', on=True).status_code, 400)
+        self.assertEqual(self.go(self.login('345678'), name='Samuel Ortiz', tick='uniform', on=True).status_code, 403)
+
+    def test_talent_leader_sees_no_checklist(self):
+        self.set_up_samuel()
+        with mock.patch.object(appmod, '_talent_access', return_value=True), \
+             mock.patch.object(appmod, '_turnover_access', return_value=False):
+            got = self.go().get_json()
+            self.assertNotIn('checklist', got)
+            self.assertEqual(self.go(name='Samuel Ortiz', tick='uniform', on=True).status_code, 403)
+
+    def test_the_page(self):
+        js = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'js', 'onboarding.js')).read()
+        for bit in ('obChecklistHtml', 'data-ob-tick', 'data-ob-sizes', 'Ticks only', 'hub-ring'):
+            self.assertIn(bit, js)
+        self.assertNotIn('type="file"', js)

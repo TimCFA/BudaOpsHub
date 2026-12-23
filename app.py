@@ -3377,6 +3377,35 @@ def _onboarding_waiting():
     return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
                               _profile_key, left=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)])
 
+# The checklist (Tim, Dec 21 2026; onboarding.CHECKLIST): ticks only, one
+# record a person, for those who keep the people records (`_turnover_access`:
+# directors, the manager PIN, the Admin Team; not a Talent Leader, whose area
+# leaves paperwork and permits out). No document or number is ever kept.
+CHECKLIST_PATH = 'secure/onboardingChecklist'   # {profile key: {ticks: {id: {by, at}}, sizes, completeAt}}
+
+def _onboarding_checklist():
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    records = db.reference(CHECKLIST_PATH).get() or {}
+    return onboarding.checklist_people(pins, _profiles_all(), records, _turnover_today(), _profile_key,
+                                       outside=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)],
+                                       now=int(time.time()))
+
+def _onboarding_check_post(body, by):
+    """{name, tick, on} or {name, sizes}: one change to one person's checklist."""
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+    name = listed.get(_turnover_key(body.get('name')))
+    if not name:
+        raise ValueError(f'{body.get("name") or "Someone"} isn’t on the PIN list.')
+    ref = db.reference(f'{CHECKLIST_PATH}/{_profile_key(name)}')
+    now = int(time.time())
+    if 'sizes' in body:
+        rec = onboarding.set_sizes(ref.get(), body.get('sizes'), by, now)
+    else:
+        rec = onboarding.tick(ref.get(), str(body.get('tick') or ''), bool(body.get('on')), by, now)
+    ref.set(rec)
+    print('[ONBOARDING] checklist: 1')
+
 @app.route('/api/team/onboarding', methods=['GET', 'POST'])
 def team_onboarding():
     """GET: {waiting: [...], people: [{name, side}] (the schedule's names)}.
@@ -3388,6 +3417,18 @@ def team_onboarding():
     by = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
     if request.method == 'POST':
         body = request.get_json(silent=True) or {}
+        if 'tick' in body or 'sizes' in body:
+            if not _turnover_access():
+                return jsonify({'error': 'Directors and the admin team keep the checklist.'}), 403
+            try:
+                _onboarding_check_post(body, by)
+            except ValueError as e:
+                return jsonify({'error': str(e)}), 400
+            try:
+                return jsonify({'ok': True, 'checklist': _onboarding_checklist()})
+            except Exception as e:
+                print(f'[ONBOARDING] checklist not read: {type(e).__name__}')
+                return jsonify({'ok': True})
         if body.get('done'):
             name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
             key, prof = onboarding.find(_profiles_all(), name)
@@ -3434,8 +3475,15 @@ def team_onboarding():
         print(f'[ONBOARDING] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
     _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
-    resp = jsonify({'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
-                    'people': onboarding.schedule_people(rosters, today)})
+    out = {'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
+           'people': onboarding.schedule_people(rosters, today)}
+    if _turnover_access():
+        try:
+            out['checklist'] = _onboarding_checklist()
+            out['checkItems'] = onboarding.CHECKLIST
+        except Exception as e:
+            print(f'[ONBOARDING] checklist not read: {type(e).__name__}')
+    resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
