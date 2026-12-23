@@ -5,7 +5,8 @@
 .hub.tc{max-width:1120px;font-family:var(--font-ui);color:var(--text-primary);}
 .tc button{font-family:var(--font-ui);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .tc button:focus-visible,.tc-sheet button:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
-.tc-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-md);margin:var(--sp-lg) 0 var(--sp-lg);}
+/* 28px clears the band, which fades over the first 30px under the header. */
+.tc-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-md);margin:28px 0 var(--sp-lg);}
 .tc-title{flex:1;margin:0;font-family:var(--font-display);font-size:var(--fs-stat);font-weight:700;line-height:1.1;}
 .tc-find{order:3;flex:1 0 100%;display:flex;align-items:center;gap:var(--sp-sm);box-sizing:border-box;min-height:44px;padding:0 var(--sp-md);border-radius:12px;background:var(--cfa-white);box-shadow:var(--card-shadow);color:var(--text-secondary);}
 .tc-find input{flex:1;min-width:0;height:44px;padding:0;border:0;outline:0;background:none;color:var(--text-primary);font:400 var(--fs-lead) var(--font-ui);}
