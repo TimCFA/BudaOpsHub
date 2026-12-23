@@ -219,6 +219,9 @@ def register(app, me, sources):
             # read from the inbox's own one-minute copy, so never kept here).
             if sources.get('certs'):
                 part(out, 'certs', lambda: sources['certs']('admin' if seen else None))
+        # What their trials wait on them for (Needs you; trials_api.waiting).
+        if named and sources.get('trials'):
+            part(out, 'trials', lambda: sources['trials'](p) or None)
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)
