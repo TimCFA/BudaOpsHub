@@ -220,7 +220,7 @@ def _tier(avg):
 
 
 def _tiers_by_position(ratings, before=None):
-    """{position: tier} from the latest five ratings (before a day, if given)."""
+    """{position: tier} from the latest four ratings (before a day, if given)."""
     by = {}
     for at, pos, overall in ratings:
         if before is None or at[:10] < before:

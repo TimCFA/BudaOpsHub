@@ -11,7 +11,7 @@
 //    uploads: [{at, file, rangeStart, rangeEnd, read, added}]}
 // where employee/leader index names, role indexes roles, position indexes positions.
 const PEA_KEEP_DAYS = 365;
-const PEA_RECENT_RATINGS = 5; // a position's score is the average of its latest 5 ratings
+const PEA_RECENT_RATINGS = 4; // a position's score is the average of its latest 4 ratings, as Levelset's "Last 4 avg" (Tim, Dec 19 2026)
 const PEA_3H_WEEK = '3H Week';
 
 // Tim's tiers, by average overall score.

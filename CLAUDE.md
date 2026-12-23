@@ -1405,7 +1405,7 @@ Spanish from the glossary. Compare (Tim, Dec 3 2026: "selecting certain
 positions, analyzing PEA data"; he picked rank and trend): tap positions
 (remembered per side on the device, `cfaBudaPeaPicks`), see each one's
 average PEA by week over 13 weeks (`trend` on each position from
-`pea_board.board`, every rating that week, not the latest five) with the
+`pea_board.board`, every rating that week, not the latest four) with the
 Crushing It line, and everyone rated on them ranked (rated on every picked
 position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
 (`pscHomeRow`) that opens it: PEAs given per day this month (Tim, Dec 3
@@ -1457,6 +1457,12 @@ The old board (sides, tiers, People / Positions / Compare, the kitchen's
 Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
 back. Insights are English only for now. Home's line still reads `month`.
 Tests: `tests/test_pea_insights.py`.
+
+A position's score is the average of the person's latest 4 PEAs there,
+as Levelset's own "Last 4 avg" (Tim, Dec 19 2026: it was 5, and the hub
+and Levelset showed two numbers for one person): `PEA_RECENT_RATINGS` in
+pea-ratings.js, `pea_mine.RECENT` and `PEA_RECENT_RATINGS_RN` in
+right-now.js say the same (tests/test_my_pea.py checks).
 
 Only the team today (Tim, Dec 7 2026: Levelset and PEAs listed people "that
 have long since left"; "We can pair it from our profile list, that should

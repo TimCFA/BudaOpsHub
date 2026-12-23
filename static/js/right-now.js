@@ -506,7 +506,7 @@ function rnOpenPeaGuide(position){
   if(key && typeof pgGo === 'function' && (typeof pgFind !== 'function' || pgFind(key))) pgGo(key);
   else if(typeof pfOpenMine === 'function') pfOpenMine('growth');
 }
-const PEA_RECENT_RATINGS_RN = 5;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
+const PEA_RECENT_RATINGS_RN = 4;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
 
 // A director's requests for their time, waiting on an answer (week.js,
 // Directors' Week on the Calendar tab; Tim, Nov 18 2026): the first row.

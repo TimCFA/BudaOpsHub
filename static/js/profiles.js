@@ -534,7 +534,7 @@ const PF_TIER_TONE = {crushing: 'good', rise: 'warn', notyet: 'bad'};
 function pfPeaHtml(d){
   const rows = (d.pea && d.pea.positions) || [];
   return `<section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">PEA by position${pfEs('My PEA')}</span><small>Levelset · latest 5 a position</small></div>
+      <div class="pf-hd"><span class="pf-eyebrow">PEA by position${pfEs('My PEA')}</span><small>Levelset · latest 4 a position</small></div>
       ${rows.length ? rows.map(p => `<div class="pf-pea is-${PF_TIER_TONE[p.tier] || 'quiet'}">
           <span class="pf-pos">${pfH(p.position)}<small>${pfH(p.tierLabel || '')} · ${p.n} rating${p.n === 1 ? '' : 's'}${p.last ? ` · last ${pfH(mpDateSafe(p.last))}` : ''}</small></span>
           <span class="pf-bar"><i style="width:${Math.max(4, Math.min(100, Number(p.avg) / 3 * 100)).toFixed(0)}%"></i><s></s></span>

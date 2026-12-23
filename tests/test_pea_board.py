@@ -72,7 +72,7 @@ class Board(unittest.TestCase):
         s = pea_board.board(RATINGS, full=False, today=TODAY)['sides']
         ana = s['foh']['people'][0]
         self.assertEqual(ana['name'], 'Ana Ruiz')
-        # The hub's order of positions; a position's score is its latest five averaged.
+        # The hub's order of positions; a position's score is its latest four averaged.
         self.assertEqual([(c['position'], c['avg'], c['tier'], c['total']) for c in ana['positions']],
                          [('iPOS', 2.5, 'rise', 2), ('Bagging', 1.5, 'notyet', 1)])
         self.assertEqual(s['foh']['counts'], {'crushing': 0, 'rise': 1, 'notyet': 1})
@@ -94,11 +94,11 @@ class Board(unittest.TestCase):
         self.assertEqual(got, [('2026-11-02', 2.0, 1), ('2026-11-09', 3.0, 1), ('2026-11-16', 3.0, 1)])
         self.assertIsNone(t['trend'][0]['avg'])
 
-    def test_the_latest_five_only(self):
+    def test_the_latest_four_only(self):
         rows = [r(f'2026-11-{d:02d}T10:00', 'Ana Ruiz', 'Team Member', 'Host', v) for d, v in
                 [(1, 1.0), (2, 3.0), (3, 3.0), (4, 3.0), (5, 3.0), (6, 3.0)]]
         cell = pea_board.board(rows, full=False, today=TODAY)['sides']['foh']['people'][0]['positions'][0]
-        self.assertEqual((cell['avg'], cell['tier'], cell['n'], cell['total'], cell['last']), (3.0, 'crushing', 5, 6, '2026-11-06'))
+        self.assertEqual((cell['avg'], cell['tier'], cell['n'], cell['total'], cell['last']), (3.0, 'crushing', 4, 6, '2026-11-06'))
 
     def test_bad_rows_and_nothing(self):
         b = pea_board.board([None, {'employee': 'X'}, r('2026-11-01T10:00', 'Y', '', 'iPOS', 'x')], full=True, today=TODAY)
