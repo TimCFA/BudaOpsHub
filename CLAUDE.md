@@ -731,7 +731,18 @@ bar, small-caps group headings, shorter boxes (Breaks left's Front and
 Kitchen side by side; who's next waits for the tap; a box with a tag hides
 its detail line; a box alone on its row reads across). On Tim's iPhone
 size a director's Monday-lunch Home fits above the bar; a small iPhone (SE)
-still scrolls for the last rows. iPad and computer are as they were.
+still scrolls for the last rows.
+A tablet too (Tim, Dec 19 2026: "on a tablet i would love for more
+information to fit on one screen without having to scroll"; of three
+mock-ups he picked B, "so everything fits symmetrically and cleanly";
+project files, `tablet-home/`): a touch screen from 860px (an iPad on its
+side) has a slimmer header, the greeting on one line with the day at its
+right (no logo, no kicker; the kitchen iPad's switch stays), the quote and
+the banner side by side at one height, and the day under them in the same
+two equal columns (a team member's day and calendar side by side), CSS
+only ("Home on one screen on a tablet" in theme-cfa.css). Tests:
+`tests/test_tablet_home.py`. A computer is as it was; an iPad upright
+(under 860px) is as it was.
 
 ## Edit Home
 
