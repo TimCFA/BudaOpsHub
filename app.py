@@ -1891,6 +1891,23 @@ def _profiles_all():
 def _profiles_changed():
     _profiles_cache.update(data=None, at=0.0)
     _training_now_cache.update(data=None, at=0.0)
+
+_turnover_kept = {'data': None, 'at': 0.0, 'src': None}
+
+def _turnover_all():
+    """The departure log, for the pages that only read it (who is in
+    training). Kept like _profiles_all, dropped when it is written here.
+    Treat it as read-only."""
+    got, at = _turnover_kept['data'], _turnover_kept['at']
+    if got is None or time.monotonic() - at > PROFILES_CACHE_SECONDS or _turnover_kept['src'] is not db.reference:
+        got = db.reference(TURNOVER_PATH).get()
+        got = got if isinstance(got, dict) else {}
+        _turnover_kept.update(data=got, at=time.monotonic(), src=db.reference)
+    return got
+
+def _turnover_changed():
+    _turnover_kept.update(data=None, at=0.0)
+    _training_now_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
 
@@ -1985,6 +2002,7 @@ def _turnover_after_pins(before, after, source, directors=None):
                 departures[secrets.token_hex(6)] = {'name': v.get('name'), 'role': v.get('role') or 'member', 'status': 'pending',
                                                     'source': source, 'noticed': today, 'at': int(time.time())}
             ref.set({'counts': counts, 'departures': departures, 'hires': hires})
+            _turnover_changed()
         if left or joined:
             print(f"[TEAM] {len(new) + directors} on the team; {len(left)} left, {len(joined)} joined")
     except Exception as e:
@@ -2065,6 +2083,7 @@ def _departures_sweep(data):
                 d['pin'] = stash
         fresh['departures'] = departures
         ref.set(fresh)
+        _turnover_changed()
     if changed:
         print('[TEAM] a last day passed; their PIN is off the list')
         _auth_changed()                    # their sign-ins end now
@@ -2600,6 +2619,7 @@ def team_departures():
             departures[did or secrets.token_hex(6)] = rec
         data['departures'] = departures
         ref.set(data)
+        _turnover_changed()
     if pins_changed:
         _auth_changed()                    # their sign-ins end now
     resp = jsonify(dict(_turnover_out(), success=True))
@@ -3253,6 +3273,24 @@ def new_hire_days(profiles, today, days=NEW_HIRE_DAYS):
 TRAINING_NOW_SECONDS = 120
 _training_now_cache = {'data': None, 'at': 0.0, 'day': None}
 
+def _left_team(profiles, rosters, today):
+    """Everyone new who has left, as Profiles and the schedule spell them
+    (Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+    the new hires list"): a logged departure past its last day, or off the
+    PIN list and still waiting to be explained. Someone who gave notice stays
+    through their last day; a PIN put on file since brings them back
+    (_departed). A log that can't be read hides nobody."""
+    try:
+        data = _turnover_all()
+        pins = _auth_lists().get('pins') or {}
+        gone = [d['name'] for d in _departed(data, pins).values() if d['lastDay'] < today]
+        gone += [d['name'] for d in (data.get('departures') or {}).values()
+                 if isinstance(d, dict) and d.get('status') == 'pending' and d.get('name') and not _pins_of(pins, d['name'])]
+        return trainee_hours.left_names(gone, profiles, rosters, [v.get('name') for v in pins.values() if isinstance(v, dict)])
+    except Exception as e:
+        print(f'[NEW HIRES] departures not read: {type(e).__name__}')
+        return []
+
 def _training_now(today=None):
     """{people: [{name, day, side}], off: [names], plan: [...], firstWeeks: [{name, weeks}]}."""
     today = today or _turnover_today()
@@ -3262,11 +3300,14 @@ def _training_now(today=None):
         return c['data']
     profiles = _profiles_all()
     people, plan, firsts = None, [], []
+    left = []
     try:
-        if _ensure_cache():
-            set_ups, rosters, history = _trainee_hours_live()
+        ready = _ensure_cache()
+        set_ups, rosters, history = _trainee_hours_live() if ready else ({}, {}, {})
+        left = _left_team(profiles, rosters, today)
+        if ready:
             people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
-                                          plans=_trainee_plans())['people']
+                                          plans=_trainee_plans(), left=left)['people']
             plan = trainee_hours.plans_ahead(people, today)
             # When each position's first week ends: a trainer after it isn't asked for.
             firsts = [{'name': p['name'], 'weeks': p['firstWeeks']} for p in people if p.get('firstWeeks')]
@@ -3275,8 +3316,8 @@ def _training_now(today=None):
         people, plan, firsts = None, [], []
     if people is None:          # the saved state isn't read yet: hire dates, as before
         people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
-                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
-    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan, firstWeeks=firsts)
+                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {}) and p['name'] not in left]
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles) + left, today), plan=plan, firstWeeks=firsts)
     c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
     return data
 
@@ -3749,7 +3790,8 @@ def new_hire_hours():
     pea_of, pea_source = _new_hire_peas(pea, notes=notes, reader=(me or {}).get('name') if me and not (me['id'] == 'director' and not me.get('seen')) else None)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
                                off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
-                               pairs=_train_pairs(), kept_trainers=kept_trainers)
+                               pairs=_train_pairs(), kept_trainers=kept_trainers,
+                               left=_left_team(profiles, rosters, today))
     out['today'] = today
     out['peaNotes'] = bool(reads)
     resp = jsonify(out)

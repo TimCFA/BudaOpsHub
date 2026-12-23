@@ -779,8 +779,26 @@ def training_off(profiles):
     return out
 
 
+def left_names(gone, profiles, rosters, on_list):
+    """Of everyone New Hires could show (Profiles, and the rosters' "In
+    training" tag), those who have left, each as it is spelled there. gone:
+    the departures' names; on_list: the PIN list's, so someone on it whose
+    name is only close to a leaver's is never taken for them."""
+    keys = {name_key(n) for n in gone}
+    here = {name_key(n) for n in on_list if n}
+    def is_gone(n):
+        k = name_key(n)
+        return k in keys or (k not in here and any(_same(n, g) for g in gone))
+    out = []
+    for p in (profiles or {}).values() if isinstance(profiles, dict) else ():
+        if isinstance(p, dict) and str(p.get('name') or '').strip() and is_gone(p['name']):
+            out += [str(p['name']).strip()] + ([str(p['scheduleName']).strip()] if p.get('scheduleName') else [])
+    out += [n for n in schedule_trainees(rosters) if is_gone(n)]
+    return sorted(set(out), key=name_key)
+
+
 def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, off=None, plans=None,
-           pea_of=None, pea_source=None, pairs=None, kept_trainers=None):
+           pea_of=None, pea_source=None, pairs=None, kept_trainers=None, left=()):
     """Everyone in their first TRAINEE_DAYS days, by Our Team hire date, with
     their hours at each position through yesterday. Day numbers only, never
     the hire date. off: Off the roster records (roster_off_api.fold), for the
@@ -792,7 +810,8 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     the last sync, None not read). ratings_of(name) -> ratings is the older
     form, for the plan's PEAs only. pairs: Set Ups' trainPairs;
     kept_trainers: TRAINERS_PATH's days. With them each shift says who was
-    training them that day."""
+    training them that day. left: those who have left the team, as
+    left_names spells them: not listed, whatever their hire date or tag."""
     try:
         t = datetime.strptime(today, '%Y-%m-%d').date()
     except (TypeError, ValueError):
@@ -803,11 +822,14 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     starts = []      # (name, day 1, days on the schedule before the hire date, no hire date, days after it)
     starting = []    # hired, first shift still to come
     not_training = training_off(profiles)
+    gone = {name_key(n) for n in left or ()}
     for prof in (profiles or {}).values() if isinstance(profiles, dict) else ():
         if not isinstance(prof, dict) or not str(prof.get('name') or '').strip():
             continue
         if not in_training(prof):
             continue            # marked not in training, or done (onboarding.py)
+        if name_key(prof['name']) in gone:
+            continue            # left the team
         try:
             hired = datetime.strptime(str(prof.get('hireDate') or ''), '%Y-%m-%d').date()
         except ValueError:
@@ -831,7 +853,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
     # is their first shift on the schedule the hub holds.
     dated = [n for n, *_ in starts] + [x["name"] for x in starting]
     for n, first in schedule_trainees(rosters).items():
-        if not any(_same(n, x) for x in dated + not_training):
+        if name_key(n) not in gone and not any(_same(n, x) for x in dated + not_training):
             starts.append((n, datetime.strptime(first, '%Y-%m-%d').date(), 0, True, 0))
             dated.append(n)
     for name, hired, before, no_date, after in starts:
@@ -929,7 +951,7 @@ def report(profiles, set_ups, rosters, history, kept, today, ratings_of=None, of
         for d, entries in sorted(((rosters or {}).get(side) or {}).items()):
             for e in entries or []:
                 n = str((e or {}).get('name') or '').strip() if isinstance(e, dict) else ''
-                if n and e.get('training') and not any(_same(n, x) for x in tracked + known + untracked):
+                if n and e.get('training') and name_key(n) not in gone and not any(_same(n, x) for x in tracked + known + untracked):
                     untracked.append(n)
     starting.sort(key=lambda x: (x['firstShift'] or '9999', name_key(x['name'])))
     return {'people': people, 'untracked': sorted(untracked, key=name_key), 'starting': starting,
