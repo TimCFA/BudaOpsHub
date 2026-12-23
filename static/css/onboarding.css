@@ -37,8 +37,11 @@
 .ob-chip small{font-size:var(--fs-meta);font-weight:500;color:var(--text-secondary);}
 .ob-chip[aria-pressed="true"]{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
 .ob-chip[aria-pressed="true"] small{color:inherit;opacity:.8;}
-.ob-date input{-webkit-appearance:none;appearance:none;display:block;text-align:left;max-width:100%;min-width:0;min-height:44px;box-sizing:border-box;width:100%;padding:0 var(--sp-sm);border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);}
-.ob-date input::-webkit-date-and-time-value{text-align:left;}
+.ob-date input{-webkit-appearance:none;appearance:none;display:block;text-align:left;max-width:100%;min-width:0;height:44px;min-height:44px;margin:0;box-sizing:border-box;width:100%;padding:0 var(--sp-md);line-height:42px;border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-lead);}
+/* Safari on iPad and iPhone gives a date box's value a line of its own and
+   grows the box past one line (Tim, Dec 19 2026: "the box is bigger than it
+   needs to be for the date"): one row, 44px, the date in its middle. */
+.ob-date input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0;line-height:42px;}
 .ob-train{grid-template-columns:1fr auto;align-items:center;}
 .ob-notnew{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--text-secondary);font:inherit;font-size:var(--fs-small);font-weight:600;text-decoration:underline;cursor:pointer;}
 .ob-notnew:hover{color:var(--text-primary);}
