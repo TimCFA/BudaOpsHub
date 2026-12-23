@@ -4997,6 +4997,8 @@ body.locked-out #hdrWaste{display:none !important;}
    roomier Home. */
 @media (min-width:860px) and (hover:none) and (pointer:coarse){
   html:not([data-theme="dark"]) .app > .hdr{padding:var(--sp-lg) 0 var(--sp-sm);margin-bottom:var(--sp-xs);}
+  /* The band's fade ends sooner under the slimmer header: at its usual length it washed over the page's title. */
+  html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-6px;background:linear-gradient(to bottom,var(--band) calc(100% - 22px),transparent 100%);}
   #homeView.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-lg);align-items:start;}
   #homeView .home-welcome,#homeView #rightNow{display:contents;}
   #homeView .home-logo{display:none;}

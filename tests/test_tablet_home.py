@@ -41,6 +41,10 @@ class TabletHome(unittest.TestCase):
         self.assertIn('.rn-top:not(.is-switch){display:none;}', b)
         self.assertIn('.rn-top.is-switch{grid-column:1 / -1', b)
 
+    def test_the_bands_fade_stops_above_the_title(self):
+        # The slimmer header is on every page: its fade ran 30px past it, over the title.
+        self.assertRegex(block(), r'body \.app > \.hdr::before\{bottom:-6px;')
+
 
 if __name__ == '__main__':
     unittest.main()
