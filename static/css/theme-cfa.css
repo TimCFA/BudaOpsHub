@@ -3731,8 +3731,12 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 
 /* The phone's keyboard (state-and-utils.js kbSync; Tim, Oct 25 2026): while
    it's up, an open sheet sits in the part of the screen still showing, not
-   under the keyboard, and scrolls inside if it's taller than that. */
-.kb-open .overlay.active,.kb-open .si-sheet.active,.kb-open .rn-evs.is-open{inset:auto 0 auto 0;top:var(--vvt,0);height:var(--vvh,100%);}
+   under the keyboard, and scrolls inside if it's taller than that. The dim
+   behind it always covers the whole screen, by padding and never by height:
+   an iPad with a keyboard attached can report room for a keyboard that isn't
+   on the screen, and the page showed undimmed below (Tim, Dec 21 2026). */
+.kb-open .overlay.active,.kb-open .si-sheet.active,.kb-open .rn-evs.is-open{box-sizing:border-box;padding-top:var(--vvt,0px);padding-bottom:var(--vvb,0px);}
+@media (min-width:720px){ .kb-open .overlay.su-pick.active{padding-top:calc(var(--vvt,0px) + 56px);} }
 .kb-open .overlay.active > .sheet,.kb-open .si-sheet.active > .si-card,.kb-open .rn-evs.is-open > .rn-evs-card{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 /* Uploads: how often, and the date a report is next due (data-uploads.js; Tim, Oct 26 2026). */
 .du-when{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;}
@@ -4198,6 +4202,9 @@ body.cem-off .gx-cem-link{display:none !important;}
 #allDayparts .su-dp.is-open .su-dp-body{padding-top:0;gap:0;}
 #allDayparts .su-dp.is-open .su-sheet-table{gap:0;}
 #allDayparts .su-sheet-zone.su-sheet-list{background:var(--cfa-white);border:1px solid var(--border);border-top:0;border-radius:0 0 16px 16px;padding:2px 0;gap:0;overflow:hidden;}
+/* The list runs edge to edge for the rows' zone colours, so what sits under them brings its own margin
+   (Tim, Dec 21 2026: Resets sat right against the card's red ring). */
+#allDayparts .su-sheet-list .su-zone-more,#allDayparts .su-sheet-list .su-resets-head,#allDayparts .su-sheet-list .su-reset{padding-left:var(--sp-lg);padding-right:var(--sp-lg);}
 #allDayparts .su-sheet-list .su-rowwrap{background:transparent;border:0;border-radius:0;}
 #allDayparts .su-sheet-list .su-rowwrap + .su-rowwrap{border-top:1px solid #EDF0F4;}
 #allDayparts .su-sheet-list .su-row{box-shadow:none;min-height:50px;padding:6px 8px 6px 14px;}
