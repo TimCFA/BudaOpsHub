@@ -1,7 +1,7 @@
 """A team member's own PEA scores (Tim, Oct 28 2026), for their Right Now
 card on Home. The ratings are private (the 'pea' section never reaches a
 team PIN), so the server works out one person's scores and hands back only
-those: per position, the average of the latest five overall ratings and its
+those: per position, the average of the latest four overall ratings and its
 tier, how many ratings, and the last date. Never another person's, never a
 rater's name, never notes.
 
@@ -15,7 +15,7 @@ import math
 import re
 import unicodedata
 
-RECENT = 5                       # pea-ratings.js PEA_RECENT_RATINGS
+RECENT = 4                       # pea-ratings.js PEA_RECENT_RATINGS
 NOT_IN_LEVELSET = '__none__'     # pea-ratings.js PEA_NOT_IN_LEVELSET
 TIERS = (('crushing', 'Crushing It', 2.75), ('rise', 'On the Rise', 1.75), ('notyet', 'Not Yet', 0))
 

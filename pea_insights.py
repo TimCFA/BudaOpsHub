@@ -22,7 +22,7 @@ Who sees what follows the page's rules (app.py passes `level`):
               and directors", Dec 4 2026).
 Rater calibration: Team Leads and up, each rater against the rest and one to
 one.
-A score is a position's average over a person's latest five ratings, its
+A score is a position's average over a person's latest four ratings, its
 tier as everywhere in the hub (pea_mine).
 """
 from datetime import date, datetime, timedelta
@@ -81,7 +81,7 @@ def _pct(a, b):
 
 
 def _scores_as_of(rows, day):
-    """{(person, position): (avg, tier)} from each one's latest five up to day."""
+    """{(person, position): (avg, tier)} from each one's latest four up to day."""
     cells = {}
     for r in rows:
         if _day(r) <= day:
@@ -283,7 +283,7 @@ def _direction(rows, today):
     tiers = {'crushing': 0, 'rise': 0, 'notyet': 0}
     for _, t in now.values():
         tiers[t] += 1
-    detail = (f'{len(now)} scores (a person on a position, their latest five). '
+    detail = (f'{len(now)} scores (a person on a position, their latest four). '
               + (f'The average PEA was {avg_a:.2f} in the last 30 days, {avg_b:.2f} the 30 before.' if avg_a and avg_b else ''))
     return _card('direction', 'scores', tone, head, detail.strip(), tiers=tiers, share=s_now, was=s_then if then else None,
                  avg=round(avg_a, 2) if avg_a else None, avgWas=round(avg_b, 2) if avg_b else None)

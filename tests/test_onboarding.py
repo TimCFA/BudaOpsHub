@@ -176,6 +176,90 @@ class TheEndpoint(unittest.TestCase):
         self.assertTrue(all(p.get('onboarded') for p in got))
 
 
+class LeftTheTeam(unittest.TestCase):
+    """Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+    the new hires list"."""
+    setUp, upload, login = th.HeadcountTest.setUp, th.HeadcountTest.upload, th.HeadcountTest.login
+    TAGGED = {'foh': {'2026-12-16': [{'name': 'Sam Ortiz', 'start': '14:00', 'end': '20:00', 'training': True},
+                                     {'name': 'Jordan Testcase', 'start': '9:00', 'end': '15:00', 'training': True}]}, 'boh': {}}
+    NEW = [{'name': 'Samuel Ortiz', 'pin': '676767', 'role': 'Team Member'}]
+
+    def setup_team(self, hired=True):
+        self.upload(TEAM)
+        self.upload(TEAM + self.NEW)
+        if hired:
+            store['secure/teamProfiles'] = {KEY('Samuel Ortiz'): {'name': 'Samuel Ortiz', 'scheduleName': 'Sam Ortiz', 'hireDate': '2026-12-15', 'training': True}}
+            appmod._profiles_changed()
+
+    def day(self, today):
+        return [mock.patch.object(appmod, '_ensure_cache', return_value=True),
+                mock.patch.object(appmod, '_trainee_hours_live', return_value=({}, self.TAGGED, {})),
+                mock.patch.object(appmod, '_turnover_today', return_value=today)]
+
+    def on(self, today='2026-12-18'):
+        """(the New Hires page's names, Set Ups' names, Set Ups' off)."""
+        a, b, c = self.day(today)
+        with a, b, c:
+            page = self.owner.get('/api/newhires/hours').get_json()
+            tag = self.owner.get('/api/setups/newhires').get_json()
+        return [p['name'] for p in page['people'] + page['starting']] + page['untracked'], [p['name'] for p in tag['people']], tag['off']
+
+    def leave(self, last, today='2026-12-18'):
+        self.skew += 5
+        a, b, c = self.day(today)
+        with a, b, c:
+            r = self.owner.post('/api/team/departures', json={'name': 'Samuel Ortiz', 'lastDay': last, 'type': 'quit'})
+        self.assertEqual(r.status_code, 200, r.get_json())
+
+    def test_a_logged_departure_takes_them_off(self):
+        for hired in (True, False):                                 # by their hire date, and by the roster's tag alone
+            with self.subTest(hired=hired):
+                th.HeadcountTest.setUp(self)
+                self.setup_team(hired)
+                self.assertIn('Sam Ortiz', self.on()[0])
+                self.assertIn('Sam Ortiz', self.on()[1])
+                self.leave('2026-12-17')
+                page, tag, off = self.on()                          # at once, though both were just read
+                self.assertEqual((page, tag), (['Jordan Testcase'],) * 2)
+                self.assertIn('Sam Ortiz', off)                     # the roster's tag doesn't bring them back
+
+    def test_notice_keeps_them_through_their_last_day(self):
+        self.setup_team()
+        self.leave('2026-12-19')
+        self.assertIn('Sam Ortiz', self.on('2026-12-19')[0])
+        self.assertNotIn('Sam Ortiz', self.on('2026-12-20')[0])
+
+    def test_logged_by_mistake_or_hired_again_brings_them_back(self):
+        self.setup_team()
+        self.leave('2026-12-17')
+        self.assertNotIn('Sam Ortiz', self.on()[0])
+        did = next(iter(store['secure/teamTurnover']['departures']))
+        self.owner.delete('/api/team/departures', json={'id': did})
+        self.assertIn('Sam Ortiz', self.on()[0])
+        self.leave('2026-12-17')
+        self.skew += 5
+        a, b, c = self.day('2026-12-18')
+        with a, b, c:                                               # hired again: Add a team member
+            r = self.owner.post('/api/team/add', json={'name': 'Samuel Ortiz', 'pin': '676767', 'role': 'member', 'hireDate': '2026-12-18'})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertTrue([n for n in self.on()[0] if 'Ortiz' in n])
+
+    def test_off_the_pin_list_before_anyone_says_why(self):
+        self.setup_team()
+        self.upload(TEAM)
+        self.assertNotIn('Sam Ortiz', self.on()[0])
+
+    def test_someone_on_the_list_with_a_close_name_stays(self):
+        profiles = {'a': {'name': 'Samuel Ortiz'}, 'b': {'name': 'Sam Ortiz'}}
+        self.assertEqual(trainee_hours.left_names(['Sam Ortiz'], profiles, {}, ['Samuel Ortiz']), ['Sam Ortiz'])
+        self.assertEqual(trainee_hours.left_names(['Sam Ortiz'], profiles, {}, []), ['Sam Ortiz', 'Samuel Ortiz'])
+
+    def test_a_log_that_cannot_be_read_hides_nobody(self):
+        self.setup_team()
+        with mock.patch.object(appmod, '_turnover_all', side_effect=RuntimeError):
+            self.assertIn('Sam Ortiz', self.on()[0])
+
+
 class ThePage(unittest.TestCase):
     def test_wired_in(self):
         page = read('cfa-buda-ops-hub-complete.html')
@@ -241,3 +325,120 @@ class NotANewHire(unittest.TestCase):
         self.assertIn('Not a new hire', js)
         self.assertIn("body.get('notNew')", app)
         self.assertIn('onboarding.not_new(', app)
+
+
+class Checklist(unittest.TestCase):
+    """Tim, Dec 21 2026: availability, uniform sizes, uniform given, the four
+    apps, the first week on the schedule, the paperwork (I-9, photo ID front
+    and back, the Social Security number "that will not be stored on the
+    website", food handler's license). Ticks only."""
+
+    def test_the_steps_are_tims(self):
+        self.assertEqual([i['label'] for i in onboarding.CHECKLIST],
+                         ['Availability confirmed', 'Uniform sizes', 'Uniform given', 'Apps downloaded',
+                          'First week on the schedule', 'Paperwork in'])
+        apps = next(i for i in onboarding.CHECKLIST if i['id'] == 'apps')
+        self.assertEqual([p['label'] for p in apps['parts']], ['HotSchedules', 'Pathway', 'Ops Hub', 'Connecteam'])
+        paper = next(i for i in onboarding.CHECKLIST if i['id'] == 'paperwork')
+        self.assertEqual([p['id'] for p in paper['parts']], ['i9', 'photoid', 'ssn', 'foodhandler'])
+
+    def test_ticks_and_done(self):
+        rec = {}
+        for t in onboarding.TICKS:
+            self.assertFalse(onboarding.check_state(rec)['complete'])
+            rec = onboarding.tick(rec, t, True, 'Tim', 100)
+        self.assertFalse(onboarding.check_state(rec)['complete'])          # sizes still to come
+        self.assertNotIn('completeAt', rec)
+        rec = onboarding.set_sizes(rec, 'Shirt M, pants 32x30', 'Tim', 200)
+        st = onboarding.check_state(rec)
+        self.assertEqual((st['done'], st['of'], st['complete']), (6, 6, True))
+        self.assertEqual(rec['completeAt'], 200)
+        rec = onboarding.tick(rec, 'apps_pathway', False, 'Tim', 300)
+        apps = next(i for i in onboarding.check_state(rec)['items'] if i['id'] == 'apps')
+        self.assertFalse(apps['done'])
+        self.assertNotIn('completeAt', rec)
+        self.assertEqual(rec['ticks']['availability'], {'by': 'Tim', 'at': 100})
+        with self.assertRaises(ValueError):
+            onboarding.tick(rec, 'ssn_number', True, 'Tim', 1)
+
+    def test_no_numbers_kept(self):
+        for bad in ('123-45-6789', 'M 123456789', '123 45 6789'):
+            with self.assertRaises(ValueError, msg=bad):
+                onboarding.set_sizes({}, bad, 'Tim', 1)
+        self.assertEqual(onboarding.set_sizes({}, "Women's 10-12, hat S/M", 'Tim', 1)['sizes'], "Women's 10-12, hat S/M")
+        self.assertNotIn('sizes', onboarding.set_sizes({'sizes': 'M'}, '  ', 'Tim', 1))
+        # Nothing but ticks and sizes: no field for a document or a number.
+        self.assertFalse(any('upload' in str(i).lower() or 'file' in str(i).lower() for i in onboarding.CHECKLIST))
+
+    def test_who_is_on_it(self):
+        pins = {'a': {'name': 'New One', 'role': 'member'}, 'b': {'name': 'Old Hand', 'role': 'member'},
+                'c': {'name': 'Office Person', 'role': 'admin'}, 'd': {'name': 'Kate Away', 'role': 'member'},
+                'e': {'name': 'Rehire Ray', 'role': 'trainer'}, 'f': {'name': 'Done Dana', 'role': 'lead'},
+                'g': {'name': 'No Profile', 'role': 'member'}}
+        key = lambda n: n.lower().replace(' ', '_')
+        profiles = {key('New One'): {'name': 'New One', 'hireDate': '2026-12-15'},
+                    key('Old Hand'): {'name': 'Old Hand', 'hireDate': '2025-03-01'},
+                    key('Office Person'): {'name': 'Office Person', 'hireDate': '2026-12-15'},
+                    key('Kate Away'): {'name': 'Kate Away', 'hireDate': '2026-12-15'},
+                    key('Rehire Ray'): {'name': 'Rehire Ray', 'onboarded': {'notNew': True, 'at': 1}},
+                    key('Done Dana'): {'name': 'Done Dana', 'hireDate': '2026-12-01'}}
+        full = {'sizes': 'M', 'ticks': {t: {'by': 'x', 'at': 1} for t in onboarding.TICKS}, 'completeAt': 0}
+        now = 1766300000   # Dec 21 2026
+        got = onboarding.checklist_people(pins, profiles, {key('Done Dana'): dict(full, completeAt=now - 86400)},
+                                          '2026-12-21', key, outside=['Kate Away'], now=now)
+        self.assertEqual([p['name'] for p in got], ['New One', 'Done Dana'])   # still going first
+        self.assertTrue(got[1]['state']['complete'])
+        got = onboarding.checklist_people(pins, profiles, {key('Done Dana'): dict(full, completeAt=now - 20 * 86400)},
+                                          '2026-12-21', key, outside=['Kate Away'], now=now)
+        self.assertEqual([p['name'] for p in got], ['New One'])               # done long ago: off
+
+
+class ChecklistEndpoint(unittest.TestCase):
+    setUp0, upload, login = th.HeadcountTest.setUp, th.HeadcountTest.upload, th.HeadcountTest.login
+    go, team = TheEndpoint.go, TheEndpoint.team
+
+    def setUp(self):
+        self.setUp0()
+        store['secure/onboardingChecklist'] = {}
+
+    def set_up_samuel(self):
+        self.team()
+        r = self.go(people=[{'name': 'Samuel Ortiz', 'hireDate': '2026-12-15', 'training': True}])
+        self.assertEqual(r.status_code, 200, r.get_json())
+        return r.get_json()
+
+    def test_listed_and_ticked(self):
+        got = self.set_up_samuel()
+        self.assertEqual([p['name'] for p in got['checklist']], ['Samuel Ortiz'])
+        self.assertEqual(got['checkItems'], onboarding.CHECKLIST)
+        r = self.go(name='Samuel Ortiz', tick='paperwork_i9', on=True)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        rec = store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]
+        self.assertEqual(rec['ticks']['paperwork_i9']['by'], 'Tim Owner')
+        paper = next(i for i in r.get_json()['checklist'][0]['state']['items'] if i['id'] == 'paperwork')
+        self.assertEqual([p['done'] for p in paper['parts']], [True, False, False, False])
+        self.assertEqual(self.go(name='Samuel Ortiz', tick='paperwork_i9', on=False).status_code, 200)
+        self.assertNotIn('paperwork_i9', store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['ticks'])
+        self.assertEqual(self.go(name='Samuel Ortiz', sizes='Shirt L').status_code, 200)
+        self.assertEqual(store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['sizes'], 'Shirt L')
+
+    def test_refused(self):
+        self.set_up_samuel()
+        self.assertEqual(self.go(name='Samuel Ortiz', sizes='SSN 123456789').status_code, 400)
+        self.assertEqual(self.go(name='Samuel Ortiz', tick='nope', on=True).status_code, 400)
+        self.assertEqual(self.go(name='Nobody Here', tick='uniform', on=True).status_code, 400)
+        self.assertEqual(self.go(self.login('345678'), name='Samuel Ortiz', tick='uniform', on=True).status_code, 403)
+
+    def test_talent_leader_sees_no_checklist(self):
+        self.set_up_samuel()
+        with mock.patch.object(appmod, '_talent_access', return_value=True), \
+             mock.patch.object(appmod, '_turnover_access', return_value=False):
+            got = self.go().get_json()
+            self.assertNotIn('checklist', got)
+            self.assertEqual(self.go(name='Samuel Ortiz', tick='uniform', on=True).status_code, 403)
+
+    def test_the_page(self):
+        js = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'js', 'onboarding.js')).read()
+        for bit in ('obChecklistHtml', 'data-ob-tick', 'data-ob-sizes', 'Ticks only', 'hub-ring'):
+            self.assertIn(bit, js)
+        self.assertNotIn('type="file"', js)

@@ -177,6 +177,8 @@ function nhHomeRow(sides, boh){
 // trainPairs, saved with Set Ups:
 //   "std||<trainee>"              -> the trainer for their first 30 days
 //   "<side>||<date>||<trainee>"   -> that day's trainer ('' = none that day)
+//   "<side>||<date>||<trainee>||<daypart>" -> '' : the pairing ended in that
+//      daypart only (nhEndPairing); the server reads the day's key alone
 // The day's pick wins; otherwise the standing trainer, when they're on shift
 // in that daypart. Names are kept as typed; keys are lower case. Day picks
 // go after two weeks (pruneTrainPairs), like the rest of Set Ups' days.
@@ -189,6 +191,7 @@ let trainPairs = {};
 const NH_STANDING_SHOWN = false;
 const nhLo = n => String(n || '').trim().toLowerCase();
 const nhDayKey = (section, date, trainee) => [section, date, nhLo(trainee)].join('||');
+const nhDaypartKey = (section, date, trainee, dpName) => nhDayKey(section, date, trainee) + '||' + dpName;
 
 function pruneTrainPairs(){
   const cutoff = typeof setupHistoryDateCutoff === 'function' ? setupHistoryDateCutoff(14) : '';
@@ -207,6 +210,8 @@ function nhOnShift(section, date, dpIndex){
 
 // {name, standing} for the trainee's trainer in this daypart, or null.
 function nhTrainerFor(section, date, dpIndex, trainee){
+  const dp = suDaypartsFor(section)[dpIndex];
+  if(dp && trainPairs[nhDaypartKey(section, date, trainee, dp.name)] === '') return null;   // ended in this daypart
   const day = trainPairs[nhDayKey(section, date, trainee)];
   if(typeof day === 'string') return day ? {name: day, standing: nhSame(day, nhStandingTrainer(trainee))} : null;
   const std = nhStandingTrainer(trainee);
@@ -252,11 +257,70 @@ function nhShadowingWho(section, date, dpIndex, key){
 }
 
 // The day's pick: `name` ('' for none). Picking the standing trainer goes
-// back to following them.
-function nhPair(section, date, trainee, name){
+// back to following them. A pairing made in `dpName` counts there again if
+// it had ended there; with no daypart, everywhere.
+function nhPair(section, date, trainee, name, dpName){
   const k = nhDayKey(section, date, trainee);
+  if(name && dpName) delete trainPairs[nhDaypartKey(section, date, trainee, dpName)];
+  else nhClearEnded(k);
   if(name && nhSame(name, nhStandingTrainer(trainee))) delete trainPairs[k];
   else trainPairs[k] = name || '';
+}
+function nhClearEnded(dayKey){
+  Object.keys(trainPairs).forEach(k => { if(k.startsWith(dayKey + '||')) delete trainPairs[k]; });
+}
+// The day's pairing taken off whole, as if never made.
+function nhDropPair(section, date, trainee){
+  const k = nhDayKey(section, date, trainee);
+  nhClearEnded(k);
+  if(nhStandingTrainer(trainee)) trainPairs[k] = ''; else delete trainPairs[k];
+}
+// The day's pairings on one side: [{trainee, trainer}].
+function nhDayPairs(section, date){
+  return Object.keys(trainPairs).map(k => ({p: k.split('||'), trainer: trainPairs[k]}))
+    .filter(x => x.p.length === 3 && x.p[0] === section && x.p[1] === date && x.trainer)
+    .map(x => ({trainee: x.p[2], trainer: x.trainer}));
+}
+
+// ===== TAKEN OFF IS TAKEN OFF (Tim, Dec 21 2026: "When im trying to remove
+// a team member who is paired with a trainee, each time i add them back on
+// it adds them as paired with the trainee still") =====
+// The pairing is saved for the day, apart from the spots, so it used to
+// outlive both. Now it ends with them: off the roster ends the day's
+// pairings they were in; off their spot, with none other in that daypart,
+// ends it for that daypart (the rest of the day stands). Moving someone to
+// another spot keeps it. `names`: who was on the spot; `incoming`: who took
+// it (a trainer who gives their spot to their own new hire stays with them).
+// Call it after posAssignments has changed. Returns the pairings that ended.
+function nhEndPairing(section, date, dpName, names, incoming){
+  const lead = typeof SU_LEAD_CAPTAIN !== 'undefined' ? SU_LEAD_CAPTAIN : null;
+  const spots = Object.keys(posAssignments).map(k => ({p: k.split('||'), names: suSplitNames(posAssignments[k])}))
+    .filter(x => x.p[0] === section && x.p[1] === date && x.p[3] !== lead);
+  const on = (x, name) => x.names.some(n => nhSame(n, name));
+  const ended = [];
+  (names || []).filter(n => !spots.some(x => x.p[2] === dpName && on(x, n))).forEach(n => {
+    nhDayPairs(section, date).forEach(({trainee, trainer}) => {
+      if(!nhSame(trainee, n) && !(nhSame(trainer, n) && !nhSame(trainee, incoming))) return;
+      const k = nhDaypartKey(section, date, trainee, dpName);
+      if(trainPairs[k] === '') return;
+      if(spots.some(x => x.p[2] !== dpName && on(x, trainee))) trainPairs[k] = '';
+      else nhDropPair(section, date, trainee);
+      ended.push({trainee, trainer});
+    });
+  });
+  return ended;
+}
+// Off the day's roster: every pairing they were in that day, on that side.
+function nhEndPairingsFor(section, date, name){
+  nhDayPairs(section, date).filter(x => nhSame(x.trainee, name) || nhSame(x.trainer, name))
+    .forEach(x => nhDropPair(section, date, x.trainee));
+}
+// For the toast: " · no longer paired with Devon".
+function nhEndedText(ended, names){
+  if(!ended || !ended.length) return '';
+  const first = n => { const f = String(n).trim().split(/\s+/)[0]; return f.charAt(0).toUpperCase() + f.slice(1); };
+  const others = ended.map(x => first((names || []).some(n => nhSame(n, x.trainer)) ? x.trainee : x.trainer));
+  return ` · no longer paired with ${others.join(', ')}`;
 }
 function nhSetStanding(trainee, name){
   const k = 'std||' + nhLo(trainee);
@@ -408,7 +472,7 @@ function nhPairClick(e){
   const date = document.getElementById('daySelect').value;
   const trainee = el.dataset.nhTrainee;
   if(pick){
-    nhPair(currentPosSection, date, trainee, pick.dataset.nhPair);
+    nhPair(currentPosSection, date, trainee, pick.dataset.nhPair, suCurrentDaypart(currentPosSection, date).dp.name);
     // Paired is their position (Tim, Dec 19 2026: the team was confused
     // where a trainer "truly" was when paired on OMD and also on the set up
     // at Bagging; "treat the trainer as assigned a position already if they

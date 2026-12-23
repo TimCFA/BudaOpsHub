@@ -30,3 +30,9 @@
 .crt-tick.is-approve:not(.is-done){border-color:var(--info-line);background:var(--info-fill)}
 .crt-tick:disabled{opacity:.55;cursor:default}
 .pf-hero .crt-stars{color:inherit}
+
+/* A step and the message it sends, ready to copy (crtMessages). */
+.crt-step{display:flex;flex-direction:column;gap:var(--sp-xs)}
+.crt-msg{margin:0 0 var(--sp-xs) var(--sp-xl);padding:var(--sp-sm) var(--sp-md);border-left:3px solid var(--info-line);border-radius:10px;background:var(--inset-faint)}
+.crt-msg p{margin:0 0 var(--sp-sm);font-size:var(--fs-small);line-height:1.4;color:var(--text-primary);user-select:text;-webkit-user-select:text}
+.crt-copy{min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--info-line);border-radius:999px;background:var(--info-fill);color:var(--info-ink);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer}

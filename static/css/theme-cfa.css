@@ -3731,8 +3731,12 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 
 /* The phone's keyboard (state-and-utils.js kbSync; Tim, Oct 25 2026): while
    it's up, an open sheet sits in the part of the screen still showing, not
-   under the keyboard, and scrolls inside if it's taller than that. */
-.kb-open .overlay.active,.kb-open .si-sheet.active,.kb-open .rn-evs.is-open{inset:auto 0 auto 0;top:var(--vvt,0);height:var(--vvh,100%);}
+   under the keyboard, and scrolls inside if it's taller than that. The dim
+   behind it always covers the whole screen, by padding and never by height:
+   an iPad with a keyboard attached can report room for a keyboard that isn't
+   on the screen, and the page showed undimmed below (Tim, Dec 21 2026). */
+.kb-open .overlay.active,.kb-open .si-sheet.active,.kb-open .rn-evs.is-open{box-sizing:border-box;padding-top:var(--vvt,0px);padding-bottom:var(--vvb,0px);}
+@media (min-width:720px){ .kb-open .overlay.su-pick.active{padding-top:calc(var(--vvt,0px) + 56px);} }
 .kb-open .overlay.active > .sheet,.kb-open .si-sheet.active > .si-card,.kb-open .rn-evs.is-open > .rn-evs-card{max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 /* Uploads: how often, and the date a report is next due (data-uploads.js; Tim, Oct 26 2026). */
 .du-when{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;}
@@ -4090,14 +4094,17 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-go-ic{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--inset-strong);color:var(--cfa-navy);}
 .hub-go-ic .bnav-count{position:absolute;top:-5px;right:-7px;}
 .hub-go-lb{max-width:100%;font-size:12px;font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;}
+/* An iPad and a computer: go-tos a little shorter, so the whole Hub fits one screen. */
+@media (min-width:900px){.hub-go{padding:10px 4px 9px;gap:6px;}.hub-go-ic{width:36px;height:36px;border-radius:11px;}.hub-top{margin-bottom:var(--sp-md);}.hub .hub-grp{margin-bottom:var(--sp-md);}}
 /* The groups: each one white card of rows, a page's line on what it is for
    (PAGES `about`; Tim, Dec 6 2026, from Levelset's menu) under its name. */
-/* The three columns are filled in JS, each group to the shortest
-   (hubColumns); on a phone they melt into one, back in the groups' order. */
+/* Four columns from 900px in one fixed order (HUB_COLS; Tim, Dec 19 2026,
+   A of the mock-ups: the whole Hub on one iPad screen); on a phone they
+   melt into one, in the same order, each group's pages two across. */
 .hub-cols{display:flex;flex-direction:column;}
 .hub-col{display:contents;}
 @media (min-width:900px){
-  .hub-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start;}
+  .hub-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-lg);align-items:start;}
   .hub-col{display:block;}
 }
 .hub-card{background:var(--cfa-white);border-radius:16px;box-shadow:var(--card-shadow,none);overflow:hidden;}
@@ -4111,6 +4118,19 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-row .hub-ic{width:32px;height:32px;border-radius:9px;}
 .hub-row .hub-about{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hub-chev{flex:none;font-size:20px;line-height:1;color:var(--text-tertiary);}
+/* One line a page (A of the mock-ups): the name alone, a smaller icon;
+   a search's results keep what the page is for (.is-full). */
+.hub-row:not(.is-full){min-height:44px;padding:6px 12px;gap:10px;}
+.hub-row:not(.is-full) .hub-ic{width:28px;height:28px;border-radius:8px;}
+.hub-row:not(.is-full) .hub-lb{font-size:var(--fs-row);font-weight:600;}
+@media (max-width:899px){
+  .hub-cols .hub-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .hub-cols .hub-row{min-height:48px;border-top:1px solid var(--inset-line);}
+  .hub-cols .hub-row:nth-child(-n+2){border-top:0;}
+  .hub-cols .hub-row:nth-child(odd){border-right:1px solid var(--inset-line);}
+  .hub-cols .hub-row .hub-lb{white-space:normal;line-height:1.15;}
+  .hub-cols .hub-chev{display:none;}
+}
 .hub-hits{margin-bottom:18px;}
 /* The foot: Manage, Feedback and Dark mode, small. */
 .hub-foot{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px;}
@@ -4140,8 +4160,6 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    the computer's menus are filled from the Hub's list, so there is no tab to hide (Dec 8 2026). */
 body.cem-off .gx-cem-link{display:none !important;}
 .talent-sub{margin:-4px 2px 14px;font-size:14px;color:var(--text-secondary);}
-.talent-area{margin:0 2px 14px;padding:10px 14px;border-radius:14px;background:var(--inset);color:var(--eyebrow);font-size:14px;line-height:1.35;}
-.talent-area b{font-weight:700;}
 .tl-area{color:var(--eyebrow);font-weight:600;}
 .talent-list{display:grid;gap:8px;}
 .talent-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border:1px solid var(--border);border-radius:16px;background:var(--cfa-white);box-shadow:var(--card-shadow,none);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -4198,6 +4216,9 @@ body.cem-off .gx-cem-link{display:none !important;}
 #allDayparts .su-dp.is-open .su-dp-body{padding-top:0;gap:0;}
 #allDayparts .su-dp.is-open .su-sheet-table{gap:0;}
 #allDayparts .su-sheet-zone.su-sheet-list{background:var(--cfa-white);border:1px solid var(--border);border-top:0;border-radius:0 0 16px 16px;padding:2px 0;gap:0;overflow:hidden;}
+/* The list runs edge to edge for the rows' zone colours, so what sits under them brings its own margin
+   (Tim, Dec 21 2026: Resets sat right against the card's red ring). */
+#allDayparts .su-sheet-list .su-zone-more,#allDayparts .su-sheet-list .su-resets-head,#allDayparts .su-sheet-list .su-reset{padding-left:var(--sp-lg);padding-right:var(--sp-lg);}
 #allDayparts .su-sheet-list .su-rowwrap{background:transparent;border:0;border-radius:0;}
 #allDayparts .su-sheet-list .su-rowwrap + .su-rowwrap{border-top:1px solid #EDF0F4;}
 #allDayparts .su-sheet-list .su-row{box-shadow:none;min-height:50px;padding:6px 8px 6px 14px;}
@@ -4959,6 +4980,54 @@ body.locked-out #hdrWaste{display:none !important;}
 @media (max-width:380px){
   .hdr-title .location{display:none;}
   .home-greeting{font-size:21px;}
+}
+
+
+/* ===== Home on one screen on a tablet (Tim, Dec 19 2026: "on a tablet i
+   would love for more information to fit on one screen without having to
+   scroll"; he picked mock-up B, "so everything fits symmetrically and
+   cleanly"; project files, tablet-home/) =====
+   A touch screen from 860px wide (an iPad on its side, a counter tablet): a
+   slimmer header, the greeting on one line with the day at its right, then
+   the quote and the banner side by side at the same height, and under them
+   the day across the width in the same two equal columns, so every edge
+   lines up. The page's own boxes keep their look; a computer keeps its
+   roomier Home. */
+@media (min-width:860px) and (hover:none) and (pointer:coarse){
+  html:not([data-theme="dark"]) .app > .hdr{padding:var(--sp-lg) 0 var(--sp-sm);margin-bottom:var(--sp-xs);}
+  /* The band's fade ends sooner under the slimmer header: at its usual length it washed over the page's title. */
+  html:not([data-theme="dark"]) body .app > .hdr::before{bottom:-6px;background:linear-gradient(to bottom,var(--band) calc(100% - 22px),transparent 100%);}
+  #homeView.active{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-lg);align-items:start;}
+  #homeView .home-welcome,#homeView #rightNow{display:contents;}
+  #homeView .home-logo{display:none;}
+  #homeView .home-greeting{grid-column:1 / -1;grid-row:1;margin:0 0 var(--sp-md);padding:0 2px;font-size:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #homeView .home-date{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0 0 var(--sp-md);padding:0 2px;}
+  /* The quote and the banner: one row, the same height, the same corners. */
+  #homeView .home-quote-box{grid-column:1;grid-row:2;align-self:stretch;max-width:none;margin:0;padding:var(--sp-lg) var(--sp-xl) var(--sp-lg) 64px;border-radius:16px;}
+  #homeView .home-quote-box::before{left:18px;top:8px;font-size:72px;}
+  #homeView .home-quote,#homeView .home-quote-box.is-short .home-quote{font-size:var(--fs-h1);line-height:1.2;}
+  #homeView .home-quote-box.is-long .home-quote{font-size:18px;line-height:1.28;}
+  #homeView .home-quote-es{margin-top:var(--sp-xs);font-size:var(--fs-body);}
+  #homeView .home-quote-author{margin-top:var(--sp-sm);}
+  #homeView .home-quote-author::before{width:24px;margin-bottom:var(--sp-sm);}
+  #homeView .rn-top:not(.is-switch){display:none;}
+  #homeView .rn-top.is-switch{grid-column:1 / -1;grid-row:3;margin:var(--sp-md) 2px 0;}
+  #homeView .rn-hero{grid-column:2;grid-row:2;align-self:stretch;margin:0;padding:var(--sp-lg) var(--sp-xl);border-radius:16px;}
+  #homeView .rn-hero-big{font-size:34px;}
+  #homeView .rn-hero.is-text .rn-hero-big{font-size:var(--fs-h1);}
+  /* The day under them in the same two columns. */
+  #homeView .rn-cols,#homeView .rn-cols.is-one{grid-column:1 / -1;grid-row:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--sp-lg);max-width:none;margin-top:var(--sp-lg);}
+  /* One column of sections (a team member's day and calendar) is laid
+     across the two, side by side. */
+  #homeView .rn-cols.is-one > .rn-col{display:contents;}
+  #homeView .rn-cols.is-one > .rn-col > *{grid-column:auto;}
+  #homeView .rn-cols.is-one > .rn-col > .rn-edit,#homeView .rn-cols.is-one > .rn-col > .rn-cta,#homeView .rn-cols.is-one > .rn-col > .rn-new{grid-column:1 / -1;}
+  #homeView .rn-sec-h{margin-top:0;}
+  /* A little shorter inside, never smaller to read: rows, boxes and the
+     PEA chips (five across in half the screen). */
+  #homeView .rn-row{min-height:52px;padding:6px;}
+  #homeView .rn-box{padding:10px 12px 12px;}
+  #homeView .rn-pea-chips{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));}
 }
 
 

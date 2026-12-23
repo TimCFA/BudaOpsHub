@@ -309,7 +309,10 @@ after two weeks, twice at least), topped up from their role's list (`GOTOS`;
 `GOTOS_LEARN` false keeps the role's list: still Tim's call); then every
 other page in the seven categories (`CATS`), each one white card of rows, three
 columns from 900px (`hubColumns`, each group to the shortest) and one on a
-phone in the groups' order; Needs you, Feedback and Dark mode in a small row at
+phone in the groups' order; since Dec 19 2026 (Tim: "I find it hard to locate what i need on the hub
+page"; he picked A of the mock-ups, project files `hub-scan/`) a page is one line, its icon and
+name (what it is for only on search results, the Spanish only on the kitchen's side), the groups in
+one fixed order in four columns from 900px (`HUB_COLS`) and two across on a phone; Needs you, Feedback and Dark mode in a small row at
 the foot; Manage is the first go-to for whoever opens it (Tim, Dec 19
 2026: "I personally need manage higher on the page"). A page added later lands in a group by its `PAGES` group
 (`HUB_OF`). Manage keeps its own four groups. A
@@ -520,6 +523,27 @@ Directors, the manager PIN, the Admin Team and Talent Leaders
 (`_talent_access`), never under View as. English only. The PIN report
 still puts nobody on New Hires by itself, and nothing guesses a hire date.
 
+The checklist (Tim, Dec 21 2026: "confirm availability, uniform sizes,
+uniform was given to the team member, ensuring all apps are downloaded
+(Hotschedules, pathway, Buda Ops Hub, Connectteams), first week schedule
+assigned already, all paperwork is acquired (I-9 form, copy of government
+issued I.D. from the front and back, social security number that will not
+be stored on the website, food handlers license)"): "Getting them ready" on
+Admin → Onboarding, a card a person (a `.hub-ring` of steps done) for
+everyone on the PIN list as a Team Member, Trainer or Team Lead hired or
+set up in the last 30 days (`CHECK_DAYS`; a hire date ahead counts),
+never off-site or "Not a new hire"; a finished one folds under "All done"
+for 14 days. Steps are `CHECKLIST` in onboarding.py, Tim's words; apps and
+paperwork tick part by part. Ticks only: no file, no number. The only text
+kept is the uniform sizes (60 characters, refused if it holds a run of
+seven digits or more, so a Social Security number can never be typed in).
+One record a person under `secure/onboardingChecklist/<profile key>`
+(app.py `CHECKLIST_PATH`), never a saved-state section; POST
+`/api/team/onboarding` with `tick` or `sizes`. Directors, the manager PIN
+and the Admin Team (`_turnover_access`); a Talent Leader sees no checklist
+(paperwork is outside their area). Tests: Checklist and ChecklistEndpoint
+in `tests/test_onboarding.py`.
+
 Every page reads one answer (`_training_now`, kept two minutes, dropped on
 a profile save): New Hires' own report, Day 1 their first shift, the first
 60 days, the roster's In training tag counting too unless the mark says
@@ -707,7 +731,18 @@ bar, small-caps group headings, shorter boxes (Breaks left's Front and
 Kitchen side by side; who's next waits for the tap; a box with a tag hides
 its detail line; a box alone on its row reads across). On Tim's iPhone
 size a director's Monday-lunch Home fits above the bar; a small iPhone (SE)
-still scrolls for the last rows. iPad and computer are as they were.
+still scrolls for the last rows.
+A tablet too (Tim, Dec 19 2026: "on a tablet i would love for more
+information to fit on one screen without having to scroll"; of three
+mock-ups he picked B, "so everything fits symmetrically and cleanly";
+project files, `tablet-home/`): a touch screen from 860px (an iPad on its
+side) has a slimmer header, the greeting on one line with the day at its
+right (no logo, no kicker; the kitchen iPad's switch stays), the quote and
+the banner side by side at one height, and the day under them in the same
+two equal columns (a team member's day and calendar side by side), CSS
+only ("Home on one screen on a tablet" in theme-cfa.css). Tests:
+`tests/test_tablet_home.py`. A computer is as it was; an iPad upright
+(under 860px) is as it was.
 
 ## Edit Home
 
@@ -1078,12 +1113,24 @@ before it is sent, `certMissing`). A pass waits for the Admin Team as one
 row on Needs you and a count on Admin (`crtNeedsYou`, the `certifications`
 row in `ADMIN`, both from `certs` on `/api/home/lines`; never Home), and its
 ticket in Forms → Inbox carries the changes to make (`CERT_TODO`, the card
-`crtTicketCard` in static/js/certification.js): the pay rate for the next
-pay period, then the approval, always last and only once the rest are done.
-The approval sets their level on Profiles (`set_level`, app.py
+`crtTicketCard` in static/js/certification.js), in order: the pay rate for
+the next pay period; tell them when their new pay starts; the approval,
+only once the pay rate is ticked (`CERT_BEFORE_APPROVAL`); then, once
+approved (`CERT_AFTER_APPROVAL`), CFA permissions changed for the new
+level, passwords and keys handed over (a Team Lead's or Director's only,
+`CERT_KEYS_LEVELS`) and announce it to the team (Tim, Dec 23 2026:
+"communicating to the team member when their pay rate change will take
+affect, communicating to the team a celebratory message"; "CFA permission
+changes relevant to the persons new level", "access to passwords and keys
+if they are becoming a leader"). Starting a Team Lead trial has its own
+checklist, not this one. The two
+messages are written on the card to copy (`crtMessages`; the hub sends
+nothing itself): the start date is their pay rate marked Certified on the
+HR file (app.py `_cert_pay_starts`, the date only, never the rate), else
+"the next pay period"; the announcement names no score. The approval sets their level on Profiles (`set_level`, app.py
 `_cert_set_level`, the same record Profiles' own Level writes, marked
-`from: certification`) and moves the ticket to Done; taken back, the level
-they had returns and the ticket reopens. Their profile's Next level card
+`from: certification`); the ticket is Done when every step is, and taken
+back, the level they had returns and the ticket reopens. Their profile's Next level card
 then shows the next role and its steps (team_extras.py `NEXT_LEVEL`), and
 stars sit by their name on Profiles, their profile and the Me menu
 (`crtStars`: one for a Certified Team Member, two for a Certified Trainer,
@@ -1405,7 +1452,7 @@ Spanish from the glossary. Compare (Tim, Dec 3 2026: "selecting certain
 positions, analyzing PEA data"; he picked rank and trend): tap positions
 (remembered per side on the device, `cfaBudaPeaPicks`), see each one's
 average PEA by week over 13 weeks (`trend` on each position from
-`pea_board.board`, every rating that week, not the latest five) with the
+`pea_board.board`, every rating that week, not the latest four) with the
 Crushing It line, and everyone rated on them ranked (rated on every picked
 position first, then by the average of their scores there). A Team Lead's and a director's Right Now card has one line
 (`pscHomeRow`) that opens it: PEAs given per day this month (Tim, Dec 3
@@ -1458,6 +1505,12 @@ Spanish) is kept in pea-board.js behind `PSC_BOARD_SHOWN`; `true` brings it
 back. Insights are English only for now. Home's line still reads `month`.
 Tests: `tests/test_pea_insights.py`.
 
+A position's score is the average of the person's latest 4 PEAs there,
+as Levelset's own "Last 4 avg" (Tim, Dec 19 2026: it was 5, and the hub
+and Levelset showed two numbers for one person): `PEA_RECENT_RATINGS` in
+pea-ratings.js, `pea_mine.RECENT` and `PEA_RECENT_RATINGS_RN` in
+right-now.js say the same (tests/test_my_pea.py checks).
+
 Only the team today (Tim, Dec 7 2026: Levelset and PEAs listed people "that
 have long since left"; "We can pair it from our profile list, that should
 be an exhaustive list"): a Levelset name is listed only when it pairs with
@@ -1486,7 +1539,13 @@ manager session has them in the saved `pea` section; a Team Lead's phone asks
 keeps it in memory (`tpLead`), drawn through `tpUsing` / `peaOverride`, never
 in `peaRatings`; Set Ups' cut-down lead copy is untouched. Team Leads read
 only: no notes (teamNotes and Levelset's notes stay with directors). Team has
-Moving up / Slipping / Due a PEA (`tpMoveOf`). Tests: `tests/test_pea_board.py`,
+Moving up / Slipping / Due a PEA (`tpMoveOf`). Raters by role (Tim, Dec 19 2026: "a team lead, trainers and directors
+filters, directors only being visible to directors"): All / Team Leads /
+Trainers chips over the board, and Directors for a director alone
+(`tpRaterFilter`, `tpSeesDirectors` from `siIdentity`, so View as
+follows); a filter ranks that role alone. Directors' PEAs (their section,
+their count, Compare and the copy) show to directors only.
+Tests: `tests/test_pea_board.py`,
 `tests/test_team_pea.py`, `tests/test_directors_nav.py`.
 
 Notes (Tim, Dec 13 2026: the PEA's "deep dive" was posted again on the chat
@@ -1840,6 +1899,39 @@ page since Dec 3 2026), Attendance
 them are in the `talent` group; the rest are `TALENT` rows that open the part
 of another page where it lives, shown by that page's own rule.
 
+## The Talent command center
+
+`/talent` for whoever keeps talent (Tim, Dec 23 2026: "build out our talent
+hub for the sake of the talent director to have a clean infrastructure and
+command center for all things talent"; of three mock-ups he picked A, "Who
+needs you"; project files, `talent-command-center/`): `talent_api.py` (pure
+`build`), app.py `/api/talent` (`_talent_sources`), `static/js/talent-center.js`
+(prefix `tc`), `static/css/talent-center.css`. For `hcTalentFull`: directors,
+the manager PIN, the Admin Team, a Talent Leader (server `_talent_access`);
+everyone else's Talent stays the list of pages. It answers "Who needs help?".
+Needs you, one button a row: a check-in due, last week's position on a plan
+not worked, a trial to decide. This week: check-ins coming, first shifts, who
+is Crushing It on every position rated (`READY_MIN` 3: Certify for a Team
+Member, a Trainer trial for a certified one), a trial ready or behind. Where
+everyone is: each person once (`STAGES`), a tap lists them. Then Trials, This
+month and Tools, behind one button on a phone. Talent is the first row of
+its own group in Hub and the sidebar for them, so it can be reached.
+
+The one new record is a check-in: going well or needs support (which needs a
+line), a note, who and when; events under `secure/talent/events/<id>`, never
+a saved-state section, never shown to the person it is about, taken off by
+who held it, a director or the Admin Team. The ladder is Tim's Talent
+Director page's (`rungs`): 5, 15 and 30 shifts, then day 30, 90 and 180, from
+the first shift. The build's picks until Tim changes them: only the latest
+rung reached is asked for; one up to seven days early covers it; one nobody
+held leaves after 14 days and counts as missed; Needs support comes back a
+week later. Nobody sees or holds their own. Hires here at 90 days is
+Turnover's own rule and never shows to a Talent Leader. Trials are read from
+`trials_store`; a trial's `stage` and `evaluation`, `may_start` on the store
+and `trStartOpen` on the page are used once Trials has them. Not on Home.
+Assigning a check-in to someone isn't built. English only. Tests:
+`tests/test_talent_center.py`.
+
 ## Role areas
 
 A Team Lead's focus opens that role's area in full (Tim, Dec 11 2026: "I
@@ -2094,6 +2186,37 @@ the old trackers' playbook items, word for word, until Tim's playbooks are
 checked against them. English only (FOH leaders), but the Home line carries
 its Spanish. Tests: `tests/test_trials.py`.
 
+One path (Tim, Dec 23 2026: "a button a director can push to open up a
+checklist of pre-work to get the trial started"; "completing the actual
+evaluation in operations hub"; "Our talent director will be the one person
+who has the functionality to start someone's team member trial, trainer trial
+and/or team lead trial"; of two mock-ups he picked A, "One path on the trial
+page"; project files, `trial-evaluations/`). `trial_prep.py` (the lists and
+areas, pure), `static/js/trial-path.js` (prefix `trp`, loads after trials.js),
+`static/css/trial-path.css`. A Team Member has a trial too (`member`, 30 days,
+no items of its own: their plan is New Hires'). Four stages on the person's
+trial (`stage`): Getting ready, Trial, Evaluation, Decision; the board groups
+by them. Pre-work (`PREP`: resources and touchpoints) is copied onto the trial
+as it starts and Day 1 waits for it (`begin`); one started for a day already
+past is under way with none. Passwords and keys, Team Lead only, are the Admin
+Team's or a director's to tick: never a place to type one. The evaluation is
+booked, the person rates themselves, the coach writes notes, then leaders
+score the areas (`AREAS`: the 3H for a Team Member, the Trainer's five
+pillars, the Team Lead's five responsibilities) on the PEA scale beside what
+the hub knows; 2.5 passes (`PASS_SCORE`). The person never gets a score, a
+leader's note or the coach's notes before the decision, nor the notes after
+it (`private`). Certify (directors) also needs Pathway, every PEA and next
+steps, and sends the Certification Review itself first
+(`forms_api.send_certification`, one a trial), so the Admin Team's steps start
+the one way; if it can't be sent, no decision is kept. Extend starts another
+evaluation. Who starts trials: the talent director a director signed in by
+name picks on the page (`director` event), alone; until one is picked, as
+before (directors, the manager PIN, Talent Leaders). That person also changes
+the pre-work lists (`preplist`, for trials started after it). What waits on
+someone is on Needs you (`waiting`, `trials` on `/api/home/lines`), never a
+Home card. The lists and areas are the build's draft until Tim's paper
+evaluations are in. The person's own trial carries the kitchen's Spanish.
+
 ## New Hires
 
 Hours at each position in a new hire's first 60 days (Tim, Dec 2 2026: "to
@@ -2174,8 +2297,14 @@ PEAs and training tab carries the count. A missed week sorts first; a row opens 
 person's card, which lists the six weeks. 60 days here, and
 on Set Ups' "New · Day N" tag since Dec 17 2026 (one window: see
 Onboarding a new team member). Someone marked not in training or Done
-training is off the page, the roster's tag included. Tests:
-`tests/test_trainee_hours.py`.
+training is off the page, the roster's tag included. So is anyone who has
+left (Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+the new hires list"; `_left_team` in app.py, `left_names`): a departure past
+its last day, or off the PIN list and not explained yet, off Set Ups' New
+tag and Home's line too; notice keeps them through their last day, adding
+them again brings them back. Their hours, plan and PEAs are kept, and a
+trainer's PEA rate still counts those shifts. Tests:
+`tests/test_trainee_hours.py`, LeftTheTeam in `tests/test_onboarding.py`.
 
 A person's card reads top to bottom (Tim, Dec 4 2026: "easy for the human
 eye to decipher quickly"; `thPersonHtml`): the name with one pill (On
@@ -2241,6 +2370,16 @@ no longer asks "Pair a trainer" and the sheet says "No trainer needed",
 the trainers folded under "Pair a trainer anyway" (`nhPastFirstWeek`). A
 position not worked yet, a zone, or no word from the server still asks.
 Tests: TrainerOnlyTheFirstWeek in `tests/test_new_hires.py`.
+
+Taken off is taken off (Tim, Dec 21 2026: a team member paired with a
+trainee, removed and added back, was still paired): the pairing
+(`trainPairs`) is saved for the day, apart from the spots, so anything that
+takes someone off must end it too. Off the roster ends the day's pairings
+they were in (`nhEndPairingsFor`); off their spot, with none other in that
+daypart, ends it there (`nhEndPairing`; a `<side>||<date>||<trainee>||
+<daypart>` key of '' while the new hire has spots in other dayparts, else
+the day's key goes). A move to another spot keeps it. Tests: TakenOff in
+`tests/test_new_hires.py`.
 
 ## Schedule Builder
 
@@ -2612,6 +2751,25 @@ database downloads, day by day) then every count as `/api/health` and
 names. A touch screen gets the share sheet (Save to Files, or straight into
 the Claude app); a computer saves the file. Tests: Download in
 `tests/test_hub_health.py`.
+
+## Scheduled audit
+
+Claude audits the hub on a schedule (Tim, Dec 19 2026: "a schedule of
+auditing the website. Without ... having to manually upload ... downloads
+from the website"; he picked a Claude audit over the hub emailing a
+report). `/api/audit` (app.py, "AUDIT FEED") sends what Manage → Health
+reads, `_health_week()` and `_stuck_recent()`, plus today's Set Ups as
+one count of spots filled (`setUpsToday`, for when Require sign-in closes
+the state calls to a signed-out reader): counts only, no names, nothing
+written. It is off unless `AUDIT_TOKEN` (32+ characters, never the
+briefing feeds' key) is set on Render; a wrong key is "not found", with
+the feeds' guess limit. The run is `node tools/audit/audit.js` (`--quick`
+for Home alone; `--main <sha>`, `--out <dir>`): the feed, the live build
+against main, today's Set Ups, and the pages signed out on a phone, an
+iPad and a computer, then what needs someone as FLAGS (refused saves, slow
+opens, frozen pages, Render and Firebase on pace past 80% of their plans,
+page errors). The key reaches the run as a Claude network secret for the
+live host, never in the repository. Tests: `tests/test_audit_feed.py`.
 
 ## Frozen pages
 

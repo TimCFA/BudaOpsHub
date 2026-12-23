@@ -22,6 +22,10 @@
 //   The person in a trial sees their own (Home has a line for it): what's
 //   next, what their coach saw, their wins, and "I'm ready" for their coach.
 //
+// Since Dec 23 2026 a trial is one path of four stages, Team Members have a
+// trial too, and the evaluation is done here: trial-path.js draws the stages,
+// this file the page, the board and the playbook's items.
+//
 // What someone does is kept on the phone first (trOutbox in localStorage,
 // each with its own id so the server never keeps it twice) and sent from
 // there, again after a lost signal. English only: the trials are the
@@ -33,7 +37,7 @@ const TR_WIDE = window.matchMedia ? window.matchMedia('(min-width: 960px)') : {m
 
 let trData = null, trAt = 0, trLoading = false, trError = '', trDenied = false;
 let trOpen = '';          // the trial open on the page ('' = the board)
-let trFilter = 'all';     // all / trainer / lead
+let trFilter = 'all';     // all / member / trainer / lead
 let trShowFinished = false;
 let trPeriodOpen = null;  // a period opened on the weeks card
 let trSheet = null;       // the sheet up: {type, ...}
@@ -94,7 +98,12 @@ async function trFlush(){
       }catch(e){ failed = true; break; }
       if(res.status >= 500 || res.status === 401){ failed = true; break; }   // offline, a deploy, signed out: try again
       trKeepOutbox(trOutbox().filter(x => x.cid !== ev.cid));
-      if(res.ok && body.trial) trMerge(body.trial);
+      if(res.ok && body.trial){
+        trMerge(body.trial);
+        if(ev.type === 'decide' && typeof trpDrop === 'function') trpDrop(ev.data.trial, 'dec');
+        // A trial just started opens on its checklist.
+        if(ev.type === 'start' && trOnPage()) trOpenTrial(body.trial.id);
+      }else if(res.ok) trAt = 0;         // a setting: read the page again
       else if(!res.ok && typeof showToast === 'function') showToast(body.error || 'That wasn’t kept.');
       if(!res.ok) trAt = 0;              // the page may be out of date: read it again
     }
@@ -173,12 +182,19 @@ function trAddress(id, how){
   if(location.hash === hash) return;
   history[how === 'push' ? 'pushState' : 'replaceState']({view: 'trials'}, '', location.pathname + location.search + hash);
 }
-function trFromAddress(){ trOpen = decodeURIComponent(location.hash.slice(1)) || ''; trPeriodOpen = null; }
+function trFromAddress(){
+  const id = decodeURIComponent(location.hash.slice(1)) || '';
+  if(id === trOpen) return;                      // the hub drew the same trial again: keep what's open on it
+  trOpen = id;
+  trPeriodOpen = null;
+  trStage = '';
+}
 window.addEventListener('popstate', () => { if(trOnPage()){ trFromAddress(); trSheet = null; trRender(); } });
 
 function trOpenTrial(id){
   trOpen = id;
   trPeriodOpen = null;
+  trStage = '';
   trAddress(id, 'push');
   trRender();
   if(!TR_WIDE.matches) window.scrollTo(0, 0);
@@ -205,18 +221,21 @@ const TR_STATUS = {
   notyet: {label: 'Not yet', cls: 'quiet'}
 };
 function trPill(t){
+  const path = trpPill(t);                       // its stage: pre-work, an evaluation, a decision (trial-path.js)
+  if(path) return path;
   if(t.ready && !t.decision) return '<span class="tr-pill is-bad">Ready to be watched</span>';
   const s = TR_STATUS[t.status] || TR_STATUS.ontrack;
   const label = typeof s.label === 'function' ? s.label(t.behind.length) : s.label;
   return `<span class="tr-pill is-${s.cls}">${trEsc(label)}</span>`;
 }
 function trBar(t){
+  if(t.status === 'soon') return '';                     // nothing to measure before Day 1
   const done = t.total ? t.done / t.total * 100 : 0, due = t.total ? Math.min(100, t.expected / t.total * 100) : 0;
   return `<div class="hub-meter is-sm tr-track${done < 30 ? ' is-low' : ''}" style="--p:${done.toFixed(1)}" role="img" aria-label="${t.done} of ${t.total} signed off; ${t.expected} expected by now"><i style="width:${done.toFixed(1)}%"></i><b>${t.done} of ${t.total}</b><s style="left:${due.toFixed(1)}%"></s></div>`;
 }
 function trWhere(t){
-  const p = trPeriod(t.kind, t.period);
-  return `Day ${Math.max(1, Math.min(t.day, t.length))} of ${t.length}${p ? ` · ${p.label}` : ''}`;
+  if(!t.begun || t.day < 1) return `Day 1 ${trDate(t.start, true)}`;
+  return `Day ${Math.max(1, Math.min(t.day, t.length))} of ${t.length}`;
 }
 
 function trBoardRow(t, selected){
@@ -225,9 +244,9 @@ function trBoardRow(t, selected){
     <span class="tr-ini">${trEsc(trInitials(t.name))}</span>
     <span class="tr-grow">
       <span class="tr-top"><span class="tr-name">${trEsc(t.name)}</span>${trPill(t)}</span>
-      <span class="tr-meta">${trEsc(trWhere(t))}${t.coach ? ` · Coach ${trEsc(t.coach)}` : ''}</span>
-      ${trBar(t)}
-      ${t.decision ? '' : nxt ? `<span class="tr-next"><em>Next:</em> ${trEsc(nxt.title)}</span>` : '<span class="tr-next">Every item signed off</span>'}
+      <span class="tr-meta">${trEsc(trBook(t.kind).label)} · ${trEsc(t.decision ? trWhen(t.decision.at) : trWhere(t))}</span>
+      ${!t.total || !t.begun ? '' : trBar(t)}
+      ${t.decision || !t.total || !t.begun || t.stage !== 'trial' ? '' : nxt ? `<span class="tr-next"><em>Next:</em> ${trEsc(nxt.title)}</span>` : '<span class="tr-next">Every item signed off</span>'}
     </span>
     <span class="tr-chev">${trSvg('chev', 20)}</span>
   </button>`;
@@ -235,17 +254,23 @@ function trBoardRow(t, selected){
 
 // The one thing on the board that needs someone.
 function trBoardBanner(list){
-  const due = list.find(t => t.status === 'decide');
+  const due = list.find(t => !t.own && t.begun && (t.stage === 'decision' || (t.status === 'decide' && !t.needsEval) || t.day > t.length));
   if(due){
     const b = trBook(due.kind);
     return trBanner('bad', 'Needs you this week', `${trFirst(due.name)}’s decision is due`, `${b ? b.label : ''} trial ends ${trDate(due.ends, true)}`);
   }
+  const evals = list.filter(t => !t.own && t.stage === 'evaluation' && t.needsEval), ev = evals.find(t => t.evaluation && trpDaysTo(t.evaluation.date) <= 0) || evals.find(t => !t.evaluation);
+  if(ev) return ev.evaluation ? trBanner('bad', 'Evaluation', `${trFirst(ev.name)}’s is ${trpDaysTo(ev.evaluation.date) === 0 ? 'today' : 'still to finish'}`, trpWhen(ev.eval.book) + (ev.eval.book.with ? ` · with ${ev.eval.book.with}` : ''))
+    : trBanner('bad', 'Evaluation', `Book ${trFirst(ev.name)}’s evaluation`, `The trial ends ${trDate(ev.ends, true)}`);
   const ready = list.find(t => t.ready);
   if(ready) return trBanner('bad', 'Ready to be watched', trFirst(ready.name), `Asked ${trWhen(ready.ready.at)}${ready.coach ? ` · Coach ${ready.coach}` : ''}`);
   const behind = list.filter(t => t.status === 'behind');
   if(behind.length) return trBanner('bad', 'Behind', behind.length === 1 ? `${trFirst(behind[0].name)} has ${trPlural(behind[0].behind.length, 'item')} behind` : `${behind.length} people have items behind`, 'Items from earlier weeks not signed off yet');
+  const begin = list.find(t => !t.begun && t.prepDone === t.prep.length);
+  if(begin && trData.may && trData.may.start) return trBanner('ok', 'Ready to begin', trFirst(begin.name), `All the pre-work is done · Day 1 ${trDate(begin.start, true)}`);
+  if(list.length && list.every(t => !t.begun)) return trBanner('navy', 'Getting ready', list.length === 1 ? trFirst(list[0].name) : `${list.length} people`, 'Day 1 waits for the pre-work');
   if(list.length) return trBanner('ok', 'All on track', list.length === 1 ? `${trFirst(list[0].name)} is on track` : `All ${list.length} on track`, 'Nothing from an earlier week is waiting');
-  return trBanner('navy', 'Trials', 'No one is in a trial', 'Start one when someone is ready for Trainer or Team Lead');
+  return trBanner('navy', 'Trials', 'No one is in a trial', 'Start one when someone is ready for the next step');
 }
 function trBanner(tone, label, big, detail, bar){
   return `<section class="tr-banner is-${tone}">
@@ -259,29 +284,28 @@ function trBanner(tone, label, big, detail, bar){
 function trBoardHtml(selected){
   // Someone who has left the team drops off the board (team-departed.js teamHasLeft).
   const all = (trData.trials || []).filter(t => !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)));
-  const counts = {all: all.length, trainer: all.filter(t => t.kind === 'trainer').length, lead: all.filter(t => t.kind === 'lead').length};
   const list = all.filter(t => trFilter === 'all' || t.kind === trFilter);
-  const seg = [['all', 'All'], ['trainer', 'Trainer'], ['lead', 'Team Lead']].map(([k, l]) =>
-    `<button type="button" class="tr-seg-b${trFilter === k ? ' is-on' : ''}" data-tr-filter="${k}" aria-pressed="${trFilter === k}">${l} ${counts[k]}</button>`).join('');
-  const groups = ['trainer', 'lead'].map(kind => {
-    const rows = list.filter(t => t.kind === kind);
-    if(!rows.length) return '';
-    const b = trBook(kind);
-    return `<section class="tr-card"><h3 class="tr-eyebrow">${trEsc(b.label)} · ${b.days} days</h3>${rows.map(t => trBoardRow(t, t.id === selected)).join('')}</section>`;
+  const seg = [['all', 'All'], ['member', 'Member'], ['trainer', 'Trainer'], ['lead', 'Lead']].map(([k, l]) =>
+    `<button type="button" class="tr-seg-b${trFilter === k ? ' is-on' : ''}" data-tr-filter="${k}" aria-pressed="${trFilter === k}">${l} ${k === 'all' ? all.length : all.filter(t => t.kind === k).length}</button>`).join('');
+  const groups = TRP_GROUPS.map(([g, label]) => {
+    const rows = list.filter(t => trpGroup(t) === g);
+    return rows.length ? `<section class="tr-card"><h3 class="tr-eyebrow">${label}</h3>${rows.map(t => trBoardRow(t, t.id === selected)).join('')}</section>` : '';
   }).join('');
+  const may = trData.may || {};
   const fin = trData.finished || [];
   return `
     <div class="tr-head">
       <button type="button" class="tr-crumb" data-tr-talent>${trSvg('back', 16)}Talent</button>
       <h2 class="tr-h1">Trials</h2>
-      <p class="tr-sub">Everyone on their way to Trainer or Team Lead</p>
+      <p class="tr-sub">From pre-work to certified, for everyone on their way</p>
     </div>
-    ${all.length ? `<div class="tr-seg" role="group" aria-label="Which trials">${seg}</div>` : ''}
+    ${all.length ? `<div class="tr-seg trp-seg" role="group" aria-label="Which trials">${seg}</div>` : ''}
     ${trBoardBanner(list)}
     ${groups}
-    ${trData.may && trData.may.start ? `<button type="button" class="tr-btn" data-tr-start>Start a trial</button>` : ''}
+    ${may.start ? `<button type="button" class="tr-btn" data-tr-start>Start a trial</button>` : ''}
     ${fin.length ? `<button type="button" class="tr-link" data-tr-finished aria-expanded="${trShowFinished}">${trShowFinished ? 'Hide finished trials' : `Finished trials (${fin.length})`}</button>` : ''}
-    ${trShowFinished && fin.length ? `<section class="tr-card">${fin.map(t => trBoardRow(t, t.id === selected)).join('')}</section>` : ''}`;
+    ${trShowFinished && fin.length ? `<section class="tr-card">${fin.map(t => trBoardRow(t, t.id === selected)).join('')}</section>` : ''}
+    <div class="trp-set">${may.start ? '<button type="button" class="tr-link" data-trp-lists>Pre-work lists</button>' : ''}${may.director ? `<button type="button" class="tr-link" data-trp-director>${trData.director ? `Talent director: ${trEsc(trData.director)}` : 'Pick the talent director'}</button>` : trData.director ? `<p class="tr-quiet">${trEsc(trData.director)} starts trials.</p>` : ''}</div>`;
 }
 
 // ----- one trial -----
@@ -354,7 +378,7 @@ function trDecisionHtml(t){
   const lines = ext.map(x => `<p class="tr-quiet">Extended two weeks by ${trEsc(x.by)}, ${trEsc(trWhen(x.at))}${x.note ? `: “${trEsc(x.note)}”` : ''}</p>`).join('');
   if(!d) return lines ? `<section class="tr-card tr-pad">${lines}</section>` : '';
   const label = d.outcome === 'certify' ? `Certified as ${trBook(t.kind).label}` : 'Not yet';
-  return `<section class="tr-card tr-pad"><h3 class="tr-eyebrow">The decision</h3><p class="tr-decided">${trEsc(label)}</p>
+  return `<section class="tr-card tr-pad"><h3 class="tr-eyebrow trp-flat">The decision</h3><p class="tr-decided">${trEsc(label)}</p>
     <p class="tr-quiet">${trEsc(d.by)}, ${trEsc(trWhen(d.at))}${d.note ? `: “${trEsc(d.note)}”` : ''}</p>${lines}</section>`;
 }
 
@@ -362,13 +386,18 @@ function trPersonHtml(t, own){
   const b = trBook(t.kind), p = trPeriod(t.kind, t.period);
   const may = trData.may || {};
   const day = Math.max(1, Math.min(t.day, t.length));
+  const stage = trpStageOf(t);
   let banner;
-  if(t.decision) banner = trBanner(t.decision.outcome === 'certify' ? 'ok' : 'navy', `${b.label} trial · finished`, t.decision.outcome === 'certify' ? 'Certified' : 'Not yet', `Decided ${trWhen(t.decision.at)}`);
+  if(!t.begun) banner = trBanner('navy', `${b.label} trial`, `Day 1 is ${trDate(t.start, true)}`, 'It opens once the pre-work is done');
+  else if(t.kind === 'member' && !t.decision && t.day >= 1) banner = trBanner('navy', `${b.label} trial`, `Day ${day} of ${t.length}`, `Ends ${trDate(t.ends, true)}`, day / t.length);
+  else if(t.decision) banner = trBanner(t.decision.outcome === 'certify' ? 'ok' : 'navy', `${b.label} trial · finished`, t.decision.outcome === 'certify' ? 'Certified' : 'Not yet', `Decided ${trWhen(t.decision.at)}`);
   else if(t.status === 'soon') banner = trBanner('navy', `${b.label} trial`, `Starts ${trDate(t.start, true)}`, p ? p.theme : '');
   else if(own) banner = trBanner('navy', `Day ${day} of ${t.length}`, t.behind.length ? `${t.behind.length === 1 ? 'One' : t.behind.length === 2 ? 'Two' : t.behind.length} from earlier to finish` : (t.kind === 'trainer' ? p.motto : p.theme), t.behind.length ? `Then this week: ${t.kind === 'trainer' ? p.motto : p.theme}` : (t.kind === 'trainer' ? p.theme : p.motto), day / t.length);
   else if(t.status === 'decide') banner = trBanner('bad', `Day ${day} of ${t.length} · decision due`, `Certify, extend or not yet`, `${t.done} of ${t.total} signed off · ends ${trDate(t.ends, true)}`, day / t.length);
   else banner = trBanner('navy', `${p.label}${t.kind === 'trainer' ? ` of ${b.periods.length}` : ''} · Day ${day} of ${t.length}`, t.kind === 'trainer' ? p.motto : p.theme, `${t.kind === 'trainer' ? p.theme : p.motto}${t.behind.length ? ` · ${t.behind.length} still open from earlier` : ''}`, day / t.length);
 
+  // A Team Member's 30 days are their training plan: positions week by week, on New Hires.
+  const plan = t.kind !== 'member' ? '' : `<section class="tr-card tr-pad"><h3 class="tr-eyebrow trp-flat"><span>${own ? `Your positions${trpEs('Your positions')}` : 'Their positions'}</span></h3><p class="tr-quiet">${own ? `Your plan for this week is on Home, and your PEAs are on your profile.${trpEs('Your plan for this week is on Home, and your PEAs are on your profile.')}` : `Their plan week by week, hours and PEAs are on New Hires. ${trEsc(trpPeasSaid(t))}${trpFacts(t).peas ? ' Crushing It.' : '.'}`}</p>${!own && typeof hcTalentFull === 'function' && hcTalentFull() ? '<button type="button" class="tr-btn is-quiet" data-trp-newhires>Open New Hires</button>' : ''}</section>`;
   const now = t.now.map(id => trRow(t, id)).filter(Boolean);
   const nowDone = now.filter(r => r.state === 'done').length;
   const ready = t.ready && !t.decision ? `<section class="tr-note is-bad">${trSvg('hand', 18)}<span>${own ? `You told ${trEsc(t.coach ? trFirst(t.coach) : 'your coach')} you’re ready, ${trEsc(trWhen(t.ready.at))}.` : `${trEsc(trFirst(t.name))} is ready to be watched (asked ${trEsc(trWhen(t.ready.at))}).`}</span></section>` : '';
@@ -377,40 +406,64 @@ function trPersonHtml(t, own){
   if(own){
     const wins = t.items.filter(r => r.state === 'done').sort((a, c) => c.at - a.at);
     const upNext = now.filter(r => r.state !== 'done');
-    return `
+    const head = `
       <div class="tr-head">
-        <h2 class="tr-h1">Your trial</h2>
+        ${may.mark && !TR_WIDE.matches ? `<button type="button" class="tr-crumb" data-tr-back>${trSvg('back', 16)}Trials</button>` : ''}
+        <h2 class="tr-h1">Your trial${trpEs('Your trial')}</h2>
         <p class="tr-sub">${trEsc(b.label)}${t.coach ? ` · Coach ${trEsc(t.coach)}` : ''}</p>
       </div>
+      ${trpStripHtml(t, true)}`;
+    if(stage !== 'trial') return head + (stage === 'ready' ? trpOwnReadyHtml(t) : stage === 'evaluation' ? trpOwnEvalHtml(t) : trpOwnResultHtml(t)) + pendingNote;
+    if(!t.begun) return head + banner + (t.total ? trWeeksHtml(t) : plan);
+    if(t.kind === 'member') return head + banner + pendingNote + plan + trpDatesHtml(t);
+    return `${head}
       ${banner}${ready}${pendingNote}
       ${upNext.length && !t.decision ? `<section class="tr-card"><h3 class="tr-eyebrow">Up next</h3>${upNext.map(r => trItemRow(t, r, true)).join('')}</section>
         ${t.ready ? '' : `<button type="button" class="tr-btn" data-tr-ready>I’m ready, ask ${trEsc(t.coach ? trFirst(t.coach) : 'my coach')} to watch</button>`}` : ''}
       ${wins.length ? `<section class="tr-card"><h3 class="tr-eyebrow">Your wins</h3>${wins.map(r => trItemRow(t, r, true)).join('')}</section>` : ''}
       ${trNumbersHtml(t, 'Your numbers')}
-      ${trWeeksHtml(t)}
-      ${trDecisionHtml(t)}`;
+      ${trWeeksHtml(t)}`;
   }
   const owner = may.decide;
+  const panel = stage === 'ready' ? trpReadyHtml(t) : stage === 'evaluation' ? trpEvalHtml(t) : stage === 'decision' ? trpDecisionHtml(t)
+    : `${banner}${ready}
+    ${plan}
+    ${t.decision || !t.total || !t.begun ? '' : `<section class="tr-card"><h3 class="tr-eyebrow">This week <span class="tr-count">${nowDone} of ${now.length} signed off</span></h3>${now.map(r => trItemRow(t, r, false)).join('') || '<p class="tr-quiet tr-pad">Every item is signed off.</p>'}</section>`}
+    ${t.begun ? trNumbersHtml(t, t.kind === 'trainer' ? 'The numbers this quarter' : 'The numbers in the trial') : ''}
+    ${t.total ? trWeeksHtml(t) : ''}
+    ${t.total ? trSitdownsHtml(t) : ''}`;
   return `
     <div class="tr-head">
       ${TR_WIDE.matches ? '' : `<button type="button" class="tr-crumb" data-tr-back>${trSvg('back', 16)}Trials</button>`}
       <div class="tr-who"><span class="tr-ini is-navy is-lg">${trEsc(trInitials(t.name))}</span>
-        <span><h2 class="tr-h1 is-name">${trEsc(t.name)}</h2><span class="tr-sub">${trEsc(b.label)} trial${t.coach ? ` · Coach ${trEsc(t.coach)}` : ''} · started ${trEsc(trDate(t.start))}</span></span></div>
+        <span><h2 class="tr-h1 is-name">${trEsc(t.name)}</h2><span class="tr-sub">${trEsc(b.label)} trial${t.coach ? ` · Coach ${trEsc(t.coach)}` : ''} · ${t.begun && t.day >= 1 ? 'started' : 'Day 1'} ${trEsc(trDate(t.start))}</span></span></div>
     </div>
-    ${banner}${ready}${pendingNote}
-    ${t.decision ? '' : `<section class="tr-card"><h3 class="tr-eyebrow">This week <span class="tr-count">${nowDone} of ${now.length} signed off</span></h3>${now.map(r => trItemRow(t, r, false)).join('') || '<p class="tr-quiet tr-pad">Every item is signed off.</p>'}</section>`}
-    ${owner && !t.decision ? `<button type="button" class="tr-btn${t.status === 'decide' ? '' : ' is-quiet'}" data-tr-decide>${t.status === 'decide' ? 'Make the decision' : 'Decide early'}</button>` : ''}
-    ${trNumbersHtml(t, t.kind === 'trainer' ? 'The numbers this quarter' : 'The numbers in the trial')}
-    ${trWeeksHtml(t)}
-    ${trSitdownsHtml(t)}
-    ${trDecisionHtml(t)}
+    ${trpStripHtml(t)}
+    ${pendingNote}
+    ${panel}
     ${owner || (may.coach && !t.decision) ? `<div class="tr-quiet-actions">${t.decision ? '' : `<button type="button" class="tr-link" data-tr-coach>Change coach</button>`}${owner ? '<button type="button" class="tr-link is-bad" data-tr-remove>Started by mistake? Take it off</button>' : ''}</div>` : ''}`;
 }
 
 // ----- the page -----
+// The board's order, and the trial on screen (from 960px the first one is open beside it).
+function trBoardList(){
+  const order = TRP_GROUPS.map(g => g[0]);
+  return (trData.trials || []).filter(t => (trFilter === 'all' || t.kind === trFilter) && !(typeof teamHasLeft === 'function' && teamHasLeft(t.name)))
+    .map((t, i) => ({t, i})).sort((a, b) => order.indexOf(trpGroup(a.t)) - order.indexOf(trpGroup(b.t)) || a.i - b.i).map(x => x.t);
+}
+function trShownTrial(){
+  if(!trData) return null;
+  if(!(trData.may && trData.may.mark)) return (trData.trials || [])[0] || null;
+  return (trOpen && trFind(trOpen)) || (TR_WIDE.matches ? trBoardList()[0] || null : null);
+}
+// Someone typing on the page keeps their keyboard: it's drawn again once they're done.
+let trHeld = false;
+function trTyping(){ const a = document.activeElement; return !!(a && a.matches && a.matches('#trialsRoot textarea')); }
+document.addEventListener('focusout', e => { if(trHeld && e.target.closest('#trialsRoot')) setTimeout(() => { if(trHeld && !trTyping()) trRender(); }, 400); });
 function trRender(){
   const root = document.getElementById('trialsRoot');
   if(!root) return;
+  if(trHeld = trTyping()) return;
   if(!trData){
     root.innerHTML = `<div class="tr-head"><h2 class="tr-h1">Trials</h2></div>
       <section class="tr-card tr-pad">${trLoading ? '<p class="tr-quiet">Loading the trials…</p>' : `<p class="tr-quiet">${trEsc(trDenied ? 'Trials are for Team Leads and up, and the person in one.' : trError || 'Loading the trials…')}</p>${trDenied ? '' : '<button type="button" class="tr-btn is-quiet" data-tr-reload>Try again</button>'}`}</section>`;
@@ -427,12 +480,11 @@ function trRender(){
   }
   const open = trOpen ? trFind(trOpen) : null;
   if(trOpen && !open && trData) trOpen = '';
+  const shown = trShownTrial();
   if(TR_WIDE.matches){
-    const list = (trData.trials || []).filter(t => trFilter === 'all' || t.kind === trFilter);
-    const shown = open || list[0] || null;
-    root.innerHTML = err + `<div class="tr-cols"><div class="tr-col-board">${trBoardHtml(shown && shown.id)}</div><div class="tr-col-person">${shown ? trPersonHtml(shown, false) : ''}</div></div>`;
+    root.innerHTML = err + `<div class="tr-cols"><div class="tr-col-board">${trBoardHtml(shown && shown.id)}</div><div class="tr-col-person">${shown ? trPersonHtml(shown, !!shown.own) : ''}</div></div>`;
   }else{
-    root.innerHTML = err + (open ? trPersonHtml(open, false) : trBoardHtml(''));
+    root.innerHTML = err + (shown ? trPersonHtml(shown, !!shown.own) : trBoardHtml(''));
   }
   trDrawSheet();
 }
@@ -459,14 +511,15 @@ function trGradeTiles(sel, attr){
 }
 
 function trSheetHtml(){
-  const s = trSheet;
+  const s = trSheet, path = trpSheetHtml(s);
+  if(path) return path;
   if(s.type === 'item'){
     const t = trFind(s.trial), it = t && trItem(t.kind, s.item), row = t && trRow(t, s.item);
     if(!it) return '';
     const p = trPeriod(t.kind, it.period), b = trBook(t.kind);
     const hist = (row.history || []).concat(row.grade ? [{grade: row.grade, note: row.note, by: row.by, at: row.at}] : []).reverse();
     const histHtml = hist.map(h => `<p class="tr-hist"><b>${trEsc(trData.grades[h.grade])}</b> · ${trEsc(h.by === 'Carried over' ? 'Carried over' : `${h.by}, ${trWhen(h.at)}`)}${h.note ? `: “${trEsc(h.note)}”` : ''}</p>`).join('');
-    const may = trData.may && trData.may.mark && !t.decision && !s.own;
+    const may = trData.may && trData.may.mark && !t.decision && t.begun && !s.own;
     const ready = s.grade && (s.grade >= 2 || s.note.trim());
     return `
       <span class="tr-small">${trEsc(p ? p.label : '')} · ${trEsc(b.tracks[it.track] || '')}</span>
@@ -482,33 +535,6 @@ function trSheetHtml(){
         <p class="tr-quiet tr-center">On the rise or Crushing it signs it off; Not yet keeps it open.</p>`
       : `${histHtml || `<p class="tr-quiet">${s.own ? 'Not signed off yet. When you’ve done it, ask your coach to watch.' : 'Not signed off yet.'}</p>`}
          <button type="button" class="tr-btn is-quiet" data-tr-close>Close</button>`}`;
-  }
-  if(s.type === 'decide'){
-    const t = trFind(s.trial), b = trBook(t.kind);
-    const opts = [['certify', `Certify as ${b.label}`, 'Closes the trial and keeps the record.'],
-      ['extend', 'Extend two weeks', `Keeps it open on the ${trPlural(t.total - t.done, 'item')} not signed off.`],
-      ['notyet', 'Not yet', 'Closes the trial with your reasons, kept for next time.']];
-    const ready = s.outcome && (s.outcome === 'certify' || s.note.trim());
-    return `
-      <span class="tr-small">${trEsc(b.label)} trial · Day ${Math.min(t.day, t.length)} of ${t.length}</span>
-      <h2 class="tr-sheet-title" id="trSheetTitle">How did the ${t.length} days go?</h2>
-      <div class="tr-tiles is-3"><div class="tr-tile"><b>${t.done} <small>/ ${t.total}</small></b><span class="tr-tile-l">Signed off</span></div>
-        ${(t.numbers || []).slice(0, 2).map(n => `<div class="tr-tile"><b>${n.n}${n.of ? ` <small>/ ${n.of}</small>` : ''}</b><span class="tr-tile-l">${trEsc(n.label)}</span></div>`).join('')}</div>
-      <div class="tr-dec">${opts.map(([k, l, c]) => `<button type="button" class="tr-dec-b${s.outcome === k ? ' is-sel' : ''}" data-tr-outcome="${k}" aria-pressed="${s.outcome === k}"><b>${trEsc(l)}</b><span>${trEsc(c)}</span></button>`).join('')}</div>
-      <textarea class="tr-note-in" data-tr-note rows="2" maxlength="400" placeholder="${s.outcome === 'certify' ? 'Anything to note (optional)' : 'Why, in a sentence or two'}">${trEsc(s.note)}</textarea>
-      <button type="button" class="tr-btn" data-tr-save-decision ${ready ? '' : 'disabled'}>Save the decision</button>`;
-  }
-  if(s.type === 'start'){
-    const names = (trData.names || []).map(n => `<option value="${trEsc(n)}">`).join('');
-    const ready = s.kind && s.name.trim();
-    return `
-      <h2 class="tr-sheet-title" id="trSheetTitle">Start a trial</h2>
-      <div class="tr-dec is-2">${['trainer', 'lead'].map(k => `<button type="button" class="tr-dec-b${s.kind === k ? ' is-sel' : ''}" data-tr-kind="${k}" aria-pressed="${s.kind === k}"><b>${trEsc(trBook(k).label)}</b><span>${trEsc(trBook(k).about)}</span></button>`).join('')}</div>
-      <label class="tr-field"><span class="tr-eyebrow">Who</span><input type="text" list="trNames" data-tr-field="name" value="${trEsc(s.name)}" autocomplete="off" placeholder="Their name"></label>
-      <label class="tr-field"><span class="tr-eyebrow">Their coach</span><input type="text" list="trNames" data-tr-field="coach" value="${trEsc(s.coach)}" autocomplete="off" placeholder="Who signs most of it off"></label>
-      <label class="tr-field"><span class="tr-eyebrow">Day 1</span><input type="date" data-tr-field="start" value="${trEsc(s.start)}"></label>
-      <datalist id="trNames">${names}</datalist>
-      <button type="button" class="tr-btn" data-tr-save-start ${ready ? '' : 'disabled'}>Start the trial</button>`;
   }
   if(s.type === 'coach'){
     return `
@@ -558,26 +584,22 @@ document.addEventListener('click', e => {
   if(!inPage && !inSheet) return;
   const q = sel => e.target.closest(sel);
   let b;
+  // A tap away from a note being typed ends the typing, so the page can draw again.
+  if(trTyping() && document.activeElement !== e.target) document.activeElement.blur();
+  if(trData && trpClick(q, trShownTrial())) return;
   if((b = q('[data-tr-open]'))){ trOpenTrial(b.dataset.trOpen); return; }
   if(q('[data-tr-back]')){ trBack(); return; }
   if(q('[data-tr-talent]')){ if(typeof launchShowTab === 'function') launchShowTab('talent'); window.scrollTo(0, 0); return; }
-  if((b = q('[data-tr-filter]'))){ trFilter = b.dataset.trFilter; trRender(); return; }
+  if((b = q('[data-tr-filter]'))){ trFilter = b.dataset.trFilter; trStage = ''; trRender(); return; }
   if(q('[data-tr-finished]')){ trShowFinished = !trShowFinished; trRender(); return; }
   if(q('[data-tr-reload]')){ trLoad(true); return; }
   if((b = q('[data-tr-period]'))){ const id = +b.dataset.trPeriod; trPeriodOpen = trPeriodOpen === id ? null : id; trRender(); return; }
-  const cur = () => {
-    if(!trData) return null;
-    const leader = trData.may && trData.may.mark;
-    if(!leader) return (trData.trials || [])[0] || null;
-    if(trOpen) return trFind(trOpen);
-    if(TR_WIDE.matches) return (trData.trials || []).filter(t => trFilter === 'all' || t.kind === trFilter)[0] || null;
-    return null;
-  };
+  const cur = trShownTrial;
   if((b = q('[data-tr-item]'))){
     const t = cur();
     if(!t) return;
     const row = trRow(t, b.dataset.trItem);
-    const own = !(trData.may && trData.may.mark) || (trData.me && trData.me.name === t.name);
+    const own = !!t.own;
     trSheet = {type: 'item', trial: t.id, item: row.id, grade: 0, note: '', own};
     trDrawSheet();
     return;
@@ -591,16 +613,13 @@ document.addEventListener('click', e => {
     if(typeof showToast === 'function') showToast(`Asked ${t.coach ? trFirst(t.coach) : 'your coach'} to watch`);
     return;
   }
-  if(q('[data-tr-decide]')){ const t = cur(); if(t){ trSheet = {type: 'decide', trial: t.id, outcome: '', note: ''}; trDrawSheet(); } return; }
-  if(q('[data-tr-start]')){ trSheet = {type: 'start', kind: 'trainer', name: '', coach: '', start: typeof today !== 'undefined' ? today : ''}; trDrawSheet(); return; }
+  if(q('[data-tr-start]')){ trStartOpen(); return; }
   if(q('[data-tr-coach]')){ const t = cur(); if(t){ trSheet = {type: 'coach', trial: t.id, coach: t.coach}; trDrawSheet(); } return; }
   if(q('[data-tr-remove]')){ const t = cur(); if(t){ trSheet = {type: 'remove', trial: t.id}; trDrawSheet(); } return; }
   // In a sheet.
   if(q('[data-tr-close]')){ trCloseSheet(); return; }
   if(!trSheet) return;
   if((b = q('[data-tr-grade]'))){ trSheet.grade = +b.dataset.trGrade; trDrawSheet(); return; }
-  if((b = q('[data-tr-outcome]'))){ trSheet.outcome = b.dataset.trOutcome; trDrawSheet(); return; }
-  if((b = q('[data-tr-kind]'))){ trSheet.kind = b.dataset.trKind; trDrawSheet(); return; }
   if(q('[data-tr-signoff]')){
     const s = trSheet;
     if(!s.grade || (s.grade < 2 && !s.note.trim())) return;
@@ -611,14 +630,6 @@ document.addEventListener('click', e => {
     // Crushing it says so, by name (Tim, Dec 8 2026: encouraging lines).
     const who = trFirst((trFind(s.trial) || {}).name);
     if(typeof showToast === 'function') showToast(s.grade >= 3 ? `Signed off. Crushing it${who ? `, ${who}` : ''}.` : s.grade >= 2 ? 'Signed off' : 'Saved · still open');
-    return;
-  }
-  if(q('[data-tr-save-decision]')){
-    const s = trSheet;
-    if(!s.outcome || (s.outcome !== 'certify' && !s.note.trim())) return;
-    trSend('decide', {trial: s.trial, outcome: s.outcome, note: s.note.trim()});
-    trCloseSheet();
-    trRender();
     return;
   }
   if(q('[data-tr-save-start]')){
@@ -632,7 +643,11 @@ document.addEventListener('click', e => {
   }
   if(q('[data-tr-save-coach]')){
     const s = trSheet, t = trFind(s.trial);
-    if(t) t.coach = s.coach.trim();
+    if(t){
+      t.coach = s.coach.trim();
+      t.prep.forEach(p => { if(p.how === 'coach') Object.assign(p, {done: !!t.coach, note: t.coach}); });
+      t.prepDone = t.prep.filter(p => p.done).length;
+    }
     trSend('coach', {trial: s.trial, coach: s.coach.trim()});
     trCloseSheet();
     trRender();
@@ -653,11 +668,12 @@ document.addEventListener('input', e => {
   const el = e.target;
   if(el.matches('[data-tr-note]')) trSheet.note = el.value;
   else if(el.dataset.trField) trSheet[el.dataset.trField] = el.value;
+  if(trSheet.type === 'start') trpCheck();
   // Only the button's state changes; redrawing would lose the keyboard.
   const btn = document.querySelector('#trialsModal .tr-btn:not(.is-quiet)');
   const s = trSheet;
   if(btn) btn.disabled = s.type === 'item' ? !(s.grade && (s.grade >= 2 || s.note.trim()))
-    : s.type === 'decide' ? !(s.outcome && (s.outcome === 'certify' || s.note.trim()))
+    : s.type === 'book' ? !s.date : s.type === 'lists' ? !s.dirty
     : s.type === 'start' ? !(s.kind && s.name.trim()) : false;
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && trSheet) trCloseSheet(); });
@@ -688,7 +704,12 @@ function trHomeRow(v, boh){
   trMineLoad();
   const t = trMineRow;
   if(!t) return null;
+  if(t.decided) return null;
+  const es = boh && typeof esText === 'function';
+  if(!t.begun) return rnRow('', `your ${t.label} trial: Starts ${trDate(t.start, true)}${t.coach ? ` · Coach ${trFirst(t.coach)}` : ''}`, es ? esText('Your trial') : '', 'trial', '');
   const day = Math.max(1, Math.min(t.day, t.length));
+  if(t.stage === 'evaluation' && t.evaluation) return rnRow('', `your evaluation: ${trDate(t.evaluation.date, true)}${t.evaluation.time ? `, ${trpTime(t.evaluation.time)}` : ''}${t.rated ? '' : ' · rate yourself first'}`, es ? esText('Your evaluation') : '', 'trial', t.rated ? '' : 'warn');
+  if(!t.total) return rnWith(rnRow('', `your ${t.label} trial: Day ${day} of ${t.length}`, es ? esText('Your trial, day N of M', day, t.length) : '', 'trial', ''), {bar: day / t.length});
   const row = rnRow(`${t.done}/${t.total}`, `your ${t.label} trial: Day ${day} of ${t.length}${t.next ? ` · next: ${t.next}` : ''}`, boh && typeof esText === 'function' ? esText('Your trial, day N of M', day, t.length) : '', 'trial', t.behind ? 'warn' : '');
   row.bar = t.total ? t.done / t.total : 0;
   return row;

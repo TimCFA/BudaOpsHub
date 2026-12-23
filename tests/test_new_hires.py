@@ -334,6 +334,66 @@ class Pairing(unittest.TestCase):
         self.assertIn('nhTrainerFor(spot.side, date, spot.dpIndex, v.name)', js('right-now.js'))
 
 
+class TakenOff(unittest.TestCase):
+    """Tim, Dec 21 2026: a team member paired with a trainee, taken off and
+    added back on, was still paired with them."""
+    L, D = 'foh||2026-12-01||Lunch||', 'foh||2026-12-01||Dinner||'
+    KEY = 'foh||2026-12-01||maria lopez'
+    PAIRS = {KEY: 'Devon Hart', 'foh||2026-12-02||maria lopez': 'Devon Hart', 'boh||2026-12-01||sam ortiz': 'Devon Hart'}
+    SETUP = "SU_LEAD_CAPTAIN = 'Lead Captain'; suDaypartsFor = () => [{name: 'Lunch'}, {name: 'Dinner'}];"
+
+    def go(self, pa, op, pairs=None):
+        got = pair([{'standingOff': True, 'foh': FOH, 'onShift': ON, 'pa': pa, 'pairs': pairs or self.PAIRS,
+                     'op': self.SETUP + op + """; JSON.stringify([trainPairs,
+                        [0, 1].map(i => (nhTrainerFor('foh', '2026-12-01', i, 'Maria Lopez') || {}).name || null),
+                        [0, 1].map(i => nhTraineesOf('foh', '2026-12-01', i, 'Devon Hart'))])"""}])[0]
+        return json.loads(got)
+
+    def test_off_the_roster_ends_the_days_pairings_either_way_round(self):
+        for who in ('Devon Hart', 'Maria Lopez'):
+            pairs, trainer, trainees = self.go({}, f"nhEndPairingsFor('foh', '2026-12-01', '{who}')")
+            self.assertEqual(set(pairs), set(self.PAIRS) - {self.KEY})   # another day and the other side stand
+            self.assertEqual((trainer, trainees), ([None, None], [[], []]))
+
+    def test_off_the_spot_ends_it(self):
+        for who in ('Devon Hart', 'Maria Lopez'):
+            pairs, trainer, trainees = self.go({}, f"nhEndPairing('foh', '2026-12-01', 'Lunch', ['{who}'])")
+            self.assertNotIn(self.KEY, pairs)
+            self.assertEqual(trainees, [[], []])
+
+    def test_only_that_daypart_while_the_new_hire_has_a_spot_in_another(self):
+        pa = {self.D + 'OMD 1': 'Maria Lopez'}
+        end = "nhEndPairing('foh', '2026-12-01', 'Lunch', ['Maria Lopez'])"
+        pairs, trainer, trainees = self.go(pa, end)
+        self.assertEqual(trainer, [None, 'Devon Hart'])
+        self.assertEqual(trainees, [[], ['Maria Lopez']])
+        self.assertEqual(pairs[self.KEY], 'Devon Hart')
+        # The server reads the day's key alone: who trained whom that day stands.
+        rows = [['Maria Lopez', 'foh'], ['Devon Hart', 'foh']]
+        self.assertEqual(th.day_trainers(pairs, rows, '2026-12-01'), [['Maria Lopez', 'foh', 'Devon Hart']])
+        # Paired again there, it counts again; "No trainer today" leaves nothing behind.
+        self.assertEqual(self.go(pa, end + "; nhPair('foh', '2026-12-01', 'Maria Lopez', 'Devon Hart', 'Lunch')")[1], ['Devon Hart', 'Devon Hart'])
+        off = self.go(pa, end + "; nhPair('foh', '2026-12-01', 'Maria Lopez', '')")[0]
+        self.assertEqual([k for k in off if k.startswith(self.KEY)], [self.KEY])
+
+    def test_a_move_keeps_it_and_so_does_giving_the_spot_to_the_new_hire(self):
+        moved = self.go({self.L + 'iPOS 2': 'Devon Hart'}, "nhEndPairing('foh', '2026-12-01', 'Lunch', ['Devon Hart'])")
+        self.assertEqual(moved[1][0], 'Devon Hart')
+        given = self.go({self.L + 'OMD 1': 'Maria Lopez'}, "nhEndPairing('foh', '2026-12-01', 'Lunch', ['Devon Hart'], 'Maria Lopez')")
+        self.assertEqual(given[1][0], 'Devon Hart')
+        captain = self.go({self.L + 'Lead Captain': 'Devon Hart'}, "nhEndPairing('foh', '2026-12-01', 'Lunch', ['Devon Hart'])")
+        self.assertEqual(captain[1][0], None)   # Lead Captain isn't a spot
+
+    def test_every_way_off_ends_it(self):
+        picker = js('daypicker-and-positions.js')
+        off = picker[picker.index('window.removeFromRoster = '):]
+        self.assertLess(off.index('nhEndPairingsFor(currentPosSection, dayName, name)'), off.index('await saveState()'))
+        commit = picker[picker.index('window.commitPosAssignment = '):]
+        self.assertLess(commit.index('nhEndPairing(currentPosSection, keyDate, keyDp, was, name)'), commit.index('saveState()'))
+        self.assertIn('nhEndPairing(currentPosSection, date, dp.name, was)', js('setups-sheet.js'))   # Clear on the sheet
+        self.assertIn("[outgoing], incoming)", js('setups-board.js'))                                  # Swap in
+
+
 # ----- Home: the new hires on today (Tim, Dec 2 2026) -----
 HOME_RUNNER = r"""
 const fs = require('fs'), vm = require('vm');

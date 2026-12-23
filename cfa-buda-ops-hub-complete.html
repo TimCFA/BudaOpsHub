@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="/static/css/pay-rate.css">
 <link rel="stylesheet" href="/static/css/pea-history.css">
 <link rel="stylesheet" href="/static/css/trials.css">
+<link rel="stylesheet" href="/static/css/trial-path.css">
 <link rel="stylesheet" href="/static/css/position-guides.css">
 <link rel="stylesheet" href="/static/css/celebrate.css">
 <link rel="stylesheet" href="/static/css/leaderboards.css">
@@ -55,6 +56,7 @@
 <link rel="stylesheet" href="/static/css/schedule-builder.css">
 <link rel="stylesheet" href="/static/css/side-nav.css">
 <link rel="stylesheet" href="/static/css/onboarding.css">
+<link rel="stylesheet" href="/static/css/talent-center.css">
 <link rel="stylesheet" href="/static/css/certification.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
@@ -518,7 +520,7 @@
     <div class="tr-page" id="ourWhyRoot"></div>
   </div>
 
-  <!-- Trials: Trainer and Team Lead trials from the playbooks (trials_api.py, /api/trials, static/js/trials.js); filled when the view opens (navigation.js trActivate). -->
+  <!-- Trials: Team Member, Trainer and Team Lead trials, each one path (trials_api.py, /api/trials, static/js/trials.js, static/js/trial-path.js); filled when the view opens (navigation.js trActivate). -->
   <div class="view" id="trialsView">
     <div class="tr-page" id="trialsRoot"></div>
   </div>
@@ -1402,6 +1404,7 @@
 <script src="/static/js/pea-board.js" defer></script>
 <script src="/static/js/trainee-hours.js" defer></script>
 <script src="/static/js/trials.js" defer></script>
+<script src="/static/js/trial-path.js" defer></script>
 <script src="/static/js/position-guides.js" defer></script>
 <script src="/static/js/schedule-import.js" defer></script>
 <script src="/static/js/schedule-builder.js" defer></script>
@@ -1422,6 +1425,8 @@
 <!-- Onboarding a new team member: one mark, set once (Tim, Dec 17 2026). Before Needs you, which lists who waits. -->
 <script src="/static/js/onboarding.js" defer></script>
 <script src="/static/js/certification.js" defer></script>
+<!-- Talent for whoever keeps it: who needs you (Tim, Dec 23 2026). -->
+<script src="/static/js/talent-center.js" defer></script>
 <script src="/static/js/needs-you.js" defer></script>
 <script src="/static/js/confirm-sheet.js" defer></script>
 <script src="/static/js/device-home.js" defer></script>

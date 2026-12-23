@@ -767,6 +767,8 @@ async function hcSend(method, body){
     // Every list that offers people drops (or gets back) them now, not on the next load.
     teamLeftSet(data.departed);
     if(typeof tmPinNames !== 'undefined'){ tmPinNames = null; teamNamesLoad(); }
+    if(typeof thAt !== 'undefined') thAt = 0;   // New Hires asks again when it opens
+    if(typeof nhLoad === 'function') nhLoad();  // and Set Ups' New tag
     return true;
   }catch(err){
     showToast('Couldn’t reach the server. Try again.');

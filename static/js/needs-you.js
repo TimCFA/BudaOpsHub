@@ -102,6 +102,8 @@ function nyItems(){
   if(typeof obNeedsYou === 'function') obNeedsYou().forEach(add);
   // Someone passed their Certification Review: their pay rate and the rest (certification.js).
   if(typeof crtNeedsYou === 'function') crtNeedsYou().forEach(add);
+  // A trial's pre-work, evaluation or decision waiting on them (trial-path.js).
+  if(typeof trNeedsYou === 'function') trNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -147,6 +149,7 @@ function nyIconFor(go){
   if(/^breaks/.test(g)) return 'schedule';
   if(/^(my)?zone/.test(g)) return 'zonereset';
   if(g === 'sqrequests') return 'builder';
+  if(/^trial/.test(g)) return 'trials';
   if(/^admin:/.test(g)) return g.slice(6);
   const k = g.split(':')[0];
   return k === 'week' ? 'calendar' : k === 'tickets' || k === 'ticket' ? 'tasks' : k;

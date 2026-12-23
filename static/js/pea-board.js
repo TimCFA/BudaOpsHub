@@ -303,7 +303,7 @@ function pscCompareHtml(side){
       }).join('')}
     </section>`;
   // Everyone rated on any picked position, ranked by their average across them
-  // (each position's score is their latest five, as everywhere in the hub).
+  // (each position's score is their latest four, as everywhere in the hub).
   const people = side.people.map(person => {
     const cells = picked.map(pos => person.positions.find(c => c.position === pos) || null);
     const got = cells.filter(Boolean);
@@ -559,7 +559,7 @@ function pscRender(){
       ${pscMode === 'compare' ? `<div class="psc-compare">${pscCompareHtml(side)}</div>` : `<section class="psc-card" id="pscList">${pscMode === 'people' ? pscPeopleHtml(side) : pscPositionsHtml(side)}</section>`}`;
   }
   const foot = d
-    ? `${d.stale ? 'Levelset didn’t answer just now: showing' : 'Live from Levelset,'} ${pscEsc(pscClock(d.fetchedAt))} · last ${d.windowDays || 90} days · latest 5 ratings per position`
+    ? `${d.stale ? 'Levelset didn’t answer just now: showing' : 'Live from Levelset,'} ${pscEsc(pscClock(d.fetchedAt))} · last ${d.windowDays || 90} days · latest 4 ratings per position`
     : '';
   // Title, then Levelset's own board, then the hub's own (Tim, Dec 3 2026).
   let head = root.querySelector(':scope > .psc-head-slot'), ls = root.querySelector(':scope > .psc-ls-slot'), main = root.querySelector(':scope > .psc-main');
@@ -583,7 +583,7 @@ function pscRender(){
     const top = d ? pscInsightsHtml(d) : body;
     main.innerHTML = `${d && d.levelsetUrl ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
       <div class="psi">${top}</div>
-      ${foot ? `<p class="psc-foot">${foot.replace(' · latest 5 ratings per position', ' · a score is the latest 5 ratings on a position')}</p>` : ''}`;
+      ${foot ? `<p class="psc-foot">${foot.replace(' · latest 4 ratings per position', ' · a score is the latest 4 ratings on a position')}</p>` : ''}`;
     return;
   }
   main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}

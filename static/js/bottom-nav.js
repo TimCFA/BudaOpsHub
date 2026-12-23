@@ -261,6 +261,9 @@
     pill.classList.add('is-on');
   }
   window.addEventListener('resize', () => { pill.classList.remove('is-on'); placePill(); });
+  // Drawn while the keyboard hid the bar, the tile had no width and the open tab stayed white on
+  // white once the bar was back (Tim's iPad, Dec 21 2026): placed again as the keyboard goes.
+  window.addEventListener('hub:kbclosed', placePill);
   // The kitchen's Spanish under the names, only where the screen is the kitchen's (Tim, Dec 15 2026;
   // the front stays English only): a kitchen iPad, or someone on the kitchen's floor alone today.
   const kitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
@@ -337,7 +340,7 @@
     {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'onboarding', 'changefund']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
-  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
+  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows; it is one for whoever keeps talent, hubGroupViews) and Manage (the foot).
   const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];
   // Inside Scoreboards, each board has a line of its own in the computer's
   // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
@@ -354,7 +357,10 @@
   const boardShown = b => (!b.full || !(typeof launchIsOn === 'function' && launchIsOn())) && (!b.lead || (typeof siLeadOrUp === 'function' && siLeadOrUp()));
   window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
-    const named = g.views.filter(v => PAGES[v]);
+    // Talent's own page is a row, the first, for whoever it is more than a
+    // list of these rows (talent-center.js; Dec 23 2026).
+    const own = g.key === 'talent' && typeof tcShown === 'function' && tcShown() ? ['talent'] : [];
+    const named = own.concat(g.views.filter(v => PAGES[v] && !own.includes(v)));
     const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !CATS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
     return named.concat(others);
   }
@@ -400,17 +406,19 @@
     if(n) GOTOS_PINNED.forEach(v => { if(ok(v) && !out.includes(v)){ if(out.length >= n) out.pop(); out.push(v); } });
     return out;
   }
-  // Each group to the column with the fewest rows so far, in the groups'
-  // order, so three columns come out about as long as each other (a group's
-  // label counts as a row and a half).
-  function hubColumns(groups, n){
-    const cols = Array.from({length: n}, () => ({len: 0, items: []}));
-    groups.forEach(x => {
-      const c = cols.reduce((a, b) => b.len < a.len ? b : a);
-      c.items.push(x); c.len += x.views.length + 1.5;
-    });
-    return cols.map(c => c.items).filter(c => c.length);
+  // The groups in one fixed order, the same for everyone (Tim, Dec 19 2026:
+  // "I find it hard to locate what i need on the hub page"; he picked A of
+  // the mock-ups, project files hub-scan/): four columns from 900px, read
+  // left to right, never moved to even out their lengths; a phone reads
+  // them in the same order, top to bottom. A group nobody gave a column
+  // goes in the last one.
+  const HUB_COLS = [['lists', 'scoreboards'], ['plan', 'requests', 'leaderboards'], ['talent'], ['culture', 'admin']];
+  function hubColumns(groups){
+    const cols = HUB_COLS.map(keys => keys.map(k => groups.find(x => x.g.key === k)).filter(Boolean));
+    groups.forEach(x => { if(!HUB_COLS.some(c => c.includes(x.g.key))) cols[cols.length - 1].push(x); });
+    return cols.filter(c => c.length);
   }
+  const hubOrder = k => [].concat(...HUB_COLS).indexOf(k);
   // The page someone was on before Hub or Forms, this visit only: the
   // Feedback form (form-definitions.js, hub_feedback) starts with its name.
   // A page counts once it was in view a moment, so an address that opens a
@@ -418,9 +426,13 @@
   let feedbackFrom = '', viewSince = Date.now() + 4000;
   window.hubFeedbackPage = () => feedbackFrom && PAGES[feedbackFrom] ? PAGES[feedbackFrom].label : '';
   let query = '';
-  function row(view){
-    const p = PAGES[view], n = badge(view);
-    return `<button type="button" class="hub-row" data-hub-go="${view}"><span class="hub-ic">${svg(view, 18)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+  // A page is one line: its icon and name (Tim, Dec 19 2026, A of the
+  // mock-ups). What it is for (`about`) shows on a search's results, where
+  // it helps tell pages apart, and the Spanish only where the screen is the
+  // kitchen's (FOH stays English only).
+  function row(view, full){
+    const p = PAGES[view], n = badge(view), es = full || kitchenSide();
+    return `<button type="button" class="hub-row${full ? ' is-full' : ''}" data-hub-go="${view}"><span class="hub-ic">${svg(view, full ? 18 : 16)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${es ? `<i class="hub-es">${esc(p.es)}</i>` : ''}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
   }
   function goTile(view){
     const n = badge(view);
@@ -437,10 +449,11 @@
         const hay = hubFold(PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || ''));
         return words.every(w => hay.includes(w));
       });
-      return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
+      return hits.length ? `<div class="hub-card hub-hits">${hits.map(v => row(v, true)).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
+    const es = kitchenSide();
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     // Manage first among the go-tos for whoever opens it (Tim, Dec 19 2026:
     // "I personally need manage higher on the page"), so it sits right under
@@ -448,10 +461,10 @@
     const manageUp = can('manage') && !mine.includes('manage');
     let gos = goTos(who, mine);
     if(manageUp){ gos = ['manage'].concat(gos.filter(v => v !== 'manage')); if(gos.length > (GOTO_N[who] || 8)){ const drop = gos.map(v => !GOTOS_PINNED.includes(v)).lastIndexOf(true); gos.splice(drop > 0 ? drop : gos.length - 1, 1); } }
-    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
-    const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
-    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
-      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
+    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos${es ? ' <i>Lo de siempre</i>' : ''}</h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
+    const shown = CATS.map(g => ({g, i: hubOrder(g.key), views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
+    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
+      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label}${es ? ` <i>${g.es}</i>` : ''}</h3><div class="hub-card">${views.map(v => row(v)).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
     // The foot: Needs you, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
     // away from every page's Hub) and dark mode.
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -776,9 +789,15 @@
     const root = document.getElementById('talentRoot');
     if(!root) return;
     const rows = TALENT.filter(talentShown);
+    // Whoever keeps talent gets the command center (talent-center.js; Tim,
+    // Dec 23 2026: "Who needs you"), these rows its tools.
+    if(typeof tcShown === 'function' && tcShown()){
+      tcActivate(rows.map(t => ({key: t.key, label: t.label || PAGES[t.key].label, icon: svg(t.icon || t.key, 18)})));
+      return;
+    }
+    root.classList.remove('tc');
     root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
-      ${typeof siAreaLead === 'function' && siAreaLead('talent') ? `<p class="talent-area"><b>Talent Leader.</b> New Hires, everyone's profiles and starting trials are open to you.</p>` : ''}
       ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }

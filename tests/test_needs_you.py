@@ -115,7 +115,7 @@ class TheWayIn(unittest.TestCase):
         # Tim, Dec 19 2026: "let's get rid of the needs you card at the top".
         self.assertNotIn('nyHubRow', self.nav)
         self.assertIn("if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();", self.nav)
-        self.assertGreater(self.nav.index('foot += nyHubFoot()'), self.nav.index('Your go-tos <i>Lo de siempre</i>'))
+        self.assertGreater(self.nav.index('foot += nyHubFoot()'), self.nav.index('<h3 class="hub-h">Your go-tos'))
         self.assertIn("n = v === 'hub' ? needCount() : badge(v)", self.nav)
         # The row shows only while something waits.
         self.assertIn("if(!items.length) return '';", self.js)

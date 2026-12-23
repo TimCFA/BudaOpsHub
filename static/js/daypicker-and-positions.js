@@ -504,6 +504,7 @@ window.commitPosAssignment = function(name, how){
     parts[3] = above;
     currentPosKey = parts.join('||');
   }
+  const was = suSplitNames(posAssignments[currentPosKey]);
   if(name){
     // Someone placed elsewhere in this daypart moves here: their old spot
     // keeps whoever handed off to them, else it opens up.
@@ -520,6 +521,8 @@ window.commitPosAssignment = function(name, how){
     delete posVacancyFlags[currentPosKey];
   }
   const [, keyDate, keyDp, keySlot] = currentPosKey.split('||');
+  // Whoever came off with no other spot here is off their pairing too.
+  const unpaired = nhEndedText(nhEndPairing(currentPosSection, keyDate, keyDp, was, name), was);
   touchLastUpdated(keyDate);
   const modal = document.getElementById('posModal');
   const next = name && suPickWasOpen ? suPickNext.find(s => !posAssignments[[currentPosSection, keyDate, keyDp, s].join('||')]) : null;
@@ -528,7 +531,7 @@ window.commitPosAssignment = function(name, how){
     openPosModal([currentPosSection, keyDate, keyDp, next].join('||'), next, keyDp, `${name.split(/\s+/)[0]} → ${keySlot}`);
   } else {
     modal.classList.remove('active');
-    showToast(name ? `${name.split(/\s+/)[0]} → ${keySlot}` : `${keySlot} cleared`);
+    showToast(name ? `${name.split(/\s+/)[0]} → ${keySlot}` : `${keySlot} cleared${unpaired}`);
   }
   renderAllDayparts();
   saveState();
@@ -968,6 +971,7 @@ window.removeFromRoster = async function(name, why){
       }
     }
   });
+  nhEndPairingsFor(currentPosSection, dayName, name);   // put back on, they start unpaired
   touchLastUpdated(dayName);
   
   await saveState();

@@ -204,8 +204,8 @@ class ThePage(unittest.TestCase):
     def test_team_and_sign_in_says_what_the_focus_opens(self):
         self.assertIn('in full for them', read('static', 'js', 'team-list.js'))
 
-    def test_talent_tells_a_talent_leader(self):
-        self.assertIn("siAreaLead('talent') ? `<p class=\"talent-area\">", read('static', 'js', 'bottom-nav.js'))
+    def test_a_talent_leader_gets_the_command_center(self):
+        self.assertIn("function tcShown(){ return typeof hcTalentFull === 'function' && hcTalentFull(); }", read('static', 'js', 'talent-center.js'))
 
 
 if __name__ == '__main__':

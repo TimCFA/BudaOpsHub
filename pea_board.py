@@ -12,7 +12,7 @@ leaders' included (Tim, Dec 1 2026, asked: "Everything Levelset shows").
 Never a rater's name, never a note, for anyone. `full=False` still gives the
 Set Ups cut (no leader's scores) should that call change.
 
-A score is a position's average over the person's latest five overall
+A score is a position's average over the person's latest four overall
 ratings, and its tier, the same as everywhere else in the hub
 (pea_mine.scores_for, pea-ratings.js).
 """
