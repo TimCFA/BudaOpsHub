@@ -29,6 +29,7 @@ never a saved-state section, read only by those the page opens for, and never
 the person they are about.
 
   GET  /api/talent          the page
+  (growth goals: growth_api.py, whose rows join these lists)
   POST /api/talent/events   {type, cid, data}
         checkin  {name, rung, how: well | support, note}
         undo     {of}       the one who held it, a director or the Admin Team
@@ -238,14 +239,15 @@ def evaluation_words(t):
 # ----- The page -----
 
 def build(today, people, profiles, profile_key, levels, report, start_of, trials, kinds, pea_of, checkins,
-          certs=(), viewer='', may=None, numbers=None):
+          certs=(), viewer='', may=None, numbers=None, growth=None):
     """Everything the page draws.
 
     people: the team today [{name, role}]; report: New Hires' (trainee_hours.
     report); start_of(schedule name, hire date) -> the first shift or None;
     trials: the open ones as trials_api.view; pea_of(name) -> {name, ratings};
     certs: names whose passed Certification Review is with the Admin Team;
-    viewer: who is looking, left out of their own page; may: {start, decide}."""
+    viewer: who is looking, left out of their own page; may: {start, decide};
+    growth(names) -> growth_api.talent(), the growth goals to follow up."""
     t = _day(today)
     may = may or {}
     held_by = {}
@@ -407,6 +409,10 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         stages[stage].append(who)
         everyone.append(who)
 
+    plans = growth([p['name'] for p in everyone]) if growth else None
+    if plans:
+        needs += plans['needs']
+        week += plans['week']
     needs.sort(key=lambda r: (r['order'], key(r['name'])))
     week.sort(key=lambda r: (r['order'], key(r['name'])))
     for r in needs + week:
@@ -452,6 +458,7 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
 
     return {'today': today, 'needs': needs, 'week': week, 'stages': stage_rows,
             'people': sorted(everyone, key=lambda p: key(p['name'])), 'trials': strip,
+            'growth': plans and plans['card'],
             'numbers': dict(numbers or {}, checkins={'held': held_n, 'due': due_n}, team=len(everyone)),
             'may': {'start': bool(may.get('start')), 'decide': bool(may.get('decide'))}}
 
@@ -486,6 +493,7 @@ class Store:
     """Every event in memory, read once from Firebase and written through;
     another server's events are picked up every SYNC_SECONDS, reading only
     what's new (ids start with their time)."""
+    path, types, tag = PATH, EVENT_TYPES, 'TALENT'      # growth_api.Store has its own
     SYNC_SECONDS = 60
     OVERLAP_MS = 10 * 60 * 1000
 
@@ -505,18 +513,18 @@ class Store:
             if fresh():
                 return
             try:
-                ref = self.ref(PATH)
+                ref = self.ref(self.path)
                 if self.loaded and hasattr(ref, 'order_by_key'):
                     raw = ref.order_by_key().start_at(f'{max(0, self.last_at - self.OVERLAP_MS):013d}').get()
                 else:
                     raw = ref.get()
             except Exception as e:
-                print(f'[TALENT] not read: {type(e).__name__}')
+                print(f'[{self.tag}] not read: {type(e).__name__}')
                 if self.loaded:
                     return
                 raise Unavailable()
             for k, v in (raw or {}).items():
-                if isinstance(v, dict) and v.get('id') == k and v.get('type') in EVENT_TYPES and isinstance(v.get('data'), dict):
+                if isinstance(v, dict) and v.get('id') == k and v.get('type') in self.types and isinstance(v.get('data'), dict):
                     self.events.setdefault(k, v)
                     self.last_at = max(self.last_at, v.get('at') or 0)
             self.loaded, self.synced = True, time.time()
@@ -531,9 +539,9 @@ class Store:
         if cid:
             ev['cid'] = cid
         try:
-            self.ref(f'{PATH}/{ev["id"]}').set(ev)
+            self.ref(f'{self.path}/{ev["id"]}').set(ev)
         except Exception as e:
-            print(f'[TALENT] event not written: {type(e).__name__}')
+            print(f'[{self.tag}] event not written: {type(e).__name__}')
             raise Unavailable()
         self.events[ev['id']] = ev
         return ev

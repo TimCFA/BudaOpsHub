@@ -14,7 +14,7 @@ import threading
 import time
 import unicodedata
 
-from flask import Flask, Response, request, jsonify, send_file, session, redirect
+from flask import Flask, Response, g as _this_call, request, jsonify, send_file, session, redirect
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
@@ -5425,7 +5425,8 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'trainees': _home_trainees, 'huddles': _home_huddles,
     'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
     'certs': lambda who=None: forms_api.certs_waiting(who),
-    'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent'))})
+    'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent')),
+    'growth': lambda p: app.extensions['growth_store'].waiting_on(p)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -5837,6 +5838,7 @@ trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: 
 # and the departure log, all kept in memory already; only the check-ins are
 # new, one record each under secure/talent/events, never a saved-state
 # section.
+import growth_api
 import talent_api
 import team_extras as _talent_extras
 
@@ -5893,11 +5895,64 @@ def _talent_sources(who):
         'start_of': lambda name, hired: trainee_hours.first_shift(name, rosters, kept, hired, history, after=trainee_hours.START_DAYS, set_ups=set_ups),
         'certs': [c['name'] for c in certs], 'may': {'start': bool(start), 'decide': owner},
         'numbers': part('numbers', lambda: _talent_numbers(who, today), {}),
+        'growth': lambda names: part('growth goals', lambda: app.extensions['growth_store'].for_talent(names, who), None),
     }
 
 talent_api.register(app, me=_pass_me, seen=lambda: _seen_me(), access=_talent_access,
                     director=_turnover_access,
                     sources=_talent_sources, today=_badges_today, ref=lambda path: db.reference(path))
+
+# Growth goals that get followed up (growth_api.py; the page's part is
+# static/js/growth.js; Tim, Dec 23 2026): set by whoever keeps talent, on
+# their coach's Needs you the day they are due. Events under secure/growth/.
+def _growth_keeper(p):
+    if p.get('seen'):                       # View as: what that person would see
+        return p.get('role') in ('director', 'admin') or (p.get('role') == 'lead' and 'talent' in _areas_of(p.get('name')))
+    return _talent_access()
+
+def _growth_same(a, b):
+    """One person. Two names both on the team today are two people, however
+    alike; the loose match is only for a name the PIN list has since respelt."""
+    ka, kb = _turnover_key(a), _turnover_key(b)
+    if not ka or not kb or ka == kb:
+        return bool(ka) and ka == kb
+    if 'growth_names' not in _this_call:
+        _this_call.growth_names = {_turnover_key(p['name']) for p in _pass_people()}
+    return not (ka in _this_call.growth_names and kb in _this_call.growth_names) and trials_api.same_person(a, b)
+
+def _growth_finished(p):
+    """(the trials decided, the Certification Reviews this person may read)
+    with what each says to work on next."""
+    tz = levelset_sync.STORE_TZ
+    day = lambda ms: datetime.fromtimestamp((ms or 0) / 1000, tz).date().isoformat()
+    store = app.extensions['trials_store']
+    store.ensure()
+    with store.lock:
+        trials = [t for t in trials_api.fold(list(store.events.values())).values() if t['decision'] and not t['removed']]
+    out = [{'name': t['name'], 'kind': trials_api.KINDS[t['kind']]['label'], 'outcome': t['decision']['outcome'],
+            'idp': t['decision'].get('idp') or '', 'date': day(t['decision']['at'])} for t in trials]
+    try:
+        # View as: what that person reads, never more (a Talent Leader reads no reviews).
+        role = p.get('role') if p.get('seen') else None
+        reviews = [] if role == 'lead' else forms_api.cert_reviews(role)
+    except Exception as e:
+        print(f'[GROWTH] reviews not read: {type(e).__name__}')
+        reviews = []
+    return out, [dict(r, date=day(r.pop('at'))) for r in reviews]
+
+def _growth_known(name):
+    pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+    sched = trainee_hours.schedule_name(_profiles_all().get(_profile_key(name)) or {}) or name
+    days = {}
+    for day, rows in _trainee_hours_kept().items():
+        for r in rows if isinstance(rows, list) else ():
+            if isinstance(r, list) and len(r) == 5 and trainee_hours.name_key(r[0]) in (trainee_hours.name_key(sched), trainee_hours.name_key(name)):
+                days.setdefault(day, set()).add(r[2])
+    return (pea_of(name) or {}).get('ratings') or [], days
+
+growth_api.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), keeper=lambda p: _growth_keeper(p), people=lambda: _pass_people(), same=_growth_same,
+                    sources={'finished': lambda p: _growth_finished(p), 'known': lambda name: _growth_known(name)},
+                    today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules

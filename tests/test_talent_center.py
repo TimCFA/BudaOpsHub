@@ -286,7 +286,7 @@ class Wired(unittest.TestCase):
         self.assertIn("const own = g.key === 'talent' && typeof tcShown === 'function' && tcShown() ? ['talent'] : [];", nav)
 
     def test_every_row_has_its_button(self):
-        does = set(re.findall(r"'(checkin|plan|decide|trial|ready|certify|start)'", read('talent_api.py')))
+        does = set(re.findall(r"'(checkin|plan|decide|trial|ready|certify|start|follow|stuck|goal)'", read('talent_api.py') + ' '.join(re.findall(r"'(?:bad|warn)', '\w+'", read('growth_api.py')))))
         labels = set(re.findall(r"(\w+): '", re.search(r'const TC_DO = \{(.*?)\};', self.js).group(1)))
         self.assertEqual(does, labels)
 

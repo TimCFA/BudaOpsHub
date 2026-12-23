@@ -1,0 +1,34 @@
+/* Growth plans that get followed up (growth.js; Tim, Dec 23 2026). Prefix gr.
+   The sheets and rows are Talent's own (talent-center.css, tc). */
+.tc-grow .tc-link{margin:calc(var(--sp-sm) * -1) 0;}
+.gr-nums{padding:0 var(--sp-lg);}
+.gr-n{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);min-height:44px;font-size:var(--fs-body);}
+.gr-n + .gr-n{border-top:1px solid var(--inset-line);}
+.gr-n b{font-family:var(--font-display);font-size:var(--fs-h3);}
+.gr-in{display:block;box-sizing:border-box;width:100%;min-height:48px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:400 var(--fs-lead) var(--font-ui);}
+.gr-find{margin-top:var(--sp-md);}
+.gr-who{width:100%;padding:var(--sp-sm) 0;}
+.gr-pills{display:flex;flex-wrap:wrap;gap:var(--sp-sm);}
+.gr-found{margin-top:var(--sp-sm);}
+.gr-pill{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 var(--sp-lg);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-size:var(--fs-body);font-weight:700;cursor:pointer;}
+.gr-pill.is-on{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.gr-day{position:relative;overflow:hidden;}
+.gr-day input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.gr-day input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;}
+.gr-day:focus-within{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.gr-from,.gr-goal{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-xs);margin-top:var(--sp-lg);padding:var(--sp-md);border-radius:10px;background:var(--inset);font-size:var(--fs-body);line-height:1.4;overflow-wrap:anywhere;}
+.gr-goal span{color:var(--text-secondary);}
+.gr-goal b{font-family:var(--font-display);font-size:var(--fs-h4);line-height:1.25;}
+.gr-hint{margin:var(--sp-md) 0 0;color:var(--text-secondary);font-size:var(--fs-small);}
+.gr-hows{grid-template-columns:repeat(3,1fr);}
+.gr-how{padding:0 var(--sp-xs);font-size:var(--fs-body);}
+.gr-how.is-good{border-color:var(--good);background:var(--good-fill);color:var(--good-ink);}
+.gr-how.is-warn{border-color:var(--warn);background:var(--warn-fill);color:var(--warn-ink);}
+.gr-how.is-bad{border-color:var(--bad);background:var(--bad-fill);color:var(--bad-ink);}
+.gr-tools{display:flex;flex-wrap:wrap;gap:0 var(--sp-xl);margin-top:var(--sp-md);border-top:1px solid var(--inset-line);}
+.tc-tag.is-off{background:var(--off-fill);color:var(--off-ink);}
+.gr-own{display:flex;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-xs) var(--sp-lg) var(--sp-md);font-size:var(--fs-body);line-height:1.4;color:var(--text-secondary);overflow-wrap:anywhere;}
+.gr-own > b{font-family:var(--font-display);font-size:var(--fs-h4);line-height:1.25;color:var(--text-primary);}
+.gr-kv{display:grid;grid-template-columns:128px 1fr;gap:var(--sp-md);}
+.gr-kv > span + span{color:var(--text-primary);}
+.gr-done{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);min-height:36px;color:var(--text-primary);}

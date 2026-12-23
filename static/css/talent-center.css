@@ -16,8 +16,8 @@
 
 .tc-page{display:flex;flex-direction:column;gap:var(--sp-xl);}
 .tc-main,.tc-side{display:contents;}
-.tc-needs{order:1;}.tc-week{order:2;}.tc-where{order:3;}.tc-fold{order:4;}.tc-strip{order:5;}.tc-month{order:6;}.tc-toolbox{order:7;}
-.tc-page:not(.is-more) :is(.tc-strip,.tc-month,.tc-toolbox){display:none;}
+.tc-needs{order:1;}.tc-week{order:2;}.tc-where{order:3;}.tc-fold{order:4;}.tc-grow{order:5;}.tc-strip{order:5;}.tc-month{order:6;}.tc-toolbox{order:7;}
+.tc-page:not(.is-more) :is(.tc-grow,.tc-strip,.tc-month,.tc-toolbox){display:none;}
 .tc-page > *,.tc-main > *,.tc-side > *{min-width:0;}
 .tc-h{display:flex;align-items:center;gap:var(--sp-sm);margin:0 0 var(--sp-sm);}
 .tc-h h3{margin:0;font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;line-height:1.2;}
@@ -114,7 +114,7 @@
   .tc-find{order:0;flex:1;}
   .tc-where{order:0;}
   .tc-where .tc-h,.tc-fold{display:none;}
-  .tc-page:not(.is-more) :is(.tc-strip,.tc-month,.tc-toolbox){display:block;}
+  .tc-page:not(.is-more) :is(.tc-grow,.tc-strip,.tc-month,.tc-toolbox){display:block;}
   .tc-stages{display:grid;grid-template-columns:repeat(6,1fr);margin:0;padding:0;overflow:visible;}
   .tc-stage{min-width:0;min-height:96px;}
   .tc-stage-lb{white-space:normal;}

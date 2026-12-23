@@ -1932,6 +1932,38 @@ and `trStartOpen` on the page are used once Trials has them. Not on Home.
 Assigning a check-in to someone isn't built. English only. Tests:
 `tests/test_talent_center.py`.
 
+## Growth plans
+
+What someone works on next, followed up (Tim, Dec 23 2026: "love that, lets
+do it"; the Certification Review asks for areas to focus on and nothing
+brought them back up; of two mock-ups he picked A, "Inside Talent and Needs
+you"; project files, `growth-plans/`): `growth_api.py`,
+`static/js/growth.js` (prefix `gr`, drawn with Talent's `tc-` pieces),
+`static/css/growth.css`. It answers "Who needs help?". No page of its own and
+never on Home. A goal is what they are working on, "We will know when", a
+coach and the day to check back; two open at once at most. That day it is on
+the coach's Needs you (`grNeedsYou`, `growth` on `/api/home/lines`, amber from
+three days before, red from the day; a goal someone gave them is a New row
+until opened) until they say Got there (closes it), Getting there or Stuck
+(says what is in the way), with the next day to check back. The sheet shows
+what the hub knows of a position the goal names: the latest PEA and the one
+before the goal, shifts on it since.
+
+On Talent (`growth_api.talent`, joined to `talent_api.build`'s lists): your
+own follow-ups, anyone Stuck, another coach's a week late; This week also has
+"No growth goal yet" for 30 days after a trial's decision or a Certification
+Review, its next steps one tap from being the goal (a review's words only for
+those who read reviews, never a Talent Leader); a Growth plans card opens the
+whole list. On a profile's PEAs and training, under Next level, the person
+sees the goal, their coach, the day they talk next, the position's guide and
+goals reached, never how a follow-up went or a note (kitchen's Spanish).
+
+The build's picks until Tim changes them: whoever keeps talent
+(`_talent_access`) sets goals, changes the coach and sees them all, never
+their own; Trainers and up coach and follow up on theirs. Events under
+`secure/growth/events/<id>`, never a saved-state section. View as is a look
+only. Tests: `tests/test_growth.py`.
+
 ## Role areas
 
 A Team Lead's focus opens that role's area in full (Tim, Dec 11 2026: "I

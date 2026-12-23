@@ -302,8 +302,8 @@ def certs_waiting(who=None):
     who read them (Needs you and Admin, the Admin Team's), oldest first; None
     for someone who can't read them."""
     who = who or _inbox_reader()
-    meta = _meta(CERT_FORM)
-    if not who or not meta or not _can_read(meta, CERT_FORM, who):
+    meta = _meta(CERT_FORM) if who else None
+    if not meta or not _can_read(meta, CERT_FORM, who):
         return None
     out = []
     recs = _all_subs().get(CERT_FORM)
@@ -316,6 +316,24 @@ def certs_waiting(who=None):
         out.append({'id': r.get('id'), 'name': str(v.get('employee') or '')[:80], 'level': v.get('level') or '',
                     'at': r.get('createdAt')})
     out.sort(key=lambda x: x.get('at') or 0)
+    return out
+
+
+def cert_reviews(who=None):
+    """Every Certification Review sent as a form, for a growth goal's start
+    (growth_api.ideas), for those who read them; one a trial's decision sent
+    is the trial's own."""
+    who = who or _inbox_reader()
+    meta = _meta(CERT_FORM) if who else None
+    if not meta or not _can_read(meta, CERT_FORM, who):
+        return []
+    recs = _all_subs().get(CERT_FORM)
+    out = []
+    for r in (recs.values() if isinstance(recs, dict) else []):
+        if isinstance(r, dict) and r.get('from') != 'trial':
+            v = r.get('values') if isinstance(r.get('values'), dict) else {}
+            out.append({'name': str(v.get('employee') or '')[:80], 'passed': bool(r.get('passed')), 'level': v.get('level') or '',
+                        'idp': re.sub(r'\s+', ' ', str(v.get('idp') or '')).strip()[:300], 'at': r.get('createdAt')})
     return out
 
 
