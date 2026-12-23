@@ -1080,10 +1080,15 @@ row in `ADMIN`, both from `certs` on `/api/home/lines`; never Home), and its
 ticket in Forms → Inbox carries the changes to make (`CERT_TODO`, the card
 `crtTicketCard` in static/js/certification.js), in order: the pay rate for
 the next pay period; tell them when their new pay starts; the approval,
-only once the pay rate is ticked (`CERT_BEFORE_APPROVAL`); announce it to
-the team, only once approved (`CERT_AFTER_APPROVAL`; Tim, Dec 23 2026:
+only once the pay rate is ticked (`CERT_BEFORE_APPROVAL`); then, once
+approved (`CERT_AFTER_APPROVAL`), CFA permissions changed for the new
+level, passwords and keys handed over (a Team Lead's or Director's only,
+`CERT_KEYS_LEVELS`) and announce it to the team (Tim, Dec 23 2026:
 "communicating to the team member when their pay rate change will take
-affect, communicating to the team a celebratory message"). The two
+affect, communicating to the team a celebratory message"; "CFA permission
+changes relevant to the persons new level", "access to passwords and keys
+if they are becoming a leader"). Starting a Team Lead trial has its own
+checklist, not this one. The two
 messages are written on the card to copy (`crtMessages`; the hub sends
 nothing itself): the start date is their pay rate marked Certified on the
 HR file (app.py `_cert_pay_starts`, the date only, never the rate), else

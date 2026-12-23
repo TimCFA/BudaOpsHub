@@ -244,9 +244,14 @@ CERT_NEEDS = (('score', 'A score of 2.5 or better'), ('pathway', 'Pathway assign
 CERT_TODO = (('pay', 'Pay rate raised for the next pay period'),
              ('tell', 'Tell them when their new pay starts'),
              ('level', 'Approved: make them certified on the hub'),
+             ('cfa', 'CFA permissions changed for their new level'),
+             ('keys', 'Passwords and keys handed over'),
              ('announce', 'Announce it to the team'))
 CERT_BEFORE_APPROVAL = ('pay',)
-CERT_AFTER_APPROVAL = ('announce',)
+CERT_AFTER_APPROVAL = ('cfa', 'keys', 'announce')
+# Passwords and keys only for a leader (Tim, Dec 23 2026: "access to
+# passwords and keys if they are becoming a leader").
+CERT_KEYS_LEVELS = ('cert_lead', 'cert_director')
 CERT_LEVELS = ('cert_member', 'cert_trainer', 'cert_lead', 'cert_director')
 
 
@@ -266,7 +271,8 @@ def cert_result(values):
 def cert_todo(rec):
     done = rec.get('todo') if isinstance(rec.get('todo'), dict) else {}
     return [dict({'key': k, 'label': l, 'done': False}, **{a: b for a, b in (done.get(k) if isinstance(done.get(k), dict) else {}).items() if a != 'was'})
-            for k, l in CERT_TODO]
+            for k, l in CERT_TODO
+            if k != 'keys' or (rec.get('values') or {}).get('level') in CERT_KEYS_LEVELS]
 
 
 def certs_waiting(who=None):
@@ -826,7 +832,7 @@ def register(app, client_ip, set_level=None, pay_starts=None):
             return jsonify({'error': 'Only a review that passed has changes to make.'}), 400
         p = request.get_json(silent=True) or {}
         key = p.get('item')
-        if key not in dict(CERT_TODO):
+        if key not in [t['key'] for t in cert_todo(rec)]:
             return jsonify({'error': 'Pick a change'}), 400
         by = _name(p.get('by')) or _user().get('name') or ('A director' if session.get('director') else 'A manager')
         now = int(time.time() * 1000)

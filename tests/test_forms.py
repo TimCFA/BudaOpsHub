@@ -723,7 +723,7 @@ class CertificationPass(Base):
         self.assertEqual(waiting[0]['name'], 'Jordan Testcase')
         sub = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()
         self.assertTrue(sub['cert']['passed'])
-        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'tell', 'level', 'announce'])
+        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'tell', 'level', 'cfa', 'announce'])
         self.assertEqual(client(**ADMIN).get(f'/api/forms/submission/certification/{no}').get_json()['cert']['todo'], [])
         url = f'/api/forms/submission/certification/{sid}/todo'
         self.assertEqual(client(**LEAD).post(url, json={'item': 'pay', 'done': True}).status_code, 403)
@@ -740,7 +740,10 @@ class CertificationPass(Base):
         self.assertEqual(client(**ADMIN).post(url, json={'item': 'announce', 'done': True}).status_code, 400)
         r = client(**ADMIN).post(url, json={'item': 'level', 'done': True}).get_json()
         self.assertEqual(r['status'], 'seen')
-        client(**ADMIN).post(url, json={'item': 'tell', 'done': True})
+        # Keys are a leader's only.
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'keys', 'done': True}).status_code, 400)
+        for k in ('tell', 'cfa'):
+            client(**ADMIN).post(url, json={'item': k, 'done': True})
         r = client(**ADMIN).post(url, json={'item': 'announce', 'done': True}).get_json()
         self.assertEqual(r['status'], 'done')
         rec = TREE['forms']['subs']['certification'][sid]
@@ -766,8 +769,8 @@ class CertificationPass(Base):
         # Nothing under it comes off while it's approved.
         self.assertEqual(client(**ADMIN).post(url, json={'item': 'pay', 'done': False}).status_code, 400)
         # Taken back: the level they had, and the ticket open again.
-        client(**ADMIN).post(url, json={'item': 'tell', 'done': True})
-        client(**ADMIN).post(url, json={'item': 'announce', 'done': True})
+        for k in ('tell', 'cfa', 'announce'):
+            client(**ADMIN).post(url, json={'item': k, 'done': True})
         self.assertEqual(TREE['forms']['subs']['certification'][sid]['status'], 'done')
         r = client(**ADMIN).post(url, json={'item': 'level', 'done': False}).get_json()
         self.assertEqual(r['status'], 'in_progress')
@@ -781,6 +784,22 @@ class CertificationPass(Base):
         self.assertEqual(TREE['secure']['teamLevels'][k2]['level'], 'cert_trainer')
         client(**ADMIN).post(url2, json={'item': 'level', 'done': False})
         self.assertNotIn(k2, TREE['secure']['teamLevels'])
+
+    def test_a_leader_gets_passwords_and_keys(self):
+        """Tim, Dec 23 2026: CFA permissions for the new level, and
+        passwords and keys for someone becoming a leader."""
+        sid = self.sent(employee='Casey Leadname', level='cert_lead')
+        sub = client(**ADMIN).get(f'/api/forms/submission/certification/{sid}').get_json()
+        self.assertEqual([t['key'] for t in sub['cert']['todo']], ['pay', 'tell', 'level', 'cfa', 'keys', 'announce'])
+        url = f'/api/forms/submission/certification/{sid}/todo'
+        self.assertEqual(client(**ADMIN).post(url, json={'item': 'keys', 'done': True}).status_code, 400)
+        client(**ADMIN).post(url, json={'item': 'pay', 'done': True})
+        client(**ADMIN).post(url, json={'item': 'level', 'done': True})
+        for k in ('tell', 'cfa', 'announce'):
+            r = client(**ADMIN).post(url, json={'item': k, 'done': True}).get_json()
+        self.assertNotEqual(r['status'], 'done')
+        r = client(**ADMIN).post(url, json={'item': 'keys', 'done': True}).get_json()
+        self.assertEqual(r['status'], 'done')
 
     def test_the_messages_to_send(self):
         """Tim, Dec 23 2026: tell the person when their new pay starts and

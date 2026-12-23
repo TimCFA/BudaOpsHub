@@ -81,7 +81,7 @@ function crtTicketCard(sub){
   let todo = c.todo || [];
   const done = k => !!(todo.find(t => t.key === k) || {}).done;
   // The approval waits for the pay rate; the announcement waits for the approval.
-  const waitsOn = {level: 'pay', announce: 'level'};
+  const waitsOn = {level: 'pay', cfa: 'level', keys: 'level', announce: 'level'};
   const msgs = crtMessages(v, c.payStarts);
   const draw = (status, copied) => {
     const all = todo.length && todo.every(t => t.done);
