@@ -37,6 +37,7 @@ let tpOpen = '';          // the profile open ('' = the boards)
 let tpQuarter = '';       // quarter on screen ('' = the current one)
 let tpSide = '';          // team scoreboard filter: '' | 'foh' | 'boh' | 'lead'
 let tpSearch = '';        // team scoreboard search
+let tpRaterFilter = '';   // the rater leaderboard by role: '' | 'Team Lead' | 'Trainer' | 'Director' (Dec 19 2026)
 let tpMove = '';          // team scoreboard by movement: '' | 'up' | 'down' | 'due' (Dec 4 2026)
 let tpPos = '';           // position whose criteria are open on the profile
 let tpNoteOpen = false;   // the add-a-note form is open
@@ -315,6 +316,25 @@ function tpActionsHtml(){
     : `${tpQuarterSelect()}<button type="button" class="btn btn-ghost dir-btn" data-tp-copy>Copy board</button>`;
 }
 
+// The rater leaderboard by role (Tim, Dec 19 2026: "a team lead, trainers
+// and directors filters, directors only being visible to directors"). All
+// keeps the board as it was; a filter ranks that role alone. Directors'
+// PEAs (their filter, their section, their count, Compare and the copy) show
+// only to a director, read from siIdentity so View as follows.
+const TP_RATER_ROLES = [['', 'All'], ['Team Lead', 'Team Leads'], ['Trainer', 'Trainers'], ['Director', 'Directors']];
+function tpSeesDirectors(){ return typeof siIdentity !== 'undefined' && !!siIdentity && siIdentity.role === 'director'; }
+function tpRaterRoleOn(){ return tpRaterFilter === 'Director' && !tpSeesDirectors() ? '' : tpRaterFilter; }
+function tpRanked(list){
+  const out = list.map(r => ({...r}));
+  out.forEach((r, i) => { r.rank = i && r.points === out[i - 1].points ? out[i - 1].rank : i + 1; });
+  return out;
+}
+function tpRaterChipsHtml(R){
+  const dirs = tpSeesDirectors(), on = tpRaterRoleOn();
+  const n = k => !k ? R.raters.length + (dirs ? R.directors.length : 0) : k === 'Director' ? R.directors.length : R.raters.filter(r => r.role === k).length;
+  return `<div class="ld-chips tp-rater-roles" role="group" aria-label="Role">${TP_RATER_ROLES.filter(([k]) => k !== 'Director' || dirs).map(([k, l]) => `<button type="button" class="ld-chip" data-tp-rrole="${k}" aria-pressed="${on === k ? 'true' : 'false'}">${l} <b>${n(k)}</b></button>`).join('')}</div>`;
+}
+
 function tpRaterRow(r, R){
   return `<button type="button" class="tp-row is-${r.status} ${r.rank === 1 && r.points ? 'is-first' : ''}" data-tp-open="${escapeHtml(r.name)}">
     ${tpRankBadge(r.rank)}
@@ -326,19 +346,26 @@ function tpRaterRow(r, R){
 }
 
 function tpRatersHtml(){
-  const R = tpRaters();
+  const R = tpRaters(), dirs = tpSeesDirectors(), on = tpRaterRoleOn();
   const pct = Math.min(100, R.teamGoal ? R.byRaters / R.teamGoal * 100 : 0), mark = Math.min(100, R.frac * 100);
   return `
     <section class="dir-card"><div class="ld-row"><h3>Rater leaderboard</h3><button type="button" class="btn btn-ghost dir-btn" data-tp-cmp-open>Compare raters</button></div>
       <p class="dir-note">Team Leads and Trainers on the PEAs they gave: a point per PEA, a point more the first time they rate each team member, and a point more the first time they rate each position. Goal ${R.goal} PEAs each a quarter (Manage → Levelset).</p>
       <div class="ld-team is-${R.teamStatus}">
-        <div class="ld-team-head"><b>${R.byRaters}</b><span>PEAs by ${ldPlural(R.raters.length, 'rater')} · ${escapeHtml(R.quarter.label)}${R.byDirectors ? ` · plus ${R.byDirectors} by directors` : ''}</span>${R.raters.length ? ldStatusChip(R.teamStatus) : ''}</div>
+        <div class="ld-team-head"><b>${R.byRaters}</b><span>PEAs by ${ldPlural(R.raters.length, 'rater')} · ${escapeHtml(R.quarter.label)}${dirs && R.byDirectors ? ` · plus ${R.byDirectors} by directors` : ''}</span>${R.raters.length ? ldStatusChip(R.teamStatus) : ''}</div>
         <div class="ld-bar"><i style="width:${pct.toFixed(1)}%"></i>${R.current ? `<u style="left:${mark.toFixed(1)}%" title="Today"></u>` : ''}</div>
         <p class="dir-note">${R.over ? 'The quarter is closed.' : `${ldPlural(R.weeksLeft, 'week')} left`} · ${R.people} ${R.people === 1 ? 'person' : 'people'} and ${ldPlural(R.positions, 'position')} rated this quarter · ${R.done} of ${R.raters.length} at the goal${R.leader ? ` · leading: ${escapeHtml(ldShort(R.leader.name))} with ${R.leader.points} pts` : ''}</p>
       </div>
-      ${R.raters.length ? `<div class="tp-board">${R.raters.map(r => tpRaterRow(r, R)).join('')}</div>` : '<p class="dir-empty">No raters yet. Sync Levelset in Manage → Levelset, or list the leaders in Manage → Team list.</p>'}
-      ${R.directors.length ? `<h4 class="ld-month">Directors</h4><div class="tp-board is-dir">${R.directors.map(r => tpRaterRow(r, R)).join('')}</div>` : ''}
+      ${R.raters.length || (dirs && R.directors.length) ? tpRaterChipsHtml(R) : ''}
+      ${on ? tpRaterRoleHtml(R, on) : `${R.raters.length ? `<div class="tp-board">${R.raters.map(r => tpRaterRow(r, R)).join('')}</div>` : '<p class="dir-empty">No raters yet. Sync Levelset in Manage → Levelset, or list the leaders in Manage → Team list.</p>'}
+      ${dirs && R.directors.length ? `<h4 class="ld-month">Directors</h4><div class="tp-board is-dir">${R.directors.map(r => tpRaterRow(r, R)).join('')}</div>` : ''}`}
     </section>`;
+}
+
+function tpRaterRoleHtml(R, role){
+  const list = tpRanked(role === 'Director' ? R.directors : R.raters.filter(r => r.role === role));
+  const name = (TP_RATER_ROLES.find(([k]) => k === role) || ['', role])[1].toLowerCase();
+  return list.length ? `<div class="tp-board ${role === 'Director' ? 'is-dir' : ''}">${list.map(r => tpRaterRow(r, R)).join('')}</div>` : `<p class="dir-empty">No ${escapeHtml(name)} on the board this quarter.</p>`;
 }
 
 // ----- Compare raters -----
@@ -384,10 +411,11 @@ function tpCmpData(){
   rows.forEach(r => { const k = dirKey(r.leader); if(!by.has(k)) by.set(k, {name: r.leader, rows: []}); by.get(k).rows.push(r); });
   tpCmpPick.forEach(n => { const k = dirKey(n); if(!by.has(k)) by.set(k, {name: n, rows: []}); });
   const picked = new Set(tpCmpPick.map(dirKey));
+  const dirs = tpSeesDirectors();
   const raters = [...by.values()].filter(x => picked.has(dirKey(x.name)) || tpListed(x.name)).map(x => {
     const mine = x.rows.slice().sort((a, b) => a.at.localeCompare(b.at));
     return {name: x.name, role: tpRaterRole(x.name, strength), last: mine.length ? mine[mine.length - 1].date : '', picked: picked.has(dirKey(x.name)), ...tpGiven(mine)};
-  }).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }).filter(r => dirs || r.role !== 'Director').sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const counted = raters.reduce((s, r) => s + r.count, 0);
   const first = all.reduce((m, r) => !m || r.date < m ? r.date : m, '');
   return {...R, raters, total: counted, max: Math.max(1, ...raters.map(r => r.count)), first,
@@ -732,11 +760,11 @@ function tpPeopleHtml(){
 
 // ----- As text (copy / PDF) -----
 function tpBoardText(){
-  const R = tpRaters(), T = tpTeam(), b = R.quarter;
-  const out = [`RATER LEADERBOARD · ${b.label} (${b.span})`, `${R.byRaters} PEAs by ${ldPlural(R.raters.length, 'rater')}${R.byDirectors ? `, ${R.byDirectors} by directors` : ''} · ${R.people} people, ${ldPlural(R.positions, 'position')} rated · goal ${R.goal} each`, ''];
+  const R = tpRaters(), T = tpTeam(), b = R.quarter, dirs = tpSeesDirectors();
+  const out = [`RATER LEADERBOARD · ${b.label} (${b.span})`, `${R.byRaters} PEAs by ${ldPlural(R.raters.length, 'rater')}${dirs && R.byDirectors ? `, ${R.byDirectors} by directors` : ''} · ${R.people} people, ${ldPlural(R.positions, 'position')} rated · goal ${R.goal} each`, ''];
   R.raters.forEach(r => out.push(`${r.rank}. ${ldShort(r.name)} — ${r.points} pts (${ldPlural(r.count, 'PEA')}, ${r.people} ${r.people === 1 ? 'person' : 'people'}, ${ldPlural(r.positions, 'position')})${r.streak > 1 ? ` · ${r.streak}-week streak` : ''}${r.status === 'done' ? ' · goal met' : ''}`));
   if(!R.raters.length) out.push('No raters yet.');
-  if(R.directors.length){ out.push(''); out.push('DIRECTORS'); R.directors.forEach(r => out.push(`${ldShort(r.name)} — ${r.points} pts (${ldPlural(r.count, 'PEA')})`)); }
+  if(dirs && R.directors.length){ out.push(''); out.push('DIRECTORS'); R.directors.forEach(r => out.push(`${ldShort(r.name)} — ${r.points} pts (${ldPlural(r.count, 'PEA')})`)); }
   out.push(''); out.push(`TEAM SCOREBOARD · ${b.label}`);
   out.push(`${T.peas} PEAs · ${T.rated} of ${T.people.length} people rated · ${T.gained} positions gone green${T.lost ? `, ${T.lost} slipped` : ''} · ${T.allGreen} all green${T.current && T.stale ? ` · ${T.stale} due a PEA` : ''}`);
   out.push('');
@@ -790,6 +818,8 @@ document.addEventListener('click', async e => {
   if(tab){ tpTab = tab.dataset.tpTab; tpRender(); return; }
   const move = t.closest('[data-tp-move]');
   if(move){ tpMove = tpMove === move.dataset.tpMove ? '' : move.dataset.tpMove; tpRender(); return; }
+  const rrole = t.closest('[data-tp-rrole]');
+  if(rrole){ tpRaterFilter = rrole.dataset.tpRrole; tpRender(); return; }
   const side = t.closest('[data-tp-side]');
   if(side){ tpSide = side.dataset.tpSide; tpRender(); return; }
   const pos = t.closest('[data-tp-pos]');
