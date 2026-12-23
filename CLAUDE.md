@@ -1113,12 +1113,24 @@ before it is sent, `certMissing`). A pass waits for the Admin Team as one
 row on Needs you and a count on Admin (`crtNeedsYou`, the `certifications`
 row in `ADMIN`, both from `certs` on `/api/home/lines`; never Home), and its
 ticket in Forms → Inbox carries the changes to make (`CERT_TODO`, the card
-`crtTicketCard` in static/js/certification.js): the pay rate for the next
-pay period, then the approval, always last and only once the rest are done.
-The approval sets their level on Profiles (`set_level`, app.py
+`crtTicketCard` in static/js/certification.js), in order: the pay rate for
+the next pay period; tell them when their new pay starts; the approval,
+only once the pay rate is ticked (`CERT_BEFORE_APPROVAL`); then, once
+approved (`CERT_AFTER_APPROVAL`), CFA permissions changed for the new
+level, passwords and keys handed over (a Team Lead's or Director's only,
+`CERT_KEYS_LEVELS`) and announce it to the team (Tim, Dec 23 2026:
+"communicating to the team member when their pay rate change will take
+affect, communicating to the team a celebratory message"; "CFA permission
+changes relevant to the persons new level", "access to passwords and keys
+if they are becoming a leader"). Starting a Team Lead trial has its own
+checklist, not this one. The two
+messages are written on the card to copy (`crtMessages`; the hub sends
+nothing itself): the start date is their pay rate marked Certified on the
+HR file (app.py `_cert_pay_starts`, the date only, never the rate), else
+"the next pay period"; the announcement names no score. The approval sets their level on Profiles (`set_level`, app.py
 `_cert_set_level`, the same record Profiles' own Level writes, marked
-`from: certification`) and moves the ticket to Done; taken back, the level
-they had returns and the ticket reopens. Their profile's Next level card
+`from: certification`); the ticket is Done when every step is, and taken
+back, the level they had returns and the ticket reopens. Their profile's Next level card
 then shows the next role and its steps (team_extras.py `NEXT_LEVEL`), and
 stars sit by their name on Profiles, their profile and the Me menu
 (`crtStars`: one for a Certified Team Member, two for a Certified Trainer,

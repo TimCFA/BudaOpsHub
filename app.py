@@ -5060,7 +5060,18 @@ def _cert_set_level(name, level):
     return was
 
 
-forms_api.register(app, _client_ip, set_level=_cert_set_level)
+def _cert_pay_starts(name, since):
+    """When `name`'s certified pay starts: the latest pay entry marked
+    Certified dated on or after the review (Profiles → HR file, directors
+    enter it). The date only, for the Admin Team's message to them."""
+    if not name:
+        return ''
+    dates = [str(e.get('effective') or '') for e in _pay_entries(name)
+             if e.get('reason') == 'Certified' and str(e.get('effective') or '') >= (since or '')]
+    return max(dates) if dates else ''
+
+
+forms_api.register(app, _client_ip, set_level=_cert_set_level, pay_starts=_cert_pay_starts)
 
 # ===== TASKS: THE PASS (Oct 28 2026) =====
 # Delegation for the leadership team on the Tasks tab (pass_api.py; the

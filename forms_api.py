@@ -231,15 +231,27 @@ CERT_FORM = 'certification'
 CERT_PASS = 2.5
 CERT_NEEDS = (('score', 'A score of 2.5 or better'), ('pathway', 'Pathway assignments done'),
               ('peas', 'Green on every PEA'), ('recommend', 'Ready to proceed'))
-# What the Admin Team changes once someone passes; Tim may add more. `level`
-# is always last: it is the Admin Team's approval, and ticking it makes the
-# person certified on the hub (their level under Profiles, `set_level` from
-# app.py; Tim, Dec 18 2026: "once the admin team completes their portion and
-# confirms ... it will officially switch that team member over to the
-# certified version of their position on the website"). It waits for the
-# rest, and unticking it puts back the level they had.
+# What the Admin Team does once someone passes, in order (Tim, Dec 18 and
+# Dec 23 2026: "changing the payrate, communicating to the team member when
+# their pay rate change will take affect, communicating to the team a
+# celebratory message announcing the persons certification"). `level` is the
+# Admin Team's approval: ticking it makes the person certified on the hub
+# (their level under Profiles, `set_level` from app.py; Dec 18: "once the
+# admin team completes their portion and confirms ... it will officially
+# switch that team member over"). It waits for the pay rate
+# (CERT_BEFORE_APPROVAL), the announcement comes after it, and unticking it
+# puts back the level they had. The ticket is Done when every step is.
 CERT_TODO = (('pay', 'Pay rate raised for the next pay period'),
-             ('level', 'Approved: make them certified on the hub'))
+             ('tell', 'Tell them when their new pay starts'),
+             ('level', 'Approved: make them certified on the hub'),
+             ('cfa', 'CFA permissions changed for their new level'),
+             ('keys', 'Passwords and keys handed over'),
+             ('announce', 'Announce it to the team'))
+CERT_BEFORE_APPROVAL = ('pay',)
+CERT_AFTER_APPROVAL = ('cfa', 'keys', 'announce')
+# Passwords and keys only for a leader (Tim, Dec 23 2026: "access to
+# passwords and keys if they are becoming a leader").
+CERT_KEYS_LEVELS = ('cert_lead', 'cert_director')
 CERT_LEVELS = ('cert_member', 'cert_trainer', 'cert_lead', 'cert_director')
 
 
@@ -281,7 +293,8 @@ def send_certification(review):
 def cert_todo(rec):
     done = rec.get('todo') if isinstance(rec.get('todo'), dict) else {}
     return [dict({'key': k, 'label': l, 'done': False}, **{a: b for a, b in (done.get(k) if isinstance(done.get(k), dict) else {}).items() if a != 'was'})
-            for k, l in CERT_TODO]
+            for k, l in CERT_TODO
+            if k != 'keys' or (rec.get('values') or {}).get('level') in CERT_KEYS_LEVELS]
 
 
 def certs_waiting(who=None):
@@ -624,10 +637,12 @@ def mine_items(name):
     return out[:100]
 
 
-def register(app, client_ip, set_level=None):
+def register(app, client_ip, set_level=None, pay_starts=None):
     """Add the /api/forms routes to the app. `set_level(name, level)` sets
     someone's level on Profiles (None takes it off) and returns the one they
-    had, for a Certification Review's approval."""
+    had, for a Certification Review's approval. `pay_starts(name, since)` is
+    the date their certified pay starts (an ISO date or ''), for the message
+    that tells them; never the rate itself."""
 
     def body():
         if (request.content_length or 0) > MAX_BODY:
@@ -794,6 +809,12 @@ def register(app, client_ip, set_level=None):
         if form_id == CERT_FORM:
             rec['cert'] = dict(cert_result(rec.get('values')), needs=[{'key': k, 'label': l} for k, l in CERT_NEEDS],
                                todo=cert_todo(rec) if rec.get('passed') else [])
+            if rec.get('passed') and pay_starts:
+                v = rec.get('values') if isinstance(rec.get('values'), dict) else {}
+                try:
+                    rec['cert']['payStarts'] = pay_starts(_name(v.get('employee')), str(v.get('eval_date') or '')) or ''
+                except Exception as e:
+                    print(f'[FORMS] pay start not read: {type(e).__name__}')
         resp = jsonify(rec)
         resp.headers['Cache-Control'] = 'no-store'
         return resp
@@ -833,7 +854,7 @@ def register(app, client_ip, set_level=None):
             return jsonify({'error': 'Only a review that passed has changes to make.'}), 400
         p = request.get_json(silent=True) or {}
         key = p.get('item')
-        if key not in dict(CERT_TODO):
+        if key not in [t['key'] for t in cert_todo(rec)]:
             return jsonify({'error': 'Pick a change'}), 400
         by = _name(p.get('by')) or _user().get('name') or ('A director' if session.get('director') else 'A manager')
         now = int(time.time() * 1000)
@@ -844,8 +865,8 @@ def register(app, client_ip, set_level=None):
             name, level = _name(v.get('employee')), v.get('level')
             prev = todo.get('level') if isinstance(todo.get('level'), dict) else {}
             if p.get('done'):
-                if not all(t.get('done') for t in cert_todo(rec) if t['key'] != 'level'):
-                    return jsonify({'error': 'Make the other changes first.'}), 400
+                if not all(t.get('done') for t in cert_todo(rec) if t['key'] in CERT_BEFORE_APPROVAL):
+                    return jsonify({'error': 'Raise their pay rate first.'}), 400
                 if not name or level not in CERT_LEVELS or not set_level:
                     return jsonify({'error': 'This review names nobody to certify.'}), 400
                 was = set_level(name, level)
@@ -855,8 +876,11 @@ def register(app, client_ip, set_level=None):
                     set_level(name, prev.get('was') or None)
                 todo[key] = {'done': False}
         else:
-            if not p.get('done') and (todo.get('level') or {}).get('done'):
+            approved = (todo.get('level') or {}).get('done')
+            if key in CERT_BEFORE_APPROVAL and not p.get('done') and approved:
                 return jsonify({'error': 'Take the approval off first.'}), 400
+            if key in CERT_AFTER_APPROVAL and p.get('done') and not approved:
+                return jsonify({'error': 'Approve it first.'}), 400
             todo[key] = {'done': True, 'by': by, 'at': now} if p.get('done') else {'done': False}
         change = {'todo': todo}
         rec = dict(rec, todo=todo)
@@ -864,7 +888,7 @@ def register(app, client_ip, set_level=None):
             history = list(rec.get('history') or [])[-49:] + [{'status': 'done', 'note': 'Certification changes made', 'by': by, 'at': now}]
             change.update(status='done', history=history, waitingOn=None)
         elif not all(t.get('done') for t in cert_todo(rec)) and rec.get('status') == 'done':
-            history = list(rec.get('history') or [])[-49:] + [{'status': 'in_progress', 'note': 'Certification approval taken back', 'by': by, 'at': now}]
+            history = list(rec.get('history') or [])[-49:] + [{'status': 'in_progress', 'note': 'Certification step taken back', 'by': by, 'at': now}]
             change.update(status='in_progress', history=history)
         db.reference(f'{SUBS}/{form_id}/{sub_id}').update(change)
         _changed()
