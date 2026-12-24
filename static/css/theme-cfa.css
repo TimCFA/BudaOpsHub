@@ -531,6 +531,23 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .wt-nm{font-family:var(--font-ui);font-size:15px;}
 .wt-es{font-family:var(--font-display);font-style:italic;font-size:12.5px;}
 .wt-tile.is-over{box-shadow:0 0 0 3px var(--cfa-red);}
+/* Whose counts the tiles are, and what was taken off (waste-log.js). */
+.wt-scope{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-sm) var(--sp-md);margin:0 0 var(--sp-md);padding:var(--sp-md);border-radius:14px;background:var(--inset);color:var(--text-primary);}
+.wt-scope[hidden],.wt-off[hidden]{display:none;}
+.wt-scope-tx{flex:1 1 200px;min-width:0;}
+.wt-scope-tx b{display:block;font-size:var(--fs-row);line-height:1.25;}
+.wt-scope-tx small{display:block;font-size:var(--fs-small);line-height:1.35;color:var(--text-secondary);}
+.wt-scope-pick{flex:none;display:flex;gap:var(--sp-xs);padding:var(--sp-xs);border-radius:999px;background:var(--cfa-white);}
+.wt-scope-pick button{min-height:44px;padding:0 var(--sp-lg);border:0;border-radius:999px;background:transparent;color:var(--text-secondary);font:inherit;font-size:var(--fs-small);font-weight:700;line-height:1.15;cursor:pointer;}
+.wt-scope-pick button.is-on{background:var(--text-primary);color:var(--cfa-white);}
+.wt-off{margin:var(--sp-lg) 0;padding:var(--sp-lg) var(--sp-lg) var(--sp-xs);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.wt-off h3{margin:0 0 var(--sp-sm);font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--text-primary);}
+.wt-off ul{margin:0;padding:0;list-style:none;}
+.wt-off li{display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-md) 0;border-top:1px solid var(--border);}
+.wt-off-tx{flex:1;min-width:0;}
+.wt-off-tx b{display:block;font-size:var(--fs-row);color:var(--text-primary);}
+.wt-off-tx small{display:block;font-size:var(--fs-small);line-height:1.35;color:var(--text-secondary);}
+.wt-off-back{flex:none;min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer;}
 .wt-hint{font-family:var(--font-ui);}
 .tape-head{font-family:var(--font-ui);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-primary);}
 .tape-head .sub{font-family:var(--font-display);font-weight:400;color:var(--text-tertiary);}
