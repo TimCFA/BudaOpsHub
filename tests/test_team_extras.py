@@ -9,6 +9,7 @@ Firebase is a dict of paths. Names are made up.
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
@@ -173,6 +174,11 @@ class Pto(Base):
         self.assertNotIn('Ben Cole', str(me))
         self.as_()
         self.assertEqual(self.c.get('/api/me/extras').get_json(), {'name': None})
+
+    def test_a_new_hires_home_counts_their_day_as_everyone_does(self):
+        with mock.patch.object(appmod, '_training_of', lambda name: {'day': 6}):
+            self.as_('Ana Ruiz', 'member')
+            self.assertEqual(self.c.get('/api/me/extras').get_json()['training'], {'day': 6})
 
 
 class Credit(Base):

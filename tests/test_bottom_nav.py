@@ -295,7 +295,7 @@ class HubLayout(unittest.TestCase):
 
     def test_one_line_a_page(self):
         # The name alone; what it is for only on a search's results; Spanish only on the kitchen's side.
-        self.assertIn('es = full || kitchenSide()', self.js)
+        self.assertIn('es = kitchenSide()', self.js)
         self.assertIn('hits.map(v => row(v, true))', self.js)
         self.assertIn('.hub-row:not(.is-full){min-height:44px;', self.css)
         self.assertIn('style="order:${i}"', self.js)   # a phone reads the groups in their order

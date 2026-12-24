@@ -56,6 +56,7 @@
   --band-ink:#0B3A55; --band-ink-2:rgba(11,58,85,.62); --band-hover:rgba(0,59,92,.06); --band-accent:#DD0031; --band-loc:#AF272F;
   --inset:#F1F6FB; --inset-strong:#E4EEF7; --inset-faint:#F7FAFD; --inset-track:#DCE8F3; --inset-line:#D3E1EE;
   --eyebrow:var(--cfa-navy);  /* section labels in small caps */
+  --scrim:rgba(20,23,28,.45);  /* behind a sheet */
   --font-display:'Zilla Slab', Georgia, serif;
   --font-ui:'Figtree', system-ui, sans-serif;
   /* Type and spacing scale (Tim, Dec 13 2026, "A" of the design language he
@@ -511,7 +512,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .home-quote-box.is-boh .home-quote-es:not(:empty){display:block;}
 .home-quote-es small{display:block;margin-top:3px;font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tertiary);}
 @media (max-width:600px){ .home-welcome{padding:2px 2px 0;} .home-greeting{font-size:28px;} .home-logo{width:40px;height:40px;margin:0;} }
-@media (min-width:860px){ .home-greeting{font-size:38px;} .home-quote-box{max-width:820px;padding:24px 28px 20px 78px;} .home-quote-box::before{left:22px;top:12px;font-size:96px;} .home-quote{font-size:26px;} .home-quote-box.is-short .home-quote{font-size:32px;} .home-quote-box.is-long .home-quote{font-size:21px;} }
+@media (min-width:860px){ .home-greeting{font-size:38px;} .home-quote-box{padding:24px 28px 20px 78px;} .home-quote-box::before{left:22px;top:12px;font-size:96px;} .home-quote{font-size:26px;} .home-quote-box.is-short .home-quote{font-size:32px;} .home-quote-box.is-long .home-quote{font-size:21px;} }
 
 /* ===== Waste: the scoreboard card in navy; tiles only take color once something is logged ===== */
 .wt-today{background:var(--cfa-navy);color:#F4F7FA;border:0;border-radius:20px;padding:16px 16px 14px;}
@@ -2329,7 +2330,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
    2026): green Crushing It, yellow On the Rise, red Not Yet. */
 .rn-pea-row{display:block;padding:10px 6px 12px;}
 .rn-pea-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-.rn-pea-all{display:inline-flex;align-items:center;gap:2px;min-height:32px;margin:-6px -4px -6px 0;padding:0 4px;border:0;background:none;font:700 12.5px var(--font-ui);color:var(--cfa-red);cursor:pointer;}
+.rn-pea-all{display:inline-flex;align-items:center;gap:2px;min-height:32px;margin:-6px -4px -6px 0;padding:0 4px;border:0;background:none;font:700 12.5px var(--font-ui);color:var(--ink-navy,var(--cfa-navy));cursor:pointer;}
 .rn-pea-all svg{width:15px;height:15px;}
 .rn-pea-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:6px;}
 .rn-pea-chip{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:5px;min-width:0;padding:6px 9px 7px;border:1px solid var(--inset-line);border-radius:12px;background:var(--inset);font:600 12px var(--font-ui);color:var(--text-secondary);text-align:left;cursor:pointer;}
@@ -2342,6 +2343,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* "More about today" on a director's card (Tim, Nov 18 2026): what needs someone stays on top, the rest folds. */
 .rn-more.rn-sec{padding:2px 14px;}
+.rn-more,.rn-new,.rn-howto{box-shadow:var(--card-shadow);}
 .rn-more > summary{display:flex;align-items:center;gap:8px;min-height:50px;cursor:pointer;list-style:none;font-family:var(--font-ui);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary);}
 .rn-more > summary::-webkit-details-marker{display:none;}
 .rn-more > summary span{font-weight:700;letter-spacing:0;color:var(--text-secondary);background:var(--cfa-soft);border-radius:999px;padding:2px 9px;}
@@ -2438,7 +2440,8 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 /* A tablet or a computer: two columns, what's theirs to do and what's around it */
 @media (min-width:860px){
   .rn-cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 16px;align-items:start;}
-  .rn-cols.is-one{grid-template-columns:minmax(0,1fr);max-width:760px;}
+  .rn-cols.is-one{grid-template-columns:minmax(0,1fr);}
+  .rn-cols > .rn-edit{grid-column:1 / -1;}
   .rn-hero{padding:18px 22px 20px;}
   .rn-hero-big{font-size:38px;}
   .rn-hero.is-text .rn-hero-big{font-size:27px;}
@@ -2667,7 +2670,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 
 /* The one event, on its own: a sheet from the bottom on a phone, a card in
    the middle on a computer. */
-.rn-evs{position:fixed;inset:0;z-index:1200;display:none;align-items:flex-end;justify-content:center;background:rgba(20,18,15,.5);}
+.rn-evs{position:fixed;inset:0;z-index:1200;display:none;align-items:flex-end;justify-content:center;background:var(--scrim);}
 .rn-evs.is-open{display:flex;}
 body.rn-evs-on{overflow:hidden;}
 .rn-evs-card{position:relative;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--cfa-white);border-radius:22px 22px 0 0;border-top:6px solid var(--ev);padding:20px 20px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.2);}
@@ -3384,7 +3387,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 /* ===== This iPad: Front / Back on a signed-out Right Now card (right-now.js; Tim, Oct 23 2026) ===== */
 .rn-side{flex:none;display:inline-flex;padding:3px;border-radius:999px;background:var(--cfa-soft);gap:2px;}
 .rn-side-btn{border:0;background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--text-secondary);cursor:pointer;white-space:nowrap;}
-.rn-side-btn.is-on{background:var(--cfa-navy);color:#fff;}
+.rn-side-btn.is-on{background:var(--text-primary);color:var(--cfa-white);}
 .rn-side-btn:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .rn-side-es{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:12px;opacity:.85;}
 @media (max-width:520px){ .rn-top.is-switch{flex-wrap:wrap;} .rn-top.is-switch .rn-kicker{flex-basis:100%;} .rn-side-btn{padding:6px 10px;} }
@@ -3862,7 +3865,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ap-hours .ap-in{width:90px;}
 body.ap-open{overflow:hidden;}
 .ap-layer{position:relative;z-index:1150;}
-.ap-scrim{position:fixed;inset:0;background:rgba(20,18,15,.5);}
+.ap-scrim{position:fixed;inset:0;background:var(--scrim);}
 .ap-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;
   padding:14px 18px calc(22px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;background:var(--cfa-bg);box-shadow:0 -10px 40px rgba(0,0,0,.25);}
 @media (min-width:700px){.ap-sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:20px;max-height:calc(100% - 48px);}}
@@ -3880,7 +3883,7 @@ body.ap-open{overflow:hidden;}
    like Our Team's, full height on a phone. Spanish shows on a kitchen team
    member's page (.is-boh) only. */
 .mp-layer{position:relative;z-index:1160;}
-.mp-scrim{position:fixed;inset:0;background:rgba(20,18,15,.5);}
+.mp-scrim{position:fixed;inset:0;background:var(--scrim);}
 .mp-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:600px;max-height:calc(100% - 10px - env(safe-area-inset-top,0px));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   padding:14px 18px calc(24px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0;background:var(--cfa-bg);box-shadow:0 -10px 40px rgba(0,0,0,.25);}
 @media (min-width:700px){.mp-sheet{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:20px;max-height:calc(100% - 48px);}}
@@ -4069,7 +4072,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .itip-body{flex:1;min-width:0;}
 .itip-title{font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.25;color:var(--text-primary);}
 .itip-text{margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--text-secondary);}
-.itip-ok{flex:none;align-self:center;border:0;border-radius:10px;padding:10px 14px;background:var(--cfa-red);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+.itip-ok{flex:none;align-self:center;border:0;border-radius:999px;padding:10px 14px;background:var(--cfa-red);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;}
 .itip-ok .es{color:rgba(255,255,255,.85);}
 
 /* ===== Hub (bottom-nav.js; Tim, Nov 23 2026) =====
@@ -4081,12 +4084,15 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
    phone, three from 900px (an iPad holds it on about one screen). */
 .hub{max-width:640px;margin:0 auto;}
 @media (min-width:900px){.hub{max-width:1180px;}}
+/* Opened at another page's address: its place stays empty until it can open, not Home first (page-links.js). */
+html.pl-wait .view.active{visibility:hidden;}
 .hub-head{margin:4px 2px 12px;}
 .hub-title{margin:0;font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.05;color:var(--text-primary);}
 .hub-title span{display:block;font-size:14px;font-style:italic;font-weight:500;color:var(--text-secondary);}
 .hub-top{margin-bottom:18px;}
 @media (min-width:640px){.hub-top{display:flex;align-items:center;gap:24px;}.hub-top .hub-head{margin:0;flex:none;}.hub-top .hub-search{flex:1;}}
 .hub-search{display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);color:var(--text-secondary);box-shadow:var(--card-shadow,none);}
+.hub-search input::-webkit-search-cancel-button{-webkit-appearance:none;}
 .hub-search:focus-within{border-color:var(--text-primary);}
 .hub-search input{flex:1;min-width:0;height:48px;border:0;background:transparent;font-family:var(--font-ui);font-size:16px;color:var(--text-primary);outline:none;}
 .hub-grp{margin-bottom:18px;}
@@ -4101,7 +4107,8 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-go:active{transform:scale(.97);}
 .hub-go-ic{position:relative;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--inset-strong);color:var(--cfa-navy);}
 .hub-go-ic .bnav-count{position:absolute;top:-5px;right:-7px;}
-.hub-go-lb{max-width:100%;font-size:12px;font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere;}
+.hub-go-lb{max-width:100%;font-size:12px;font-weight:700;line-height:1.15;letter-spacing:-.01em;text-align:center;}
+@media (max-width:389px){.hub-go{padding-left:0;padding-right:0;}.hub-go-lb{font-size:11px;}}   /* "Scoreboards" on one line on a small iPhone */
 /* An iPad and a computer: go-tos a little shorter, so the whole Hub fits one screen. */
 @media (min-width:900px){.hub-go{padding:10px 4px 9px;gap:6px;}.hub-go-ic{width:36px;height:36px;border-radius:11px;}.hub-top{margin-bottom:var(--sp-md);}.hub .hub-grp{margin-bottom:var(--sp-md);}}
 /* The groups: each one white card of rows, a page's line on what it is for
@@ -4125,7 +4132,7 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 .hub-row .hub-lb .bnav-badge{margin-left:4px;vertical-align:1px;}
 .hub-row .hub-ic{width:32px;height:32px;border-radius:9px;}
 .hub-row .hub-about{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.hub-chev{flex:none;font-size:20px;line-height:1;color:var(--text-tertiary);}
+.hub-chev{flex:none;display:inline-flex;color:var(--text-tertiary);}
 /* One line a page (A of the mock-ups): the name alone, a smaller icon;
    a search's results keep what the page is for (.is-full). */
 .hub-row:not(.is-full){min-height:44px;padding:6px 12px;gap:10px;}
@@ -4136,22 +4143,24 @@ body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
   .hub-cols .hub-row{min-height:48px;border-top:1px solid var(--inset-line);}
   .hub-cols .hub-row:nth-child(-n+2){border-top:0;}
   .hub-cols .hub-row:nth-child(odd){border-right:1px solid var(--inset-line);}
+  .hub-cols .hub-row:last-child:nth-child(odd){grid-column:1 / -1;border-right:0;}   /* no empty half */
   .hub-cols .hub-row .hub-lb{white-space:normal;line-height:1.15;}
+  .hub-cols .hub-es{display:block;margin-left:0;white-space:normal;}
   .hub-cols .hub-chev{display:none;}
 }
 .hub-hits{margin-bottom:18px;}
 /* The foot: Manage, Feedback and Dark mode, small. */
 .hub-foot{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px;}
-.hub-ft{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hub-ft{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .hub-ft svg{color:var(--cfa-navy);}
 .ny-ft svg{color:var(--warn-ink);}
 .ny-ft.is-bad svg{color:var(--bad-ink);}
 .ny-ft-n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#fff;font-size:var(--fs-label);font-weight:700;display:inline-grid;place-items:center;box-sizing:border-box;}
 .ny-ft.is-bad .ny-ft-n{background:var(--bad);}
-.hub-sw{position:relative;width:30px;height:18px;margin-left:2px;border-radius:9px;background:var(--inset-track);}
-.hub-sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--cfa-white);transition:transform .15s;}
-.hub-ft[aria-checked="true"] .hub-sw{background:var(--cfa-navy);}
-.hub-ft[aria-checked="true"] .hub-sw::after{transform:translateX(12px);}
+.hub-sw{position:relative;width:50px;height:30px;margin:0 -8px 0 2px;border-radius:999px;background:var(--inset-track);}
+.hub-sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--cfa-white);transition:transform .15s;}
+.hub-ft[aria-checked="true"] .hub-sw{background:var(--text-primary);}
+.hub-ft[aria-checked="true"] .hub-sw::after{transform:translateX(20px);}
 .hub-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--inset,var(--cfa-bg));color:var(--cfa-navy);}
 .hub-tx{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .hub-lb{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:700;line-height:1.2;}
@@ -4176,7 +4185,7 @@ body.cem-off .gx-cem-link{display:none !important;}
 .talent-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
 .talent-lb{font-size:16px;font-weight:700;line-height:1.2;}
 .talent-about{font-size:13px;color:var(--text-secondary);line-height:1.3;}
-.talent-go{flex:none;font-size:22px;color:var(--text-tertiary);}
+.talent-go{flex:none;display:inline-flex;color:var(--text-tertiary);}
 .hub-row:focus-visible,.hub-go:focus-visible,.hub-ft:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 /* Needs you (Tim, Dec 13 2026; needs-you.js): one row atop Hub while something waits on you, red on its
    edge when something is red now, amber when it only waits; the page is two groups of rows, Right now and
@@ -4534,6 +4543,7 @@ button.pf-line{width:100%;border-left:0;border-right:0;border-bottom:0;backgroun
 .pf-ico.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
 .pf-btn{flex:none;border:0;border-radius:20px;padding:6px 12px;background:var(--inset-strong);font:700 13px var(--font-ui);color:var(--cfa-navy);cursor:pointer;}
 .pf-btn.is-ink{background:var(--text-primary);color:var(--cfa-white);}
+.pf-foot > .ld-link{margin-left:-4px;}
 .pf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:4px 16px 12px;}
 .pf-end{justify-content:flex-end;padding:14px 0 0;}
 .pf-end .btn{width:auto;}
@@ -4620,7 +4630,7 @@ body.locked-out #hdrWaste{display:none !important;}
 
 /* The signed-out Home's welcome and how to sign in (right-now.js rnLockedExtraHtml). */
 .rn-welcome p{margin:6px 0 0;}
-.rn-welcome-go .ld-link{font-weight:700;}
+.rn-welcome-go .ld-link{margin-left:-4px;font-weight:700;}
 .rn-howto-steps{margin:8px 0 2px;padding-left:20px;display:grid;gap:9px;}
 .rn-howto-steps li{line-height:1.4;}
 .rn-howto-steps .es-line{display:block;}
@@ -4737,6 +4747,8 @@ body.locked-out #hdrWaste{display:none !important;}
 .hub-ring.is-sm{--sz:40px;--w:5px;}
 .hub-ring.is-sm > b{font-size:var(--fs-meta);}
 .hub-ring.is-sm > b small{display:none;}
+.hub-ring.rn-row-ring.is-wide{--sz:52px;}   /* "18/32" clear of the ring */
+.hub-ring.rn-row-ring.is-wide > b{font-size:var(--fs-label);}
 .hub-ring.is-lg{--sz:80px;--w:10px;}
 .hub-ring.is-lg > b{font-size:var(--fs-h2);}
 .hub-ring.is-good{--c:var(--good);}
@@ -4777,7 +4789,9 @@ body.locked-out #hdrWaste{display:none !important;}
 .rn-hero-ring{position:relative;z-index:1;}
 .hub-ring.rn-row-ring{--sz:44px;}
 .rn-row-ring > b svg{width:16px;height:16px;color:var(--cfa-navy);}
-.rn-box-val.has-ring{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+/* The ring sits at the right and takes no height, so every box's number is on one line. */
+.rn-box-val.has-ring{position:relative;align-self:stretch;padding-right:40px;}
+.rn-box-val.has-ring .hub-ring{--sz:32px;position:absolute;right:0;top:50%;transform:translateY(-50%);}
 .rn-new-day{align-items:center;}
 .rn-new-day .hub-ring{margin-left:auto;}
 .zr-h{position:relative;}
@@ -4915,6 +4929,11 @@ body.locked-out #hdrWaste{display:none !important;}
   #hdrWasteOf{display:none;}
   .hdr-reload{width:38px;height:38px;}
 }
+@media (max-width:340px){
+  .hdr-waste .hw-tube{display:none;}
+  .hdr-title h1{overflow:hidden;text-overflow:ellipsis;}
+  .hub-go-lb{letter-spacing:-.03em;}
+}
 @media (max-width:600px){
   /* The greeting is one line with the day beside it, where the logo was. */
   .home-welcome{margin-bottom:8px;column-gap:10px;}
@@ -4950,8 +4969,8 @@ body.locked-out #hdrWaste{display:none !important;}
   .rn-sec-aside{font-size:11.5px;letter-spacing:0;text-transform:none;}
   .rn-boxes{gap:8px;}
   .rn-box{gap:1px;padding:7px 10px 8px;border-radius:14px;}
-  .rn-box-name{gap:5px;font-size:13px;white-space:nowrap;}
-  .rn-box-name > span{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .rn-box-name{gap:5px;font-size:13px;}
+  .rn-box-name > span{min-width:0;}
   .rn-box-name svg{width:15px;height:15px;}
   .rn-box-val{margin-top:2px;}
   .rn-box-val b{font-size:21px;}
@@ -5032,7 +5051,7 @@ body.locked-out #hdrWaste{display:none !important;}
      across the two, side by side. */
   #homeView .rn-cols.is-one > .rn-col{display:contents;}
   #homeView .rn-cols.is-one > .rn-col > *{grid-column:auto;}
-  #homeView .rn-cols.is-one > .rn-col > .rn-edit,#homeView .rn-cols.is-one > .rn-col > .rn-cta,#homeView .rn-cols.is-one > .rn-col > .rn-new{grid-column:1 / -1;}
+  #homeView .rn-cols.is-one > .rn-col > .rn-cta,#homeView .rn-cols.is-one > .rn-col > .rn-new{grid-column:1 / -1;}
   #homeView .rn-sec-h{margin-top:0;}
   /* A little shorter inside, never smaller to read: rows, boxes and the
      PEA chips (five across in half the screen). */

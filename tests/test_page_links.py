@@ -83,6 +83,11 @@ class PageLinks(unittest.TestCase):
         # A page that needs a sign-in opens once the sign-in is known.
         self.assertIn('launchSetManager = async function', js)
         self.assertIn('acApplyStatus = function', js)
+        # Until then its place stays empty, not Home first; 3 s at most (Dec 2026).
+        page = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn("classList.add('pl-wait');setTimeout(function(){document.documentElement.classList.remove('pl-wait');},3000)", page)
+        self.assertIn('html.pl-wait .view.active{visibility:hidden;}', read('static', 'css', 'theme-cfa.css'))
+        self.assertIn("classList.remove('pl-wait')", js)
 
 
 if __name__ == '__main__':

@@ -189,9 +189,9 @@
     {key: 'changefund', group: 'Requests and orders', about: 'What to order from the bank, and the leaders’ emergency asks', ny: false,
       count: () => typeof chfOpenCount === 'function' ? chfOpenCount() : 0},
     {key: 'hospitality', group: 'Requests and orders', label: 'Hospitality order', about: 'Next month’s kits, and what the leaders asked for',
-      shown: () => can('hospitality') && typeof hsShown === 'function' && hsShown(), open: () => go('hospitality')},
+      shown: () => can('hospitality') && typeof hcAllowed === 'function' && hcAllowed(), open: () => go('hospitality')},
     {key: 'vendors', group: 'Requests and orders', about: 'Who to call for what’s broken', shown: () => can('vendors'), open: () => go('vendors')},
-    {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate'), open: () => go('celebrate')}
+    {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate') && typeof hcAllowed === 'function' && hcAllowed(), open: () => go('celebrate')}
   ];
   const adminShown = a => a.shown ? a.shown() : can(a.key);
   // Admin's counts for Needs you (needs-you.js): Points' To do, today.
@@ -266,7 +266,7 @@
   window.addEventListener('hub:kbclosed', placePill);
   // The kitchen's Spanish under the names, only where the screen is the kitchen's (Tim, Dec 15 2026;
   // the front stays English only): a kitchen iPad, or someone on the kitchen's floor alone today.
-  const kitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
+  const kitchenSide = window.hubKitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
 
   function barKey(view, items){
     if(items.includes(view)) return view;
@@ -431,8 +431,8 @@
   // it helps tell pages apart, and the Spanish only where the screen is the
   // kitchen's (FOH stays English only).
   function row(view, full){
-    const p = PAGES[view], n = badge(view), es = full || kitchenSide();
-    return `<button type="button" class="hub-row${full ? ' is-full' : ''}" data-hub-go="${view}"><span class="hub-ic">${svg(view, full ? 18 : 16)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${es ? `<i class="hub-es">${esc(p.es)}</i>` : ''}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+    const p = PAGES[view], n = badge(view), es = kitchenSide();
+    return `<button type="button" class="hub-row${full ? ' is-full' : ''}" data-hub-go="${view}"><span class="hub-ic">${svg(view, full ? 18 : 16)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${es ? `<i class="hub-es">${esc(p.es)}</i>` : ''}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">${svg('chev', 16)}</span></button>`;
   }
   function goTile(view){
     const n = badge(view);
@@ -458,7 +458,8 @@
     // Manage first among the go-tos for whoever opens it (Tim, Dec 19 2026:
     // "I personally need manage higher on the page"), so it sits right under
     // Find a page; the foot no longer repeats it.
-    const manageUp = can('manage') && !mine.includes('manage');
+    // Without a manager session it opens a PIN screen: a pill at the foot.
+    const manageUp = can('manage') && !mine.includes('manage') && typeof launchManager !== 'undefined' && !!launchManager;
     let gos = goTos(who, mine);
     if(manageUp){ gos = ['manage'].concat(gos.filter(v => v !== 'manage')); if(gos.length > (GOTO_N[who] || 8)){ const drop = gos.map(v => !GOTOS_PINNED.includes(v)).lastIndexOf(true); gos.splice(drop > 0 ? drop : gos.length - 1, 1); } }
     if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos${es ? ' <i>Lo de siempre</i>' : ''}</h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
@@ -472,6 +473,7 @@
     // Needs you (needs-you.js): a pill here only while something waits.
     if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();
     if(can('forms')) foot += `<button type="button" class="hub-ft" data-hub-feedback>${svg('chat', 17)}<span>Feedback</span></button>`;
+    if(can('manage') && who !== 'locked' && !manageUp) foot += `<button type="button" class="hub-ft" data-hub-go="manage">${svg('manage', 17)}<span>${esc(PAGES.manage.label)}</span></button>`;
     foot += `<button type="button" class="hub-ft" data-hub-theme role="switch" aria-checked="${dark}">${svg('moon', 17)}<span>Dark mode</span><span class="hub-sw" aria-hidden="true"></span></button>`;
     html += `<div class="hub-foot">${foot}</div>`;
     return html;
@@ -501,7 +503,7 @@
     const root = document.getElementById('hubRoot');
     if(!root) return;
     if(!root.querySelector('.hub-search')){
-      root.innerHTML = `<div class="hub-top"><div class="hub-head"><h2 class="hub-title">Hub <span>Todo</span></h2></div>
+      root.innerHTML = `<div class="hub-top"><div class="hub-head"><h2 class="hub-title">Hub <span id="hubTitleEs"></span></h2></div>
         <label class="hub-search">${svg('search', 18)}<input type="search" id="hubSearch" placeholder="Find a page" aria-label="Find a page" autocomplete="off" enterkeyhint="go"></label></div>
         <div class="hub-list" id="hubList"></div>`;
       const input = root.querySelector('#hubSearch');
@@ -526,6 +528,7 @@
     }
     const input = root.querySelector('#hubSearch');
     if(input.value !== query) input.value = query;
+    root.querySelector('#hubTitleEs').textContent = kitchenSide() ? PAGES.hub.es : '';
     document.getElementById('hubList').innerHTML = hubList();
   }
 
@@ -803,9 +806,9 @@
       return;
     }
     root.classList.remove('tc');
-    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent${kitchenSide() ? ' <span>Talento</span>' : ''}</h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
-      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
+      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">${svg('chev', 18)}</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }
   document.addEventListener('click', e => {
@@ -825,11 +828,11 @@
     const root = document.getElementById('adminRoot');
     if(!root) return;
     const rows = ADMIN.filter(adminShown), groups = [...new Set(rows.map(a => a.group))];
-    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Admin <span>Administración</span></h2></div>
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Admin${kitchenSide() ? ' <span>Administración</span>' : ''}</h2></div>
       <p class="talent-sub">Records and orders the Admin Team keeps.</p>
       ${groups.length ? groups.map(g => `<h3 class="hub-h admin-h">${esc(g)}</h3><div class="talent-list">${rows.filter(a => a.group === g).map(a => {
         const n = a.count ? a.count() : 0;
-        return `<button type="button" class="talent-row" data-admin="${a.key}"><span class="hub-ic">${svg(a.icon || a.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(a.label || PAGES[a.key].label)}</span><span class="talent-about">${esc(a.about || PAGES[a.key].about)}</span></span>${n ? `<span class="admin-count">${n}</span>` : '<span class="talent-go" aria-hidden="true">›</span>'}</button>`;
+        return `<button type="button" class="talent-row" data-admin="${a.key}"><span class="hub-ic">${svg(a.icon || a.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(a.label || PAGES[a.key].label)}</span><span class="talent-about">${esc(a.about || PAGES[a.key].about)}</span></span>${n ? `<span class="admin-count${a.key === 'changefund' ? ' is-bad' : ''}">${n}</span>` : ''}<span class="talent-go" aria-hidden="true">${svg('chev', 18)}</span></button>`;
       }).join('')}</div>`).join('') : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }
   window.renderAdmin = renderAdmin;
@@ -866,17 +869,18 @@
   }
   // Who's holding the device can change without a page opening: a sign-in,
   // the manager PIN, the iPad's Front / Back switch.
+  const redraw = () => { const v = currentView(); if(v === 'hub') renderHub(); else if(v === 'talent') renderTalent(); else if(v === 'admin') renderAdmin(); };
   ['siRender', 'rnSetDeviceSide'].forEach(name => {
     const f = window[name];
     if(typeof f !== 'function') return;
-    window[name] = function(){ const out = f.apply(this, arguments); sync(); if(currentView() === 'hub') renderHub(); return out; };
+    window[name] = function(){ const out = f.apply(this, arguments); sync(); redraw(); return out; };
   });
   if(typeof launchSetManager === 'function'){
     const set0 = launchSetManager;
     launchSetManager = async function(){
       const out = await set0.apply(this, arguments);
       sync();
-      if(currentView() === 'hub') renderHub();
+      redraw();
       return out;
     };
   }

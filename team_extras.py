@@ -565,4 +565,10 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
             out['credit'] = credit_summary([r for r in credit.values() if r.get('key') == k], year)
         if (p['role'] == 'admin') if p.get('seen') else can_decide():
             out['toReview'] = sum(1 for r in credit.values() if r.get('status') == 'pending' and r.get('key') != k)
+        # Home's day count reads the one training answer, as page_for does.
+        if training_of:
+            try:
+                out['training'] = training_of(p['name'])
+            except Exception as e:
+                print(f'[ME] training not read: {type(e).__name__}')
         return no_store(jsonify(out))
