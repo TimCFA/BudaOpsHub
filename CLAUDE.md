@@ -1805,7 +1805,7 @@ team lead facing one and move the ordering piece to the admin tab"):
 Admin → Change Fund (`/admin/change-fund`, a manager session: directors,
 the manager PIN, the Admin Team) holds the change order for the bank as it
 was (safe-order.js `renderSafeOrder`, its build-tos, Copy order, Mark as
-ordered). The Safe Count keeps one card at its top for Team Leads and up
+ordered). The Safe Count keeps one row for Team Leads and up
 (`renderSafeOrderStatus`): the order on its way as one line of what's
 coming with It arrived (one that arrived shows two days), and a small
 "Short on change? Ask for an emergency order" (change-fund.js, prefix
@@ -1826,8 +1826,11 @@ count, the last three counts (the rest a tap away) and the ask; while
 counting on a phone, the form alone down to Submit with no scrolling: the
 four counts as one slim row, coin four across, bills three across, the tills
 said beside the total, the note behind "+ Add a note". A bigger screen keeps
-the log under the form. The change fund card is on top only while an order
-is on its way or was asked for, else one quiet line at the foot. English
+the log under the form. The change fund is one row under the four counts, only while an
+order is on its way (or came in the last two days) or was asked for: the day,
+what's coming and It arrived, a tap on the words for who ordered it
+(`soRowHtml`, `.chf-row`; Tim, Dec 24 2026: the card "takes up most of the
+screen"; he picked the row under the counts over on top). The way to ask is always one quiet line at the foot. English
 only. Tests: `tests/test_change_fund.py`, `tests/test_safe_order.py`,
 `tests/test_safe_counted_by.py`, `tests/test_safe_count_one_screen.py`.
 

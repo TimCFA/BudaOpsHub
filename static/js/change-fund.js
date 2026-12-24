@@ -2,7 +2,7 @@
 // "Team leads ... should have a small request button if we are short on
 // change fund and need an emergency order." The ordering itself moved to
 // Admin → Change Fund (safe-order.js renderSafeOrder); a Team Lead's Safe
-// Count page keeps one card at its top (renderSafeOrderStatus) with the
+// Count page keeps one row under the counts (renderSafeOrderStatus) with the
 // order on its way and, here, the ask:
 //  - nothing asked: one small line, "Short on change? Ask for an emergency
 //    order", which opens what's short (chips, optional) and a line of note;
@@ -111,39 +111,34 @@ async function chfAnswerOpen(){
 window.chfAnswerOpen = chfAnswerOpen;
 
 // ----- The Safe Count page: under the order on its way -----
+// The way to ask sits at the page's foot (safe-count.css): one quiet line, or its form.
+function chfFoot(html, bare){ return `<section class="chf-card is-foot${bare ? ' is-bare' : ''}"><div class="chf-kicker">Change fund</div>${html}</section>`; }
 function chfLeadHtml(o){
   if(!chfMayAsk()) return '';
   if(typeof vaActive === 'function' && vaActive()) return '';
   const open = chfOpen();
   if(open){
     const mine = open.by && open.by === chfMe();
-    return `<div class="chf-ask is-open">
-      <span class="chf-ask-ic" aria-hidden="true">${chfIcon('alert')}</span>
-      <span class="chf-ask-tx"><b>Emergency order asked for</b><small>${chfEsc(mine ? 'You' : open.by || 'A leader')} asked ${chfEsc(chfWhen(open.at))}${open.short && open.short.length ? ` · ${chfEsc(chfShortText(open))}` : ''}. ${o && o.manager ? 'Waiting on an order.' : 'The Admin Team has it.'}</small>${open.note ? `<small class="chf-note">${chfEsc(open.note)}</small>` : ''}</span>
-      ${mine ? '<button type="button" class="chf-link" data-chf-withdraw="' + chfEsc(open.id) + '">Take it back</button>' : ''}
-      ${o && o.manager ? '<button type="button" class="chf-link" data-chf-admin>Open Change Fund</button>' : ''}
-    </div>`;
+    return `<section class="chf-row is-ask"><div class="chf-row-t">
+      <b>Emergency order asked for</b>
+      <small>${chfEsc(mine ? 'You' : open.by || 'A leader')} asked ${chfEsc(chfWhen(open.at))}${open.short && open.short.length ? ` · ${chfEsc(chfShortText(open))}` : ''}</small>${open.note ? `<small class="chf-note">${chfEsc(open.note)}</small>` : ''}</div>
+      ${o && o.manager ? '<button type="button" class="chf-got" data-chf-admin>Open</button>' : mine ? '<button type="button" class="chf-got" data-chf-withdraw="' + chfEsc(open.id) + '">Take it back</button>' : ''}
+    </section>`;
   }
   // Answered in the last two days: say how (an order then shows above).
   const last = chfAsks[0];
-  const said = last && last.status === 'handled' ? `<div class="chf-ask is-done"><span class="chf-ask-ic" aria-hidden="true">${chfIcon('check')}</span><span class="chf-ask-tx"><b>Emergency ask handled</b><small>${chfEsc(last.closedBy || 'The Admin Team')}${last.closeNote ? `: ${chfEsc(last.closeNote)}` : ''}</small></span></div>` : '';
-  if(o && o.manager) return said + '<button type="button" class="chf-small" data-chf-admin>Change fund order <span aria-hidden="true">›</span></button>';
-  if(!chfForm) return said + `<button type="button" class="chf-small" data-chf-start>Short on change? Ask for an emergency order <span aria-hidden="true">›</span></button>`;
-  return said + `<div class="chf-form">
+  const said = last && last.status === 'handled' ? `<section class="chf-row is-in"><div class="chf-row-t"><b>Emergency ask handled</b><small>${chfEsc(last.closedBy || 'The Admin Team')}${last.closeNote ? `: ${chfEsc(last.closeNote)}` : ''}</small></div></section>` : '';
+  if(o && o.manager) return said + chfFoot('<button type="button" class="chf-small" data-chf-admin>Change fund order <span aria-hidden="true">›</span></button>', true);
+  if(!chfForm) return said + chfFoot(`<button type="button" class="chf-small" data-chf-start>Short on change? Ask for an emergency order <span aria-hidden="true">›</span></button>`, true);
+  return said + chfFoot(`<div class="chf-form">
     <p class="chf-q">What’s running short?</p>
     <div class="chf-chips" role="group" aria-label="What's running short">${CHF_ITEMS.map(([k, label]) => `<button type="button" class="chf-chip${chfForm.short.has(k) ? ' is-on' : ''}" data-chf-short="${k}" aria-pressed="${chfForm.short.has(k)}">${label}</button>`).join('')}</div>
     <label class="chf-field">Anything to add <input type="text" data-chf-note maxlength="200" value="${chfEsc(chfForm.note)}" placeholder="Optional, e.g. out of $1s by lunch"></label>
     <p class="chf-help">It goes to the top of the Admin Team’s list${o && o.coming ? ', beside the order already on its way' : ''}.</p>
     <div class="chf-go"><button type="button" class="chf-link" data-chf-cancel>Cancel</button><button type="button" class="btn btn-primary" data-chf-send>Ask for an emergency order</button></div>
-  </div>`;
+  </div>`);
 }
 window.chfLeadHtml = chfLeadHtml;
-
-const CHF_ICONS = {
-  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
-  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>'
-};
-function chfIcon(k){ return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CHF_ICONS[k]}</svg>`; }
 
 // ----- Admin → Change Fund: the ask waiting, over the order -----
 function chfRenderAdmin(){
