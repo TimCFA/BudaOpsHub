@@ -29,7 +29,7 @@ BASELINE = {
     'form-board.css': (10, 12),
     'hospitality.css': (1, 3),
     'huddle.css': (19, 23),
-    'leaderboards.css': (7, 4),
+    'leaderboards.css': (6, 4),
     'main.css': (100, 120),
     'my-points.css': (2, 2),
     'our-why.css': (6, 5),

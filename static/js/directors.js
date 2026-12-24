@@ -389,7 +389,7 @@ function dirRender(){
     const rep = {dates: getWeekDays(lrWeekOffset).map(d => d.date)};
     const sub = lrHeadHtml(rep).replace(/^<p class="dir-sub">/, '').replace(/<\/p>$/, '');
     const pick = dirPickHtml('lrWeekPick', 'Week', LR_WEEKS.map(w => ({value: w.offset, on: lrWeekOffset === w.offset, label: w.label, attr: `data-lr-week="${w.offset}"`})));
-    root.innerHTML = `${dirHeadHtml('Weekly report', sub, pick, [{attr: 'data-lr-copy', label: 'Copy report'}, {attr: 'data-lr-pdf', label: 'PDF'}])}${nav}${lrBodyHtml()}`;
+    root.innerHTML = `${dirHeadHtml('Directors', `Weekly report · ${sub}`, pick, [{attr: 'data-lr-copy', label: 'Copy report'}, {attr: 'data-lr-pdf', label: 'PDF'}])}${nav}${lrBodyHtml()}`;
     return;
   }
   if(peopleOn){
@@ -398,7 +398,7 @@ function dirRender(){
     const b = ldQuarterBounds(ldQuarterOn());
     const sub = profile ? `${escapeHtml(b.label)} · ${escapeHtml(b.span)}` : 'PEA development';
     const share = ldOpen ? [{attr: 'data-ld-copy', label: 'Copy profile'}] : (typeof ldiCardHtml === 'function' ? [{attr: 'data-ldi-open', label: ldiOpen ? 'Close import' : 'Bring notes in'}] : []);
-    root.innerHTML = `${dirHeadHtml('People', sub, dirQuarterSelect(), share)}${profile ? '' : nav + dirPeopleChipsHtml()}${body}`;
+    root.innerHTML = `${dirHeadHtml('Directors', `People · ${sub}`, dirQuarterSelect(), share)}${profile ? '' : nav + dirPeopleChipsHtml()}${body}`;
     return;
   }
   const hasRoster = dates.some(iso => fohRoster[iso] && fohRoster[iso].length);
@@ -460,12 +460,12 @@ function dirRender(){
   if(nums.forecast) numParts.push(`<div class="dir-num"><span>Forecast, ${nums.forecast.days} days</span><b>${escapeHtml(fcMoney(nums.forecast.sales))}</b><small>${nums.forecast.vsLastYear != null ? `${escapeHtml(fcPctFmt(nums.forecast.vsLastYear))} vs last year` : 'the Forecast tab’s baseline'}</small></div>`);
   if(nums.track) numParts.push(`<div class="dir-num"><span>Sent forecasts</span><b>${nums.track.accuracy.toFixed(1)}%</b><small>${nums.track.days} days scored · ${nums.track.bias > 1 ? 'runs high' : nums.track.bias < -1 ? 'runs low' : 'no lean'}</small></div>`);
   if(nums.waste) numParts.push(`<div class="dir-num"><span>Waste last week</span><b>${nums.waste.under} of ${nums.waste.days}</b><small>days under $${nums.waste.limit}</small></div>`);
-  if(nums.orders != null) numParts.push(`<div class="dir-num"><span>Uniform orders open</span><b>${nums.orders}</b><small>Forms → Uniform orders</small></div>`);
+  if(nums.orders != null) numParts.push(`<div class="dir-num"><span>Uniform orders open</span><b>${nums.orders}</b><small>Forms → Uniform Orders</small></div>`);
 
   const weekPick = dirPickHtml('dirWeekPick', 'Week', [{value: 0, on: dirWeekOffset === 0, label: 'This week', attr: 'data-dir-week="0"'}, {value: 1, on: dirWeekOffset === 1, label: 'Next week', attr: 'data-dir-week="1"'}]);
   const fold = (title, body, note) => `<details class="dir-fold"><summary>${title}${note ? ` <span>${note}</span>` : ''}</summary><div class="dir-fold-body">${body}</div></details>`;
   root.innerHTML = `
-    ${dirHeadHtml('Brief', `${escapeHtml(dirDay(dates[0]))} – ${escapeHtml(dirDay(dates[dates.length - 1]))}`, weekPick, [{attr: 'data-dir-copy', label: 'Copy brief'}, {attr: 'data-dir-pdf', label: 'PDF'}])}
+    ${dirHeadHtml('Directors', `Brief · ${escapeHtml(dirDay(dates[0]))} – ${escapeHtml(dirDay(dates[dates.length - 1]))}`, weekPick, [{attr: 'data-dir-copy', label: 'Copy brief'}, {attr: 'data-dir-pdf', label: 'PDF'}])}
     ${nav}
     ${!hasRoster ? `<p class="dir-empty">No roster for this week yet. Import the week's HotSchedules CSV in Manage → Uploads and the days fill in.</p>` : ''}
     <section class="dir-card dir-needs-card"><h3>This week needs you</h3>${needsHtml}</section>

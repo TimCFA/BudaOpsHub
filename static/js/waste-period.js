@@ -356,7 +356,7 @@ function wpViewHtml(S, range){
   }
   const list = Object.values(S.items).map(it => {
     const p = wasteItemFor({prodId: it.prodId, name: it.name, unit: it.unit});
-    return {label: p.name || it.name, value: it.cost, dot: typeof wasteItemColor === 'function' ? wasteItemColor(p) : '', sub: `${Math.round(it.qty * 100) / 100} ${p.unit || it.unit || ''}`.trim(), es: wpSide !== 'foh' && p.es ? p.es : ''};
+    return {label: p.name || it.name, value: it.cost, dot: typeof wasteItemColor === 'function' ? wasteItemColor(p) : '', sub: `${Math.round(it.qty * 100) / 100} ${(p.unit || it.unit || '').replace(/^portion$/, it.qty === 1 ? 'portion' : 'portions')}`.trim(), es: wpSide !== 'foh' && p.es ? p.es : ''};
   }).sort((a, b) => b.value - a.value);
   return wpRowsHtml(list, total, {cut: true});
 }

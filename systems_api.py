@@ -269,7 +269,7 @@ GOAL = 0.9
 KPI_SYSTEMS = (
     ('waste', 'Waste logged by its deadlines'),
     ('timers', 'Timers reset on time'),
-    ('zones', 'Zone resets done by their hand-off'),
+    ('zones', 'Zone resets done by their handoff'),
 )
 DAILY_BACK = 85          # days worked out again each night (inside the 90 the waste log keeps)
 TICKS_HELD = 13          # zone ticks are kept 14 days (list_tally.KEEP_DAYS); one spare

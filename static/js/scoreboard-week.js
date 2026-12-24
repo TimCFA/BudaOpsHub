@@ -308,7 +308,13 @@ function sbwRender(){
 // Opening the page (navigation.js). The simplified site has the Waste
 // panel only, so there's nothing to add up there.
 let sbwChosen = false;      // a tab was tapped: keep it
+let sbwWanted = '';         // the address's board, until the sign-in lets it open
+function sbwWant(board){ if(SB_BOARDS.includes(board)) sbwWanted = board; }
 function sbwActivate(opened){
+  if(sbwWanted && !sbwChosen && sbBoardsShown().includes(sbwWanted)){
+    if(sbwPanel() !== sbwWanted) sbShowPanel(sbwWanted);
+    sbwChosen = true;
+  }
   if(typeof launchIsOn === 'function' && launchIsOn()){ sbwHead(); return; }
   // The page opened while the simplified site was still on (before the
   // manager session was known) sits on Waste: a director starts on This week.

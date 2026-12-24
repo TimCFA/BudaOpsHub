@@ -24,6 +24,7 @@ let apSheet = null;         // the sheet open: {kind: 'credit' | 'mine', ...}
 let apBusy = false;
 const AP_MINE_EVERY = 5 * 60 * 1000;
 const AP_ICON_SHIRT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5L3 6.5l2 4.5 3-1.2V21h8V9.8l3 1.2 2-4.5-5-3c-.6 1.5-2.1 2.4-4 2.4S8.6 5 8 3.5z"/></svg>';
+const AP_ICON_CAMERA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const AP_ICON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 const apMoney = n => '$' + (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace(/\.00$/, '');
@@ -270,7 +271,7 @@ function apCreditSheet(m){
       <label>Amount<input class="ap-in" type="number" name="amount" min="0.01" max="500" step="0.01" inputmode="decimal" required value="${escapeHtml(f.amount)}"></label>
       <label>Receipt date<input class="ap-in" type="date" name="date" max="${escapeHtml(today)}" required value="${escapeHtml(f.date)}"></label>
       <label>What it was for<input class="ap-in" type="text" name="note" maxlength="400" placeholder="Two jackets, black pants" value="${escapeHtml(f.note)}"></label>
-      <label class="btn btn-ghost ap-photo">${AP_ICON_SHIRT}<span>${f.photo ? 'Receipt added. Replace' : 'Photo of the receipt'}</span><input type="file" accept="image/*" capture="environment" data-ap-photo hidden></label>
+      <label class="btn btn-ghost ap-photo">${AP_ICON_CAMERA}<span>${f.photo ? 'Receipt added. Replace' : 'Photo of the receipt'}</span><input type="file" accept="image/*" capture="environment" data-ap-photo hidden></label>
       ${f.photo ? `<img class="ap-preview" src="${escapeHtml(f.photo)}" alt="The receipt">` : '<small class="ap-sub">A photo of the receipt is required; it’s kept on file for expense reports.</small>'}
       <button type="submit" class="btn btn-primary" ${f.photo && !apBusy ? '' : 'disabled'}>Send to the admin team</button>
     </form>`;

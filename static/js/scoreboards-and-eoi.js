@@ -6,7 +6,7 @@ function renderGXScoreboard(){
   const wigContainer = document.getElementById('gxWigMetrics');
   wigContainer.innerHTML = Object.entries(gxData.wig).map(([key, metric]) => `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(metric.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(metric.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(metric.label)}</div>
     </div>
   `).join('');
@@ -14,7 +14,7 @@ function renderGXScoreboard(){
   const dtContainer = document.getElementById('gxDtMetrics');
   dtContainer.innerHTML = Object.entries(gxData.dt).map(([key, metric]) => `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(metric.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(metric.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(metric.label)}</div>
     </div>
   `).join('');
@@ -24,23 +24,23 @@ function renderGXScoreboard(){
   const satPct = parseFloat(gxData.satisfaction.highlySatisfied.value) || 0;
   satisfactionContainer.innerHTML = `
     <div style="margin-bottom:8px;">
-      <div class="gx-satisfaction-ring" style="background:conic-gradient(#004F71 ${satPct}%, #EBE4D8 ${satPct}%);">
+      <div class="gx-satisfaction-ring" style="--gx-ring:${satPct}%">
         <div class="gx-satisfaction-ring-inner">
-          <div class="gx-satisfaction-ring-value">${escapeHtml(gxData.satisfaction.highlySatisfied.value)}</div>
+          <div class="gx-satisfaction-ring-value">${escapeHtml(gxData.satisfaction.highlySatisfied.value || '—')}</div>
           <div class="gx-satisfaction-ring-label">Highly Satisfied</div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.top5Satisfied.value)}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.top5Satisfied.value || '—')}</div>
           <div class="gx-metric-label">Top 5%</div>
         </div>
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.notSatisfied.value)}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.notSatisfied.value || '—')}</div>
           <div class="gx-metric-label">% Not Satisfied</div>
         </div>
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.foodSafety.value)}${fsTier ? `<span class="gx-fs-tier is-${escapeHtml(fsTier.key)}">${escapeHtml(fsTier.label)}</span>` : ''}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.foodSafety.value || '—')}${fsTier ? `<span class="gx-fs-tier is-${escapeHtml(fsTier.key)}">${escapeHtml(fsTier.label)}</span>` : ''}</div>
           <div class="gx-metric-label">Food Safety</div>
         </div>
       </div>
@@ -52,11 +52,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -66,11 +66,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -80,11 +80,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -95,7 +95,7 @@ function renderGXScoreboard(){
   const secondMileContainer = document.getElementById('gxSecondMileMetrics');
   secondMileContainer.innerHTML = uploadedShop ? '' : `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.secondMile.smartShopScore.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.secondMile.smartShopScore.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.secondMile.smartShopScore.label)}</div>
     </div>
   `;
@@ -106,11 +106,11 @@ function renderGXScoreboard(){
   const teamContainer = document.getElementById('gxTeamMetrics');
   teamContainer.innerHTML = `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.attentiveCourteous.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.teamMembers.attentiveCourteous.label)}</div>
     </div>
     ${uploadedShop ? '' : `<div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.smartShopScore.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.smartShopScore.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.teamMembers.smartShopScore.label)}</div>
     </div>`}
   `;

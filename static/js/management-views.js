@@ -6,7 +6,7 @@ function renderLXScoreboard(){
     <div class="pillar-card" style="--pillar-color:${style.color};--pillar-tint:${style.tint};">
       <div class="pillar-header" onclick="togglePillar(${idx})">
         <div class="pillar-title"><span class="pillar-icon" aria-hidden="true">${idx + 1}</span>${escapeHtml(pillar.title)}</div>
-        <div class="pillar-toggle" id="toggle-${idx}">▼</div>
+        <div class="pillar-toggle" id="toggle-${idx}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
       </div>
       <div class="pillar-content" id="content-${idx}">
         <div class="pillar-section">
@@ -53,7 +53,7 @@ function renderLXScoreboard(){
           <td class="metric-name">${escapeHtml(m.name)}</td>
           <td>${escapeHtml(m.standard)}</td>
           <td><span class="metric-value">${escapeHtml(m.value || '—')}</span></td>
-          <td><span class="rating-badge rating-${escapeHtml(m.rating)}">${ratingIcons[m.rating]} ${['Below', 'Meets', 'Exceeding'][m.rating - 1]}</span></td>
+          <td>${lxBadge(String(m.value || '').trim() ? m.rating : null)}</td>
         </tr>
       `).join('')}
     </tbody>

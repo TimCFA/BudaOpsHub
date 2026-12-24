@@ -14,18 +14,17 @@
 .cel-kind{font-weight:700;color:var(--cfa-navy);white-space:nowrap;}
 .cel-kind svg{vertical-align:-2px;margin-right:3px;}
 .cel-how-line{font-size:13px;color:var(--good-ink);margin-top:2px;line-height:1.35;}
-.cel-kind.is-bday{color:var(--cfa-red);}
 .cel-now{color:var(--cfa-red);}
-.cel-act{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 12px;border:0;border-radius:11px;background:var(--inset-strong);color:var(--cfa-navy);font:700 13.5px var(--font-ui);white-space:nowrap;cursor:pointer;}
+.cel-act{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:var(--inset-strong);color:var(--cfa-navy);font:700 13.5px var(--font-ui);white-space:nowrap;cursor:pointer;}
 .cel-act.is-red{background:var(--cfa-red);color:#fff;}
 .cel-act.is-done{background:var(--good-fill);color:var(--good-ink);}
 .cel-act:focus-visible,.cel-give:focus-visible,.cel-shout-x:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
-.cel-give{margin-left:auto;min-height:32px;padding:0 4px;border:0;background:none;color:var(--cfa-red);font:700 14px var(--font-ui);letter-spacing:0;text-transform:none;cursor:pointer;}
+.cel-give{margin:-10px 0 -10px auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--cfa-red);font:700 14px var(--font-ui);letter-spacing:0;text-transform:none;cursor:pointer;}
 .cel-shout{padding:12px 16px;border-top:1px solid var(--border);}
 .tr-eyebrow + .cel-shout{border-top:0;}
 .cel-shout-top{display:flex;align-items:center;gap:12px;}
 .cel-shout-text{margin:8px 0 0;font-size:15px;line-height:1.45;color:var(--text-primary);}
-.cel-shout-x{margin-top:4px;padding:4px 0;border:0;background:none;color:var(--text-tertiary);font:600 12.5px var(--font-ui);cursor:pointer;}
+.cel-shout-x{min-height:44px;padding:0;border:0;background:none;color:var(--text-tertiary);font:600 12.5px var(--font-ui);cursor:pointer;}
 .cel-det{padding:10px 16px;border-top:1px solid var(--border);font-size:14px;}
 .tr-eyebrow + .cel-det{border-top:0;}
 .cel-det summary{cursor:pointer;color:var(--text-primary);}
@@ -35,3 +34,4 @@
 .tr-dec.is-3{flex-direction:row;}
 .tr-dec.is-3 .tr-dec-b{flex:1;align-items:center;text-align:center;}
 .cel-how{display:grid;grid-template-columns:1fr 1fr;}
+@media (max-width:389px){ .cel-row{gap:8px;padding:12px;} .cel-kind{white-space:normal;} .cel-act{padding:0 10px;font-size:13px;} }

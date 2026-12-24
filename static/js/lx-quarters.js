@@ -143,7 +143,7 @@ function lxYtdHtml(){
     const met = rated.filter(c => c.rating >= 2).length;
     return `<tr>
       <td class="metric-name">${escapeHtml(m.name)}<small class="lxq-src">${escapeHtml(m.standard)}</small></td>
-      ${cells.map(c => { const r = c && c.rating && String(c.value || '').trim() ? c.rating : null; return `<td class="lxq-cell ${r ? `is-r${r}` : ''}">${c && c.value ? escapeHtml(c.value) : '—'}${r ? `<small>${LX_ICON[r]} ${LX_STATUS[r]}</small>` : ''}</td>`; }).join('')}
+      ${cells.map((c, i) => { const r = c && c.rating && String(c.value || '').trim() ? c.rating : null; return `<td class="lxq-cell ${r ? `is-r${r}` : ''}" data-q="${qs[i].slice(5)}">${c && c.value ? escapeHtml(c.value) : '—'}${r ? `<small>${LX_ICON[r]} ${LX_STATUS[r]}</small>` : ''}</td>`; }).join('')}
       <td class="lxq-met">${rated.length ? `<b>${met} of ${rated.length}</b><small>met</small>` : '—'}</td>
     </tr>`;
   }).join('');

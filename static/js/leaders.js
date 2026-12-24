@@ -303,15 +303,12 @@ const ldStatusText = {done: 'Hit the goal', pace: 'On pace', behind: 'Behind pac
 
 function ldStatusChip(status, text){ return `<span class="ld-status is-${status}">${status === 'done' ? LD_ICON_TROPHY : ''}${escapeHtml(text || ldStatusText[status])}</span>`; }
 
-// A ring with the count inside: count of goal.
+// The hub's ring (theme-cfa.css .hub-ring) with the count inside.
 function ldRing(count, goal, status, size){
-  const r = 26, c = 2 * Math.PI * r, pct = Math.min(1, goal ? count / goal : 0);
-  return `<svg class="ld-ring is-${status}" viewBox="0 0 64 64" width="${size || 72}" height="${size || 72}" role="img" aria-label="${count} of ${goal}">
-    <circle cx="32" cy="32" r="${r}" class="ld-ring-track"/>
-    <circle cx="32" cy="32" r="${r}" class="ld-ring-fill" stroke-dasharray="${(pct * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>
-    <text x="32" y="32" class="ld-ring-n">${count}</text><text x="32" y="44" class="ld-ring-of">of ${goal}</text></svg>`;
+  const pct = Math.min(100, goal ? Math.round(count / goal * 100) : 0);
+  return `<span class="hub-ring ${size > 80 ? 'is-lg' : ''} ${status === 'done' ? 'is-good' : status === 'behind' ? 'is-bad' : ''}" style="--p:${pct}" role="img" aria-label="${count} of ${goal}"><b>${count}<small>/${goal}</small></b></span>`;
 }
-// One pip per PEA toward the goal.
+// One pip per PEA toward the goal (Raters, team-pea.js).
 function ldPips(count, goal){ return `<div class="ld-pips" aria-hidden="true">${Array.from({length: goal}, (_, i) => `<i class="${i < count ? 'on' : ''}"></i>`).join('')}${count > goal ? `<b>+${count - goal}</b>` : ''}</div>`; }
 function ldPaceText(L, S){
   if(L.status === 'done') return `${L.count} of ${L.goal}${L.count > L.goal ? `, ${L.count - L.goal} over` : ''}. Goal met.`;
@@ -360,7 +357,6 @@ function ldBriefLines(){
 function ldLeaderCard(L, S){
   return `<button type="button" class="ld-card is-${L.status}" data-ld-open="${escapeHtml(L.name)}">
     <div class="ld-card-top">${ldRing(L.count, L.goal, L.status, 64)}<div class="ld-card-name"><b>${escapeHtml(ldShort(L.name))}</b><span>${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')}</span>${ldStatusChip(L.status)}</div></div>
-    ${ldPips(L.count, L.goal)}
     <div class="ld-card-meta"><span>${L.last ? `Last PEA ${escapeHtml(ldDate(L.last))}` : 'No director PEA this quarter'}</span>${L.streak > 1 ? `<span class="ld-streak">${LD_ICON_FLAME}${L.streak}-week streak</span>` : ''}${Object.keys(L.byDirector).length > 1 ? `<span>${escapeHtml(ldByDirectorText(L.byDirector))}</span>` : ''}${L.notes ? `<span>${ldPlural(L.notes, 'note')}</span>` : ''}</div>
     ${L.focus.length ? `<div class="ld-card-focus"><b>Focus</b> ${escapeHtml(L.focus[0])}${L.focus.length > 1 ? ` (+${L.focus.length - 1})` : ''}</div>` : ''}
   </button>`;
@@ -425,11 +421,11 @@ function ldProfileHtml(){
   if(curM) months += '</ul>';
 
   return `
-    <button type="button" class="ld-back" data-ld-back>← People</button>
+    <button type="button" class="ld-back" data-ld-back><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>People</button>
     <section class="dir-card ld-profile">
       <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')} · ${escapeHtml(S.quarter.label)}</p></div>${ldStatusChip(L.status)}</div>
       <div class="ld-score">
-        <div class="ld-score-ring">${ldRing(L.count, L.goal, L.status, 108)}<p>${escapeHtml(ldPaceText(L, S))}${L.others ? ` <span class="dir-muted">Plus ${ldPlural(L.others, 'PEA')} from leaders, not counted.</span>` : ''}</p>${ldPips(L.count, L.goal)}</div>
+        <div class="ld-score-ring">${ldRing(L.count, L.goal, L.status, 108)}<p>${escapeHtml(ldPaceText(L, S))}${L.others ? ` <span class="dir-muted">Plus ${ldPlural(L.others, 'PEA')} from leaders, not counted.</span>` : ''}</p></div>
         <div class="ld-score-weeks">${ldWeekBars(L, S)}<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div></div>
       </div>
     </section>
