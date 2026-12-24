@@ -387,6 +387,13 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
             return jsonify({'error': 'No receipt'}), 404
         return Response(base64.b64decode(m.group(2)), mimetype=f'image/{m.group(1)}', headers={'Cache-Control': 'private, max-age=3600'})
 
+    def add_training(out, name):
+        if training_of:
+            try:
+                out['training'] = training_of(name)
+            except Exception as e:
+                print(f'[ME] training not read: {type(e).__name__}')
+
     # ----- The Me page (Tim, Oct 30 2026) -----
     def page_for(name, role, own):
         levels, hours, pto, credit = read_all()
@@ -412,11 +419,7 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
         # Their training day, counted from their first shift, and whether
         # they are in training at all (Tim, Dec 17 2026: one mark, every
         # page reads it; app.py _training_now). Their own only.
-        if training_of:
-            try:
-                out['training'] = training_of(name)
-            except Exception as e:
-                print(f'[ME] training not read: {type(e).__name__}')
+        add_training(out, name)
         if (mine and mine['director']) or lv in DIRECTOR_TIER:
             out['credit'] = credit_summary([r for r in credit.values() if r.get('key') == k], year)
         return out
@@ -565,4 +568,5 @@ def register(app, *, ref, get_all, access, me, people, key_of, today, is_owner, 
             out['credit'] = credit_summary([r for r in credit.values() if r.get('key') == k], year)
         if (p['role'] == 'admin') if p.get('seen') else can_decide():
             out['toReview'] = sum(1 for r in credit.values() if r.get('status') == 'pending' and r.get('key') != k)
+        add_training(out, p['name'])      # Home's new hire card counts by it (rnNewHire)
         return no_store(jsonify(out))

@@ -43,7 +43,7 @@ BASELINE = {
     'tenure.css': (2, 0),
     'theme-cfa.css': (287, 234),
     'timers.css': (10, 5),
-    'trainee-hours.css': (36, 16),
+    'trainee-hours.css': (35, 16),
     'trials.css': (3, 6),
     'turnover-trend.css': (8, 10),
     'vendors.css': (28, 5),

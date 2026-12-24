@@ -162,7 +162,6 @@ function renderUniformsView(){
 }
 
 // Orders are saved with the old word; people read Team Lead.
-function uoRole(r){ return r === 'Team Leader' ? 'Team Lead' : r; }
 function uoChoice(name, value, cur, label){
   return `<button type="button" class="uo-choice ${value === cur ? 'is-on' : ''}" aria-pressed="${value === cur}" data-uo-set="${escapeHtml(name)}" data-uo-val="${escapeHtml(value)}">${escapeHtml(label || value)}</button>`;
 }

@@ -1,6 +1,6 @@
 /* Growth plans that get followed up (growth.js; Tim, Dec 23 2026). Prefix gr.
    The sheets and rows are Talent's own (talent-center.css, tc). */
-.tc-grow .tc-link{margin:calc(var(--sp-sm) * -1) 0;}
+.tc-grow .tc-link{margin:calc(var(--sp-sm) * -1) 0 calc(var(--sp-sm) * -1) auto;}
 .gr-nums{padding:0 var(--sp-lg);}
 .gr-n{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-md);min-height:44px;font-size:var(--fs-body);}
 .gr-n + .gr-n{border-top:1px solid var(--inset-line);}

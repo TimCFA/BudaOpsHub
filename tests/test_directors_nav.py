@@ -135,6 +135,8 @@ class Profiles(unittest.TestCase):
     def test_back_to_people_and_no_nav_on_a_profile(self):
         self.assertRegex(read('static', 'js', 'leaders.js'), r'data-ld-back><svg [^\n]*</svg>People</button>')
         self.assertIn("data-tp-back>← ${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
+        self.assertIn('data-ld-back>← People</button>', read('static', 'js', 'leaders.js'))
+        self.assertIn("data-tp-back>${TP_ICON_BACK}${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
         html = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('leaders'); ldOpen = 'Maya Torres'; " + RENDER + "return root.innerHTML; }")
         self.assertIn('</svg>People</button>', html)
         self.assertNotIn('class="uo-panes dir-nav"', html)
@@ -142,7 +144,7 @@ class Profiles(unittest.TestCase):
         self.assertIn('data-ld-copy>Copy profile</button>', html)
         self.assertEqual(html.count('<div class="dir-head">'), 1)
         tp = run(TEAM_RUNNER, "c => { " + QUARTER + " tpTab = 'raters'; tpOpen = 'Maya Torres'; return tpPeopleHtml() + tpActionsHtml(); }")
-        self.assertIn('← Raters', tp)
+        self.assertIn('</svg>Raters</button>', tp)
         self.assertIn('data-tp-copy>Copy profile</button>', tp)
         self.assertIn('data-tp-pdf>PDF</button>', tp)
 

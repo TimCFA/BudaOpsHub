@@ -398,7 +398,7 @@ function pscEvidence(c){
       return pscBars((c.positions || []).map(p => ({label: p.position, sub: `${p.people} rated there`, n: p.n,
         tone: p.per < 0.5 ? 'bad' : ''})));
     case 'when':
-      return `<div class="psi-two"><div><div class="psi-sub">By daypart</div>${pscCols((c.dayparts || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by daypart'})}</div>
+      return `<div class="psi-two"><div><div class="psi-sub">By daypart</div>${pscBars((c.dayparts || []).map(x => ({label: x.name, n: x.n})))}</div>
         <div><div class="psi-sub">By day</div>${pscCols((c.weekdays || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by day of the week'})}</div></div>`;
     case 'givers':
       return pscBars((c.raters || []).map(r => ({label: r.name, n: r.n}))) + (c.more ? `<p class="psi-more">and ${c.more} more</p>` : '');
@@ -570,7 +570,8 @@ function pscRender(){
   }
   if(!pscViewOk()) pscView = 'scores';
   const team = pscTeamOn(), notes = pscNotesOn();
-  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
+  const up = typeof bnavCan === 'function' && bnavCan('talent') ? `<button type="button" class="tr-crumb" data-launch-go="talent"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Talent${pscL('Talent')}</button>` : '';
+  head.innerHTML = `${up}<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
       ${team ? '' : `<button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button>`}</div>
     ${pscViewsOf().length > 1 && !(team && typeof tpOpen !== 'undefined' && tpOpen) ? pscViewsHtml() : ''}`;
   // Levelset's board stays in its slot under Team and Raters, only hidden,

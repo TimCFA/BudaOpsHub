@@ -228,7 +228,7 @@ function hcPinFormHtml(name, role){
       <label class="hc-pin-label" for="hcPinIn">${hcHasPin(name) ? 'New' : ''} 6-digit PIN for ${escapeHtml(name)}</label>
       <div class="hc-pin-row">
         <input id="hcPinIn" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required aria-label="PIN">
-        <select id="hcPinRole" aria-label="Role">${['member', 'trainer', 'lead', 'admin'].map(r => `<option value="${r}"${r === (role || 'member') ? ' selected' : ''}>${HC_ROLE_LABELS[r]}</option>`).join('')}</select>
+        <div class="uo-choices" role="group" aria-label="Role">${['member', 'trainer', 'lead', 'admin'].map(r => `<button type="button" class="uo-choice${r === (role || 'member') ? ' is-on' : ''}" aria-pressed="${r === (role || 'member')}" data-hc-pin-role="${r}">${HC_ROLE_LABELS[r]}</button>`).join('')}</div>
         <button type="submit" class="btn btn-primary" ${hcBusy ? 'disabled' : ''}>Save PIN</button>
         <button type="button" class="ld-link" data-hc-pin-cancel>Cancel</button>
       </div>
@@ -253,7 +253,7 @@ function hcPinCardHtml(){
 
 async function hcSavePin(name){
   const pin = (document.getElementById('hcPinIn') || {}).value || '';
-  const role = (document.getElementById('hcPinRole') || {}).value || '';
+  const role = (document.querySelector('[data-hc-pin-role].is-on') || {dataset: {}}).dataset.hcPinRole || '';
   if(!/^\d{6}$/.test(pin)){ showToast('A clock-in PIN is 6 digits.'); return; }
   hcBusy = true;
   try{
@@ -543,9 +543,10 @@ function hcFormHtml(){
         <div class="field hc-name-field"><label for="hcName">Name</label><input type="text" id="hcName" maxlength="80" value="${escapeHtml(f.name || '')}" ${f.id ? 'readonly' : 'placeholder="Start typing a name" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="hcNamePicks" aria-expanded="false"'} required>
           ${f.id ? '' : '<div class="tm-picks" id="hcNamePicks" role="listbox" aria-label="Team members"></div><p class="tm-pick-note" id="hcNameNote" aria-live="polite"></p>'}</div>
         ${hcRoleKnown(f) ? `<div class="field"><span class="hc-role-label">Role</span><p class="hc-role-known">${escapeHtml(HC_ROLE_LABELS[f.role] || f.role)}<small>${f.id ? '' : 'from the PIN list'}</small></p></div>`
-          : `<div class="field"><label for="hcRole">Role</label><select id="hcRole">${roles.map(([id, l]) => `<option value="${id}"${id === (f.role || 'member') ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`}
+          : ''}
         <div class="field"><label for="hcLastDay">Last day</label><input type="date" id="hcLastDay" value="${escapeHtml(f.lastDay || f.noticed || today)}" required></div>
       </div>
+      ${hcRoleKnown(f) ? '' : `<div class="uo-q"><span class="uo-q-label">Role</span><div class="uo-choices">${roles.map(([id, l]) => hcChoice('role', id, f.role || 'member', l)).join('')}</div></div>`}
       <div class="uo-q"><span class="uo-q-label">What happened</span><div class="uo-choices">${(hcData.types || []).map(t => hcChoice('type', t.id, f.type, t.label)).join('')}</div></div>
       <div class="field"><label for="hcReason">Why, in a sentence or two</label><textarea id="hcReason" rows="3" maxlength="600" placeholder="What they said, or what led to it">${escapeHtml(f.reason || '')}</textarea></div>
       <div class="uo-q"><span class="uo-q-label">Eligible for rehire</span><div class="uo-choices">${HC_REHIRE.map(([id, l]) => hcChoice('rehire', id, f.rehire || 'unsure', l)).join('')}</div></div>
@@ -820,6 +821,10 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
     if(d){ hcForm = {...d, rehire: d.rehire || 'unsure', type: d.type || ''}; renderHeadcountView(); document.getElementById('headcountRoot').scrollIntoView({block: 'start'}); }
     return;
   }
+  if(t.dataset.hcPinRole){       // no redraw: the PIN typed stays
+    t.parentNode.querySelectorAll('[data-hc-pin-role]').forEach(b => { b.classList.toggle('is-on', b === t); b.setAttribute('aria-pressed', String(b === t)); });
+    return;
+  }
   if(t.dataset.hcSet){
     // Keep what's typed while a choice is picked.
     hcFormRead();
@@ -840,8 +845,8 @@ document.getElementById('headcountRoot').addEventListener('click', async e => {
 function hcFormRead(){
   const v = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
   if(!hcForm) return;
-  ['name', 'role', 'lastDay', 'reason'].forEach((k, i) => {
-    const val = v(['hcName', 'hcRole', 'hcLastDay', 'hcReason'][i]);
+  ['name', 'lastDay', 'reason'].forEach((k, i) => {
+    const val = v(['hcName', 'hcLastDay', 'hcReason'][i]);
     if(val !== undefined) hcForm[k] = val;
   });
 }
