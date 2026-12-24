@@ -58,6 +58,11 @@ function fbTrackHtml(it, labels){
   return `<div class="fb-track" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? (done ? 'is-done' : 'is-on') : ''}"></i>`).join('')}</div>
     ${labels ? `<div class="fb-track-l">${FB_STEPS.map((l, i) => `<span${i + 1 === n ? ' class="is-now"' : ''}>${i === 2 && it.status === 'waiting' ? 'Waiting' : l}</span>`).join('')}</div>` : ''}`;
 }
+// A form's own name (the server only knows its id); a repair's title is the item itself.
+function fbTitle(it){
+  const d = it.formId !== 'repair_request' && typeof fmDefs === 'function' ? fmDefs().find(x => x.id === it.formId) : null;
+  return (d && d.title) || it.title;
+}
 function fbPill(it){ return `<span class="fb-pill s-${fbEsc(it.status || 'new')}">${fbEsc(FB_LABEL[it.status] || 'New')}</span>`; }
 const FB_IC = {
   repair: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
@@ -114,7 +119,7 @@ function fbMineRow(it){
   return `<div class="fb-mine${open ? ' is-open' : ''}${it.status !== 'done' ? ' is-live' : ''}">
     <button type="button" class="fb-mine-h" data-fb-open="${fbEsc(it.id)}" aria-expanded="${open}">
       <span class="fb-tx">
-        <span class="fb-t">${fbEsc(it.title)}</span>
+        <span class="fb-t">${fbEsc(fbTitle(it))}</span>
         <span class="fb-b">${fbEsc(sub)}</span>
         ${fbTrackHtml(it, open)}
       </span>
@@ -210,9 +215,9 @@ function fbMineLineHtml(items){
   return `<button type="button" class="fb-line" data-fb-mine-line>
     <span class="fb-tx">
       <span class="fb-t">${n === 1 ? 'Your request is open' : `${n} of yours are open`}</span>
-      <span class="fb-b">${fbEsc(it.title)} · ${fbEsc(fbStatusText(it))}</span>
+      <span class="fb-b">${fbEsc(fbTitle(it))} · ${fbEsc(fbStatusText(it))}</span>
     </span>
-    <span class="fb-line-go">Mine ›</span>
+    <span class="fb-line-go">Mine<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
   </button>`;
 }
 async function fbMineLine(el, show){

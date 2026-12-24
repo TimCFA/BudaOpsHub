@@ -459,7 +459,7 @@
         { id: 'g_cert', type: 'group', label: 'Certification change', showIf: { field: 'type', eq: 'cert' }, fields: [
           { id: 'cert_level', type: 'choice', style: 'list', label: 'Certification earned', required: true, options: [
             { v: 'team_member', l: 'Certified Team Member' }, { v: 'trainer', l: 'Certified Trainer' },
-            { v: 'team_leader', l: 'Certified Team Leader' }, { v: 'director', l: 'Certified Director' },
+            { v: 'team_leader', l: 'Certified Team Lead' }, { v: 'director', l: 'Certified Director' },
             { v: 'executive', l: 'Certified Executive' }] },
           { id: 'cert_effective', type: 'date', label: 'Effective date', required: true }
         ] },
@@ -578,7 +578,7 @@
         STORE,
         { id: 'employee', type: 'person', label: 'Team member', required: true },
         { id: 'position', type: 'choice', style: 'chips', label: 'Position', required: true, options: [
-          { v: 'team_member', l: 'Team Member' }, { v: 'trainer', l: 'Trainer' }, { v: 'team_leader', l: 'Team Leader' },
+          { v: 'team_member', l: 'Team Member' }, { v: 'trainer', l: 'Trainer' }, { v: 'team_leader', l: 'Team Lead' },
           { v: 'director', l: 'Director' }, { v: 'executive', l: 'Executive' }, { v: 'support', l: 'Support' }] },
         { id: 'hire_date', type: 'date', label: 'Hire date', required: true },
         { id: 'term_date', type: 'date', label: 'Last day', required: true },

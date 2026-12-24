@@ -10,7 +10,7 @@ function renderCustomScoreboards(){
   const container = document.getElementById('customScoreboardContainer');
   if(!container) return;
   if(scoreboardItems.length === 0){
-    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet — add one from Manage.</div>';
+    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet. Add one from Manage.</div>';
     return;
   }
   container.innerHTML = scoreboardItems.map(item => `
@@ -55,7 +55,7 @@ function renderScoreboardManage(opening){
   if(!opening && list.contains(document.activeElement)) return;
   if(opening || !sbDraftDirty){ sbDraft = JSON.parse(JSON.stringify(scoreboardItems)); sbDraftDirty = false; }
   if(sbDraft.length === 0){
-    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet — add one below</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet. Add one below.</div>';
     return;
   }
   list.innerHTML = sbDraft.map((item, i) => `

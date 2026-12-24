@@ -1265,7 +1265,7 @@
         root.append(h('div', { class: 'of-head' },
           h('div', { class: 'of-head-ic' }, icon(def.icon, 24)),
           h('div', null, h('h2', { class: 'of-h1' }, def.title),
-            h('p', { class: 'of-sub' }, [sub.anonymous ? 'Anonymous' : (sub.submittedBy || 'Unknown'), storeName(sub.store), fmtDate(new Date(sub.createdAt).toISOString().slice(0, 16))].filter(Boolean).join(' · ')))));
+            h('p', { class: 'of-sub' }, [sub.anonymous ? 'Anonymous' : (sub.submittedBy || 'Unknown'), storeName(sub.store), new Date(sub.createdAt).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(' · ')))));
         if (def.sensitive) root.append(h('div', { class: 'of-info warn' }, h('div', { class: 'of-info-t' }, 'Sensitive'), h('p', null, 'Keep the details of this submission between the people who need to act on it.')));
         if (def.stages) {
           def.stages.forEach(function (s, i) {
