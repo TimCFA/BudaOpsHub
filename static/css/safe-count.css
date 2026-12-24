@@ -57,11 +57,26 @@
 #safeCountLogContainer .safe-log-row > summary{padding:var(--sp-sm) 0;}
 #safeCountLogContainer .safe-log-row > .safe-log-meta{padding:0 0 var(--sp-sm);}
 
-/* The change fund: on top while an order is on its way or was asked for, else one quiet line at the foot. */
-#safeOrderStatusRoot.is-quiet{order:9;}
-#safeOrderStatusRoot.is-bare .chf-card{padding:0;border:0;background:none;box-shadow:none;}
-#safeOrderStatusRoot.is-bare .chf-kicker{display:none;}
-#safeOrderStatusRoot.is-bare .chf-small{padding:0 var(--sp-sm);border:0;background:none;color:var(--eyebrow);}
+/* The change fund (safe-order.js): an order on its way is one row on top, an ask waiting another (amber: it waits on someone else; red is the orderers' own), the way to ask one quiet line at the foot. */
+#safeOrderStatusRoot:not(:empty){display:contents;}
+#safeOrderStatusRoot .chf-card{margin-bottom:var(--sp-md);}
+#safeOrderStatusRoot .is-foot{order:9;}
+#safeOrderStatusRoot .is-bare{padding:0;border:0;background:none;box-shadow:none;}
+#safeOrderStatusRoot .is-bare .chf-kicker{display:none;}
+#safeOrderStatusRoot .is-bare .chf-small{padding:0 var(--sp-sm);border:0;background:none;color:var(--eyebrow);}
+.chf-row{display:flex;align-items:flex-start;gap:var(--sp-sm);margin:0 0 var(--sp-md);padding:var(--sp-xs) var(--sp-sm) var(--sp-xs) var(--sp-md);border-left:4px solid var(--cfa-navy);border-radius:12px;background:var(--cfa-white);box-shadow:var(--card-shadow);font-family:var(--font-ui);}
+.chf-row details,.chf-row-t{flex:1;min-width:0;}
+.chf-row summary{display:grid;align-content:center;gap:var(--sp-2xs);min-height:44px;list-style:none;cursor:pointer;}
+.chf-row summary::-webkit-details-marker{display:none;}
+.chf-row b{font-size:var(--fs-body);line-height:1.25;color:var(--text-primary);}
+.chf-row small{display:block;font-size:var(--fs-meta);line-height:1.35;color:var(--text-secondary);}
+.chf-row-t{display:grid;align-content:center;gap:var(--sp-2xs);min-height:44px;}
+.chf-row details[open]{padding-bottom:var(--sp-xs);}
+.chf-got{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:600 var(--fs-small)/1 var(--font-ui);cursor:pointer;}
+.chf-row.is-late{border-left-color:var(--bad);}
+.chf-row.is-late b{color:var(--bad-ink);}
+.chf-row.is-in{border-left-color:var(--good);}
+.chf-row.is-short,.chf-row.is-ask{border-left-color:var(--warn);}
 
 @media (max-width:600px){
   #safecountView.is-counting #safeCountLogCard,#safecountView.is-counting #safeOrderStatusRoot{display:none;}

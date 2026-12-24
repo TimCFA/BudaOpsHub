@@ -1759,8 +1759,11 @@ count, the last three counts (the rest a tap away) and the ask; while
 counting on a phone, the form alone down to Submit with no scrolling: the
 four counts as one slim row, coin four across, bills three across, the tills
 said beside the total, the note behind "+ Add a note". A bigger screen keeps
-the log under the form. The change fund card is on top only while an order
-is on its way or was asked for, else one quiet line at the foot. English
+the log under the form. The change fund is one row on top only while an
+order is on its way (or came in the last two days) or was asked for: the day,
+what's coming and It arrived, a tap on the words for who ordered it
+(`soRowHtml`, `.chf-row`; Tim, Dec 24 2026: the card "takes up most of the
+screen"). The way to ask is always one quiet line at the foot. English
 only. Tests: `tests/test_change_fund.py`, `tests/test_safe_order.py`,
 `tests/test_safe_counted_by.py`, `tests/test_safe_count_one_screen.py`.
 

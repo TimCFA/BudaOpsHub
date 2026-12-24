@@ -3655,7 +3655,6 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .su-dp-kn:hover{border-color:var(--cfa-navy);}
 
 /* The change order on its way (safe-order.js; Tim, Oct 23 2026) */
-#safeOrderStatusRoot:not(:empty){margin:0 0 12px;}
 .so-status{display:grid;gap:8px;margin:8px 0 12px;padding:12px 14px;border:1px solid var(--info-line);border-left:4px solid var(--cfa-navy);border-radius:12px;background:#EEF4F8;}
 .so-status-t{display:grid;gap:2px;}
 .so-status-t b{font-size:15px;color:var(--cfa-navy);}
@@ -5215,18 +5214,6 @@ body.locked-out #hdrWaste{display:none !important;}
 .chf-card .so-status{margin:0;}
 .chf-small{justify-self:start;display:inline-flex;align-items:center;gap:var(--sp-xs);min-height:44px;padding:0 var(--sp-md);border:1px solid var(--inset-line);border-radius:999px;background:var(--inset);color:var(--text-primary);font:600 var(--fs-small)/1.2 var(--font-ui);cursor:pointer;}
 .chf-small span{color:var(--text-tertiary);font-size:var(--fs-row);}
-/* Asked and waiting is amber on the leaders' page (it waits on someone else); red is the orderers' own (Needs you, Change Fund). */
-.chf-ask{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-xs) var(--sp-md);align-items:start;padding:var(--sp-md);border:1px solid var(--warn-line);border-left:4px solid var(--warn);border-radius:12px;background:var(--warn-fill);}
-.chf-ask.is-done{border-color:var(--good-line);border-left-color:var(--good);background:var(--good-fill);}
-.chf-ask-ic{color:var(--warn-ink);line-height:0;padding-top:var(--sp-2xs);}
-.chf-ask.is-done .chf-ask-ic{color:var(--good-ink);}
-.chf-ask-tx{display:grid;gap:var(--sp-2xs);}
-.chf-ask-tx b{font-size:var(--fs-row);color:var(--warn-ink);}
-.so-status-items{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
-.so-status-items b{color:var(--text-primary);}
-.chf-ask.is-done .chf-ask-tx b{color:var(--good-ink);}
-.chf-ask-tx small{font-size:var(--fs-small);color:var(--text-secondary);}
-.chf-ask .chf-link{grid-column:2;justify-self:start;}
 .chf-note{font-style:italic;}
 .chf-link{min-height:44px;padding:0 var(--sp-xs);border:0;background:none;color:var(--cfa-navy);font:600 var(--fs-small)/1.2 var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
 .chf-form{display:grid;gap:var(--sp-sm);padding:var(--sp-md);border:1px solid var(--inset-line);border-radius:12px;background:var(--inset-faint);}
