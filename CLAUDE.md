@@ -1193,6 +1193,25 @@ before (said plainly when those aren't kept); its trend is a bar a day up to
 31 days, a bar a week past that, and a tap on a bar opens that day or week.
 Tests: `tests/test_waste_period.py`.
 
+## Whose waste the tiles show
+
+Your own on your phone, everyone's on a shared device (Tim, Dec 23 2026: a
+new hire opened Waste, took what others had logged for their own taps and
+subtracted it all; "yours only shows yours personally, but if it's a shared
+iPad, like the waste iPad, then it shows everybody's"). Someone signed in by
+name on a device that isn't a shared store device counts, takes off and
+types over only what they logged (`wasteMineOnly`, `wasteCounts` in
+waste-log.js; the recent entries too); a store device (whoever is signed in
+on it), the manager PIN and a device nobody signed in on have everyone's.
+A line over the tiles says which. Team Leads and up have Yours / Everyone's
+there to fix a count, Yours at every load. The day's total, the header chip,
+the deadlines and every report stay the whole store's. What is taken off is
+kept through the next day (`wasteRemoved`, in the `waste` section: who
+logged it, who took it off), except your own tap fixed within ten minutes;
+Team Leads and up see it as Taken off at the foot of the page with Put back,
+which restores the entry at its own time, still signed by whoever logged it
+(`_waste_logged_by` in app.py). Tests: `tests/test_waste_yours.py`.
+
 ## Waste by weight
 
 A waste item can be counted by weight (Tim, Dec 11 2026: "add weight as a

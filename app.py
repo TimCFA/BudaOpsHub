@@ -163,7 +163,7 @@ STATE_SECTIONS = {
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
                'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
     'history': ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
-    'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
+    'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut', 'wasteRemoved'],
     'ops': ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',
             'fohLeaderTransitionChecked', 'fohLeaderTransitionDate', 'zoneChecklistState',
             'numbersData'],
@@ -4041,8 +4041,20 @@ def _at_path(data, path):
         data = data.get(k)
     return data
 
+def _waste_logged_by(current, entry):
+    """Who logged this waste entry, as saved: by the entry itself, or by the
+    record of it being taken off (`wasteRemoved`). None when neither says."""
+    if not isinstance(entry, dict) or not entry.get('id'):
+        return None
+    for key, ident, name in (('entries', 'id', 'who'), ('wasteRemoved', 'eid', 'from')):
+        for r in current.get(key) or []:
+            if isinstance(r, dict) and r.get(ident) == entry['id']:
+                return r.get(name)
+    return None
+
 def _stamp_ops(ops, current, who):
-    """ops with who written on what they add or change."""
+    """ops with who written on what they add or change. Waste put back stays
+    signed by whoever logged it."""
     out = []
     for op in ops:
         op = dict(op)
@@ -4059,7 +4071,11 @@ def _stamp_ops(ops, current, who):
             def was(v):
                 ident = _identity(v)
                 return next((x for x in olds if ident is not None and _identity(x) == ident), None)
-            op['add'] = [dict(a, v=_stamp(a['v'], was(a['v']) if a.get('rep') else None, who)) for a in op['add']]
+            def before(a):
+                if a.get('rep'):
+                    return was(a['v'])
+                return {'who': _waste_logged_by(current, a['v'])} if op['p'] == ['entries'] else None
+            op['add'] = [dict(a, v=_stamp(a['v'], before(a), who)) for a in op['add']]
         out.append(op)
     return out
 

@@ -472,6 +472,8 @@
       <div class="wt-chips" id="wasteChips"></div>
       <input type="search" id="wasteSearch" class="wt-search" placeholder="Search items · Buscar" autocomplete="off" aria-label="Search items">
     </div>
+    <!-- Whose counts these are: your own on your phone, everyone's on a shared device (waste-log.js). -->
+    <div id="wasteScope" class="wt-scope" hidden></div>
     <div id="grid"></div>
     <p class="wt-hint">Tap a tile to add 1 · tap − to take 1 away · press and hold to type a count<br><i>Toca para sumar 1 · − para restar 1 · mantén presionado para escribir la cantidad</i></p>
     <div class="tape-wrap">
@@ -481,6 +483,7 @@
       </div>
       <div class="tape" id="tape"></div>
     </div>
+    <div id="wasteOff" class="wt-off" hidden></div>
     <!-- The page is for logging; its scoreboard lives in Scoreboards with every other board, one line
          away and the same for everyone (Tim, Dec 8 2026; it was a pill for the team, nothing for directors). -->
     <button type="button" class="waste-sb-link" data-sb-open="waste">
