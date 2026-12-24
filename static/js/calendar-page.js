@@ -47,8 +47,11 @@ function calWho(){
   return {role: v.role, name: v.name || ''};
 }
 function calLooking(){ return typeof vaActive === 'function' && vaActive(); }
+// Talent's and Meetings' own kinds (calendar-tabs.js) are ids of their own in
+// the same record, on until someone turns one off.
+const calTabKind = kind => /^(talent|meet)_/.test(kind);
 function calDefault(kind, role){
-  return ['director', 'manager', 'admin'].includes(role) || CAL_TEAM_KINDS.includes(kind);
+  return calTabKind(kind) || ['director', 'manager', 'admin'].includes(role) || CAL_TEAM_KINDS.includes(kind);
 }
 function calWhoKey(v){ return v.name ? v.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ') : '~' + (['director', 'manager', 'admin'].includes(v.role) ? 'manager' : 'device'); }
 function calPrefsAll(){
@@ -67,7 +70,7 @@ function calChoices(){
   return (rec && rec.kinds) || {};
 }
 function calKindOn(kind){
-  if(!CAL_KINDS.includes(kind)) return true;       // heads-ups and meetings aren't in the key
+  if(!CAL_KINDS.includes(kind) && !calTabKind(kind)) return true;       // heads-ups and meetings aren't in the key
   const c = calChoices();
   return typeof c[kind] === 'boolean' ? c[kind] : calDefault(kind, calWho().role);
 }
@@ -153,9 +156,9 @@ function evMonthWeeks(ym){
 }
 // One week laid out. An event running several days in a row becomes a bar
 // across them (the shorter ones on top); the rest sit in their day.
-function evWeekLayout(week){
+function evWeekLayout(week, on = calOn){
   const multi = new Map();
-  week.forEach((iso, c) => calOn(iso).forEach(ev => {
+  week.forEach((iso, c) => on(iso).forEach(ev => {
     if(!ev.end || ev.end === ev.date) return;
     if(!multi.has(ev.id)) multi.set(ev.id, {ev, cols: []});
     multi.get(ev.id).cols.push(c);
@@ -172,7 +175,7 @@ function evWeekLayout(week){
     bar.lane = lane;
   });
   const inBars = new Set(bars.map(b => b.ev.id));
-  return {bars, lanes: lanes.length, days: week.map(iso => calOn(iso).filter(ev => !inBars.has(ev.id)))};
+  return {bars, lanes: lanes.length, days: week.map(iso => on(iso).filter(ev => !inBars.has(ev.id)))};
 }
 
 // ----- Words -----
@@ -272,21 +275,23 @@ function calListHtml(){
 }
 
 // ----- The month -----
+// The other tabs (calendar-tabs.js) give an event its own color and small line.
+const calColor = ev => ev.color || evKind(ev).color;
 function evCellHtml(ev, sel){
-  const d = calPieces(ev)[0] || '', small = d && d.length <= 24 ? d : evTimeText(ev);
-  return `<div class="cal-ev ${sel ? 'is-solid' : ''}" style="--c:${evKind(ev).color}">${escapeHtml(ev.title)}${small ? `<span>${escapeHtml(small)}</span>` : ''}</div>`;
+  const d = calPieces(ev)[0] || '', small = ev.small != null ? ev.small : d && d.length <= 24 ? d : evTimeText(ev);
+  return `<div class="cal-ev ${sel ? 'is-solid' : ''}" style="--c:${calColor(ev)}">${escapeHtml(ev.tile || ev.title)}${small ? `<span>${escapeHtml(small)}</span>` : ''}</div>`;
 }
-function evWeekHtml(week){
-  const L = evWeekLayout(week);
+function evWeekHtml(week, on = calOn, sel = calDay, month = calMonth){
+  const L = evWeekLayout(week, on);
   const rows = `auto${L.lanes ? ` repeat(${L.lanes},auto)` : ''} minmax(var(--cal-room),1fr)`;
   const cells = week.map((iso, c) => {
-    const titles = calOn(iso).map(ev => ev.title);
+    const titles = on(iso).map(ev => ev.title);
     const label = calDay_(iso, {weekday: 'long', month: 'long', day: 'numeric'}) + (titles.length ? ': ' + titles.join(', ') : '');
-    return `<button type="button" class="cal-cell ${iso === calDay ? 'is-sel' : ''}" style="grid-column:${c + 1};grid-row:1 / -1" data-cal-day="${iso}" aria-label="${escapeHtml(label)}" aria-pressed="${iso === calDay}"></button>`;
+    return `<button type="button" class="cal-cell ${iso === sel ? 'is-sel' : ''}" style="grid-column:${c + 1};grid-row:1 / -1" data-cal-day="${iso}" aria-label="${escapeHtml(label)}" aria-pressed="${iso === sel}"></button>`;
   }).join('');
-  const nums = week.map((iso, c) => `<span class="cal-num ${evMonthOf(iso) !== calMonth ? 'is-out' : ''} ${iso === today ? 'is-today' : iso === calDay ? 'is-sel' : ''}" style="grid-column:${c + 1};grid-row:1"><i>${+iso.slice(8)}</i></span>`).join('');
-  const bars = L.bars.map(bar => `<div class="cal-ev cal-bar is-solid" style="--c:${evKind(bar.ev).color};grid-column:${bar.a + 1} / ${bar.b + 2};grid-row:${bar.lane + 2}">${escapeHtml(bar.ev.title)}</div>`).join('');
-  const days = week.map((iso, c) => L.days[c].length ? `<div class="cal-day" style="grid-column:${c + 1};grid-row:${L.lanes + 2}">${L.days[c].map(ev => evCellHtml(ev, iso === calDay)).join('')}</div>` : '').join('');
+  const nums = week.map((iso, c) => `<span class="cal-num ${evMonthOf(iso) !== month ? 'is-out' : ''} ${iso === today ? 'is-today' : iso === sel ? 'is-sel' : ''}" style="grid-column:${c + 1};grid-row:1"><i>${+iso.slice(8)}</i></span>`).join('');
+  const bars = L.bars.map(bar => `<div class="cal-ev cal-bar is-solid" style="--c:${calColor(bar.ev)};grid-column:${bar.a + 1} / ${bar.b + 2};grid-row:${bar.lane + 2}">${escapeHtml(bar.ev.title)}</div>`).join('');
+  const days = week.map((iso, c) => L.days[c].length ? `<div class="cal-day" style="grid-column:${c + 1};grid-row:${L.lanes + 2}">${L.days[c].map(ev => evCellHtml(ev, iso === sel)).join('')}</div>` : '').join('');
   return `<div class="cal-week" style="grid-template-rows:${rows}">${cells}${nums}${bars}${days}</div>`;
 }
 function evDayPanelHtml(){
@@ -342,7 +347,7 @@ function renderCalendarView(){
           ${calLongHtml(calMonth)}
           <div class="cal-grid">
             <div class="cal-wdays" aria-hidden="true">${EV_WEEKDAYS.map(d => `<span>${d}</span>`).join('')}</div>
-            ${weeks.map(evWeekHtml).join('')}
+            ${weeks.map(w => evWeekHtml(w)).join('')}
           </div>
         </div>
         <div class="cal-pick">${evDayPanelHtml()}</div>

@@ -79,17 +79,21 @@
     return !!(S.data && (S.data.directors.length || S.data.setup));
   }
   function showPage(page){
-    S.page = page === 'week' && hasPage() ? 'week' : 'store';
+    // Talent and Meetings (calendar-tabs.js) say which of their tabs this person has.
+    const tabs = typeof ctTabs === 'function' ? ctTabs() : [];
+    S.page = page === 'week' && hasPage() ? 'week' : tabs.includes(page) ? page : 'store';
     const sw = document.getElementById('dwSwitch'), store = document.getElementById('calendarRoot'), week = document.getElementById('weekRoot');
     if(!sw || !store || !week) return;
-    sw.hidden = !hasPage();
+    sw.hidden = !hasPage() && !tabs.length;
     sw.querySelectorAll('[data-dw-page]').forEach(b => {
       const on = b.dataset.dwPage === S.page;
+      b.hidden = b.dataset.dwPage === 'week' ? !hasPage() : b.dataset.dwPage !== 'store' && !tabs.includes(b.dataset.dwPage);
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     store.hidden = S.page !== 'store';
     week.hidden = S.page !== 'week';
+    if(typeof ctPage === 'function') ctPage(S.page === 'talent' || S.page === 'meetings' ? S.page : '');
   }
   function render(){
     showPage(S.page);
@@ -372,7 +376,7 @@
     const t = e.target && e.target.closest ? e.target : null;
     if(!t) return;
     const seg = t.closest('[data-dw-page]');
-    if(seg){ showPage(seg.dataset.dwPage); if(S.page === 'week'){ render(); if(Date.now() - S.loadedAt > 30000) load(); } return; }
+    if(seg){ showPage(seg.dataset.dwPage); if(typeof ctAddress === 'function') ctAddress(S.page); if(S.page === 'week'){ render(); if(Date.now() - S.loadedAt > 30000) load(); } return; }
     if(!t.closest('#weekRoot')) return;
     const wk = t.closest('[data-dw-week]');
     if(wk){ S.week = +wk.dataset.dwWeek; render(); return; }
@@ -401,7 +405,7 @@
   /* ---------- the hub's side ---------- */
   // Calendar tab opened (navigation.js): read the week; the store's calendar
   // stays the page it opens on unless Directors' Week was asked for.
-  window.dwActivate = function(){ if(Date.now() - S.loadedAt > 30000) load(); else render(); };
+  window.dwActivate = function(){ if(typeof ctActivate === 'function') ctActivate(); if(Date.now() - S.loadedAt > 30000) load(); else render(); };
   // Right Now's "requests waiting on you" row (right-now.js) opens this.
   window.dwShow = function(){
     if(typeof launchShowTab === 'function') launchShowTab('calendar');
@@ -409,6 +413,10 @@
     load();
     window.scrollTo({top: 0});
   };
+  // calendar-tabs.js: a tab asked for by its address or by another page, and
+  // the switch drawn again once it knows who has which.
+  window.dwOpenTab = page => showPage(page || S.page);
+  window.dwPage = () => S.page;
   window.dwPendingCount = () => S.pending;
   if(document.getElementById('weekRoot')){
     const later = typeof window.afterIdle === 'function' ? window.afterIdle : fn => setTimeout(fn, 1500);

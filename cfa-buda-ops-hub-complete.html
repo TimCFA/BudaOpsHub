@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="/static/css/onboarding.css">
 <link rel="stylesheet" href="/static/css/talent-center.css">
 <link rel="stylesheet" href="/static/css/growth.css">
+<link rel="stylesheet" href="/static/css/calendar-tabs.css">
 <link rel="stylesheet" href="/static/css/cert-watch.css">
 <link rel="stylesheet" href="/static/css/certification.css">
 <link rel="stylesheet" href="/static/css/dark-pages.gen.css">
@@ -899,9 +900,13 @@
     <!-- Directors' Week (week.js, week_api.py; Tim, Nov 18 2026): a director's week from their Google calendar and the team's requests for their time. The switch shows only once there is a week to see. -->
     <div class="dw-switch" id="dwSwitch" role="tablist" aria-label="Calendar" hidden>
       <button type="button" class="dw-seg is-on" role="tab" aria-selected="true" data-dw-page="store">Marketing</button>
-      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="week">Directors’ Week<span class="dw-seg-n" id="dwSegBadge" hidden></span></button>
+      <!-- Talent and Meetings (calendar-tabs.js, calendar_api.py; Tim, Dec 24 2026): each shows only to those it is for. -->
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="talent" hidden>Talent</button>
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="meetings" hidden>Meetings</button>
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="week"><span class="dw-seg-long">Directors’ </span>Week<span class="dw-seg-n" id="dwSegBadge" hidden></span></button>
     </div>
     <div class="cal-page" id="calendarRoot"></div>
+    <div class="cal-page" id="calTabsRoot" hidden></div>
     <div class="dw-root" id="weekRoot" hidden></div>
   </div>
 
@@ -1415,6 +1420,7 @@
 <!-- Talent for whoever keeps it: who needs you (Tim, Dec 23 2026). -->
 <script src="/static/js/talent-center.js" defer></script>
 <script src="/static/js/growth.js" defer></script>
+<script src="/static/js/calendar-tabs.js" defer></script>
 <script src="/static/js/cert-watch.js" defer></script>
 <script src="/static/js/needs-you.js" defer></script>
 <script src="/static/js/confirm-sheet.js" defer></script>
