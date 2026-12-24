@@ -6381,6 +6381,49 @@ def my_home():
         return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
     return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'banner': banner, 'at': rec['at']})
 
+# ===== CALENDAR: WHAT EACH PERSON SHOWS (Tim, Dec 23 2026) =====
+# The kinds of event someone turned on or off on the Calendar
+# (calendar-page.js): one record a person under calendarPrefs/<Pass id> in
+# Firebase, never a saved-state section. Only what differs from their role's
+# start is kept ({food: false}), so a promotion brings the new role's kinds.
+# The signed-in person's own, by name; the ids are the page's (EVENT_KINDS).
+CALENDAR_PREFS_PATH = 'calendarPrefs'
+CALENDAR_KIND_ID = re.compile(r'^[a-z][a-z_]{1,23}$')
+
+def _calendar_kinds(v):
+    if not isinstance(v, dict):
+        return None
+    return {k: x for k, x in list(v.items())[:40] if isinstance(k, str) and CALENDAR_KIND_ID.match(k) and isinstance(x, bool)}
+
+@app.route('/api/me/calendar', methods=['GET', 'POST'])
+def my_calendar():
+    p = _home_me()
+    if request.method == 'GET':
+        seen = _seen_me()                          # View as: that person's own choices, to look at only
+        if seen and seen.get('seen'):
+            p = seen
+    if not p:
+        return _badges_reply({'error': 'Sign in with your own PIN to keep your calendar.'}, 403)
+    ref = db.reference(f"{CALENDAR_PREFS_PATH}/{p['id']}")
+    if request.method == 'GET':
+        try:
+            got = ref.get()
+        except Exception as e:
+            print(f'[CALENDAR] choices not read: {type(e).__name__}')
+            return _badges_reply({'error': 'Couldn’t load your calendar.'}, 503)
+        got = got if isinstance(got, dict) else {}
+        return _badges_reply({'kinds': _calendar_kinds(got.get('kinds')) or {}, 'at': int(got.get('at') or 0)})
+    kinds = _calendar_kinds((request.get_json(silent=True) or {}).get('kinds'))
+    if kinds is None:
+        return _badges_reply({'error': 'That isn’t a calendar choice.'}, 400)
+    at = int(time.time() * 1000)
+    try:
+        ref.set({'kinds': kinds, 'at': at, 'name': p['name']})
+    except Exception as e:
+        print(f'[CALENDAR] choices not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'kinds': kinds, 'at': at})
+
 # ===== START SERVER =====
 
 if __name__ == '__main__':

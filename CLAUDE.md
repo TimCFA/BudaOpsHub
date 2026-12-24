@@ -1467,6 +1467,36 @@ nothing on team members' Right Now cards; any Team Lead or director can
 close another's huddle; each side's card shows its own waste; the week is
 directors only. Tests: `tests/test_huddle.py`.
 
+## The Calendar
+
+The store's calendar, `/calendar` (Tim, Dec 23 2026: "I want to it be really
+high quality and elite"; four rounds of mock-ups, project files,
+`uniform-look/calendar/`; `static/js/calendar-page.js`, prefix `cal`,
+`static/css/calendar.css`; the events and Manage → Calendar stay in
+events.js). It answers "What is happening next?". Bold color tiles by kind
+of event ("I liked the colors on the previous picture, more and engaging and
+stimulating. Perhaps we quiet it down in the future"): the calendar's own
+colors (`EVENT_KINDS`), as Directors' Week has its own; every event by its
+name on its day, never dots ("I'd like to one glance see what events take
+place on each day"). A phone opens on what's on now, this week day by day,
+then only the days with something; a round button swaps to the month, Monday
+to Saturday unless a Sunday has an event. A computer or an iPad on its side
+has the month with the picked day beside it as a poster. A run over 14 days
+is one line over the month.
+
+What shows is each person's own choice ("make a way for people to make
+persisting decisions on what shows up on their calendar"): the color key,
+small dots and words, is the switch. Team Members through Team Leads (and a
+device nobody signed in on) start with In-store and Drive-thru
+(`CAL_TEAM_KINDS`), directors and the Admin Team with everything; Heads-ups
+(No School, a holiday) always show (the build's pick). Only what differs from
+that start is kept, on the phone first, then `/api/me/calendar`, one record a
+person under `calendarPrefs/<Pass id>` in Firebase, never a saved-state
+section; under View as it is that person's, a look only. The Calendar page
+alone goes by it: Set Ups, Home and Know the Numbers read `eventsOn` as
+before. English only. Tests: `tests/test_calendar_page.py`,
+`tests/test_events.py`.
+
 ## Directors' Week
 
 Directors' Week sits on the Calendar tab beside the store's calendar
