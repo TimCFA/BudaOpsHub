@@ -314,5 +314,6 @@ html[data-theme="dark"] #pointsRoot .acp-step.is-high,html[data-theme="dark"] #p
 
 /* Admin (bottom-nav.js renderAdmin): Talent's rows under small headers. */
 .admin-h{margin:18px 2px 8px;}
-.admin-count{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:var(--cfa-red);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;}
+.admin-count{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:var(--warn);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;}
+.admin-count.is-bad{background:var(--cfa-red);}
 .acp-ro + .acp-banner{margin-top:var(--sp-md);}

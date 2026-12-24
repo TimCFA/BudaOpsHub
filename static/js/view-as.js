@@ -274,6 +274,7 @@ function vaSheet(){
   });
   // Typing redraws the list under the box, never the box.
   sheet.addEventListener('input', e => { if(e.target.id === 'vaFind'){ vaFind = e.target.value; vaDrawPeople(); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && sheet.classList.contains('active')) vaClose(); });
   document.body.appendChild(sheet);
   return sheet;
 }

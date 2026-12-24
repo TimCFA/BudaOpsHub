@@ -136,6 +136,7 @@ function heOpenRole(layout){
   heSheet = {role: true, name: heSheet ? heSheet.name : '', layout, order: rnOrderOf(role ? role.order : [], RN_LAYOUTS[layout]),
     hidden: role ? role.hidden.slice() : [], locked: role ? role.locked.slice() : [], note: ''};
   heDraw();
+  heTop();
 }
 
 function heOpen(){
@@ -171,9 +172,11 @@ function heOpen(){
   }
   heDraw();
   el.classList.add('active');
+  heTop();
   const first = el.querySelector('[data-he-done]');
   if(first) first.focus({preventScroll: true}); // the sheet opens at its top, not scrolled to Done
 }
+function heTop(){ const s = document.querySelector('#homeEditModal .sheet'); if(s) s.scrollTop = 0; }
 function heClose(){
   const el = document.getElementById('homeEditModal');
   if(el) el.classList.remove('active');

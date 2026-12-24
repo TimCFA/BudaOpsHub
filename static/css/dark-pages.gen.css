@@ -10,15 +10,9 @@
 :where(html[data-theme="dark"]) .dw-urgent svg{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .dw-g-day.is-today small{color:var(--ink-red);}
 /* pea-board.css */
-:where(html[data-theme="dark"]) .psc-refresh{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .psc-init{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .psc-ls-link{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .psc-spark path{stroke:var(--ink-navy);}
 :where(html[data-theme="dark"]) .psc-spark circle{fill:var(--ink-navy);}
-:where(html[data-theme="dark"]) .psc-rank-n{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .pn-ini{color:#fff;}
-:where(html[data-theme="dark"]) .pn-back{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .pn-banner{color:#fff;}
 :where(html[data-theme="dark"]) .pn-retry{color:#fff;}
 /* waste-period.css */
 :where(html[data-theme="dark"]) .wp-now{color:var(--ink-navy);}
@@ -34,54 +28,27 @@
 :where(html[data-theme="dark"]) .sy-chip.is-on{color:var(--cfa-bg);}
 :where(html[data-theme="dark"]) .sy-none{color:var(--ink-navy);}
 /* trainee-hours.css */
-:where(html[data-theme="dark"]) .th-back{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-refresh{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-init{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-total b{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-days summary,:where(html[data-theme="dark"]) .th-how summary{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-grid thead th{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-plan-edit,:where(html[data-theme="dark"]) .th-ed-add,:where(html[data-theme="dark"]) .th-ed-cancel,:where(html[data-theme="dark"]) .th-ed-reset{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .th-ed-save{color:#fff;}
-:where(html[data-theme="dark"]) .th-cpos{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-fold summary{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .th-ps-init{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .th-pea-note.is-long summary b{color:var(--ink-red);}
-/* tenure.css */
-:where(html[data-theme="dark"]) .tn-len{color:var(--ink-navy);}
 /* pea-history.css */
-:where(html[data-theme="dark"]) .ph-step-n{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .ph-trend figcaption b.is-quiet{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .ph-line{stroke:var(--ink-navy);}
 :where(html[data-theme="dark"]) .ph-spark path{stroke:var(--ink-navy);}
 :where(html[data-theme="dark"]) .ph-spark circle{fill:var(--ink-navy);}
-:where(html[data-theme="dark"]) .ph-ini{color:var(--ink-navy);}
-/* position-guides.css */
-:where(html[data-theme="dark"]) .pg-crumb{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .pg-find:focus-within{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .pg-all{color:var(--ink-navy);}
 /* celebrate.css */
 :where(html[data-theme="dark"]) .cel-kind{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .cel-kind.is-bday{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .cel-now{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .cel-act{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .cel-give{color:var(--ink-red);}
 /* leaderboards.css */
-:where(html[data-theme="dark"]) .lb-period.is-on{color:var(--cfa-bg);}
 :where(html[data-theme="dark"]) .lb-stand{color:var(--lb-acc,var(--ink-navy));}
 :where(html[data-theme="dark"]) .lb-ic{color:var(--lb-acc,var(--ink-navy));}
 :where(html[data-theme="dark"]) .lb-back{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .lb-more{color:var(--lb-acc,var(--ink-navy));}
 /* hospitality.css */
-:where(html[data-theme="dark"]) .hs-buy{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .hs-arrive,:where(html[data-theme="dark"]) .hs-x{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .hs-tile-ic{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .hs-step button{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .hs-link{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .hs-edit{color:var(--ink-red);}
 /* vendors.css */
 :where(html[data-theme="dark"]) .av-row-ic{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .av-addrow{color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .av-back{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .av-link{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .av-call.quiet{color:var(--ink-navy);}
 /* form-board.css */
@@ -105,9 +72,10 @@
 :where(html[data-theme="dark"]) .acp-stp-n{color:var(--ink-navy);}
 /* my-points.css */
 :where(html[data-theme="dark"]) .mp-go-n{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .mpt-back{color:var(--eyebrow,var(--ink-navy));}
 :where(html[data-theme="dark"]) .mpt-k{color:var(--eyebrow, var(--ink-navy));}
 :where(html[data-theme="dark"]) .mpt-eyebrow{color:var(--eyebrow, var(--ink-navy));}
-:where(html[data-theme="dark"]) .mpt-add{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .mpt-add{color:var(--ink-navy,var(--ink-navy));}
 :where(html[data-theme="dark"]) .mpt-ladder b{color:var(--ink-navy);}
 /* our-why.css */
 :where(html[data-theme="dark"]) .ow-value b{color:var(--ink-red);}
@@ -128,5 +96,3 @@
   :where(html[data-theme="dark"]) .snav-ini.is-out{color:var(--ink-navy);}
   :where(html[data-theme="dark"]) .snav-va:hover{color:var(--ink-navy);}
 }
-/* onboarding.css */
-:where(html[data-theme="dark"]) .ob-back{color:var(--ink-navy);}

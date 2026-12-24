@@ -62,6 +62,8 @@
 <link rel="stylesheet" href="/static/css/dark-pages.gen.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#142238';}}catch(e){}</script>
+<!-- Opened at another page's address: Home isn't shown first (page-links.js takes this off, and 3 s does whatever happens). -->
+<script>if(location.pathname!=='/'){document.documentElement.classList.add('pl-wait');setTimeout(function(){document.documentElement.classList.remove('pl-wait');},3000);}</script>
 </head>
 <body class="launch-mode">
 <!-- Sign in (sign-in.js; TIM-90): opens over the page from the badge top right, or when a change needs a sign-in. -->

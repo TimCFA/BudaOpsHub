@@ -134,8 +134,6 @@ class Header(unittest.TestCase):
 class Profiles(unittest.TestCase):
     def test_back_to_people_and_no_nav_on_a_profile(self):
         self.assertRegex(read('static', 'js', 'leaders.js'), r'data-ld-back><svg [^\n]*</svg>People</button>')
-        self.assertIn("data-tp-back>← ${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
-        self.assertIn('data-ld-back>← People</button>', read('static', 'js', 'leaders.js'))
         self.assertIn("data-tp-back>${TP_ICON_BACK}${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>", read('static', 'js', 'team-pea.js'))
         html = run(TEAM_RUNNER, "c => { " + QUARTER + " dirSetPeople('leaders'); ldOpen = 'Maya Torres'; " + RENDER + "return root.innerHTML; }")
         self.assertIn('</svg>People</button>', html)
