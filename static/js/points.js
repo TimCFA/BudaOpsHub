@@ -114,7 +114,9 @@ function ptImportedTwin(pool, e){
 // Until the PIN list is in, nobody is hidden. Someone not on the team
 // leaves the Board and the Inbox (their calls, messages and steps stop
 // counting) and is listed, folded, under "Left the team" with every record
-// kept; "Still on the team" (pointsTeam[tm].onTeam) brings back someone the
+// kept (Settings' roster folds them the same way; they carry nothing into the
+// next quarter, their notes don't wait and Add points doesn't offer them: Tim,
+// Dec 23 2026); "Still on the team" (pointsTeam[tm].onTeam) brings back someone the
 // names didn't pair.
 function ptForms(n){
   const d = APS.displayName(String(n || '')).trim();
@@ -443,7 +445,7 @@ function ptTodoList(sc){
   const all = {reviews: ptReviewItems(), tasks: ptTasks(sc), cards: ptMessageCards(sc)};
   const tms = new Set(Object.keys(sc).filter(tm => !ptGone(tm)));
   all.reviews.forEach(e => tms.add(e.tm));
-  (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm]) tms.add(n.tm); });
+  (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm] && !ptGone(n.tm)) tms.add(n.tm); });
   return [...tms].map(tm => {
     const steps = ptStepsOf(tm, sc, all);
     if(!steps.length) return null;
@@ -1187,7 +1189,7 @@ function ptCarryList(){
   const recs = (pointsRecords || {})[ptSettings().quarter] || {}, out = [];
   Object.values(recs).forEach(r => {
     const t = pointsTeam[r.tm] || {};
-    if(t.active === false || ptExcluded(r.tmName)) return;
+    if(!ptOnTeam(r.tm, r.tmName || t.name || r.tm) || ptExcluded(r.tmName)) return;
     const total = APS.scoreTM((r.events || []).filter(e => e.status === 'confirmed').map(e => Object.assign({}, e))).total;
     const carry = APS.carryover(total);
     if(carry > 0) out.push({tm: r.tm, tmName: r.tmName, total, carry});
@@ -1215,7 +1217,7 @@ function ptCloseQuarter(){
 function ptAddNames(){
   const roster = typeof fohRoster === 'object' ? [...new Set(Object.values(fohRoster).concat(Object.values(typeof bohRoster === 'object' ? bohRoster : {}))
     .flatMap(l => Array.isArray(l) ? l.map(p => p.name) : []))] : [];
-  return [...new Set([...ptKnownNames().map(APS.displayName), ...roster])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  return [...new Set([...ptKnownNames().filter(n => ptOnTeam(ptKeyFor(n), n)).map(APS.displayName), ...roster])].filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 // The names under the find box: up to eight that match, the typed name last.
 function ptAddWhoRows(){
@@ -1265,6 +1267,13 @@ function ptSettingsHtml(){
   const recsN = Object.keys((pointsRecords || {}).TEST || {}).length, upsN = pointsUploads.filter(u => u.quarter === 'TEST').length;
   const sw = (r, what, on, label) => `<label class="acp-sw"><input type="checkbox" data-pt-team="${what}" data-pt-tm="${escapeHtml(r.tm)}" ${on ? 'checked' : ''} aria-label="${escapeHtml(APS.displayName(r.name))} ${label.toLowerCase()}"><i aria-hidden="true"></i><span>${label}</span></label>`;
   const lang = (r, v, label) => `<button type="button" class="acp-lang-b ${r.lang === v ? 'is-on' : ''}" aria-pressed="${r.lang === v}" ${r.lang === v ? '' : `data-pt-team-lang="${escapeHtml(r.tm)}" data-pt-to="${v}"`}>${label}</button>`;
+  const person = r => `<div class="acp-person ${r.active ? '' : 'is-off'}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
+        <b class="tr-name tr-grow">${escapeHtml(APS.displayName(r.name))}</b>
+        <span class="acp-person-ctl">${sw(r, 'active', r.active, 'Active')}${sw(r, 'scored', !r.excluded, 'Scored')}
+          <span class="acp-lang" role="group" aria-label="Messages in">${lang(r, 'en', 'EN')}${lang(r, 'es', 'ES')}</span></span></div>`;
+  // Someone turned off here stays in sight, so a slip can be turned back on.
+  const isLeft = r => r.active && !ptOnTeam(r.tm, r.name);
+  const here = roster.filter(r => !isLeft(r)), left = roster.filter(isLeft);
   return `
     <section class="tr-card acp-form"><h3 class="tr-eyebrow">Rules the system applies</h3>
       ${num('breakMinutes', 'Break length', 'Minutes')}${num('graceMinutes', 'Break grace', 'Minutes, leaders only')}${num('clockGraceMinutes', 'Clock-in grace', 'Minutes, leaders only')}${num('extendedHours', 'Extended shift', 'Hours past scheduled', 0.5)}
@@ -1273,14 +1282,12 @@ function ptSettingsHtml(){
       <p class="acp-intro acp-pad">A clock-in within the clock-in grace counts as on time; later is a tardy. A break up to its length plus the break grace is on time. Team members are never shown either grace. New rules apply to reports added from now on.</p>
       <div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-rules-save>Save rules</button></div>
     </section>
-    <section class="tr-card"><h3 class="tr-eyebrow">Team roster${roster.length ? ` <span class="tr-count">${roster.length}</span>` : ''}</h3>
-      <p class="acp-intro">Names come from the punch reports. Turn off Active for anyone who left, so they’re left out of carryover. Leaders on the leader list aren’t scored unless you turn Scored back on.</p>
-      ${roster.length ? roster.map(r => `<div class="acp-person ${r.active ? '' : 'is-off'}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
-        <b class="tr-name tr-grow">${escapeHtml(APS.displayName(r.name))}</b>
-        <span class="acp-person-ctl">${sw(r, 'active', r.active, 'Active')}${sw(r, 'scored', !r.excluded, 'Scored')}
-          <span class="acp-lang" role="group" aria-label="Messages in">${lang(r, 'en', 'EN')}${lang(r, 'es', 'ES')}</span></span></div>`).join('')
-        : '<p class="acp-empty">The roster fills in from the first punch report.</p>'}
+    <section class="tr-card"><h3 class="tr-eyebrow">Team roster${here.length ? ` <span class="tr-count">${here.length}</span>` : ''}</h3>
+      <p class="acp-intro">Names come from the punch reports. Anyone off the clock-in PIN list is under Left the team and carries nothing over; turn off Active to do the same by hand. Leaders on the leader list aren’t scored unless you turn Scored back on.</p>
+      ${here.length ? here.map(person).join('') : roster.length ? '' : '<p class="acp-empty">The roster fills in from the first punch report.</p>'}
     </section>
+    ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept.</span></summary>
+      ${left.map(person).join('')}</details>` : ''}
     <section class="tr-card acp-form"><h3 class="tr-eyebrow">Test run${s.testMode ? ' <span class="tr-count is-warn">on</span>' : ''}</h3>
       <p class="acp-intro">A test run scores into a sandbox instead of the real quarter, with no date limit, so you can add an older report and walk the whole flow. Ending it deletes everything from the test; roster changes are kept.</p>
       ${ptConfirm === 'test' ? `<div class="acp-confirm"><p>This deletes <b>${recsN} test record${recsN === 1 ? '' : 's'}</b> and ${upsN} test upload${upsN === 1 ? '' : 's'}. The real quarter (${escapeHtml(ptQLabel(s.quarter))}) is untouched.</p>

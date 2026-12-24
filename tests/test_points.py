@@ -509,6 +509,23 @@ class LeftTheTeam(unittest.TestCase):
         self.assertTrue(got['back'])
         self.assertTrue(got['inactive'])
 
+    def test_gone_from_settings_carryover_notes_and_add(self):
+        # Tim, Dec 23 2026: someone who left was "still in our points system".
+        got = run("""c => { setup();
+          const e = {id: 'cole-ben-x', tm: 'cole-ben', tmName: 'Cole, Ben', date: '2026-10-05', type: 'ncns', status: 'confirmed'};
+          pointsRecords['2026-Q4']['cole-ben'].events.push(e);
+          ptNoteState.notes = [{id: 'n1', tm: 'cole-ben', quarter: ptQ(), text: 'hi', at: 1, date: '2026-10-05'}];
+          const look = () => { const h = ptSettingsHtml(), cut = h.indexOf('Left the team <span');
+            return {carry: ptCarryList().map(x => x.tm).includes('cole-ben'), todo: ptTodoList().map(x => x.tm).includes('cole-ben'),
+                    add: ptAddNames().includes('Ben Cole'), main: (cut < 0 ? h : h.slice(0, cut)).includes('Ben Cole'), fold: cut > 0 && h.slice(cut).includes('Ben Cole')}; };
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}, {name: 'Ben Cole'}]; const on = look();
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}]; const off = look();
+          const kept = pointsRecords['2026-Q4']['cole-ben'].events.length;
+          tmPinNames = undefined; ptNoteState.notes = []; return {on, off, kept}; }""")
+        self.assertEqual(got['on'], {'carry': True, 'todo': True, 'add': True, 'main': True, 'fold': False})
+        self.assertEqual(got['off'], {'carry': False, 'todo': False, 'add': False, 'main': False, 'fold': True})
+        self.assertGreater(got['kept'], 0)
+
     def test_report_spelling_and_nicknames_pair(self):
         got = run("""c => { tmPinNames = [{name: 'Kenzi Layne'}, {name: 'Nathan Ortiz'}];
           const r = [ptOnTeam('x', 'Layne, Makenzi (Kenzi)'), ptOnTeam('y', 'Ortiz, Nathan'), ptOnTeam('z', 'Ortiz, Nate')];
