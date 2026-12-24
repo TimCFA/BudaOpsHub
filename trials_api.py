@@ -121,7 +121,7 @@ KINDS = {
     },
     'lead': {
         'label': 'Team Lead', 'days': 90, 'book': 'Leadership Playbook',
-        'about': '90 days from Team Member to certified Team Leader',
+        'about': '90 days from Team Member to certified Team Lead',
         'tracks': {'ops': 'Business & Execution', 'leadership': 'Leadership Development'},
         'periods': [
             {'id': 1, 'label': 'Weeks 1–2', 'short': 'WK 1–2', 'theme': 'Business Framework, Vision & Mission', 'motto': 'Month 1 · Foundations', 'first': 1, 'last': 14},

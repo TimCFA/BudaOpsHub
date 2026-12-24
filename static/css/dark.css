@@ -28,7 +28,7 @@ html[data-theme="dark"]{
   --good:#3C9A57; --good-ink:#7CCB98; --good-fill:#17352A; --good-line:#2A5A40; --good-bright:#9FD9AE;
   --warn:#D99A2B; --warn-ink:#E8C66A; --warn-fill:#3A3115; --warn-line:#5A4A1E; --warn-bright:#F3C76A;
   --bad:#DD0031;  --bad-ink:#F27C84;  --bad-fill:#3D1E2B;  --bad-line:#6A2A3C;  --bad-bright:#FF8FA6;
-  --info:#2B7CB3; --info-ink:#003B57; --info-fill:#173552; --info-line:#2A5A85; --info-bright:#8FC7E8;
+  --info:#2B7CB3; --info-ink:#8FC7E8; --info-fill:#173552; --info-line:#2A5A85; --info-bright:#8FC7E8;
   --off:#8597AB;  --off-ink:#B4C2D2;  --off-fill:#1E2F49;  --off-line:#2F4467;
   --success:var(--good);
   --ok:var(--good);
@@ -37,11 +37,13 @@ html[data-theme="dark"]{
   --eyebrow:var(--ink-navy);
   --band:#142238;
   --inset:#18283F; --inset-strong:#203352; --inset-faint:#112038; --inset-track:#2A3F5E; --inset-line:#2E4468;
+  --zone-drinks:#289797; --zone-primary:#D9486A; --zone-secondary:#C96A2E;
   --zone-ipos:#4FA3C8; --zone-raw:#8A9AAB; --zone-extra:#7C8798;
   /* Set Ups */
   --su-bg:var(--cfa-bg); --su-card:var(--cfa-white); --su-ink:#EEF3F8; --su-muted:#B4C2D2; --su-line:#27395A; --su-soft:var(--cfa-soft); --su-unrated:#2F4467;
 }
 html[data-theme="dark"] body{background:var(--cfa-bg);color:var(--text-primary);}
+html[data-theme="dark"] .waste-today-card .bar-fill{background:rgba(244,247,250,0.85);}   /* pale on the navy card, dark too */
 html[data-theme="dark"] img{opacity:.92;}
 
 /* Inline colours in the page and its scripts (a style attribute beats a stylesheet). */

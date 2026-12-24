@@ -104,7 +104,7 @@ class PageWiring(unittest.TestCase):
         self.assertEqual(re.findall(r'class="standup-card sb-not-waste">\s*<h3>([^<]+)</h3>', panel), [])
         quarter = page.split('id="sbPanelQuarter"')[1].split('id="sbPanelWaste"')[0]
         hidden = re.findall(r'class="standup-card sb-not-waste">\s*<h3>([^<]+)</h3>', quarter)
-        self.assertEqual(hidden, ['Safe Count Variance', 'Zone Reset Completion', 'Food Safety Compliance', 'Food Safety: Coached &amp; Corrected'])
+        self.assertEqual(hidden, ['Safe Count Variance', 'Zone Reset Completion', 'Food Safety Compliance', 'Food Safety: coached &amp; corrected'])
         self.assertIn('<div class="sb-panel sb-not-waste" id="sbPanelQuarter">', page)
         self.assertIn('<div class="sb-panel active sb-not-waste" id="sbPanelWeek">', page)
         # The old cards at its foot gave way to Streaks and patterns (Tim,

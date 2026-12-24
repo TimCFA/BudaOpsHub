@@ -191,7 +191,7 @@
       <form class="hd-focus-form" data-hd-form="focus" data-hd-scope="${scope}">
         <label class="hd-field"><span>The ONE focus for ${scope === 'week' ? 'the week' : 'the month'}</span><input type="text" data-hd-f="text" maxlength="120" value="${h(f.text)}" placeholder="${scope === 'week' ? 'Sub 3-minute drive-thru' : 'Every guest feels known'}"></label>
         <label class="hd-field"><span>Why it matters, in one line</span><input type="text" data-hd-f="why" maxlength="160" value="${h(f.why)}"></label>
-        ${tags.length ? `<label class="hd-field"><span>Scoreboard pillar (optional)</span><select data-hd-f="tag"><option value="">None</option>${tags.map(t => `<option ${t === f.tag ? 'selected' : ''}>${h(t)}</option>`).join('')}</select></label>` : ''}
+        ${tags.length ? `<div class="hd-field"><span>Scoreboard pillar (optional)</span><input type="hidden" data-hd-f="tag" value="${h(f.tag)}"><div class="hd-picks">${tags.map(t => `<button type="button" class="hd-pick ${t === f.tag ? 'is-on' : ''}" data-hd-pick="tag" data-hd-val="${h(t)}">${h(t)}</button>`).join('')}</div></div>` : ''}
         <p class="hd-error" hidden></p>
         <div class="hd-actions"><button type="submit" class="hd-btn is-light" data-hd-save>Save the focus</button><button type="button" class="hd-link is-light" data-hd-cancel>Cancel</button></div>
         <p class="hd-form-note">Leave the focus empty and save to clear it.</p>
@@ -357,6 +357,7 @@
     return `
       <form class="hd-sheet" data-hd-form="pre" data-hd-dp="${h(dp.name)}" aria-label="Huddle">
         <span class="hd-grab" aria-hidden="true"></span>
+        <button type="button" class="hd-sheet-x" data-hd-cancel aria-label="Close"></button>
         <h3 class="hd-sheet-h">${h(shortName(dp.name))} ${L('huddle')}</h3>
         <p class="hd-sheet-s">${L('Two taps. What to say is on the card already.')}</p>
         <p class="hd-q">${L('Your ONE priority')}</p>
@@ -378,6 +379,7 @@
     return `
       <form class="hd-sheet" data-hd-form="post" data-hd-dp="${h(dp.name)}" aria-label="Close the shift">
         <span class="hd-grab" aria-hidden="true"></span>
+        <button type="button" class="hd-sheet-x" data-hd-cancel aria-label="Close"></button>
         <h3 class="hd-sheet-h">${L('Close the shift')}: ${h(shortName(dp.name))}</h3>
         <p class="hd-sheet-s">${L('The ONE priority')}: ${h(pre.priority)}${pre.develop ? ` · ${L('Coaching')} ${h(pre.develop.who)}` : ''}</p>
         ${statsHtml(dp)}

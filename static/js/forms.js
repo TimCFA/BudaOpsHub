@@ -170,7 +170,7 @@ async function renderForms(){
     // Uniform credit card with a director's own.
     // So do the forms a sending level opens (a sign-in, View as).
     const shown = `${fmUniformsShown()}|${fmCreditShown()}|${fmLevelKey()}`;
-    if(fmApp && fmUniformsIn !== shown){ fmApp = null; fill.innerHTML = ''; fill.className = ''; }
+    if(fmApp && fmUniformsIn !== shown){ fmHashDone = false; fmApp = null; fill.innerHTML = ''; fill.className = ''; }
     if(!fmApp){
       fmUniformsIn = shown;
       fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES,
@@ -367,7 +367,7 @@ function fmBuilderHtml(){
             <span class="fm-q-move">
               <button type="button" class="fm-icon" data-fm-move="-1" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button>
               <button type="button" class="fm-icon" data-fm-move="1" aria-label="Move down"${i === d.fields.length - 1 ? ' disabled' : ''}>↓</button>
-              <button type="button" class="fm-icon" data-fm-remove aria-label="Remove question">×</button>
+              <button type="button" class="fm-icon" data-fm-remove aria-label="Remove question"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             </span>
           </div>
           <input data-fm-qf="label" value="${escapeHtml(f.label)}" maxlength="200" placeholder="The question">
@@ -462,7 +462,7 @@ document.getElementById('formsManageRoot').addEventListener('click', async e => 
     try{
       const saved = await fmSaveForm(fmBuilder);
       fmBuilder = null; fmBuilderNote = '';
-      showToast(`✓ "${saved.title}" is on the Forms tab`);
+      showToast(`"${saved.title}" is on the Forms tab`);
     }catch(err){ fmBuilderNote = err.message; }
     renderFormsManage();
   }

@@ -10,7 +10,7 @@
 .snav{display:none;}
 @media (hover:hover), (pointer:fine){
 :root{--snav-w:248px;}
-.snav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:60;width:var(--snav-w);box-sizing:border-box;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-lg) var(--sp-md);overflow-y:auto;overscroll-behavior:contain;background:var(--cfa-white);border-right:1px solid var(--border);font-family:var(--font-ui);scrollbar-width:thin;}
+.snav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:46;width:var(--snav-w);box-sizing:border-box;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-lg) var(--sp-md);overflow-y:auto;overscroll-behavior:contain;background:var(--cfa-white);border-right:1px solid var(--border);font-family:var(--font-ui);scrollbar-width:thin;}
 body{padding-left:var(--snav-w);}
 .tabs-wrap{display:none;}
 .app > .hdr .hdr-title,#hdrSearch{display:none;}
@@ -112,6 +112,10 @@ body{padding-left:var(--snav-w);}
   #positionsView,#builderView{--snav-room:calc(100vw - var(--snav-w));width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2);margin-right:calc(50% - var(--snav-room) / 2);}
   #positionsView{padding-left:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));padding-right:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));}
   #builderView{padding-left:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));padding-right:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));}
+  /* the header ends where those two pages do */
+  body:has(#positionsView.active, #builderView.active) .app > .hdr{--snav-room:calc(100vw - var(--snav-w));box-sizing:border-box;width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2);margin-right:calc(50% - var(--snav-room) / 2);}
+  body:has(#positionsView.active) .app > .hdr{padding-left:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));padding-right:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));}
+  body:has(#builderView.active) .app > .hdr{padding-left:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));padding-right:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));}
 }
 }
 

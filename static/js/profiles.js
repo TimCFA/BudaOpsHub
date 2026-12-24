@@ -261,10 +261,25 @@ function pfDayOf(hireDate){
   if(!hireDate || hireDate > today) return null;
   return Math.round((new Date(today + 'T12:00:00') - new Date(hireDate + 'T12:00:00')) / 86400000) + 1;
 }
+// Their training day, from their first shift, as New Hires, Set Ups and Home
+// count it (new-hires.js; their own page brings their own). 0 is new with no
+// day known yet; null is not a new hire, or done training.
+function pfTrainDay(name, hireDate){
+  const own = pfData && pfSame(pfData.name, name) ? pfData.training : null;
+  if(own && own.off) return null;
+  if(own && own.day > 0) return own.day;
+  if(typeof nhRecent !== 'undefined' && nhRecent){
+    if(nhOff(name)) return null;
+    const p = nhInList(nhRecent.people, name);
+    if(p) return p.day;
+  }
+  const since = pfDayOf(hireDate);
+  return since !== null && since <= PF_NEW_DAYS ? 0 : null;
+}
 function pfWithUs(hireDate){
   const day = pfDayOf(hireDate);
   if(day === null) return '';
-  if(day <= PF_NEW_DAYS) return `Day ${day}`;
+  if(day <= PF_NEW_DAYS) return `${day} day${day === 1 ? '' : 's'}`;   // never "Day 12": that is a training day
   return typeof hcYearsMonths === 'function' ? hcYearsMonths(hireDate) : '';
 }
 function pfIsLeader(p){ return ['lead', 'admin', 'director'].includes(p.role) || PF_LEAD_LEVELS.includes(p.level) || p.director; }
@@ -279,11 +294,11 @@ function pfTag(p){
   if(mark('is-expired')) return ['bad', 'Permit expired'];
   const t = pfTrialOf(p.name);
   if(t){
-    const kind = {member: 'Member', trainer: 'Trainer', lead: 'Lead'}[t.kind] || 'Trainer';
-    return ['ink', t.begun === false ? `${kind} trial · getting ready` : `${kind} trial · Day ${Math.max(1, Math.min(t.day, t.length))}`];
+    const kind = {member: 'Member', trainer: 'Trainer', lead: 'Team Lead'}[t.kind] || 'Trainer';
+    return ['quiet', t.begun === false ? `${kind} trial · getting ready` : `${kind} trial · Day ${Math.max(1, Math.min(t.day, t.length))}`];
   }
-  const day = pfDayOf(p.hireDate);
-  if(day !== null && day <= PF_NEW_DAYS) return ['quiet', `New · Day ${day}`];
+  const day = pfTrainDay(p.name, p.hireDate);
+  if(day !== null) return ['quiet', day ? `New · Day ${day}` : 'New'];
   if(mark('is-soon')) return ['warn', 'Permit due'];
   const bday = mark('is-bday');
   if(bday) return ['warn', bday[2]];
@@ -306,7 +321,7 @@ function pfFiltered(people){
   switch(pfFilter){
     case 'foh': case 'boh': return people.filter(p => p.side === pfFilter);
     case 'leaders': return people.filter(pfIsLeader);
-    case 'new': return people.filter(p => { const d = pfDayOf(p.hireDate); return d !== null && d <= PF_NEW_DAYS; });
+    case 'new': return people.filter(p => pfTrainDay(p.name, p.hireDate) !== null);
     case 'trial': return people.filter(p => !!pfTrialOf(p.name));
     case 'needs': return people.filter(pfNeedsSomething);
     default: return people;
@@ -357,9 +372,9 @@ function pfListHtml(){
 function pfTeamHtml(){
   const sheets = `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">Add and bring in</span><small>directors and the Admin Team</small></div>
-      <div class="pf-line"><span class="pf-ico">${pfSvg('upload')}</span><span class="pf-grow"><span class="pf-v">Import birthdays and hire dates</span><span class="pf-m">An Excel or CSV file with a name column, and a birthday, hire date or permit column. You check every change before it saves.</span></span><button type="button" class="pf-btn is-ink" data-hc-import>Choose file</button></div>
+      <div class="pf-line"><span class="pf-ico">${pfSvg('upload')}</span><span class="pf-grow"><span class="pf-v">Import birthdays and hire dates</span><span class="pf-m">An Excel or CSV file with a name column, and a birthday, hire date or permit column. You check every change before it saves.</span></span><button type="button" class="pf-btn" data-hc-import>Choose file</button></div>
       <div class="pf-line"><span class="pf-ico">${pfSvg('download')}</span><span class="pf-grow"><span class="pf-v">Export team list</span><span class="pf-m">Name, job level, hub role, hire date, time with us (CSV)</span></span><button type="button" class="pf-btn" data-hc-export>Download</button></div>
-      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add a team member</span><span class="pf-m">Someone just hired: name, clock-in PIN, role and hire date. No PIN report needed.</span></span><button type="button" class="pf-btn is-ink" data-hc-add>Add</button></div>
+      <div class="pf-line"><span class="pf-ico">${pfSvg('plus')}</span><span class="pf-grow"><span class="pf-v">Add a team member</span><span class="pf-m">Someone just hired: name, clock-in PIN, role and hire date. No PIN report needed.</span></span><button type="button" class="pf-btn" data-hc-add>Add</button></div>
       <input type="file" id="hcImportFile" accept=".xlsx,.csv" hidden>
     </section>`;
   return `${sheets}${pfMissingHtml()}${typeof hcTeamPageHtml === 'function' ? hcTeamPageHtml() : ''}`;
@@ -537,12 +552,14 @@ function pfOverviewHtml(d){
 const PF_TIER_TONE = {crushing: 'good', rise: 'warn', notyet: 'bad'};
 function pfPeaHtml(d){
   const rows = (d.pea && d.pea.positions) || [];
+  // A position rated once has no trend: its box stays, so every bar is on one scale.
+  const sparks = rows.map(p => typeof phSparkHtml === 'function' ? phSparkHtml(d.name, pfIsMine(d.name), p.position) : '');
   return `<section class="pf-card">
       <div class="pf-hd"><span class="pf-eyebrow">PEA by position${pfEs('My PEA')}</span><small>Levelset · latest 4 a position</small></div>
-      ${rows.length ? rows.map(p => `<div class="pf-pea is-${PF_TIER_TONE[p.tier] || 'quiet'}">
+      ${rows.length ? rows.map((p, i) => `<div class="pf-pea is-${PF_TIER_TONE[p.tier] || 'quiet'}">
           <span class="pf-pos">${pfH(p.position)}<small>${pfH(p.tierLabel || '')} · ${p.n} rating${p.n === 1 ? '' : 's'}${p.last ? ` · last ${pfH(mpDateSafe(p.last))}` : ''}</small></span>
           <span class="pf-bar"><i style="width:${Math.max(4, Math.min(100, Number(p.avg) / 3 * 100)).toFixed(0)}%"></i><s></s></span>
-          ${typeof phSparkHtml === 'function' ? phSparkHtml(d.name, pfIsMine(d.name), p.position) : ''}
+          ${sparks[i] || (sparks.some(Boolean) ? '<span class="ph-spark" style="width:56px"></span>' : '')}
           <span class="pf-score">${Number(p.avg).toFixed(2)}</span></div>`).join('')
         : `<p class="pf-note pf-pad">No PEA ratings yet.${pfEs('No PEA ratings yet')}</p>`}
       ${pfLeadUp() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="pea">Open PEAs</button></div>` : ''}
@@ -568,11 +585,11 @@ function pfRing(pct){
   return `<span class="hub-ring is-sm" style="--p:${p}" aria-hidden="true"><b>${p}%</b></span>`;
 }
 function pfNewHireHtml(d){
-  const day = pfDayOf(d.hireDate);
-  if(day === null || day > PF_NEW_DAYS) return '';
+  const day = pfTrainDay(d.name, d.hireDate);
+  if(day === null) return '';
   return `<section class="pf-card">
-      <div class="pf-hd"><span class="pf-eyebrow">First 60 days</span><small>Day ${day}</small></div>
-      <div class="pf-line"><span class="pf-grow"><span class="pf-v">Day ${day} of ${PF_NEW_DAYS}</span></span>${pfRing(Math.round(day / PF_NEW_DAYS * 100))}</div>
+      <div class="pf-hd"><span class="pf-eyebrow">First 60 days</span></div>
+      <div class="pf-line"><span class="pf-grow"><span class="pf-v">${day ? `Day ${day} of ${PF_NEW_DAYS}` : 'Day 1 is their first shift'}</span></span>${pfRing(Math.round(day / PF_NEW_DAYS * 100))}</div>
       ${pfFull() || pfTalent() ? pfNewHirePeaHtml(d) : ''}
       ${pfFull() || pfTalent() ? `<div class="pf-foot"><button type="button" class="ld-link" data-pf-go="newhires">Their plan and hours in New Hires</button></div>` : ''}
     </section>`;
@@ -649,7 +666,7 @@ function pfRecordHtml(d){
 }
 
 function pfProfileHtml(){
-  const back = pfMayList() ? `<button type="button" class="pf-crumb" data-pf-back>${pfSvg('back', 16)} Profiles</button>` : '';
+  const back = pfMayList() && !PF_WIDE.matches ? `<button type="button" class="pf-crumb" data-pf-back>${pfSvg('back', 16)} Profiles</button>` : '';
   if(!pfData){
     return `${back}<p class="pf-note">${pfErr ? `${pfH(pfErr)}${pfMayList() ? '' : ''} <button type="button" class="ld-link" data-pf-reload>Try again</button>` : `Loading…${pfEs('Loading…')}`}</p>`;
   }
@@ -682,7 +699,7 @@ function pfRender(){
   if(pfView === 'tenure' && !pfTenureShown()) pfView = 'people';
   const views = [['people', 'People'], pfTenureShown() ? ['tenure', 'Tenure'] : null, pfFull() ? ['team', 'Team'] : null].filter(Boolean);
   const seg = views.length > 1 ? `<div class="pf-seg pf-views" role="group" aria-label="Show">${views.map(([k, label]) => `<button type="button" class="${pfView === k ? 'is-on' : ''}" aria-pressed="${pfView === k}" data-pf-view="${k}">${label}</button>`).join('')}</div>` : '';
-  const top = `<div class="pf-top"><h2 class="pf-title">Profiles</h2><p class="pf-sub">${pfFull() ? 'Everyone at Buda, and everything the hub knows about them' : pfTalent() ? 'The team as Talent Leader: where everyone is and how they’re growing' : 'Your Team Members and Trainers: where they are and how they’re growing'}</p></div>`;
+  const top = `<div class="pf-top">${typeof bnavCan === 'function' && bnavCan('talent') ? `<button type="button" class="pf-crumb" data-launch-go="talent">${pfSvg('back', 16)} Talent</button>` : ''}<h2 class="pf-title">Profiles</h2><p class="pf-sub">${pfFull() ? 'Everyone at Buda, and everything the hub knows about them' : pfTalent() ? 'The team as Talent Leader: where everyone is and how they’re growing' : 'Your Team Members and Trainers: where they are and how they’re growing'}</p></div>`;
   const teamForm = typeof hcForm !== 'undefined' && hcForm ? (typeof hcFormHtml === 'function' ? hcFormHtml() : '') : '';
   const importing = typeof hcImport !== 'undefined' && hcImport && typeof hcImportHtml === 'function' ? hcImportHtml() : '';
   const newProfile = typeof hcProfile !== 'undefined' && hcProfile && hcProfile.isNew && typeof hcProfileHtml === 'function' ? hcProfileHtml() : '';

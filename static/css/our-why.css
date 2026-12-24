@@ -3,7 +3,6 @@
    values and half of Wave Theory (the brand's), navy numbers the pillars,
    ink is the role picked. Line icons only. */
 #ourWhyRoot{max-width:760px;}
-.ow-kicker{display:block;font-size:14px;font-weight:700;color:var(--eyebrow);}
 .ow-block{padding:0 0 16px;border-top:1px solid var(--border);}
 .ow-block:first-child{border-top:0;}
 .ow-big{margin:2px 16px 0;font-family:var(--font-display);font-weight:700;font-size:26px;line-height:1.15;color:var(--text-primary);}

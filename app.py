@@ -1824,11 +1824,11 @@ def accounts_pins():
             skipped.append(f'{name}: the PIN isn’t 6 digits')
         elif role == 'director':
             directors += 1
-            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Our Team')
+            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Profiles')
         elif role not in TEAM_ROLES:
             skipped.append(f'{name}: role “{r.get("role")}” isn’t one of Team Member, Trainer, Team Lead, Admin Team')
         elif _turnover_key(name) in left:
-            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Our Team to bring them back')
+            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Profiles to bring them back')
         elif pin in seen:
             skipped.append(f'{name}: the same PIN as someone else in the list')
         elif _team_pin_key(pin, salt) not in before and is_manage_pin(pin):   # one already on the list was checked when added
@@ -3030,7 +3030,7 @@ def reports_parse():
     if not session.get('manager'):
         return jsonify({'error': 'Manager sign-in required'}), 403
     if request.content_length and request.content_length > REPORT_MAX_BYTES:
-        return jsonify({'error': 'That file is over 40 MB — upload the reports one at a time.'}), 413
+        return jsonify({'error': 'That file is over 40 MB. Upload the reports one at a time.'}), 413
     upload = request.files.get('file')
     if not upload or not upload.filename:
         return jsonify({'error': 'No file uploaded'}), 400
@@ -3413,6 +3413,49 @@ def pea_notes_latest():
                              reader=None if nameless else me['name'], team=_pea_on_team(notes, aliases),
                              labels=labels, aliases=aliases)
     resp = jsonify({'notes': items, 'days': pea_feed.DAYS, 'fetchedAt': int(at * 1000) if at else None})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+# The PEA scores board (Tim, Dec 23 2026: "Build it as mocked up"; pea_scores.py):
+# People / Position / Leaders as Levelset's own board shows them, for whoever
+# opens the PEAs page (Trainers and up). Leaders for Team Leads and up, as
+# Raters; a director's PEAs given show to directors only (Raters' rule, Dec
+# 19 2026). No notes here: a tap reads /api/pea/history, My PEAs' rule. The
+# saved ratings and Levelset's live read (kept 90 s); nothing stored.
+import pea_scores
+
+@app.route('/api/pea/scores')
+def pea_scores_get():
+    if not _signed_in_by_name():
+        return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
+    if not _trainer_or_up():
+        return jsonify({'error': 'The store’s PEAs are for Trainers and up.'}), 403
+    me = _seen_me() or {}
+    live = []
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, _, _ = _pea_board_ratings(token)
+            live = got or []
+        except Exception as e:
+            print(f'[PEA SCORES] Levelset not read: {type(e).__name__}')
+    pea = (_read_sections() or {}).get('pea') or {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    rows = pea_scores.gather(pea, live)
+    team = _pea_on_team(rows, aliases)
+    # Under View as, the role viewed (a look only: never more than the viewer's own).
+    raters = me.get('role') in ('lead', 'admin', 'director') if me.get('seen') else _lead_or_up()
+    # A director by name; the shared manager PIN ('manager') is not (Raters' rule).
+    director = me.get('role') == 'director'
+    hidden = set()
+    if raters and not director:
+        leaders = sorted({r['leader'] for r in rows if r['leader']})
+        hidden = pea_mine.on_team(leaders, sorted(_director_names()), aliases) or set()
+    out = pea_scores.board(pea, live, today=datetime.now(levelset_sync.STORE_TZ).date(), team=team,
+                           raters=raters, hidden_raters=hidden)
+    if token:
+        out['levelsetUrl'] = f'https://app.levelset.io/public/positional-excellence/{token}'
+    resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

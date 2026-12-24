@@ -202,7 +202,7 @@ function hhRender(){
     <div class="hh-sub">
       <h4>Day by day</h4>
       <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th><th>Sent</th><th>Database</th></tr></thead><tbody>
-        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.out ? hhMB(d.out) : '—'}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
+        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.out ? hhMB(d.out) : '—'}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div class="hh-sub">

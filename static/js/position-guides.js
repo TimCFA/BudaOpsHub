@@ -370,7 +370,7 @@ function pgListBodyHtml(){ return pgSearch(pgQuery) ? pgResultsHtml() : pgTodayH
 function pgListHtml(){
   const kitchen = pgSides()[0] === 'boh';
   const ask = 'Find in the guides' + (kitchen && esText('Find in the guides') ? ' / ' + esText('Find in the guides') : '');
-  return `<div class="pg-head"><h2 class="pg-h1">Training Guides</h2>
+  return `<div class="pg-head">${typeof bnavCan === 'function' && bnavCan('talent') ? `<button type="button" class="pg-crumb" data-launch-go="talent">${pgIcon(PG_BACK, 16)} Talent</button>` : ''}<h2 class="pg-h1">Training Guides</h2>
       <span class="pg-sub">What good looks like at every position.</span></div>
     <label class="pg-find">${pgIcon(PG_FIND, 18)}
       <input type="search" id="pgFind" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="${pgEsc(ask)}" aria-label="Find in the guides" value="${pgEsc(pgQuery)}">

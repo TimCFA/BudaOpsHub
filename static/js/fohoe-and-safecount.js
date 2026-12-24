@@ -64,10 +64,10 @@ function renderOEWalkthroughCard(){
   const oeBtn = document.getElementById('btnMarkFOHOEDone');
   const oeCompletedToday = fohOEDays.includes(today);
   if(oeCompletedToday){
-    oeBtn.textContent = '✓ Completed Today';
+    oeBtn.textContent = 'Completed today';
     oeBtn.disabled = true;
   } else {
-    oeBtn.textContent = 'Mark Complete';
+    oeBtn.textContent = 'Mark complete';
     oeBtn.disabled = overall < 100;
   }
 }
@@ -140,11 +140,12 @@ document.getElementById('btnMarkFOHOEDone').addEventListener('click', async ()=>
   }
   await saveState();
   renderWalkthroughsPage();
-  showToast('✓ OE Walkthrough Marked Complete!');
+  showToast('OE Walkthrough complete');
 });
 
 // ===== DAILY SAFE COUNT =====
 const SAFE_COUNT_ENTRY_TYPES = ['Opening Count', 'Transition Count', 'Closing Count', 'Additional Count'];
+const scTypeName = t => String(t || '').replace(/ Count$/, ' count');   // saved with a capital C
 const SAFE_COUNT_TYPE_ICONS = {'Opening Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M4.2 4.2l2.1 2.1"/><path d="M17.7 17.7l2.1 2.1"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.2 19.8l2.1-2.1"/><path d="M17.7 6.3l2.1-2.1"/></svg>', 'Transition Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>', 'Closing Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>', 'Additional Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'};
 let currentSafeCountEntryType = '';
 
@@ -287,6 +288,9 @@ function scBillRow(inp){
   return {amount, val, bills: whole ? Math.round(bills) : null, whole};
 }
 
+// $1,962.00: a comma, never a minus beside "short".
+function scMoney(n){ return '$' + Math.abs(Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+
 function calcSafeCountTotal(){
   let total = 0;
   total += SC_TILLS;
@@ -312,7 +316,7 @@ function calcSafeCountTotal(){
   document.querySelector('.scf-total').classList.toggle('is-match', Math.abs(variance) < 0.01);
   const varEl = document.getElementById('safeCountVarianceDisplay');
   if(Math.abs(variance) < 0.01){
-    varEl.textContent = `✓ Matches $${safeTarget.toLocaleString('en-US')}`;
+    varEl.textContent = `Matches $${safeTarget.toLocaleString('en-US')}`;
   } else if(variance > 0){
     varEl.textContent = `$${variance.toFixed(2)} over $${safeTarget.toLocaleString('en-US')}`;
   } else {
@@ -368,7 +372,7 @@ document.getElementById('safeCountForm').addEventListener('submit', async (e)=>{
   calcSafeCountTotal();
   currentSafeCountEntryType = '';
   openSafeCountEntry();
-  showToast('✓ Safe Count Submitted!');
+  showToast('Safe Count submitted');
 });
 
 const SC_LOG_FIRST = 3;
@@ -407,7 +411,7 @@ function renderSafeCountLog(){
   container.innerHTML = note + shown.map(entry => {
     const variance = Number(entry.variance) || 0;
     const varClass = Math.abs(variance) < 0.01 ? 'balanced' : (variance > 0 ? 'over' : 'short');
-    const varText = Math.abs(variance) < 0.01 ? 'Balanced' : (variance > 0 ? `+$${variance.toFixed(2)} over` : `-$${Math.abs(variance).toFixed(2)} short`);
+    const varText = Math.abs(variance) < 0.01 ? 'Balanced' : `${scMoney(variance)} ${variance > 0 ? 'over' : 'short'}`;
     // One row a count, a tap for what it held (Tim, Dec 14 2026: "simplify the
     // team lead facing one"; the log was a long column of full cards).
     const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
@@ -415,12 +419,12 @@ function renderSafeCountLog(){
     return `
       <details class="safe-log-entry safe-log-row">
         <summary class="safe-log-top">
-          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml([day, time].filter(Boolean).join(', '))}${entry.countedBy ? ' · ' + escapeHtml(entry.countedBy) : ''}</span></span>
+          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(scTypeName(entry.shift))}</span><span class="safe-log-date">${escapeHtml([day, time].filter(Boolean).join(', '))}${entry.countedBy ? ' · ' + escapeHtml(entry.countedBy) : ''}</span></span>
           <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
         </summary>
         <div class="safe-log-meta">Counted by ${escapeHtml(entry.countedBy)}${entry.witness ? ' · Witnessed by ' + escapeHtml(entry.witness) : ''}</div>
-        ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> $${(Number(entry.tills) || 0).toFixed(2)}</div>` : ''}
-        ${entry.bills && Object.keys(entry.bills).length ? `<div class="safe-log-meta"><b>Bills:</b> ${Object.entries(entry.bills).sort((a, b) => a[0] - b[0]).map(([k,v])=>`$${escapeHtml(String(v))} in $${escapeHtml(k)}s`).join(', ')}</div>` : ''}
+        ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> ${scMoney(entry.tills)}</div>` : ''}
+        ${entry.bills && Object.keys(entry.bills).length ? `<div class="safe-log-meta"><b>Bills:</b> ${Object.entries(entry.bills).sort((a, b) => a[0] - b[0]).map(([k,v])=>`$${(Number(v) || 0).toLocaleString('en-US')} in $${escapeHtml(k)}s`).join(', ')}</div>` : ''}
         ${entry.coinRolls && Object.keys(entry.coinRolls).length ? `<div class="safe-log-meta"><b>Coin rolls:</b> ${Object.entries(entry.coinRolls).sort((a, b) => SC_ROLL_ORDER.indexOf(a[0]) - SC_ROLL_ORDER.indexOf(b[0])).map(([k,v])=>`${escapeHtml(v)} ${escapeHtml(k)}`).join(', ')}</div>` : ''}
         ${entry.notes ? `<div class="safe-log-meta"><b>Notes:</b> ${escapeHtml(entry.notes)}</div>` : ''}
       </details>

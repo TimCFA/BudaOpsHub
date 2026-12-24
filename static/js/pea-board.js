@@ -195,10 +195,15 @@ function pscLevelsetHtml(url){
 // Hide changes (or on Refresh), so a tap on a side, People / Positions or a
 // position never reloads Levelset inside it.
 let pscLevelsetDrawn = '';
+// Levelset's embedded board gave way to the hub's own PEA scores board (Tim,
+// Dec 23 2026: "Build it as mocked up"; pea-scores-board.js), with "Open in
+// Levelset" on it; true brings the embed back over it.
+const PSC_LEVELSET_EMBED = false;
+function pscBoardOn(){ return !PSC_LEVELSET_EMBED && typeof psbHtml === 'function'; }
 function pscLevelsetSlot(slot, d){
-  const key = d && d.levelsetUrl ? `${d.levelsetUrl}|${pscLevelsetOpen}` : '';
+  const key = d && d.levelsetUrl && !pscBoardOn() ? `${d.levelsetUrl}|${pscLevelsetOpen}` : '';
   if(slot.dataset.drawn === key && pscLevelsetDrawn === key) return;
-  slot.innerHTML = d && d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl) : '';
+  slot.innerHTML = key ? pscLevelsetHtml(d.levelsetUrl) : '';
   slot.dataset.drawn = pscLevelsetDrawn = key;
 }
 
@@ -398,7 +403,7 @@ function pscEvidence(c){
       return pscBars((c.positions || []).map(p => ({label: p.position, sub: `${p.people} rated there`, n: p.n,
         tone: p.per < 0.5 ? 'bad' : ''})));
     case 'when':
-      return `<div class="psi-two"><div><div class="psi-sub">By daypart</div>${pscCols((c.dayparts || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by daypart'})}</div>
+      return `<div class="psi-two"><div><div class="psi-sub">By daypart</div>${pscBars((c.dayparts || []).map(x => ({label: x.name, n: x.n})))}</div>
         <div><div class="psi-sub">By day</div>${pscCols((c.weekdays || []).map(x => ({label: x.name, n: x.n})), {aria: 'PEAs by day of the week'})}</div></div>`;
     case 'givers':
       return pscBars((c.raters || []).map(r => ({label: r.name, n: r.n}))) + (c.more ? `<p class="psi-more">and ${c.more} more</p>` : '');
@@ -570,7 +575,8 @@ function pscRender(){
   }
   if(!pscViewOk()) pscView = 'scores';
   const team = pscTeamOn(), notes = pscNotesOn();
-  head.innerHTML = `<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
+  const up = typeof bnavCan === 'function' && bnavCan('talent') ? `<button type="button" class="tr-crumb" data-launch-go="talent"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Talent${pscL('Talent')}</button>` : '';
+  head.innerHTML = `${up}<div class="psc-head"><h2 class="psc-title">PEAs${team ? '' : pscL('PEAs')}</h2>
       ${team ? '' : `<button type="button" class="psc-refresh" data-psc-refresh ${pscLoading ? 'disabled' : ''}>${pscLoading ? 'Updating…' : 'Refresh'}${pscLoading ? '' : pscL('Refresh')}</button>`}</div>
     ${pscViewsOf().length > 1 && !(team && typeof tpOpen !== 'undefined' && tpOpen) ? pscViewsHtml() : ''}`;
   // Levelset's board stays in its slot under Team and Raters, only hidden,
@@ -580,8 +586,10 @@ function pscRender(){
   if(team){ main.innerHTML = pscTeamHtml(); return; }
   if(notes){ main.innerHTML = `<div class="pn">${pnHtml()}</div>`; return; }
   if(!PSC_BOARD_SHOWN){
+    const board = pscBoardOn() ? psbHtml() : '';
+    if(board && typeof psbSheetOn === 'function' && psbSheetOn()){ main.innerHTML = board; return; }
     const top = d ? pscInsightsHtml(d) : body;
-    main.innerHTML = `${d && d.levelsetUrl ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
+    main.innerHTML = `${board}${d && (d.levelsetUrl || board) ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
       <div class="psi">${top}</div>
       ${foot ? `<p class="psc-foot">${foot.replace(' · latest 4 ratings per position', ' · a score is the latest 4 ratings on a position')}</p>` : ''}`;
     return;
@@ -656,7 +664,7 @@ document.addEventListener('click', e => {
     return pscRender();
   }
   if(e.target.closest('[data-psc-levelset]')){ pscLevelsetOpen = !pscLevelsetOpen; return pscRender(); }
-  if(e.target.closest('[data-psc-refresh]')){ if(pscNotesOn() && typeof pnLoad === 'function'){ pnLoad(true); return; } pscLevelsetDrawn = ''; pscLoad(true); }
+  if(e.target.closest('[data-psc-refresh]')){ if(pscNotesOn() && typeof pnLoad === 'function'){ pnLoad(true); return; } pscLevelsetDrawn = ''; if(pscBoardOn()) psbLoad(true); pscLoad(true); }
 });
 document.addEventListener('input', e => {
   if(e.target.id !== 'pscSearch') return;

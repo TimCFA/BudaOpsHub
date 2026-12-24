@@ -70,7 +70,7 @@ function tsMinutes(s){
   }, 0);
 }
 const tsStartOf = s => { const m = parseShiftTimeToMinutes(s.start); return m === null ? 9999 : m; };
-const TS_SIDE_LABEL = {FOH: 'Front', BOH: 'Back', Truck: 'Truck', Office: 'Office'};
+const TS_SIDE_LABEL = {FOH: 'Front', BOH: 'Kitchen', Truck: 'Truck', Office: 'Office'};
 
 // Whose week to show: the signed-in team member, else the name picked on
 // this device, else nobody yet.
@@ -105,7 +105,7 @@ function tsWeekRows(days, key, own){
 function tsWeekTotals(days, key){
   const mins = days.reduce((sum, d) => sum + tsShifts(d.iso).filter(s => s.key === key).reduce((a, s) => a + tsMinutes(s), 0), 0);
   const count = days.filter(d => tsShifts(d.iso).some(s => s.key === key)).length;
-  return {mins, count, text: `${count} ${count === 1 ? 'shift' : 'shifts'} · ${Math.round(mins / 6) / 10} hrs`};
+  return {mins, count, text: `${count} ${count === 1 ? 'shift' : 'shifts'} · ${Math.round(mins / 6) / 10} h`};
 }
 
 // Your next shift is outlined on your week (Dec 13 2026, HotSchedules down;
@@ -169,7 +169,7 @@ function tsWhoHtml(days, me){
   const groups = rnDayRoster(tsDay, live ? rnNowMins() : null).filter(g => g.key !== 'admin' || manager);
   const head = {title: `Who’s on ${tsDay === today ? 'today' : day.long}`, sub: `${day.short}, ${day.date}`};
   return `<section class="ts-card ts-who" id="tsWho">
-    <h3>Who's working${esLine("Who's working")}</h3>
+    <h3>Who’s working${esLine('Who’s working')}</h3>
     <div class="ts-chips" role="tablist">${days.map(d => `<button type="button" class="ts-chip${d.iso === tsDay ? ' active' : ''}" role="tab" aria-selected="${d.iso === tsDay}" data-ts-day="${d.iso}">${d.short}<small>${escapeHtml(d.date)}</small></button>`).join('')}</div>
     ${groups.length ? rnRosterHtml(groups, head, me, true) : '<p class="ts-none">No one is on the schedule this day.</p>'}
     ${tsOffHtml(days, day)}

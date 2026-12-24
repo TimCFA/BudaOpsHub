@@ -64,6 +64,7 @@ function trWhen(ms){
 const trPlural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 const TR_ICON = {
   back: '<path d="M15 6l-6 6 6 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7"/>',
@@ -231,7 +232,7 @@ function trPill(t){
 function trBar(t){
   if(t.status === 'soon') return '';                     // nothing to measure before Day 1
   const done = t.total ? t.done / t.total * 100 : 0, due = t.total ? Math.min(100, t.expected / t.total * 100) : 0;
-  return `<div class="hub-meter is-sm tr-track${done < 30 ? ' is-low' : ''}" style="--p:${done.toFixed(1)}" role="img" aria-label="${t.done} of ${t.total} signed off; ${t.expected} expected by now"><i style="width:${done.toFixed(1)}%"></i><b>${t.done} of ${t.total}</b><s style="left:${due.toFixed(1)}%"></s></div>`;
+  return `<div class="hub-meter is-sm tr-track${done < 30 ? ' is-low' : ''}" style="--p:${done.toFixed(1)}" role="img" aria-label="${t.done} of ${t.total} signed off; ${t.expected} expected by now"><i style="width:${done.toFixed(1)}%"></i><b>${t.done} of ${t.total}</b>${done >= 30 || due > done + 30 ? `<s style="left:${due.toFixed(1)}%"></s>` : ''}</div>`;   // never through the words
 }
 function trWhere(t){
   if(!t.begun || t.day < 1) return `Day 1 ${trDate(t.start, true)}`;
@@ -392,9 +393,9 @@ function trPersonHtml(t, own){
   else if(t.kind === 'member' && !t.decision && t.day >= 1) banner = trBanner('navy', `${b.label} trial`, `Day ${day} of ${t.length}`, `Ends ${trDate(t.ends, true)}`, day / t.length);
   else if(t.decision) banner = trBanner(t.decision.outcome === 'certify' ? 'ok' : 'navy', `${b.label} trial · finished`, t.decision.outcome === 'certify' ? 'Certified' : 'Not yet', `Decided ${trWhen(t.decision.at)}`);
   else if(t.status === 'soon') banner = trBanner('navy', `${b.label} trial`, `Starts ${trDate(t.start, true)}`, p ? p.theme : '');
-  else if(own) banner = trBanner('navy', `Day ${day} of ${t.length}`, t.behind.length ? `${t.behind.length === 1 ? 'One' : t.behind.length === 2 ? 'Two' : t.behind.length} from earlier to finish` : (t.kind === 'trainer' ? p.motto : p.theme), t.behind.length ? `Then this week: ${t.kind === 'trainer' ? p.motto : p.theme}` : (t.kind === 'trainer' ? p.theme : p.motto), day / t.length);
-  else if(t.status === 'decide') banner = trBanner('bad', `Day ${day} of ${t.length} · decision due`, `Certify, extend or not yet`, `${t.done} of ${t.total} signed off · ends ${trDate(t.ends, true)}`, day / t.length);
-  else banner = trBanner('navy', `${p.label}${t.kind === 'trainer' ? ` of ${b.periods.length}` : ''} · Day ${day} of ${t.length}`, t.kind === 'trainer' ? p.motto : p.theme, `${t.kind === 'trainer' ? p.theme : p.motto}${t.behind.length ? ` · ${t.behind.length} still open from earlier` : ''}`, day / t.length);
+  else if(own) banner = trBanner('navy', `Day ${day} of ${t.length}`, t.behind.length ? `${t.behind.length === 1 ? 'One' : t.behind.length === 2 ? 'Two' : t.behind.length} from earlier to finish` : (t.kind === 'trainer' ? p.motto : p.theme), t.behind.length ? `Then this week: ${t.kind === 'trainer' ? p.motto : p.theme}` : (t.kind === 'trainer' ? p.theme : p.motto), t.done / t.total);
+  else if(t.status === 'decide') banner = trBanner('bad', `Day ${day} of ${t.length} · decision due`, `Certify, extend or not yet`, `${t.done} of ${t.total} signed off · ends ${trDate(t.ends, true)}`, t.done / t.total);
+  else banner = trBanner('navy', `${p.label}${t.kind === 'trainer' ? ` of ${b.periods.length}` : ''} · Day ${day} of ${t.length}`, t.kind === 'trainer' ? p.motto : p.theme, `${t.kind === 'trainer' ? p.theme : p.motto}${t.behind.length ? ` · ${t.behind.length} still open from earlier` : ''}`, t.done / t.total);
 
   // A Team Member's 30 days are their training plan: positions week by week, on New Hires.
   const plan = t.kind !== 'member' ? '' : `<section class="tr-card tr-pad"><h3 class="tr-eyebrow trp-flat"><span>${own ? `Your positions${trpEs('Your positions')}` : 'Their positions'}</span></h3><p class="tr-quiet">${own ? `Your plan for this week is on Home, and your PEAs are on your profile.${trpEs('Your plan for this week is on Home, and your PEAs are on your profile.')}` : `Their plan week by week, hours and PEAs are on New Hires. ${trEsc(trpPeasSaid(t))}${trpFacts(t).peas ? ' Crushing It.' : '.'}`}</p>${!own && typeof hcTalentFull === 'function' && hcTalentFull() ? '<button type="button" class="tr-btn is-quiet" data-trp-newhires>Open New Hires</button>' : ''}</section>`;
@@ -435,7 +436,7 @@ function trPersonHtml(t, own){
   return `
     <div class="tr-head">
       ${TR_WIDE.matches ? '' : `<button type="button" class="tr-crumb" data-tr-back>${trSvg('back', 16)}Trials</button>`}
-      <div class="tr-who"><span class="tr-ini is-navy is-lg">${trEsc(trInitials(t.name))}</span>
+      <div class="tr-who"><span class="tr-ini is-lg">${trEsc(trInitials(t.name))}</span>
         <span><h2 class="tr-h1 is-name">${trEsc(t.name)}</h2><span class="tr-sub">${trEsc(b.label)} trial${t.coach ? ` · Coach ${trEsc(t.coach)}` : ''} · ${t.begun && t.day >= 1 ? 'started' : 'Day 1'} ${trEsc(trDate(t.start))}</span></span></div>
     </div>
     ${trpStripHtml(t)}
@@ -495,7 +496,7 @@ function trModal(){
   let el = document.getElementById('trialsModal');
   if(!el){
     el = document.createElement('div');
-    el.className = 'overlay tr-overlay';
+    el.className = 'overlay tr-overlay has-close';   // its own close button, so the hub's shared one stays off
     el.id = 'trialsModal';
     el.innerHTML = '<div class="sheet tr-sheet" role="dialog" aria-modal="true" aria-labelledby="trSheetTitle"></div>';
     el.addEventListener('click', e => { if(e.target === el) trCloseSheet(); });
@@ -539,8 +540,7 @@ function trSheetHtml(){
   if(s.type === 'coach'){
     return `
       <h2 class="tr-sheet-title" id="trSheetTitle">Change coach</h2>
-      <label class="tr-field"><span class="tr-eyebrow">Coach</span><input type="text" list="trNames" data-tr-field="coach" value="${trEsc(s.coach)}" autocomplete="off"></label>
-      <datalist id="trNames">${(trData.names || []).map(n => `<option value="${trEsc(n)}">`).join('')}</datalist>
+      <label class="tr-field"><span class="tr-eyebrow">Coach</span><input type="text" data-tr-field="coach" value="${trEsc(s.coach)}" autocomplete="off"></label><div class="tm-picks" data-tr-picks="coach"></div>
       <button type="button" class="tr-btn" data-tr-save-coach>Save</button>`;
   }
   if(s.type === 'remove'){
@@ -553,13 +553,25 @@ function trSheetHtml(){
   }
   return '';
 }
+// The names to pick from as one is typed (the departure form's tm-picks), never a datalist.
+function trPickDraw(field){
+  const box = document.querySelector(`#trialsModal [data-tr-picks="${field}"]`);
+  if(!box) return;
+  const typed = String(trSheet[field] || '').trim().toLowerCase(), names = trData.names || [];
+  const list = !typed || names.some(n => n.toLowerCase() === typed) ? []
+    : names.filter(n => typed.split(/\s+/).every(w => n.toLowerCase().split(/\s+/).some(x => x.startsWith(w)))).slice(0, 6);
+  box.innerHTML = list.map(n => `<button type="button" class="tm-pick" data-tr-pick="${trEsc(n)}">${trEsc(n)}</button>`).join('');
+}
 function trDrawSheet(){
   const el = trSheet ? trModal() : document.getElementById('trialsModal');
   if(!el) return;
   if(!trSheet || !trData){ el.classList.remove('active'); return; }
   const sheet = el.querySelector('.sheet');
   const active = document.activeElement, field = active && sheet.contains(active) && active.matches('textarea, input') ? (active.dataset.trField || (active.matches('[data-tr-note]') ? 'note' : '')) : '';
-  sheet.innerHTML = trSheetHtml();
+  if(!el.classList.contains('active')) sheet.scrollTop = 0;
+  // Its own way out on every sheet, in sight however far it is scrolled (Tim,
+  // Dec 23 2026: a long one filled his phone with nothing to tap but Save).
+  sheet.innerHTML = `<button type="button" class="tr-x" data-tr-close aria-label="Close">${trSvg('x', 20)}</button>${trSheetHtml()}`;
   el.classList.add('active');
   if(field){
     const back = field === 'note' ? sheet.querySelector('[data-tr-note]') : sheet.querySelector(`[data-tr-field="${field}"]`);
@@ -632,6 +644,13 @@ document.addEventListener('click', e => {
     if(typeof showToast === 'function') showToast(s.grade >= 3 ? `Signed off. Crushing it${who ? `, ${who}` : ''}.` : s.grade >= 2 ? 'Signed off' : 'Saved · still open');
     return;
   }
+  if((b = q('[data-tr-pick]')) && trSheet){
+    trSheet[b.closest('[data-tr-picks]').dataset.trPicks] = b.dataset.trPick;
+    if(document.activeElement) document.activeElement.blur();
+    trDrawSheet();
+    if(trSheet.type === 'start') trpCheck();
+    return;
+  }
   if(q('[data-tr-save-start]')){
     const s = trSheet;
     if(!s.kind || !s.name.trim()) return;
@@ -667,7 +686,7 @@ document.addEventListener('input', e => {
   if(!trSheet || !e.target.closest('#trialsModal')) return;
   const el = e.target;
   if(el.matches('[data-tr-note]')) trSheet.note = el.value;
-  else if(el.dataset.trField) trSheet[el.dataset.trField] = el.value;
+  else if(el.dataset.trField) { trSheet[el.dataset.trField] = el.value; trPickDraw(el.dataset.trField); }
   if(trSheet.type === 'start') trpCheck();
   // Only the button's state changes; redrawing would lose the keyboard.
   const btn = document.querySelector('#trialsModal .tr-btn:not(.is-quiet)');
@@ -694,6 +713,8 @@ function trMineLoad(){
     const had = !!trMineRow;
     trMineRow = d && d.trial ? d.trial : null;
     if(!!trMineRow !== had && typeof window.bnavSync === 'function') window.bnavSync();
+    // Their trial's own address, opened before the hub knew they were in one.
+    if(trMineRow && !had && typeof window.plRetry === 'function') window.plRetry();
     const home = document.getElementById('homeView');
     if(trMineRow && home && home.classList.contains('active') && typeof renderRightNow === 'function') renderRightNow();
   }).catch(() => {});

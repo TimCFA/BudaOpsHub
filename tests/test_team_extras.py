@@ -9,6 +9,7 @@ Firebase is a dict of paths. Names are made up.
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import app as appmod  # noqa: E402
@@ -174,6 +175,11 @@ class Pto(Base):
         self.as_()
         self.assertEqual(self.c.get('/api/me/extras').get_json(), {'name': None})
 
+    def test_a_new_hires_home_counts_their_day_as_everyone_does(self):
+        with mock.patch.object(appmod, '_training_of', lambda name: {'day': 6}):
+            self.as_('Ana Ruiz', 'member')
+            self.assertEqual(self.c.get('/api/me/extras').get_json()['training'], {'day': 6})
+
 
 class Credit(Base):
     def send(self, **b):
@@ -242,6 +248,21 @@ class Credit(Base):
         me = self.c.get('/api/me/extras').get_json()
         self.assertNotIn('credit', me)
         self.assertIsNone(me['pto']['allowance'])
+
+
+class NewHire(Base):
+    def test_home_is_sent_the_training_day(self):
+        # right-now.js rnNewHire reads it: their day by their first shift, or off.
+        self.as_('Ana Ruiz', 'member')
+        now = {'people': [{'name': 'Ana Ruiz', 'day': 12}]}
+        with mock.patch.object(appmod, '_training_now', return_value=now):
+            self.assertEqual(self.c.get('/api/me/extras').get_json()['training'], {'day': 12})
+        with mock.patch.object(appmod, '_training_now', return_value={'people': []}), \
+                mock.patch.object(appmod.onboarding, 'find', return_value=('k', {'trainingDone': '2026-10-20'})):
+            self.assertEqual(self.c.get('/api/me/extras').get_json()['training'], {'off': True})
+        with mock.patch.object(appmod, '_training_now', side_effect=RuntimeError('down')):
+            me = self.c.get('/api/me/extras')
+            self.assertEqual((me.status_code, 'training' in me.get_json()), (200, False))   # the rest still comes
 
 
 if __name__ == '__main__':

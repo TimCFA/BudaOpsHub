@@ -123,7 +123,7 @@ class Productivity(unittest.TestCase):
         self.assertEqual(day['prod'], 90.57)
         flag, = [f for f in got['flags'] if f['rule'] == 'prod']
         self.assertEqual((flag['date'], flag['side'], flag['title'], flag['tag']), (DAYS[0], '', 'Mon · the day', 'Under $92'))
-        self.assertIn('$90.57 a labour hour', flag['text'])
+        self.assertIn('$90.57 a labor hour', flag['text'])
         self.assertIn('2.8 h more than the $92 floor allows', flag['text'])       # 176.67 h against 173.91
         self.assertEqual(day['room'], round(16000 / 92 * 60 - 9000 - 1600))        # minutes, under zero when over
 

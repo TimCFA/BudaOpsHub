@@ -97,7 +97,7 @@ function knParseRows(rows){
     }
     if(count) return {byDate, unknown: [...unknown]};
   }
-  throw new Error('Couldn’t find the columns. Use a Date column, a Daypart column, and Projected Sales / Productivity Goal columns — or download the template in Know the Numbers.');
+  throw new Error('Couldn’t find the columns. Use a Date column, a Daypart column, and Projected Sales / Productivity Goal columns, or download the template in Know the Numbers.');
 }
 
 function knImportFile(file){

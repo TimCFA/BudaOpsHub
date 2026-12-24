@@ -315,7 +315,7 @@
       const time = el.querySelector('.tm-time'), ring = el.querySelector('.tm-ring');
       el.querySelector('.tm-status').textContent = STATUS[st.cls];
       if(st.cls === 'off' || st.cls === 'new'){
-        time.textContent = st.cls === 'new' ? 'Tap' : '—';
+        time.textContent = st.cls === 'new' ? 'Tap' : '–';
         time.classList.remove('is-long', 'is-wide');
         ring.style.background = '';
       } else {
@@ -376,6 +376,25 @@
     drawSheet(`<div class="tm-sheet-head">${icon(t.icon, 'tm-ic-lg')}<div><h2>${h(t.name)}</h2><p>${h(when)}</p></div></div>
       ${who}${pause}${handoff}
       <button type="button" class="tm-btn ghost" data-tm-close>Cancel</button>`);
+  }
+  // A counter's number, typed (Dec 24 2026: it was the browser's own box).
+  function openCount(id){
+    const c = S.config.counters.find(x => x.id === id);
+    if(!c) return;
+    S.sheet = {kind: 'count', id};
+    drawSheet(`<div class="tm-sheet-head"><div><h2>${h(c.name)}</h2><p>How many so far?</p></div></div>
+      <input class="tm-input tm-count-in" id="tmCount" type="number" inputmode="numeric" min="0" step="1" value="${h(S.counts[id] || 0)}" aria-label="${h(c.name)} count">
+      <button type="button" class="tm-btn red big" data-tm-count-save>Set the count</button>
+      <button type="button" class="tm-btn ghost" data-tm-close>Cancel</button>`);
+    const el = document.getElementById('tmCount');
+    el.focus(); el.select();
+  }
+  function saveCount(){
+    const id = S.sheet && S.sheet.id, el = document.getElementById('tmCount'), v = el ? el.value.trim() : '';
+    if(v === '' || isNaN(+v)){ if(el) el.focus(); return; }
+    S.counts[id] = Math.max(0, Math.round(+v));
+    closeSheet();
+    queueCount(id);
   }
   function drawSheet(inner){
     if(!S.layer){ S.layer = document.createElement('div'); S.layer.className = 'tm-layer'; document.body.appendChild(S.layer); }
@@ -552,8 +571,8 @@
       <section class="tm-card"><h3>Paused</h3><p class="tm-note">Paused time doesn't count toward a cycle, so here's who paused what and for how long.</p>${(S.statsPauses || []).length ? `<div class="tm-table-wrap"><table class="tm-table"><thead><tr><th>Timer</th><th>When</th><th>For</th><th>By</th></tr></thead><tbody>${
         [...S.statsPauses].sort((x, y) => y.at - x.at).slice(0, 15).map(p => `<tr><td>${h(p.timer)}</td><td>${h(fmtDay(p.at))} ${h(fmtTime(p.at))}</td><td>${p.mins} min${p.rest ? ' (rest of day)' : ''}</td><td>${h(p.by || '–')}</td></tr>`).join('')
       }</tbody></table></div>` : '<p class="tm-empty">No pauses in this range.</p>'}</section>
-      <section class="tm-card"><h3>Recent</h3>${recent.length ? `<div class="tm-table-wrap"><table class="tm-table"><thead><tr><th>Timer</th><th>Due</th><th>Owner</th><th>Reset by</th><th>Result</th></tr></thead><tbody>${
-        recent.map(c => `<tr><td>${h(c.timer)}</td><td>${h(fmtDay(c.due))} ${h(fmtTime(c.due))}</td><td>${h(c.owner || '–')}</td><td>${h(c.by || '–')}</td>
+      <section class="tm-card"><h3>Recent</h3>${recent.length ? `<div class="tm-table-wrap"><table class="tm-table tm-rows"><thead><tr><th>Timer</th><th>Due</th><th>Owner</th><th>Reset by</th><th>Result</th></tr></thead><tbody>${
+        recent.map(c => `<tr><td>${h(c.timer)}</td><td>${h(fmtDay(c.due))} ${h(fmtTime(c.due))}</td><td data-l="Owner:">${h(c.owner || '–')}</td><td data-l="Reset by:">${h(c.by || '–')}</td>
           <td><span class="tm-pill ${c.status}">${c.status === 'ontime' ? 'On time' : c.status === 'late' ? `Late ${c.lateMin}m` : c.by ? `Missed, +${c.lateMin}m` : 'Missed'}</span></td></tr>`).join('')
       }</tbody></table></div>` : '<p class="tm-empty">Nothing yet.</p>'}</section>`;
   }
@@ -564,24 +583,25 @@
     if(!isLead()) { S.tab = 'now'; return renderNow(); }
     const c = S.draft || (S.draft = JSON.parse(JSON.stringify(S.config)));
     c.timers.forEach((t, i) => { t.color = colorKey(t, i); });
-    const iconSel = (v, i) => `<select class="tm-input" data-tm-f="icon" data-i="${i}">${Object.keys(ICONS).map(k => `<option value="${k}" ${k === v ? 'selected' : ''}>${ICON_NAMES[k]}</option>`).join('')}</select>`;
+    const iconSel = (v, i) => `<div class="tm-swatches tm-icons" role="radiogroup" aria-label="Icon for ${h(c.timers[i].name)}">${Object.keys(ICONS).map(k => `<button type="button" class="tm-icb${k === v ? ' on' : ''}" data-tm-icon="${k}" data-i="${i}" role="radio" aria-checked="${k === v}" aria-label="${ICON_NAMES[k]}">${icon(k, 'tm-ic-sm')}</button>`).join('')}</div>`;
+    const days = key => DAYS.map((d, i) => `<button type="button" class="tm-day${c.hours[key].includes(i) ? ' on' : ''}" data-tm-day="${key}" data-i="${i}" aria-pressed="${c.hours[key].includes(i)}">${d}</button>`).join('');
     return headHtml() + `
       <section class="tm-card"><h3>Timers</h3>
-        <div class="tm-set tm-set-head"><span></span><span>Name</span><span>Icon</span><span>Every (min)</span><span>Grace (min)</span><span></span></div>
+        <div class="tm-set tm-set-head"><span></span><span>Name</span><span>Every (min)</span><span>Grace (min)</span><span></span></div>
         ${c.timers.map((t, i) => `<div class="tm-set">
-          <span class="tm-set-ic" style="color:${COLORS[colorKey(t, i)]}">${icon(t.icon)}</span>
+          <button type="button" class="tm-set-ic" style="color:${COLORS[colorKey(t, i)]}" data-tm-icons="${i}" aria-expanded="${S.iconsFor === i}" aria-label="Change the icon for ${h(t.name)}">${icon(t.icon, 'tm-ic-sm')}</button>
           <input class="tm-input" data-tm-f="name" data-i="${i}" value="${h(t.name)}" maxlength="40">
-          ${iconSel(t.icon, i)}
           <input class="tm-input" type="number" min="5" data-tm-f="interval" data-i="${i}" value="${t.interval}">
           <input class="tm-input" type="number" min="0" data-tm-f="grace" data-i="${i}" value="${t.grace}">
-          <button type="button" class="tm-x" data-tm-del="timers" data-i="${i}" aria-label="Remove ${h(t.name)}">×</button>
-          <div class="tm-swatches" role="radiogroup" aria-label="Colour for ${h(t.name)}">${COLOR_NAMES.map(k => `<button type="button" class="tm-sw${k === colorKey(t, i) ? ' on' : ''}" style="--sw:${COLORS[k]}" data-tm-color="${k}" data-i="${i}" role="radio" aria-checked="${k === colorKey(t, i)}" aria-label="${k}"></button>`).join('')}</div></div>`).join('')}
+          <button type="button" class="tm-x" data-tm-del="timers" data-i="${i}" aria-label="Remove ${h(t.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          ${S.iconsFor === i ? iconSel(t.icon, i) : ''}
+          <div class="tm-swatches" role="radiogroup" aria-label="Color for ${h(t.name)}">${COLOR_NAMES.map(k => `<button type="button" class="tm-sw${k === colorKey(t, i) ? ' on' : ''}" style="--sw:${COLORS[k]}" data-tm-color="${k}" data-i="${i}" role="radio" aria-checked="${k === colorKey(t, i)}" aria-label="${k}"></button>`).join('')}</div></div>`).join('')}
         <button type="button" class="tm-btn ghost" data-tm-add="timers">Add a timer</button>
-        <p class="tm-note"><b>Colour</b> is the timer's ring on the tablet. <b>Every</b> is how often it has to be done. <b>Grace</b> is how long it can sit overdue before it's a miss.</p>
+        <p class="tm-note"><b>Color</b> is the timer's ring on the tablet. <b>Every</b> is how often it has to be done. <b>Grace</b> is how long it can sit overdue before it's a miss.</p>
       </section>
       <section class="tm-card"><h3>Counters</h3>
         ${c.counters.map((x, i) => `<div class="tm-set tm-set-c"><input class="tm-input" data-tm-c="name" data-i="${i}" value="${h(x.name)}" maxlength="30">
-          <button type="button" class="tm-x" data-tm-del="counters" data-i="${i}" aria-label="Remove ${h(x.name)}">×</button></div>`).join('')}
+          <button type="button" class="tm-x" data-tm-del="counters" data-i="${i}" aria-label="Remove ${h(x.name)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
         <button type="button" class="tm-btn ghost" data-tm-add="counters">Add a counter</button>
       </section>
       <section class="tm-card"><h3>Store hours</h3>
@@ -590,8 +610,8 @@
           <label>Close <input class="tm-input" type="time" data-tm-h="close" value="${h(c.hours.close)}"></label>
           <label>Late close <input class="tm-input" type="time" data-tm-h="closeLate" value="${h(c.hours.closeLate)}"></label>
         </div>
-        <div class="tm-days"><span class="tm-k">Late close on</span>${DAYS.map((d, i) => `<label><input type="checkbox" data-tm-day="lateDays" value="${i}" ${c.hours.lateDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
-        <div class="tm-days"><span class="tm-k">Closed on</span>${DAYS.map((d, i) => `<label><input type="checkbox" data-tm-day="closedDays" value="${i}" ${c.hours.closedDays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
+        <div class="tm-days"><span class="tm-k">Late close on</span>${days('lateDays')}</div>
+        <div class="tm-days"><span class="tm-k">Closed on</span>${days('closedDays')}</div>
         <p class="tm-note">Timers rest outside these hours. Each day every timer starts fresh at opening.</p>
       </section>
       <div class="tm-row"><button type="button" class="tm-btn red" data-tm-save>Save for everyone</button><button type="button" class="tm-btn ghost" data-tm-discard>Discard changes</button></div>`;
@@ -624,11 +644,8 @@
       const id = d.tmCount, v = Math.max(0, (S.counts[id] || 0) + Number(d.d));
       S.counts[id] = v; render(); queueCount(id);
     }
-    else if(d.tmSet){
-      const c = S.config.counters.find(x => x.id === d.tmSet);
-      const v = prompt(`Set the ${c.name} count`, S.counts[c.id] || 0);
-      if(v !== null && v.trim() !== '' && !isNaN(+v)){ S.counts[c.id] = Math.max(0, Math.round(+v)); render(); queueCount(c.id); }
-    }
+    else if(d.tmSet) openCount(d.tmSet);
+    else if(d.tmCountSave !== undefined) saveCount();
     else if(d.tmClose !== undefined) closeSheet();
     else if(d.tmDone !== undefined) done(d.tmDone);
     else if(d.tmDoneTyped !== undefined){
@@ -649,7 +666,14 @@
       render();
     }
     else if(d.tmColor){ S.draft.timers[+d.i].color = d.tmColor; render(); }
-    else if(d.tmDel){ S.draft[d.tmDel].splice(+d.i, 1); render(); }
+    else if(d.tmIcons){ S.iconsFor = S.iconsFor === +d.tmIcons ? null : +d.tmIcons; render(); }
+    else if(d.tmIcon){ S.draft.timers[+d.i].icon = d.tmIcon; S.iconsFor = null; render(); }
+    else if(d.tmDay){
+      const list = S.draft.hours[d.tmDay], v = +d.i;
+      S.draft.hours[d.tmDay] = list.includes(v) ? list.filter(x => x !== v) : [...list, v].sort();
+      render();
+    }
+    else if(d.tmDel){ S.iconsFor = null; S.draft[d.tmDel].splice(+d.i, 1); render(); }
     else if(d.tmDiscard !== undefined){ S.draft = null; render(); }
     else if(d.tmSave !== undefined){
       const c = S.draft;
@@ -661,13 +685,9 @@
   function onChange(e){
     const el = e.target, d = el.dataset;
     if(!S.draft) return;
-    if(d.tmF){ const t = S.draft.timers[+d.i]; t[d.tmF] = ['interval', 'grace'].includes(d.tmF) ? Number(el.value) || 0 : el.value; if(d.tmF === 'icon') render(); }
+    if(d.tmF){ const t = S.draft.timers[+d.i]; t[d.tmF] = ['interval', 'grace'].includes(d.tmF) ? Number(el.value) || 0 : el.value; }
     else if(d.tmC) S.draft.counters[+d.i].name = el.value;
     else if(d.tmH) S.draft.hours[d.tmH] = el.value;
-    else if(d.tmDay){
-      const list = S.draft.hours[d.tmDay], v = +el.value;
-      S.draft.hours[d.tmDay] = el.checked ? [...new Set([...list, v])].sort() : list.filter(x => x !== v);
-    }
   }
 
   function mount(){
@@ -689,6 +709,7 @@
     document.addEventListener('keydown', e => {
       if(e.key === 'Escape' && S.sheet) closeSheet();
       if(e.key === 'Enter' && e.target && e.target.id === 'tmName'){ const n = e.target.value.trim(); if(n) done(n); }
+      if(e.key === 'Enter' && e.target && e.target.id === 'tmCount') saveCount();
     });
   }
   function shown(){ const v = document.getElementById('timersView'); return !!(v && v.classList.contains('active')); }

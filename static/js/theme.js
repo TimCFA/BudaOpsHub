@@ -3,7 +3,7 @@
 // sun turns it back. The <head> sets it before the page paints; the colours
 // are in dark.css and the generated dark-*.gen.css (tools/dark_css.py).
 const THEME_KEY = 'cfaBudaTheme';
-const THEME_BAR = {light: '#F6F1E8', dark: '#121418'};
+const THEME_BAR = {light: '#E4EDF6', dark: '#142238'};
 
 function themeIsDark(){ return document.documentElement.dataset.theme === 'dark'; }
 

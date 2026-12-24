@@ -142,7 +142,7 @@ const ttShortDate = iso => { const [, m, d] = iso.split('-').map(Number); return
 
 function ttBannerHtml(t){
   const y = t.year;
-  const label = y.full ? 'Turnover · last 12 months' : `Turnover · since ${ttShortDate(t.since)}`;
+  const label = y.full ? 'Turnover · last 12 months' : t.since ? `Turnover · since ${ttShortDate(t.since)}` : 'Turnover';
   const hero = y.pct === null ? '—' : `${Math.round(y.pct)}%`;
   const foot = y.avg === null ? 'Counts start with the next PIN report.'
     : `${y.left} left against an average team of ${y.avg}.`
@@ -246,7 +246,7 @@ function ttWhyHtml(t){
   const bar = (label, n, cls) => `<div class="hc-why"><span class="hc-why-l">${escapeHtml(label)}</span><span class="hc-why-bar"><i class="${cls || ''}" style="width:${(n / y.left * 100).toFixed(1)}%"></i></span><b>${n}</b></div>`;
   return `
     <section class="hc-card tt-card">
-      <h3 class="hc-h">Why they left <span>${y.full ? 'last 12 months' : `since ${escapeHtml(ttShortDate(t.since))}`} · ${y.left}</span></h3>
+      <h3 class="hc-h">Why they left <span>${y.full ? 'last 12 months · ' : t.since ? `since ${escapeHtml(ttShortDate(t.since))} · ` : ''}${y.left}</span></h3>
       ${rows.map(([k, n]) => bar(ttTypeLabel(k), n)).join('')}
       ${y.logged ? bar('Eligible for rehire', y.rehire, 'tt-good') : ''}
     </section>`;

@@ -573,7 +573,7 @@ class PeaEachShift(unittest.TestCase):
 
     def test_the_page_draws_it(self):
         js = read('static', 'js', 'trainee-hours.js')
-        for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'thPeaSkippedHtml(p)', 'without a PEA', 'Name Matching', "peaSource === 'saved'"):
+        for bit in ('thPeaShiftsHtml(p)', 'thPeaMissLine(p)', 'thPeaSkippedHtml(p)', 'without a PEA', 'Name matching', "peaSource === 'saved'"):
             self.assertIn(bit, js)
         pf = read('static', 'js', 'profiles.js')
         self.assertIn('pfFull() || pfTalent() ? pfNewHirePeaHtml(d)', pf)

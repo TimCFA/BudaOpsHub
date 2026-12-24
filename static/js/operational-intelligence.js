@@ -8,6 +8,8 @@
 // compares each period with the one before at the same point, and its
 // Streaks and patterns card has the weekdays (waste-period.js).
 
+// "Down 14 points": the change in words, and nothing changed says so.
+const oiChange = (n, unit) => n ? `${n > 0 ? 'Up' : 'Down'} ${Math.abs(n)}${unit}` : 'No change';
 function getSafeCountsForDates(dateList){
   const dateSet = new Set(dateList);
   return safeCounts.filter(c => dateSet.has(c.date));
@@ -38,13 +40,13 @@ function renderSafeCountVarianceCard(){
     const improved = pct <= 0;
     html += `
       <div class="oi-stat-row">
-        <div class="oi-stat-label">Avg Variance vs Last Week</div>
-        <div class="oi-stat-value ${improved ? 'oi-good' : 'oi-bad'}">${improved ? '▼' : '▲'} ${Math.abs(pct)}%</div>
+        <div class="oi-stat-label">Average variance, against last week</div>
+        <div class="oi-stat-value ${improved ? 'oi-good' : 'oi-bad'}">${oiChange(pct, '%')}</div>
       </div>
       <div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg this week vs $${lastWeekAvg.toFixed(2)} last week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced this week</div>
     `;
   } else if(thisWeekAvg !== null){
-    html += `<div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg variance this week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced — not enough history yet for a week-over-week comparison</div>`;
+    html += `<div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg variance this week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced. Not enough history yet for a week-over-week comparison</div>`;
   } else {
     html += `<div class="oi-stat-sub">No safe counts logged this week yet.</div>`;
   }
@@ -76,13 +78,13 @@ function renderZoneResetTrendCard(){
     const improved = delta >= 0;
     html += `
       <div class="oi-stat-row">
-        <div class="oi-stat-label">Avg Completion vs Last Week</div>
-        <div class="oi-stat-value ${improved ? 'oi-good' : 'oi-bad'}">${improved ? '▲' : '▼'} ${Math.abs(delta)}pts</div>
+        <div class="oi-stat-label">Average done, against last week</div>
+        <div class="oi-stat-value ${improved ? 'oi-good' : 'oi-bad'}">${oiChange(delta, Math.abs(delta) === 1 ? ' point' : ' points')}</div>
       </div>
       <div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg this week vs ${Math.round(lastWeekAvg)}% last week</div>
     `;
   } else if(thisWeekAvg !== null){
-    html += `<div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg completion this week — not enough history yet for a week-over-week comparison</div>`;
+    html += `<div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg completion this week. Not enough history yet for a week-over-week comparison</div>`;
   } else {
     html += `<div class="oi-stat-sub">No Zone Reset checklists completed yet this week.</div>`;
   }
@@ -126,7 +128,7 @@ function renderComplianceTrendCard(){
     if(lastWeek !== null){
       const delta = thisWeek.rate - lastWeek.rate;
       const improved = delta >= 0;
-      compareHtml = `<span class="${improved ? 'oi-good' : 'oi-bad'}" style="font-weight:700;">${improved ? '▲' : '▼'} ${Math.abs(delta)}pts</span> vs last week (${lastWeek.rate}%)`;
+      compareHtml = `<span class="${improved ? 'oi-good' : 'oi-bad'}" style="font-weight:700;">${oiChange(delta, Math.abs(delta) === 1 ? ' point' : ' points')}</span> from last week (${lastWeek.rate}%)`;
     } else {
       compareHtml = 'not enough history yet for a week-over-week comparison';
     }
@@ -156,7 +158,7 @@ function renderFsFindingsCard(){
   let compare = '';
   if(before.walkthroughs){
     const delta = f.coached - before.coached;
-    compare = ` · <span class="${delta <= 0 ? 'oi-good' : 'oi-bad'}" style="font-weight:700;">${delta <= 0 ? '▼' : '▲'} ${Math.abs(delta)}</span> vs the 30 days before (${before.coached})`;
+    compare = ` · <span class="${delta <= 0 ? 'oi-good' : 'oi-bad'}" style="font-weight:700;">${oiChange(delta, '')}</span> from the 30 days before (${before.coached})`;
   }
   const maxZone = Math.max(1, ...f.byZone.map(z => z.count));
   const timed = f.zoneTimes.filter(z => z.minutes !== null);

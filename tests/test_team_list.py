@@ -72,8 +72,8 @@ class Wiring(unittest.TestCase):
         directors = self.PAGE[self.PAGE.index('data-manage-tab="directors"'):self.PAGE.index('data-manage-tab="levelset"')]
         levelset = self.PAGE[self.PAGE.index('data-manage-tab="levelset"'):self.PAGE.index('data-manage-tab="uploads"')]
         self.assertEqual(re.findall(r'<h3>([^<]+)</h3>', directors), ['Team list', 'Accounts', 'Require sign-in'])   # Our Team is the people page (Nov 24 2026); sign-in joined Dec 3 2026
-        self.assertEqual(re.findall(r'<h3>([^<]+)</h3>', levelset), ['PEA goals', 'No PEA ratings yet', 'Saved PEA Ratings', 'All-Green Tracker', 'Coverage Check',
-                                                                     'Position Strength Map', 'Name Matching (HotSchedules ↔ Levelset)'])
+        self.assertEqual(re.findall(r'<h3>([^<]+)</h3>', levelset), ['PEA goals', 'No PEA ratings yet', 'Saved PEA ratings', 'All-Green tracker', 'Coverage check',
+                                                                     'Position strength map', 'Name matching (HotSchedules ↔ Levelset)'])
         self.assertNotIn('directorsManageRoot', self.PAGE)
         self.assertNotIn('leadersManageRoot', self.PAGE)
 

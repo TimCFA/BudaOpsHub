@@ -313,7 +313,7 @@ async function fcImportLaborFile(file, text, buffer){
 function fcLaborSourceState(freq, now, logAt){
   const days = Object.keys(salesHistory).filter(iso => fcValidIso(iso) && (salesHistory[iso].laborHours != null || salesHistory[iso].laborCost != null)).sort();
   const latest = days[days.length - 1] || null;
-  if(!latest) return {status: 'overdue', freq, cover: 'No labor by day yet — the forecast shows sales only', note: 'Upload a labor export so the forecast can turn sales into labor hours.', last: logAt};
+  if(!latest) return {status: 'overdue', freq, cover: 'No labor by day yet, so the forecast shows sales only', note: 'Upload a labor export so the forecast can turn sales into labor hours.', last: logAt};
   const {start, prev} = duPeriods(freq, now);
   const d = fcToDate(latest);
   const status = d >= duAddDays(start, -1) ? 'fresh' : d >= duAddDays(prev, -1) ? 'due' : 'overdue';
@@ -367,7 +367,8 @@ function fcWeeklySeries(rows, pick){
     const e = byWeek[w] = byWeek[w] || {week: w, sales: 0, days: 0};
     e.sales += v; if(r.sales > 0) e.days++;
   });
-  return Object.values(byWeek).filter(w => w.days >= FC_FULL_WEEK_DAYS).sort((a, b) => a.week.localeCompare(b.week));
+  const running = typeof today !== 'undefined' ? fcWeekOf(today) : '';     // five or more days in, it still isn't a full week
+  return Object.values(byWeek).filter(w => w.days >= FC_FULL_WEEK_DAYS && w.week !== running).sort((a, b) => a.week.localeCompare(b.week));
 }
 
 function fcLinearTrend(series){
@@ -904,7 +905,7 @@ function fcWeekdayMix(dow, weeks){
 // Data Uploads row state for the weekly daypart file.
 function fcDaypartWeeksState(freq, now, logAt){
   const list = Object.values(daypartWeeks || {});
-  if(!list.length) return {status: 'overdue', freq, cover: 'No weeks on file — the split uses Buda\'s typical mix', note: `Upload a week at a time; after ${FC_MIX_MIN_WEEKS} each weekday takes its own shape.`, last: logAt};
+  if(!list.length) return {status: 'overdue', freq, cover: 'No weeks on file, so the split uses Buda\'s typical mix', note: `Upload a week at a time; after ${FC_MIX_MIN_WEEKS} each weekday takes its own shape.`, last: logAt};
   const latest = list.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
   const learned = [1, 2, 3, 4, 5, 6].filter(d => fcWeekdayMix(d)).length;
   return {status: duStatusFromTime(logAt, freq, now), freq, cover: `${list.length} week${list.length === 1 ? '' : 's'} on file · latest ${fcMoney(latest.total)}${learned ? ` · ${learned} weekday${learned === 1 ? '' : 's'} with their own mix` : ''}`,
@@ -1159,7 +1160,7 @@ function fcTrackRecordHtml(){
   return `<div class="standup-card fc-compare"><h3>Your track record <span class="sub">what was sent to Know the Numbers, against what happened</span></h3>
     ${head}
     ${t.days ? `<div class="fc-table-wrap"><table class="fc-table fc-table-sm"><thead><tr><th>Day</th><th class="fc-num">Sent</th><th class="fc-num">Model alone</th><th class="fc-num">Actual</th><th>Sent accuracy</th><th class="fc-num">Model accuracy</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
-    ${t.waiting.length ? `<p class="fc-muted">${t.waiting.length} day${t.waiting.length === 1 ? '' : 's'} sent and waiting for actuals (${fcShort(t.waiting[0])}${t.waiting.length > 1 ? ` – ${fcShort(t.waiting[t.waiting.length - 1])}` : ''}) — they score once the DayTrack export covering them is uploaded.</p>` : ''}
+    ${t.waiting.length ? `<p class="fc-muted">${t.waiting.length} day${t.waiting.length === 1 ? '' : 's'} sent and waiting for actuals (${fcShort(t.waiting[0])}${t.waiting.length > 1 ? ` – ${fcShort(t.waiting[t.waiting.length - 1])}` : ''}): they score once the DayTrack export covering them is uploaded.</p>` : ''}
   </div>`;
 }
 
@@ -1399,7 +1400,7 @@ function fcRenderForecast(){
     if(!mixTouched && !fcSettings().daypartMix){ el.textContent = 'Change a figure to set your own mix'; el.classList.remove('is-warn'); return true; }
     const t = mixInputs.reduce((a, i) => a + (fcNum(i.value) || 0), 0);
     const ok = Math.abs(t - 100) <= 1;
-    el.textContent = `${Math.round(t * 10) / 10}% of the day${ok ? '' : ' — make it 100%'}`;
+    el.textContent = `${Math.round(t * 10) / 10}% of the day${ok ? '' : ': make it 100%'}`;
     el.classList.toggle('is-warn', !ok);
     return ok;
   };
@@ -1435,7 +1436,7 @@ function fcNumbersPreviewHtml(){
       ? `Split by each weekday's own shape, learned from the weeks of sales by weekday and daypart on file${learnedDays < plan.length ? ` where a weekday has ${FC_MIX_MIN_WEEKS} or more` : ''}${weekdays.length ? `, by the hourly report for ${weekdays.join(', ')}` : ''}${rest}.`
       : weekdays.length
         ? `Split by each weekday's hourly sales shape from the productivity report (${weekdays.join(', ')})${rest}.`
-        : 'Split by Buda\'s typical mix (breakfast and the afternoon quiet, dinner the biggest) — upload the weekly sales by weekday and daypart export (Data Uploads) and each weekday takes its own shape.';
+        : 'Split by Buda\'s typical mix (breakfast and the afternoon quiet, dinner the biggest). Upload the weekly sales by weekday and daypart export (Manage → Uploads) and each weekday takes its own shape.';
   const goalNote = s.goalByDaypart === false
     ? 'The same productivity goal every daypart.'
     : 'Each daypart\'s goal follows its usual productivity: breakfast below the day\'s target, lunch above.';
@@ -1486,7 +1487,7 @@ function fcExportCsv(how){
   const btn = document.getElementById(how === 'copy' ? 'fcCopy' : 'fcDownload');
   if(how === 'copy'){
     const orig = btn.textContent;
-    const done = ok => { btn.textContent = ok ? 'Copied' : 'Copy failed — select the table instead'; setTimeout(() => { btn.textContent = orig; }, 1600); };
+    const done = ok => { btn.textContent = ok ? 'Copied' : 'Copy failed. Select the table instead.'; setTimeout(() => { btn.textContent = orig; }, 1600); };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(csv).then(() => done(true), () => done(false));
     else done(false);
     return;
@@ -1531,7 +1532,7 @@ function fcRenderPatterns(){
   fcTrendChart(document.getElementById('fcTrendChart'), a.weekly, a.trend);
   fcBarChart(document.getElementById('fcDowSales'), FC_DOW, a.dow.map(d => d.sales), 'var(--cfa-navy)', fcMoney);
   if(a.dow.some(d => d.laborHours != null)) fcBarChart(document.getElementById('fcDowLabor'), FC_DOW, a.dow.map(d => d.laborHours), 'var(--fc-labor)', v => fcNumFmt(v));
-  else document.getElementById('fcDowLabor').innerHTML = '<p class="fc-empty">No labor hours yet — upload a labor by day export.</p>';
+  else document.getElementById('fcDowLabor').innerHTML = '<p class="fc-empty">No labor hours yet. Upload a labor by day export.</p>';
 }
 
 // --- Accuracy tab ---
@@ -1547,7 +1548,7 @@ function fcRenderAccuracy(){
   const scores = a0.hasLastYear ? fcBacktestScores(salesHistory, compareDays, weeks0) : null;
   const sel = `<select id="fcBacktestDays" class="fc-inline-select" aria-label="Days to test">${[7, 14, 28].map(n => `<option value="${n}" ${fcBacktestDays === n ? 'selected' : ''}>last ${n} days</option>`).join('')}</select>`;
   if(!results.length){
-    panel.innerHTML = `${fcTrackRecordHtml()}<div class="fc-panel-head"><p class="fc-lede">How the model would have done on days already lived, forecasting each from only the history before it: ${sel}</p></div><p class="fc-empty">Not enough history to test yet — the backtest needs at least a week before each day it scores.</p>`;
+    panel.innerHTML = `${fcTrackRecordHtml()}<div class="fc-panel-head"><p class="fc-lede">How the model would have done on days already lived, forecasting each from only the history before it: ${sel}</p></div><p class="fc-empty">Not enough history to test yet: the backtest needs at least a week before each day it scores.</p>`;
     document.getElementById('fcBacktestDays').addEventListener('change', e => { fcBacktestDays = +e.target.value; fcRenderAccuracy(); });
     return;
   }
@@ -1599,7 +1600,7 @@ function fcRenderChannels(){
   const a = fcAnalysisFor(s);
   const stats = fcChannelStats(a.rows);
   if(!stats){
-    panel.innerHTML = '<p class="fc-empty">No sales by destination yet. The Analytics Hub sales-by-day export carries Drive Thru, Dine In, Carry Out and the rest — upload it and they show here.</p>';
+    panel.innerHTML = '<p class="fc-empty">No sales by destination yet. The Analytics Hub sales-by-day export carries Drive Thru, Dine In, Carry Out and the rest: upload it and they show here.</p>';
     return;
   }
   panel.innerHTML = `
@@ -1637,7 +1638,7 @@ function fcRenderData(){
     </div>
     <div class="standup-card">
       <h3>Add to the history</h3>
-      <p class="fc-muted">Two files keep it current, and Data Uploads in Manage takes both: the Analytics Hub <b>DayTrack Table</b> export (sales this year and last, labor hours, wage, labor %, check average) and the <b>sales by day</b> export (sales by destination). Days already saved are updated, never doubled. Nothing but the numbers is kept.</p>
+      <p class="fc-muted">Two files keep it current, and Manage → Uploads takes both: the Analytics Hub <b>DayTrack Table</b> export (sales this year and last, labor hours, wage, labor %, check average) and the <b>sales by day</b> export (sales by destination). Days already saved are updated, never doubled. Nothing but the numbers is kept.</p>
       <label class="du-drop fc-drop" data-fc-drop>
         <input type="file" id="fcFile" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
         <span class="du-drop-main">Drop a file here or tap to choose</span>
@@ -1648,8 +1649,8 @@ function fcRenderData(){
     <div class="standup-card">
       <h3>Most recent days</h3>
       ${recent.length ? `<div class="fc-table-wrap"><table class="fc-table fc-table-sm">
-        <thead><tr><th>Day</th><th class="fc-num">Sales</th>${hasLY ? '<th class="fc-num">vs last year</th>' : ''}<th class="fc-num">Trans.</th><th class="fc-num">Labor hrs</th><th class="fc-num">$ / labor hr</th><th class="fc-num">Labor %</th></tr></thead>
-        <tbody>${recent.map(r => { const splh = r.laborHours > 0 && r.sales ? r.sales / r.laborHours : null; const pct = r.laborPct != null ? r.laborPct : (r.laborCost != null && r.sales ? r.laborCost / r.sales * 100 : null); const ly = r.lastYearSales > 0 && r.sales > 0 ? (r.sales / r.lastYearSales - 1) * 100 : null; return `<tr class="${r.sales > 0 ? '' : 'is-closed'}"><td><b>${FC_DOW[r.dow]}</b> <span class="fc-muted">${fcShort(r.date)}</span></td><td class="fc-num">${r.sales > 0 ? fcMoney(r.sales) : '<span class="fc-muted">closed</span>'}</td>${hasLY ? `<td class="fc-num ${ly > 0 ? 'is-up' : ly < 0 ? 'is-down' : ''}">${ly != null ? fcPctFmt(ly) : '—'}</td>` : ''}<td class="fc-num">${r.transactions != null ? fcNumFmt(r.transactions) : '—'}</td><td class="fc-num">${r.laborHours != null ? fcNumFmt(r.laborHours, 1) : '—'}</td><td class="fc-num">${splh != null ? fcMoney(splh) : '—'}</td><td class="fc-num">${pct != null ? pct.toFixed(1) + '%' : '—'}</td></tr>`; }).join('')}</tbody>
+        <thead><tr><th>Day</th><th class="fc-num">Sales</th>${hasLY ? '<th class="fc-num">vs last year</th>' : ''}<th class="fc-num fc-hide-sm">Trans.</th><th class="fc-num">Labor hrs</th><th class="fc-num fc-hide-sm">$ / labor hr</th><th class="fc-num">Labor %</th></tr></thead>
+        <tbody>${recent.map(r => { const splh = r.laborHours > 0 && r.sales ? r.sales / r.laborHours : null; const pct = r.laborPct != null ? r.laborPct : (r.laborCost != null && r.sales ? r.laborCost / r.sales * 100 : null); const ly = r.lastYearSales > 0 && r.sales > 0 ? (r.sales / r.lastYearSales - 1) * 100 : null; return `<tr class="${r.sales > 0 ? '' : 'is-closed'}"><td><b>${FC_DOW[r.dow]}</b> <span class="fc-muted">${fcShort(r.date)}</span></td><td class="fc-num">${r.sales > 0 ? fcMoney(r.sales) : '<span class="fc-muted">closed</span>'}</td>${hasLY ? `<td class="fc-num ${ly > 0 ? 'is-up' : ly < 0 ? 'is-down' : ''}">${ly != null ? fcPctFmt(ly) : '—'}</td>` : ''}<td class="fc-num fc-hide-sm">${r.transactions != null ? fcNumFmt(r.transactions) : '—'}</td><td class="fc-num">${r.laborHours != null ? fcNumFmt(r.laborHours, 1) : '—'}</td><td class="fc-num fc-hide-sm">${splh != null ? fcMoney(splh) : '—'}</td><td class="fc-num">${pct != null ? pct.toFixed(1) + '%' : '—'}</td></tr>`; }).join('')}</tbody>
       </table></div>` : '<p class="fc-empty">Nothing saved yet.</p>'}
     </div>
     ${all.length ? `<div class="fc-actions"><button type="button" class="btn btn-ghost fc-danger" id="fcClear">Remove all sales history</button><span class="fc-muted">Every device loses it. The uploads can be dropped again.</span></div>` : ''}`;
@@ -1728,10 +1729,10 @@ function fcRenderMap(){
   const area = document.getElementById('fcMapArea');
   if(!area || !fcPendingFile) return;
   const p = fcPendingFile;
-  if(p.error){ area.innerHTML = `<p class="fc-map-error">${fcEsc(p.name)} — ${fcEsc(p.error)}</p>`; return; }
+  if(p.error){ area.innerHTML = `<p class="fc-map-error">${fcEsc(p.name)}: ${fcEsc(p.error)}</p>`; return; }
   if(p.saved && !p.fixing){
     const read = p.table ? FC_FIELDS.filter(f => p.map[f.key] != null).map(f => `${f.label} ← ${p.table.headers[p.map[f.key]] || `column ${p.map[f.key] + 1}`}`).join(' · ') : p.saved.what;
-    area.innerHTML = `<div class="fc-map is-saved"><p><b>${fcEsc(p.name)}</b> — saved: ${p.saved.n} day${p.saved.n === 1 ? '' : 's'}, ${fcShort(p.saved.from)} – ${fcShort(p.saved.to)}. Know the Numbers updates from it on its own.</p>
+    area.innerHTML = `<div class="fc-map is-saved"><p><b>${fcEsc(p.name)}</b> · saved: ${p.saved.n} day${p.saved.n === 1 ? '' : 's'}, ${fcShort(p.saved.from)} – ${fcShort(p.saved.to)}. Know the Numbers updates from it on its own.</p>
       <p class="fc-muted">Read as: ${fcEsc(read)}</p>
       <div class="fc-actions">${p.table ? '<button type="button" class="btn btn-ghost" id="fcMapFix">Fix which column is which</button>' : ''}<button type="button" class="btn btn-ghost" id="fcMapCancel">Done</button></div></div>`;
     const fix = document.getElementById('fcMapFix');
@@ -1739,13 +1740,13 @@ function fcRenderMap(){
     document.getElementById('fcMapCancel').addEventListener('click', () => { fcPendingFile = null; area.innerHTML = ''; });
     return;
   }
-  const labels = p.table.headers.map((h, i) => { const sample = p.table.rows.find(r => r[i] && r[i].trim()); return `${h || `Column ${i + 1}`}${sample ? `  —  e.g. "${sample[i].trim().slice(0, 18)}"` : ''}`; });
+  const labels = p.table.headers.map((h, i) => { const sample = p.table.rows.find(r => r[i] && r[i].trim()); return `${h || `Column ${i + 1}`}${sample ? `, e.g. "${sample[i].trim().slice(0, 18)}"` : ''}`; });
   const records = fcRecordsFromTable(p.table, p.map);
   const dates = records.map(r => r.date).sort();
   area.innerHTML = `<div class="fc-map">
-    <p><b>${fcEsc(p.name)}</b> — ${p.table.rows.length} rows. Which column is which:</p>
+    <p><b>${fcEsc(p.name)}</b> · ${p.table.rows.length} rows. Which column is which:</p>
     <div class="fc-mapgrid">${FC_FIELDS.map(f => `<label class="fc-field"><span>${f.label}${f.key === 'date' ? '' : ' <i>(optional)</i>'}</span><select data-fc-map="${f.key}">${f.key === 'date' ? '' : '<option value="">(none)</option>'}${p.table.headers.map((h, i) => `<option value="${i}" ${p.map[f.key] === i ? 'selected' : ''}>${fcEsc(labels[i])}</option>`).join('')}</select></label>`).join('')}</div>
-    <p class="fc-muted">${records.length ? `${records.length} dated row${records.length === 1 ? '' : 's'}, ${fcShort(dates[0])} – ${fcShort(dates[dates.length - 1])}.` : 'No dated rows with that date column — pick another.'}</p>
+    <p class="fc-muted">${records.length ? `${records.length} dated row${records.length === 1 ? '' : 's'}, ${fcShort(dates[0])} – ${fcShort(dates[dates.length - 1])}.` : 'No dated rows with that date column. Pick another.'}</p>
     <div class="fc-actions"><button type="button" class="btn btn-primary" id="fcMapSave" ${records.length ? '' : 'disabled'}>Save to history</button><button type="button" class="btn btn-ghost" id="fcMapCancel">Cancel</button></div>
   </div>`;
   area.querySelectorAll('[data-fc-map]').forEach(sel => sel.addEventListener('change', e => { const v = e.target.value; if(v === '') delete p.map[e.target.dataset.fcMap]; else p.map[e.target.dataset.fcMap] = +v; fcRenderMap(); }));
@@ -1845,13 +1846,14 @@ function fcCompareChart(container, results){
     const t = fcSvg('text', {x: padL - 6, y: y + 4, class: 'fc-axis', 'text-anchor': 'end'}); t.textContent = fcMoney(minV + (maxV - minV) * (i / 3)); svg.appendChild(t);
   }
   const path = (arr, attrs) => { let d = ''; arr.forEach((v, i) => { d += (i ? 'L' : 'M') + xFor(i) + ',' + yFor(v) + ' '; }); svg.appendChild(fcSvg('path', {d, fill: 'none', ...attrs})); };
-  path(actuals, {stroke: 'var(--cfa-navy)', 'stroke-width': 2.5});
+  path(actuals, {stroke: 'var(--eyebrow)', 'stroke-width': 2.5});
   path(forecasts, {stroke: 'var(--cfa-red)', 'stroke-width': 2, 'stroke-dasharray': '4 4'});
   results.forEach((r, i) => {
-    const c = fcSvg('circle', {cx: xFor(i), cy: yFor(r.actual), r: 3.5, fill: 'var(--cfa-navy)', class: 'fc-bar'});
+    const c = fcSvg('circle', {cx: xFor(i), cy: yFor(r.actual), r: 3.5, fill: 'var(--eyebrow)', class: 'fc-bar'});
     fcTipOn(c, `${FC_DOW[r.dow]} ${fcShort(r.date)}: actual ${fcMoney(r.actual)}, forecast ${fcMoney(r.forecast)} (${r.accuracy.toFixed(0)}%)`);
     svg.appendChild(c);
-    if(i === 0 || i === results.length - 1 || i % Math.max(1, Math.ceil(results.length / 6)) === 0){
+    const step = Math.max(1, Math.ceil(results.length / 6));
+    if(i === results.length - 1 || (i % step === 0 && results.length - 1 - i >= step)){   // the last date never runs into the one before
       const t = fcSvg('text', {x: xFor(i), y: H - 8, class: 'fc-axis', 'text-anchor': 'middle'}); t.textContent = fcShort(r.date); svg.appendChild(t);
     }
   });

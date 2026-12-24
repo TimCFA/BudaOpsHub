@@ -183,7 +183,7 @@ function tnHtml(people, opts){
       <p class="pf-intro tn-intro">${full
         ? 'Fill them in on Team → Import birthdays and hire dates (a spreadsheet), or one at a time on a person’s HR file.'
         : 'A director or the Admin Team can add their hire date in Profiles.'}</p>
-      ${full ? `<div class="tn-act"><button type="button" class="pf-btn is-ink" data-pf-view="team">Import hire dates</button></div>` : ''}
+      ${full ? `<div class="tn-act"><button type="button" class="pf-btn" data-pf-view="team">Import hire dates</button></div>` : ''}
       <div class="pf-list">${s.missing.map(p => tnRowHtml(p, '', now)).join('')}</div>
     </section>` : '';
   return `

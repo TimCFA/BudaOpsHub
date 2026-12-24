@@ -118,7 +118,7 @@ async function rpFileSales(file, parsed){
   duRecord('sales', {file: file.name, summary: `${which.toUpperCase()} ${rpRange(s.from, s.to)}`, periodEnd: s.to});
   await saveState();
   rpRerender();
-  return `${ytd ? 'Year' : 'Month'} to date ${rpRange(s.from, s.to)}: ${rpMoney(s.total)} (${s.change === null ? 'no change %' : rpPct(s.change) + ' vs last year'}${s.estimated ? `, estimated — the export started ${duShort(s.exportFrom)}; export from the 1st for the exact figure` : ''}) → Guest Obsession WIG${added ? ` · ${added} day${added === 1 ? '' : 's'} → Forecast` : ''}`;
+  return `${ytd ? 'Year' : 'Month'} to date ${rpRange(s.from, s.to)}: ${rpMoney(s.total)} (${s.change === null ? 'no change %' : rpPct(s.change) + ' vs last year'}${s.estimated ? `, estimated: the export started ${duShort(s.exportFrom)}; export from the 1st for the exact figure` : ''}) → Guest Obsession WIG${added ? ` · ${added} day${added === 1 ? '' : 's'} → Forecast` : ''}`;
 }
 
 // ----- Drive-thru ranking -----
@@ -348,7 +348,7 @@ async function rpImportOpsPdf(file){
   form.append('file', file);
   const res = await fetch(`${API_BASE}/api/reports/parse`, {method: 'POST', body: form});
   const data = await res.json().catch(() => ({}));
-  if(res.status === 403) throw new Error('Manager sign-in expired — lock Manage, sign in again, and re-upload.');
+  if(res.status === 403) throw new Error('Manager sign-in expired. Lock Manage, sign in again and re-upload.');
   if(!res.ok) throw new Error(data.error || `Couldn’t read that file (HTTP ${res.status}).`);
   const reports = data.reports || [];
   // The team's clock-in PIN report: the drop box hands it to its own card (data-uploads.js).
@@ -505,7 +505,7 @@ function rpLxLinks(){
   const links = [];
   const chain = (reportData.dtRank || {}).chain;
   const dtIdx = lxMetrics.findIndex(m => /drive.?thru rank/i.test(m.name));
-  if(dtIdx !== -1 && chain) links.push({index: dtIdx, kind: 'dt', title: 'From the chain ranking upload in Data Uploads'});
+  if(dtIdx !== -1 && chain) links.push({index: dtIdx, kind: 'dt', title: 'From the chain ranking upload in Manage → Uploads'});
   const fsIdx = lxMetrics.findIndex(m => /food safety/i.test(m.name));
   const fs = String((gxData.satisfaction && gxData.satisfaction.foodSafety && gxData.satisfaction.foodSafety.value) || '').trim();
   if(fsIdx !== -1 && fs) links.push({index: fsIdx, kind: 'fs', title: 'Follows the Food Safety score in Guest Obsession (Manage → Guest Obsession, TX and LX)'});
@@ -572,7 +572,7 @@ function rpGxAutoFields(){
   const qiv = rpLatestQiv();
   if(qiv) ids['gx-craveable-mostRecentQIV'] = `From the QIV upload (${qiv.quarter})`;
   // The per-pillar Smart Shop scores give way to the Smart Shop panel.
-  if(rpHasSmartShop()) ['craveable', 'service', 'welcoming'].forEach(g => ['', '-top5'].forEach(t => { ids[`gx-${g}-smartShopScore${t}`] = 'Replaced by the Smart Shop upload — see the Smart Shop panel under Operational Excellence'; }));
+  if(rpHasSmartShop()) ['craveable', 'service', 'welcoming'].forEach(g => ['', '-top5'].forEach(t => { ids[`gx-${g}-smartShopScore${t}`] = 'Replaced by the Smart Shop upload. See the Smart Shop panel under Operational Excellence'; }));
   return ids;
 }
 
@@ -642,7 +642,7 @@ function rpGxSummaryHtml(){
   const ss = rpSmartShopMonth();
   if(ss) lines.push(`<b>Smart Shop ${escapeHtml(ss.label)}</b>: ${ss.visits.length} visit${ss.visits.length === 1 ? '' : 's'}, ${ss.score}% of scored standards met (${ss.visits.map(v => `${escapeHtml(v.dayOfWeek)} ${escapeHtml(v.daypart)} ${v.score}%`).join(' · ')})${ss.top.length ? `<br><span class="rp-sub">Missed most: ${ss.top.map(t => `${escapeHtml(t.standard)}${t.visits.size > 1 ? ` (${t.visits.size} visits)` : ''}`).join(' · ')}</span>` : ''}`);
   const fs = rpLatestFoodSafety();
-  if(fs) lines.push(`<b>Food safety ${escapeHtml(fs.quarter)}</b>: ${fs.total} findings (${escapeHtml(rpFindingCounts(fs.findings))}) — the score itself isn't in the findings report, so it stays typed in below`);
+  if(fs) lines.push(`<b>Food safety ${escapeHtml(fs.quarter)}</b>: ${fs.total} findings (${escapeHtml(rpFindingCounts(fs.findings))}): the score itself isn't in the findings report, so it stays typed in below`);
   const q = rpLatestQiv();
   if(q) lines.push(`<b>QIV ${escapeHtml(q.quarter || '')}</b>${q.date ? ` (${escapeHtml(duShort(q.date))})` : ''}: ${q.overall}% · ${(q.misses || []).length} missed`);
   return lines.length ? `<div class="rp-summary">${lines.map(l => `<div>${l}</div>`).join('')}</div>` : '';
@@ -700,7 +700,7 @@ function rpSourceState(src, now, freq, logAt){
     const status = wigStatus === 'fresh' && exportStatus !== 'overdue' ? 'fresh' : wigStatus === 'fresh' ? 'due' : wigStatus;
     const note = fromDt && status !== 'fresh' ? 'The WIG is current from DayTrack; this export now only feeds the channel mix on the Forecast tab.'
       : !fromDt && typeof salesHistory !== 'undefined' && Object.keys(salesHistory).length ? 'A weekly DayTrack upload keeps the WIG current on its own; then this export is only needed for the channel mix.'
-      : mtd && !ytd ? 'For YTD, export the same report from Jan 1 and upload it too — or a DayTrack export that reaches back to Jan 1.' : '';
+      : mtd && !ytd ? 'For YTD, export the same report from Jan 1 and upload it too, or a DayTrack export that reaches back to Jan 1.' : '';
     return {status, freq, cover, note, last: logAt};
   }
   if(src.key === 'dtRank'){
@@ -728,7 +728,7 @@ function rpSourceState(src, now, freq, logAt){
     const qLabel = d => `Q${Math.floor(d.getMonth() / 3) + 1}-${d.getFullYear()}`;
     const thisQ = qLabel(now), lastQ = qLabel(new Date(now.getFullYear(), now.getMonth() - 3, 1));
     const status = !q ? 'due' : q.quarter === thisQ || q.quarter === lastQ ? 'fresh' : 'due';
-    const note = q && status === 'due' ? `Latest is ${q.quarter} — upload the Icon Report from the last scored visit.` : '';
+    const note = q && status === 'due' ? `Latest is ${q.quarter}. Upload the Icon Report from the last scored visit.` : '';
     return {status, freq, cover: q ? `${q.quarter}${q.date ? ` · visit ${duShort(q.date)}` : ''} · ${q.overall}%` : 'No QIV yet', note, last: logAt};
   }
   if(src.key === 'foodSafety'){

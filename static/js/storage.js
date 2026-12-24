@@ -249,7 +249,7 @@ async function saveOnce(){
     stateNoteBuild(result.build);
     outboxWrite(outboxPending());
   }
-  setSyncStatus(result ? 'Synced' : 'Saved locally — sync failed', result ? 'ok' : 'error');
+  setSyncStatus(result ? 'Synced' : 'Saved on this device, sync failed', result ? 'ok' : 'error');
   // The server saved everything except manager-only fields (products, team,
   // targets, hub content) because there's no manager session. Harmless for
   // team members; if Manage is open, the manager's sign-in has expired and
@@ -257,7 +257,7 @@ async function saveOnce(){
   if(result && result.managerFieldsIgnored && document.getElementById('manageContent').style.display === 'block'){
     document.getElementById('manageContent').style.display = 'none';
     document.getElementById('pinGate').style.display = 'block';
-    showToast('Manager sign-in expired — sign in again and redo your Manage changes');
+    showToast('Manager sign-in expired. Sign in again and redo your Manage changes.');
   }
   return !!result;
 }
@@ -456,7 +456,7 @@ async function exportBackup(){
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     try{ localStorage.setItem(FULL_BACKUP_KEY, String(Date.now())); }catch(e){}
     renderFullBackupStatus();
-    showToast(`✓ Full backup downloaded (${Math.max(1, Math.round(blob.size / 1024)).toLocaleString('en-US')} KB)`);
+    showToast(`Full backup downloaded (${Math.max(1, Math.round(blob.size / 1024)).toLocaleString('en-US')} KB)`);
   }catch(e){
     console.warn('Full backup failed:', e);
     showToast('Couldn’t reach the server. Nothing was downloaded; check the connection and try again.');
@@ -978,7 +978,7 @@ async function stateReloadNow(){
     try{ await saveState(); }catch(e){ /* saveState retries on its own */ }
   }
   if(!stateEverythingSaved()){
-    showToast('Still saving — try again in a moment');
+    showToast('Still saving. Try again in a moment.');
     return;
   }
   location.reload();
@@ -1037,7 +1037,6 @@ const pillarStyles = {
   pillar5: {color: '#F5A623', tint: '#FFF6E6', icon: '📈'},
   pillar6: {color: '#B5838D', tint: '#F9EEF0', icon: '❤️'}
 };
-const ratingIcons = {1: '⚠️', 2: '✓', 3: '🌟'};
 
 // The page's own files kept on the device (Dec 18 2026; static/sw.js, app.py
 // `service_worker`): Render bills every byte, and the phones were fetching
