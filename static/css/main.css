@@ -322,9 +322,9 @@
   .wi-pr.is-none{color:var(--cfa-red);font-weight:600;font-size:12px;}
   .wi-sheet{max-height:92vh;overflow:auto;}
   .wi-field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:12px;}
-  .wi-field input{border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-height:42px;font:inherit;font-size:15px;font-weight:500;color:var(--text-primary);background:var(--cfa-white);}
-  .wi-field input:focus{outline:none;border-color:var(--cfa-red);}
-  .wi-row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .wi-field input{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-height:42px;font:inherit;font-size:15px;font-weight:500;color:var(--text-primary);background:var(--cfa-white);}
+  .wi-field input:focus{outline:none;border-color:var(--cfa-navy);}
+  .wi-row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
   .wi-lbl{font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:8px;}
   .wi-swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
   .wi-swatches .wi-sw{flex:0 0 34px;width:34px;height:34px;border:3px solid transparent;cursor:pointer;padding:0;}
@@ -353,7 +353,7 @@
   .sheet{background:var(--cfa-white);border:none;border-radius:16px 16px 0 0;width:100%;max-width:480px;padding:28px 24px 36px;animation:slideup .25s ease;}
   @keyframes slideup{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
   @media(min-width:600px){.overlay{align-items:center;}.sheet{border-radius:12px;}}
-  .sheet h2{font-family:var(--font-ui);text-transform:uppercase;font-size:18px;margin:0 0 6px;font-weight:700;color:var(--text-primary);}
+  .sheet h2{font-family:var(--font-display);font-size:22px;margin:0 0 6px;font-weight:600;color:var(--text-primary);}
   .sheet h2 .sub{display:block;font-size:10px;font-style:italic;margin-top:4px;font-family:var(--font-ui);color:var(--text-secondary);font-weight:400;}
   .sheet .sub{color:var(--text-secondary);font-size:13px;margin-bottom:20px;}
   .stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin:20px 0;}
@@ -1869,7 +1869,6 @@ body.launch-mode .tab-group-label{padding:14px 4px;}
   body.launch-mode .tab .sub{font-size:8px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;}
 }
 .launch-setting{display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.5;color:var(--text-secondary);background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;cursor:pointer;}
-.launch-setting input{margin-top:3px;width:18px;height:18px;flex:0 0 auto;}
 .launch-setting b{color:var(--text-primary);}
 /* Waste Dashboard + Summary (waste-dash.js), on the Scoreboard tab for managers. */
 .wd-card h3{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
@@ -1922,6 +1921,7 @@ body.launch-mode .tab-group-label{padding:14px 4px;}
 .wd-entry span{flex:1;}
 .wd-entry button{border:0;background:none;color:var(--cfa-red);font-size:20px;width:36px;height:36px;cursor:pointer;}
 .wi-sides{display:flex;gap:8px;margin-bottom:14px;}
-.wi-side{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:10px;padding:9px 8px;font-size:14px;font-weight:700;color:var(--text-primary);background:var(--cfa-white);cursor:pointer;}
-.wi-side input{margin:0;}
-.wi-side.is-on{border-color:var(--cfa-red);background:#FFF0F0;color:var(--cfa-red);}
+.wi-side{position:relative;flex:1;min-height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);border-radius:10px;padding:9px 8px;font-size:14px;font-weight:700;color:var(--text-primary);background:var(--cfa-white);cursor:pointer;}
+.wi-side input{position:absolute;opacity:0;width:1px;height:1px;margin:0;}
+.wi-side:focus-within{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.wi-side.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}

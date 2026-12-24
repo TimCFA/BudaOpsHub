@@ -161,6 +161,8 @@ function renderUniformsView(){
     <div id="uoPaneRoot">${uoPane === 'new' ? uoFormHtml() : uoOrdersHtml()}</div>`;
 }
 
+// Orders are saved with the old word; people read Team Lead.
+function uoRole(r){ return r === 'Team Leader' ? 'Team Lead' : r; }
 function uoChoice(name, value, cur, label){
   return `<button type="button" class="uo-choice ${value === cur ? 'is-on' : ''}" aria-pressed="${value === cur}" data-uo-set="${escapeHtml(name)}" data-uo-val="${escapeHtml(value)}">${escapeHtml(label || value)}</button>`;
 }
@@ -452,7 +454,7 @@ function uoCatalogFormHtml(it){
       <div class="field"><label for="uoItemSizes">Sizes (comma between; blank = one size)</label><input type="text" id="uoItemSizes" maxlength="200" value="${escapeHtml((it.sizes || []).join(', '))}"></div>
       <div class="field uo-pic-field"><label for="uoItemPic">Picture (what the team member sees on the order form)</label>
         ${it.img ? `<div class="uo-pic-now">${uoPicHtml(it, 'is-small')}<label class="uo-pic-remove"><input type="checkbox" id="uoItemPicRemove"> Remove this picture</label></div>` : ''}
-        <input type="file" id="uoItemPic" accept="image/*">
+        <span class="btn btn-ghost evi-pick-btn uo-pic-pick"><span>Choose a photo</span><input type="file" id="uoItemPic" accept="image/*" aria-label="Choose a photo"></span>
         <small>${it.img ? 'Pick a photo to replace it.' : 'A clear photo of the item on a plain background works best.'} It’s shrunk before it uploads.</small></div>
       <div class="ev-form-actions">
         <button type="submit" class="btn btn-primary">Save</button>
@@ -498,6 +500,9 @@ document.addEventListener('click', async e => {
   }
 });
 
+document.addEventListener('change', e => {
+  if(e.target.id === 'uoItemPic') e.target.parentElement.firstElementChild.textContent = e.target.files[0] ? e.target.files[0].name : 'Choose a photo';
+});
 document.addEventListener('submit', async e => {
   if(e.target.id !== 'uoCatalogForm') return;
   e.preventDefault();

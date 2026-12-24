@@ -20,7 +20,8 @@
 .av-row-t .av-muted{font-style:italic}
 .av-chev{color:var(--of-muted);font-size:1.3rem}
 .av-addrow{display:block;width:100%;margin-top:14px;background:none;border:1.5px dashed var(--of-line);border-radius:14px;padding:12px;font:inherit;font-weight:600;color:var(--cfa-navy);cursor:pointer}
-.av-back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:6px 0 10px;font:inherit;font-weight:600;color:var(--cfa-navy);cursor:pointer}
+.av-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;background:none;border:0;padding:0;font:600 14px var(--font-ui);color:var(--eyebrow);cursor:pointer}
+.av-back svg{width:16px;height:16px}
 .av-banner{background:var(--cfa-navy);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
 .av-banner-l{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.8}
 .av-banner-big{font-family:var(--font-display);font-weight:700;font-size:1.55rem;line-height:1.15;margin:4px 0}
@@ -34,7 +35,7 @@
 .av-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
 .av-need{font-family:var(--font-display);font-weight:700;font-size:1.15rem;line-height:1.2}
 .av-why{color:var(--of-muted);font-size:.85rem;margin-top:2px}
-.av-link{background:none;border:0;padding:4px 0;font:inherit;font-size:.88rem;font-weight:600;color:var(--cfa-navy);cursor:pointer;white-space:nowrap}
+.av-link{background:none;border:0;min-height:44px;padding:4px 0;font:inherit;font-size:.88rem;font-weight:600;color:var(--cfa-navy);cursor:pointer;white-space:nowrap}
 .av-link.bad{color:var(--bad-ink)}
 .av-pill{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border-radius:999px;padding:3px 9px;background:var(--inset);color:var(--eyebrow)}
 .av-pill.good{background:var(--good-fill);color:var(--good-ink)}
@@ -66,5 +67,5 @@
 .av-save{display:block;width:100%;margin-top:14px;background:var(--cfa-red);color:#fff;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
 .av-save:disabled{opacity:.6}
 .av-chips{display:flex;flex-wrap:wrap;gap:8px}
-.av-chip{border:1px solid var(--of-line);background:var(--of-card2);color:var(--of-text);border-radius:999px;padding:7px 12px;font:inherit;font-size:.86rem;cursor:pointer}
+.av-chip{min-height:44px;border:1px solid var(--of-line);background:var(--of-card2);color:var(--of-text);border-radius:999px;padding:7px 12px;font:inherit;font-size:.86rem;cursor:pointer}
 .av-chip[aria-checked=true]{background:var(--text-primary);border-color:var(--text-primary);color:var(--of-card)}

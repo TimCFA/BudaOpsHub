@@ -170,7 +170,7 @@ async function renderForms(){
     // Uniform credit card with a director's own.
     // So do the forms a sending level opens (a sign-in, View as).
     const shown = `${fmUniformsShown()}|${fmCreditShown()}|${fmLevelKey()}`;
-    if(fmApp && fmUniformsIn !== shown){ fmApp = null; fill.innerHTML = ''; fill.className = ''; }
+    if(fmApp && fmUniformsIn !== shown){ fmHashDone = false; fmApp = null; fill.innerHTML = ''; fill.className = ''; }
     if(!fmApp){
       fmUniformsIn = shown;
       fmApp = OpsForms.mount(fill, {endpoint: FM_ENDPOINT, definitions: fmLibraryDefs(), isLeader: fmIsLeader(), roster: fmRoster(), stores: FM_STORES,

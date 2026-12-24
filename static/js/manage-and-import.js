@@ -6,6 +6,7 @@ const stateLoaded = new Promise(resolve => { resolveStateLoaded = resolve; });
 
 document.getElementById('btnPinGo').addEventListener('click',checkPin);
 document.getElementById('pinInput').addEventListener('keydown',(e)=>{ if(e.key==='Enter') checkPin(); });
+document.getElementById('pinInput').addEventListener('input', ()=>{ document.getElementById('pinErr').textContent = ''; });
 
 async function checkPin(){
   const pin = document.getElementById('pinInput').value;
@@ -28,11 +29,10 @@ async function checkPin(){
       if(typeof tpRefreshDirector === 'function') tpRefreshDirector();
     } else {
       document.getElementById('pinInput').value = '';
-      document.getElementById('pinInput').placeholder = result.error || 'Wrong PIN';
-      setTimeout(()=>{ document.getElementById('pinInput').placeholder = '••••'; }, 2000);
+      document.getElementById('pinErr').textContent = result.error || 'Wrong PIN';
     }
   }catch(err){
-    document.getElementById('pinInput').placeholder = 'Connection error';
+    document.getElementById('pinErr').textContent = 'Couldn’t reach the hub. Check the signal and try again.';
   }
 }
 
@@ -477,10 +477,6 @@ document.addEventListener('click', (e) => {
   }
   if(e.target && e.target.id === 'btnAddTXCert'){
     txData.certCompetitive.push({id: 'cert' + Date.now(), name: 'New Person', level: 'Trainer', targetDate: toLocalISODate(new Date())});
-    renderTXManage(); txAutosave();
-  }
-  if(e.target && e.target.id === 'btnAddTXCeleb'){
-    txData.celebrations.push({id: 'celeb' + Date.now(), name: 'New Person', date: '01-01', type: 'birthday'});
     renderTXManage(); txAutosave();
   }
 });
