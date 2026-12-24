@@ -188,8 +188,13 @@ function obCheckRowHtml(p, def, st){
           return `<button type="button" class="ob-ck-part" aria-pressed="${!!on}" data-ob-tick="${id}" data-name="${nm}"${obCheckBusy === p.name + id ? ' disabled' : ''}>${obEsc(pt.label)}${pt.note ? `<small>${obEsc(pt.note)}</small>` : ''}</button>`;
         }).join('')}</div></div></li>`;
   }
+  // Career goals (Tim, Dec 23 2026): done by itself once they have written
+  // them on their profile; until then a leader ticks it after asking them.
+  if(def.goals && st.written) return `<li class="ob-ck-row is-done"><span class="ob-ck-mark" aria-hidden="true"></span>
+      <span class="ob-ck-label">${obEsc(def.label)}<small>In their own words on their profile</small></span></li>`;
+  const hint = def.goals ? '<small>Ask where they want to grow. They can also write it on their profile.</small>' : '';
   return `<li class="ob-ck-row${st.done ? ' is-done' : ''}"><button type="button" class="ob-ck-tap" aria-pressed="${st.done}" data-ob-tick="${def.id}" data-name="${nm}"${obCheckBusy === p.name + def.id ? ' disabled' : ''}>
-      <span class="ob-ck-mark" aria-hidden="true"></span><span class="ob-ck-label">${obEsc(def.label)}</span></button></li>`;
+      <span class="ob-ck-mark" aria-hidden="true"></span><span class="ob-ck-label">${obEsc(def.label)}${hint}</span></button></li>`;
 }
 
 function obCheckCardHtml(p){
@@ -213,7 +218,7 @@ function obChecklistHtml(){
   const people = obCheckPeople();
   if(!people) return '';
   if(!people.length) return `<h3 class="ob-eyebrow">Getting them ready</h3>
-      <div class="ob-done"><b>No checklists open</b><span>Everyone set up in the last 30 days gets one here: availability, uniform, apps, schedule and paperwork.</span></div>`;
+      <div class="ob-done"><b>No checklists open</b><span>Everyone set up in the last 30 days gets one here: availability, uniform, apps, schedule, paperwork and career goals.</span></div>`;
   const going = people.filter(p => !(p.state && p.state.complete));
   const done = people.filter(p => p.state && p.state.complete);
   if(obCheckOpen === null) obCheckOpen = new Set(going.length ? [going[0].name] : []);
