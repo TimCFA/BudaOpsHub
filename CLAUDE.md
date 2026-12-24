@@ -487,6 +487,34 @@ the person or under View as. Kept under `secure/payRates`, never in
 `teamProfiles` (the Admin Team reads that) or a saved-state section.
 Tests: `tests/test_pay_rate.py`.
 
+The pay scale (Tim, Dec 23 2026: "so we can have those automatically input
+instead of manually inputting all those"; of three mock-ups he picked A,
+"Fill everyone once, then suggest"; project files, `pay-scale/`): Admin →
+Pay Scale (`/admin/pay-scale`; `pay_scale.py` the rules, app.py
+`/api/team/pay-scale`, `static/js/pay-scale.js`, prefix `psl`,
+`static/css/pay-scale.css`), Pay rate's own people only (`_pay_access`,
+`payShown`). The scale is a starting and a certified wage for nine lines
+(`LINES`), kept with the pay periods under `secure/payScale`; the store's
+figures never go in the repository, a test or a screenshot. The page lists
+who has no rate, or whose level or line on the scale moved, each worked out
+from their role, level and side; open or limited availability is offered
+from the rosters (`on_rosters`: three full weekday shifts in a week is open,
+none is limited) and asked when it isn't plain. Nothing saves until a
+director presses Save, all in one write, and someone paid off the scale on
+purpose is left alone. After that the HR file offers the new rate when a
+level changes. The Admin Team is not on the scale.
+Two dates (Tim, the same night: "track one when they officially pass their
+evaluation and are cleared for next steps, and then secondarily when their
+pay rate will or did take effect"): the day they passed is kept once, on
+their Certification Review (`clearedOn`, read through
+`forms_api.cleared_on`); the pay entry keeps the review's id and its own
+`effective`, offered as the first day of the next pay period
+(`next_period`; two weeks, Sunday to Saturday, from the pay stubs Tim sent:
+`PAY_PERIODS`, until a director saves another on the page). One passed outside the hub is typed on the entry
+(`passed`). Both show on the HR file and under "Certified: passed and paid";
+the Admin Team's ticket shows the two days, never the rate. Tests:
+`tests/test_pay_scale.py`.
+
 ## Onboarding a new team member
 
 One mark, set once, that every page reads (Tim, Dec 17 2026: "address the
