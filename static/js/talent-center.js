@@ -33,7 +33,7 @@ const TC_ICON = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
-const TC_DO = {checkin: 'Check in', plan: 'Open plan', decide: 'Decide', trial: 'Open', ready: 'Get ready', certify: 'Certify', start: 'Start a trial', follow: 'Follow up', stuck: 'Open', goal: 'Set a goal'};
+const TC_DO = {checkin: 'Check in', plan: 'Open plan', decide: 'Decide', trial: 'Open', ready: 'Get ready', start: 'Start a trial', follow: 'Follow up', stuck: 'Open', goal: 'Set a goal', cert: 'Open', certbook: 'Book it'};
 
 function tcShown(){ return typeof hcTalentFull === 'function' && hcTalentFull(); }
 function tcOnPage(){ const v = document.getElementById('talentView'); return !!(v && v.classList.contains('active')); }
@@ -149,10 +149,10 @@ function tcDrawBody(){
       <div class="tc-main">
         <section class="tc-needs"><div class="tc-h"><h3>Needs you</h3>${needs.length ? `<span class="tc-count">${needs.length}</span>` : ''}</div>${tcListHtml('needs', needs, TC_NEEDS_MAX, `<span class="tc-ok">${tcSvg('check', 16)}</span>Nobody is waiting on you.`)}</section>
         <section class="tc-week"><div class="tc-h"><h3>This week</h3></div>${tcListHtml('week', week, TC_WEEK_MAX, 'Nothing coming up in the next seven days.')}</section>
-        <button type="button" class="tc-fold" data-tc-more aria-expanded="${tcMore}">${tcMore ? 'Show less' : 'Growth plans, trials and tools'}</button>
+        <button type="button" class="tc-fold" data-tc-more aria-expanded="${tcMore}">${tcMore ? 'Show less' : 'Certification, growth plans, trials and tools'}</button>
         <section class="tc-strip">${tcTrialsHtml()}</section>
       </div>
-      <div class="tc-side">${tcData.growth && typeof grTalentCard === 'function' ? `<section class="tc-grow">${grTalentCard(tcData.growth)}</section>` : ''}${tcMonthHtml()}<section class="tc-toolbox">${tcToolsHtml()}</section></div>
+      <div class="tc-side">${tcData.cert && typeof cwTalentCard === 'function' ? `<section class="tc-grow">${cwTalentCard(tcData.cert)}</section>` : ''}${tcData.growth && typeof grTalentCard === 'function' ? `<section class="tc-grow">${grTalentCard(tcData.growth)}</section>` : ''}${tcMonthHtml()}<section class="tc-toolbox">${tcToolsHtml()}</section></div>
     </div>`;
   }
   if(el.dataset.drawn !== html){ el.innerHTML = html; el.dataset.drawn = html; }
@@ -293,10 +293,10 @@ function tcDo(r){
     else if(!tcLooking()){ trSheet = {type: 'decide', trial: r.arg, outcome: '', note: ''}; trDrawSheet(); }
   });
   else if(r.do === 'ready'){ launchShowTab('onboarding'); window.scrollTo(0, 0); }
-  else if(r.do === 'certify') fmOpenForm('certification', {employee: r.name, level: 'cert_member'});
   else if(r.do === 'start') tcStartTrial(r.name, 'trainer');
   else if(r.do === 'follow' || r.do === 'stuck') grOpenFollow(r.arg);      // growth goals: growth.js
   else if(r.do === 'goal') grOpenGoal(r.name);
+  else if(r.do === 'cert' || r.do === 'certbook') cwOpen(r.name);          // the month's cutoff: cert-watch.js
 }
 async function tcScrollTo(find){
   for(let i = 0; i < 40; i++){
