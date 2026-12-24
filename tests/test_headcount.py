@@ -77,6 +77,7 @@ class HeadcountTest(unittest.TestCase):
         appmod.db.reference = lambda path: FakeRef(path)
         appmod._login_failures.clear()
         appmod._all_login_failures.clear()
+        getattr(appmod, "_login_ok", {}).clear()
         store.clear()
         store['secure/managerPinHash'] = generate_password_hash('1111')
         store['secure/directorPinHash'] = generate_password_hash('2222')

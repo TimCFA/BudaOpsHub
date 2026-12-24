@@ -92,6 +92,7 @@ def reset():
     appmod.db.reference = lambda path: FakeRef(path)
     appmod._login_failures.clear()
     appmod._all_login_failures.clear()
+    getattr(appmod, "_login_ok", {}).clear()
     appmod._levelset_last.update(at=0.0, reply=None)
     store.clear()
     store['secure/managerPinHash'] = generate_password_hash('1111')
@@ -203,7 +204,7 @@ class DirectorPinTest(unittest.TestCase):
         self.assertEqual(self.c.post('/api/manager/set-pin', json={'pin': '2222'}).status_code, 400)
         self.assertEqual(self.c.post('/api/manager/set-pin', json={'pin': '5555'}).status_code, 200)
         # Each collision costs a guess against the login limit.
-        self.assertEqual(len(appmod._all_login_failures), 1)
+        self.assertEqual(sum(len(v) for v in appmod._login_failures.values()), 1)
 
 
 class NotesRouteTest(unittest.TestCase):

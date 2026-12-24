@@ -57,6 +57,13 @@ html.lg-open,html.lg-open body{overflow:hidden;}
   @keyframes lg-shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(4px);}}
 }
 
+/* An iPad held upright: the form in the middle, not a small one at the top of an empty page. */
+@media (min-width:600px) and (max-width:899px){
+  .lg-main{justify-content:center;}
+  .lg-body{flex:none;}
+  .lg-foot{margin-top:var(--sp-lg);}
+}
+
 /* A computer: the day's quote on navy beside the form (mock-up A). */
 @media (min-width:900px){
   .lg-side{display:flex;flex-direction:column;width:42%;max-width:560px;padding:var(--sp-2xl);background:var(--cfa-navy);color:var(--cfa-on-navy, #fff);}

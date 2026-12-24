@@ -39,6 +39,7 @@ class ActiveEmployeesOnly(unittest.TestCase):
         appmod.db.reference = lambda path: FakeRef(path)
         appmod._login_failures.clear()
         appmod._all_login_failures.clear()
+        getattr(appmod, "_login_ok", {}).clear()
         appmod._cache.clear()
         appmod._etags.clear()
         appmod._cache_ready = False
@@ -284,6 +285,34 @@ class ThePageKeepsInStep(unittest.TestCase):
         css = read('static/css/theme-cfa.css')
         self.assertIn('body.locked-out .tabs .tab-group', css)
         self.assertIn('body.locked-out #hdrWaste', css)
+
+
+class ARestartKeepsSignIns(unittest.TestCase):
+    """Dec 24 2026: a server starting while the database is slow has no lists
+    yet; that must not read as everyone taken off them."""
+    setUp = ActiveEmployeesOnly.setUp
+
+    def test_nobody_is_signed_out_when_the_lists_cannot_be_read(self):
+        store['secure/devices'] = {'ab' * 8: {'name': 'Kitchen iPad'}}
+        appmod._auth_changed()
+        c = appmod.app.test_client()
+        with c.session_transaction() as sess:
+            sess['device'] = {'id': 'ab' * 8, 'name': 'Kitchen iPad'}
+        self.assertEqual(c.get('/api/manager/status').get_json()['device'], 'Kitchen iPad')
+
+        class Down:
+            def __init__(self, path): pass
+            def get(self, *a, **k): raise OSError('slow')
+        appmod._auth_cache.clear()
+        appmod._auth_cache['at'] = 0.0
+        appmod.db.reference = Down
+        c.get('/api/manager/status')
+        appmod.db.reference = lambda path: FakeRef(path)
+        self.assertEqual(c.get('/api/manager/status').get_json()['device'], 'Kitchen iPad')
+        # Taken off the list for real still signs it out.
+        store['secure/devices'] = {}
+        appmod._auth_changed()
+        self.assertFalse(c.get('/api/manager/status').get_json()['device'])
 
 
 if __name__ == '__main__':

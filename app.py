@@ -673,16 +673,53 @@ def _client_ip():
     forwarded = request.headers.get('X-Forwarded-For', '')
     return forwarded.split(',')[-1].strip() if forwarded else request.remote_addr
 
+# An address someone signed in from lately (the store's wifi, a phone's own
+# connection): its wrong PINs still meet the limit above, but not the one
+# across every address (Dec 24 2026, before sign-in was required: a few
+# people on the store's wifi trying a forgotten PIN would have locked every
+# phone in the store, and everyone else, out for ten minutes).
+LOGIN_TRUSTED_SECONDS = 12 * 3600
+_login_ok = {}
+
 def _too_many_attempts(ip):
+    return bool(_attempts_block(ip))
+
+def _attempts_block(ip):
+    """'address' or 'everywhere' while that limit stands, else ''."""
     now = time.time()
     _login_failures[ip] = [t for t in _login_failures[ip] if now - t < LOGIN_LOCKOUT_SECONDS]
     _all_login_failures[:] = [t for t in _all_login_failures if now - t < LOGIN_GLOBAL_WINDOW_SECONDS]
-    return len(_login_failures[ip]) >= LOGIN_MAX_ATTEMPTS or len(_all_login_failures) >= LOGIN_GLOBAL_MAX_ATTEMPTS
+    if len(_login_failures[ip]) >= LOGIN_MAX_ATTEMPTS:
+        return 'address'
+    if len(_all_login_failures) >= LOGIN_GLOBAL_MAX_ATTEMPTS and not _login_trusted(ip, now):
+        return 'everywhere'
+    return ''
+
+def _attempts_reply(ip):
+    """The 429 for a sign-in while a limit stands, else None."""
+    why = _attempts_block(ip)
+    if not why:
+        return None
+    msg = ('Too many tries. Wait a minute, then try again.' if why == 'address' else
+           'Too many wrong PINs on the hub just now. Wait a few minutes, then try again.')
+    return jsonify({'error': msg}), 429
+
+def _login_trusted(ip, now=None):
+    at = _login_ok.get(ip)
+    return bool(at) and (now or time.time()) - at < LOGIN_TRUSTED_SECONDS
+
+def _note_login_ok(ip):
+    now = time.time()
+    if len(_login_ok) > 5000:
+        for k in [k for k, t in _login_ok.items() if now - t >= LOGIN_TRUSTED_SECONDS]:
+            _login_ok.pop(k, None)
+    _login_ok[ip] = now
 
 def _record_failure(ip):
     now = time.time()
     _login_failures[ip].append(now)
-    _all_login_failures.append(now)
+    if not _login_trusted(ip, now):
+        _all_login_failures.append(now)
 
 # Firebase config
 FIREBASE_DB_URL = 'https://cfa-buda-ops-hub-default-rtdb.firebaseio.com'
@@ -1016,8 +1053,9 @@ def _cache_stamped_static(response):
 @app.route('/api/manager/login', methods=['POST'])
 def manager_login():
     ip = _client_ip()
-    if _too_many_attempts(ip):
-        return jsonify({'error': 'Too many attempts. Try again in a minute.'}), 429
+    limited = _attempts_reply(ip)
+    if limited:
+        return limited
 
     data = request.json or {}
     pin = data.get('pin', '')
@@ -1261,7 +1299,7 @@ def _auth_lists(force=False):
         _auth_cache['busy'] = True
         threading.Thread(target=_auth_read, daemon=True).start()
     if 'settings' not in _auth_cache:
-        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}}
+        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}, 'unread': True}
     return _auth_cache
 
 def _auth_changed():
@@ -1284,6 +1322,10 @@ def _person_key(name):
 def _sign_in(who):
     """Sets the session for a signed-in person and returns the reply. On a
     shared device the device stays signed in underneath."""
+    try:
+        _note_login_ok(_client_ip())
+    except Exception:
+        pass
     role = who.get('role') if who.get('role') in ROLES + ('manager',) else 'member'
     name = str(who.get('name') or '').strip()
     device = session.get('device')
@@ -1383,6 +1425,11 @@ def _check_session():
         elif int(session['userUntil']) - now < ON_DEVICE_IDLE_SECONDS - 60:
             session['userUntil'] = int(now) + ON_DEVICE_IDLE_SECONDS
     lists = _auth_lists()
+    if lists.get('unread'):
+        # The database hasn't answered since this server started: empty lists
+        # are not "taken off the list" (Dec 24 2026: a restart with the
+        # database slow signed out every store iPad and phone, for good).
+        return
     verdict = _session_verdict(lists)
     if verdict != 'ok':
         # Before ending anyone's sign-in, make sure the lists aren't just old.
@@ -1674,8 +1721,9 @@ def _admin_team_name(name):
 @app.route('/api/auth/google', methods=['POST'])
 def auth_google():
     ip = _client_ip()
-    if _too_many_attempts(ip):
-        return jsonify({'error': 'Too many attempts. Try again in a minute.'}), 429
+    limited = _attempts_reply(ip)
+    if limited:
+        return limited
     if not GOOGLE_CLIENT_ID:
         return jsonify({'error': 'Google sign-in isn’t set up on the server yet.'}), 400
     credential = (request.get_json(silent=True) or {}).get('credential')

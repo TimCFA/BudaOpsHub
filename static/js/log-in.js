@@ -26,6 +26,8 @@
 
 const LG_PIN_LEN = 6;         // a team PIN (app.py TEAM_PIN_RE): goes in by itself
 const LG_MAX = 12;            // the most the pad takes for a longer PIN
+const LG_WAIT_MS = 20000;     // no answer by then: say so, never "Checking…" for good
+const LG_NO_ANSWER = 'Couldn’t reach the hub. Wait a moment, then try again.';
 let lgPin = '';
 let lgBusy = false;
 let lgReason = '';
@@ -153,22 +155,31 @@ async function lgSignIn(pin){
   lgBusy = true; lgReason = '';
   if(lgBox) lgDraw(); else lgDrawDots();
   let ok = false;
+  const wait = new AbortController();
+  const timer = setTimeout(() => wait.abort(), LG_WAIT_MS);
   try{
-    const res = await fetch(`${API_BASE}/api/manager/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin})});
+    const res = await fetch(`${API_BASE}/api/manager/login`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin}), signal: wait.signal});
     const data = await res.json().catch(() => ({}));
     if(!res.ok){
-      lgReason = res.status === 429 ? (data.error || 'Too many tries. Wait a minute, then try again.') : 'That PIN didn’t work. Try again.';
+      // Only a 401 is a wrong PIN: a server restarting (a deploy) isn't one,
+      // and telling someone it is sends them off for a new PIN.
+      lgReason = res.status === 429 ? (data.error || 'Too many tries. Wait a minute, then try again.')
+        : res.status === 401 ? 'That PIN didn’t work. Try again.' : LG_NO_ANSWER;
     }else{
       // Stay on the page their address opened (acSignedIn's `stay`).
+      clearTimeout(timer);
       await acSignedIn(Object.assign({via: 'pin'}, data), true);
       ok = true;
     }
   }catch(err){
-    lgReason = 'Couldn’t reach the hub. Check the connection and try again.';
+    lgReason = LG_NO_ANSWER;
   }finally{
+    clearTimeout(timer);
     lgBusy = false;
   }
-  if(ok){ lgClose(); return; }
+  // A phone that was locked out is loading the hub again as them
+  // (acSignedIn): this page stays up until it does, not a flash of locked Home.
+  if(ok){ if(!(typeof hubLockedByServer !== 'undefined' && hubLockedByServer)) lgClose(); return; }
   lgPin = '';
   lgShake++;
   lgDraw();

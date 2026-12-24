@@ -85,5 +85,13 @@ class ThePad(unittest.TestCase):
         self.assertNotIn('transition:all', CSS)
 
 
+class WhatWentWrong(unittest.TestCase):
+    def test_only_a_401_is_a_wrong_pin(self):
+        # A server restarting (a deploy) answers 502: not a wrong PIN.
+        js = open(os.path.join(os.path.dirname(__file__), '..', 'static/js/log-in.js'), encoding='utf-8').read()
+        self.assertIn("res.status === 401 ? 'That PIN didn’t work. Try again.' : LG_NO_ANSWER", js)
+        self.assertIn('LG_WAIT_MS', js)
+
+
 if __name__ == '__main__':
     unittest.main()

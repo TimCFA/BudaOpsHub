@@ -145,6 +145,34 @@ class ProxySecurityTest(unittest.TestCase):
         self.assertEqual(codes[-1], 429)
         self.assertEqual(codes.count(401), appmod.LOGIN_GLOBAL_MAX_ATTEMPTS)
 
+    def test_an_address_someone_signed_in_from_keeps_its_own_limit_only(self):
+        # Dec 24 2026: wrong PINs on the store's wifi, where people sign in
+        # every day, no longer lock every other phone out for ten minutes.
+        store_wifi = {'X-Forwarded-For': '203.0.113.9'}
+        self.assertEqual(self.post('/api/manager/login', {'pin': '4821'}, headers=store_wifi).status_code, 200)
+        for i in range(appmod.LOGIN_GLOBAL_MAX_ATTEMPTS + 5):
+            appmod._login_failures.clear()          # past its own one-minute limit each time
+            self.post('/api/manager/login', {'pin': '0000'}, headers=store_wifi)
+        self.assertEqual(len(appmod._all_login_failures), 0)
+        r = self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '198.51.100.7'})
+        self.assertEqual(r.status_code, 200)
+        # Its own limit still stands.
+        for i in range(appmod.LOGIN_MAX_ATTEMPTS):
+            self.post('/api/manager/login', {'pin': '0000'}, headers=store_wifi)
+        r = self.post('/api/manager/login', {'pin': '4821'}, headers=store_wifi)
+        self.assertEqual(r.status_code, 429)
+        self.assertIn('Wait a minute', r.get_json()['error'])
+
+    def test_the_hub_wide_limit_says_how_long(self):
+        for i in range(appmod.LOGIN_GLOBAL_MAX_ATTEMPTS):
+            self.post('/api/manager/login', {'pin': '0000'}, headers={'X-Forwarded-For': f'198.51.100.{i}'})
+        r = self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '198.51.100.200'})
+        self.assertEqual(r.status_code, 429)
+        self.assertIn('few minutes', r.get_json()['error'])
+        # Someone who signed in from their address earlier today still can.
+        appmod._login_ok['203.0.113.50'] = __import__('time').time()
+        self.assertEqual(self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '203.0.113.50'}).status_code, 200)
+
 
 if __name__ == '__main__':
     unittest.main()

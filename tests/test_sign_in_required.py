@@ -74,6 +74,7 @@ class SignInRequired(unittest.TestCase):
         appmod.db.reference = lambda path: FakeRef(path)
         appmod._login_failures.clear()
         appmod._all_login_failures.clear()
+        getattr(appmod, "_login_ok", {}).clear()
         appmod._cache.clear()
         appmod._etags.clear()
         appmod._cache_ready = False

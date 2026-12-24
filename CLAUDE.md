@@ -1948,7 +1948,14 @@ session or View as. The badge's Sign in and a change that needs a sign-in
 open it for someone not signed in; someone signed in keeps the sheet
 (a Team Lead's PIN for a change, Who's signed in). The same sign-in call as
 the sheet, nothing new on the server. The kitchen's Spanish under its few
-lines. Tests: `tests/test_log_in.py`.
+lines. Only a 401 says the PIN is wrong; a server restarting says it
+couldn't be reached. Before sign-in was required (Dec 24 2026): wrong PINs
+from an address someone signed in from in the last 12 hours (the store's
+wifi) meet that address's own limit, never the one across every address
+(`_login_trusted`), and a server that can't read the lists yet after a
+restart signs nobody out (`unread` in `_auth_lists`; it dropped every store
+iPad and phone). Tests: `tests/test_log_in.py`, `tests/test_security.py`,
+`tests/test_active_employees.py`.
 
 ## A store device's page
 

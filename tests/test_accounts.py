@@ -67,6 +67,7 @@ def reset():
     appmod.db.reference = lambda path: FakeRef(path)
     appmod._login_failures.clear()
     appmod._all_login_failures.clear()
+    getattr(appmod, "_login_ok", {}).clear()
     store.clear()
     store['secure/managerPinHash'] = generate_password_hash('1111')
     store['secure/directorPinHash'] = generate_password_hash('2222')
@@ -365,7 +366,7 @@ class TeamPinTest(unittest.TestCase):
         self.assertEqual((r.get_json()['role'], r.get_json()['director']), ('director', True))
         c, r = self.login('000000')
         self.assertEqual(r.status_code, 401)
-        self.assertEqual(len(appmod._all_login_failures), 1)
+        self.assertEqual(sum(len(v) for v in appmod._login_failures.values()), 1)
 
     def test_a_full_list_saves_fast_and_still_refuses_the_manage_pins(self):
         """Tim, Oct 20 2026: saving the PINs did nothing. Two slow password
