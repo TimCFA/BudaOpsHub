@@ -1469,7 +1469,9 @@ directors only. Tests: `tests/test_huddle.py`.
 
 ## The Calendar
 
-The store's calendar, `/calendar` (Tim, Dec 23 2026: "I want to it be really
+The marketing calendar, `/calendar`, its tab named Marketing (Tim, Dec 24
+2026: "Call it marketing instead of store though"; Talent and Meetings
+become tabs beside it) (Tim, Dec 23 2026: "I want to it be really
 high quality and elite"; four rounds of mock-ups, project files,
 `uniform-look/calendar/`; `static/js/calendar-page.js`, prefix `cal`,
 `static/css/calendar.css`; the events and Manage → Calendar stay in

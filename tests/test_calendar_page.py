@@ -91,6 +91,13 @@ class WhatShows(unittest.TestCase):
         self.assertEqual(run('return calKeyHtml(true);').count('data-cal-kind='), 6)
 
 
+class TheName(unittest.TestCase):
+    def test_its_tab_says_marketing(self):
+        html = read('cfa-buda-ops-hub-complete.html')
+        self.assertIn('data-dw-page="store">Marketing<', html)      # Tim, Dec 24 2026
+        self.assertNotIn('Store calendar', html)
+
+
 class TheDays(unittest.TestCase):
     def test_this_week_day_by_day_then_only_days_with_something(self):
         html = run("calMonth = '2026-10'; return calListHtml();", 'director')

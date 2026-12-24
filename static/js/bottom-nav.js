@@ -93,7 +93,7 @@
     tasks: {label: 'Tasks', es: 'Tareas', group: 'people', find: 'pass tickets', about: "Hand off work and follow it through"},
     schedule: {label: 'Schedule', es: 'Horario', group: 'people', find: 'shifts who is working my schedule my shift hours time off availability release pick up swap', about: "Who's working, by day"},
     builder: {label: 'Schedule Builder', es: 'Crear horario', group: 'people', find: 'build the schedule make shifts publish rules minors overtime spreadsheet import hotschedules', about: "Build, check and publish the week"},
-    calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events directors week open door', about: "Store events and directors' week"},
+    calendar: {label: 'Calendar', es: 'Calendario', group: 'people', find: 'events marketing store directors week open door', about: "Marketing events and directors' week"},
     headcount: {label: 'Profiles', es: 'Perfiles', group: 'talent', find: 'our team people profile me my page pto levels uniform credit headcount birthdays hire dates export employee list tenure seniority time with us how long first 90 days anniversary', about: "Everyone on the team, one by one"},
     roles: {label: 'Roles', es: 'Roles', group: 'people', about: "Who does what on each shift"},
     talent: {label: 'Talent', es: 'Talento', group: 'talent', find: 'develop development training people growth', about: "Developing our people"},
