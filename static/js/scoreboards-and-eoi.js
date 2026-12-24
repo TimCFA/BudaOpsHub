@@ -168,7 +168,7 @@ function renderTXScoreboard(){
       return `
         <div class="tx-cert-card">
           <div class="tx-cert-name">${escapeHtml(cert.name)}</div>
-          <div class="tx-cert-level">${escapeHtml(cert.level)}</div>
+          <div class="tx-cert-level">${escapeHtml(cert.level === 'Team Leader' ? 'Team Lead' : cert.level)}</div>
           <div class="tx-cert-target">Target: ${dateStr}</div>
         </div>
       `;
@@ -317,7 +317,7 @@ document.getElementById('eoiForm').addEventListener('submit', async (e)=>{
   document.getElementById('eoiForm').reset();
   renderEOIRequirements();
   document.getElementById('eoiPanel').style.display = 'none';
-  showToast('✓ Expression of Interest Submitted!');
+  showToast('Expression of Interest submitted');
 });
 
 function renderHomeQuote(){

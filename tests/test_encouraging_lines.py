@@ -16,7 +16,7 @@ def read(*parts):
 
 class EncouragingLines(unittest.TestCase):
     def test_a_handoff_reset_thanks_the_team(self):
-        self.assertIn('every zone reset ✓ Guests walk into that. Thank you.', read('static', 'js', 'zone-page.js'))
+        self.assertIn('every zone reset. Guests walk into that. Thank you.', read('static', 'js', 'zone-page.js'))
 
     def test_a_food_safety_walkthrough_says_why_it_matters_in_both_languages(self):
         js = read('static', 'js', 'food-safety.js')

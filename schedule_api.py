@@ -215,7 +215,7 @@ RULES = (
      'vals': (_v('close', 'Close', 'time', 22 * 60), _v('lateClose', 'Friday and Saturday', 'time', 23 * 60),
               _v('cleanup', 'Cleanup', 'minutes', 30))},
     {'id': 'leader', 'group': 'The floor', 'label': 'Leader on the floor', 'level': 'look', 'on': True,
-     'about': 'A Team Leader on each side while anyone is on it, from the open through cleanup.',
+     'about': 'A Team Lead on each side while anyone is on it, from the open through cleanup.',
      'vals': (_v('open', 'From', 'time', 5 * 60 + 30), _v('close', 'Until', 'time', 22 * 60 + 30),
               _v('lateClose', 'Friday and Saturday', 'time', 23 * 60 + 30))},
     {'id': 'floor_foh', 'group': 'The floor', 'label': 'People on the floor: Front', 'level': 'look', 'on': True,
@@ -779,7 +779,7 @@ def check(shifts, monday, rules, team, asks=None, numbers=None):
                     gaps.append((at, hi))
                 if gaps:
                     text = ' and '.join(f'from {clock(a)} to {clock(b)}' for a, b in gaps)
-                    flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Leader on {text}.", side=side, tag='No leader',
+                    flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Lead on {text}.", side=side, tag='No leader',
                          gaps=[list(g) for g in gaps])
     closing = dict({v['k']: v['v'] for v in RULE_OF['close_out']['vals']}, **every_rule.get('close_out', {}))
     for side in FLOOR:

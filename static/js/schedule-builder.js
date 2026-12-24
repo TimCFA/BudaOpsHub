@@ -291,7 +291,7 @@ function sdTag(s, other, own){
   // On All someone is listed under the side most of their hours are on: a shift on the other side says so
   // (own: the shift is drawn under its own side already).
   if(sdSide === 'all' && !own){ const p = sdIdx.people.get(sdKey(s.name)); if(p && p.home !== s.side) return SD_SIDE_LABEL[s.side]; }
-  return s.leader ? 'Team Leader' : s.training ? 'In training' : '';
+  return s.leader ? 'Team Lead' : s.training ? 'In training' : '';
 }
 // People on by the hour: [{hour, n, low}]; low marks an hour with no Team Leader or under the
 // side's floor (the rules' own gaps). An hour under its floor shows the fewest it has on.
@@ -778,7 +778,7 @@ function sdSheetHtml(){
       ${flags.map(f => `<p class="sd-note is-${f.level === 'fix' ? 'bad' : 'warn'}"><b>${sdEsc(f.label)}</b>${sdEsc(f.text)}</p>`).join('')}
       <p class="sd-note is-quiet" id="sdBreak"${brk ? '' : ' hidden'}>${sdEsc(brk)}</p>
       <div class="sd-sheet-gap">${sdSeg(SD_SIDES, s.side, 'data-sd-pick-side', true)}</div>
-      ${floor ? `<button type="button" class="sd-sw" role="switch" aria-checked="${s.leader}" data-sd-tog="leader"><span>Team Leader<small>Counts for leader coverage and Lead Captain</small></span><i class="sd-tog${s.leader ? ' is-on' : ''}"></i></button>
+      ${floor ? `<button type="button" class="sd-sw" role="switch" aria-checked="${s.leader}" data-sd-tog="leader"><span>Team Lead<small>Counts for leader coverage and Lead Captain</small></span><i class="sd-tog${s.leader ? ' is-on' : ''}"></i></button>
       <button type="button" class="sd-sw" role="switch" aria-checked="${s.training}" data-sd-tog="training"><span>In training<small>Tagged on Set Ups</small></span><i class="sd-tog${s.training ? ' is-on' : ''}"></i></button>` : ''}
       <div class="sd-sheet-gap"><span class="sd-small">${s.id ? 'Day' : 'On'}</span><div class="sd-chips" role="group" aria-label="${s.id ? 'Day' : 'Days'}">${d.days.map(x => `<button type="button" class="sd-chip${s.days.includes(x.iso) ? ' is-on' : ''}" aria-pressed="${s.days.includes(x.iso)}" data-sd-also="${x.iso}">${x.name}<small>${sdDate(x.iso).getDate()}</small></button>`).join('')}</div></div>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
@@ -807,7 +807,7 @@ function sdSheetHtml(){
     const flags = sh ? (d.flags || []).filter(f => f.level !== 'note' && f.shifts.includes(sh.id)) : [];
     return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))} · published ${sdEsc(sdWhen(d.meta.publishedAt))}</span>
       <h2 class="sd-sheet-title" id="sdSheetTitle">${sh ? sdEsc(sh.name) : 'Edit the published week?'}</h2>
-      ${sh ? `<p class="sd-sheet-sub">${sdEsc(`${sdLong(sh.date)} · ${sdSpan(sh)} · ${SD_SIDE_LABEL[sh.side]}${sh.leader ? ' · Team Leader' : sh.training ? ' · In training' : ''}`)}</p>
+      ${sh ? `<p class="sd-sheet-sub">${sdEsc(`${sdLong(sh.date)} · ${sdSpan(sh)} · ${SD_SIDE_LABEL[sh.side]}${sh.leader ? ' · Team Lead' : sh.training ? ' · In training' : ''}`)}</p>
         ${flags.map(f => `<p class="sd-note is-${f.level === 'fix' ? 'bad' : 'warn'}"><b>${sdEsc(f.label)}</b>${sdEsc(f.text)}</p>`).join('')}` : ''}
       <p class="sd-note is-quiet"><b>${sh ? 'This week is published' : 'The team keeps the published week'}</b>What you change is kept as a draft. The team and Set Ups keep the published schedule until you publish a new version, and every change is listed before you do.${n ? ` ${sdPlural(n, 'change')} ${n === 1 ? 'is' : 'are'} in the draft already.` : ''}</p>
       <button type="button" class="sd-btn is-red is-wide" data-sd-do-edit>${n ? 'Keep editing this week' : 'Edit this week'}</button>
@@ -1056,7 +1056,7 @@ function sdBringScreen(){
     ${other ? `<p class="sd-note is-warn"><b>The file says the week of ${sdEsc(sdShort(other))}</b>You have ${sdEsc(sdWeekRange(d.week))} open. <button type="button" class="sd-link" data-sd-other-week="${other}">Open the week of ${sdEsc(sdShort(other))} instead</button></p>` : ''}
     <section class="sd-card"><h2 class="sd-eyebrow">What the hub read<span class="sd-count">${sdPlural(people, 'person', 'people')} · ${sdPlural(shifts.length, 'shift')} · ${sdHrs(minutes)} h</span></h2>
       <div class="sd-days">${d.days.map((x, i) => `<div class="sd-dayn"><span>${x.name}</span><b>${perDay[i]}</b><span>${perDay[i] === 1 ? 'shift' : 'shifts'}</span></div>`).join('')}</div>
-      ${b.read.saysLeaders ? '' : '<p class="sd-pad sd-quiet">The sheet doesn’t mark Team Leaders, so every Team Lead’s shift counts as Team Leader. Change any shift on the grid.</p>'}</section>
+      ${b.read.saysLeaders ? '' : '<p class="sd-pad sd-quiet">The sheet doesn’t mark who leads, so every Team Lead’s shift counts as a leader’s. Change any shift on the grid.</p>'}</section>
     ${toMatch.length ? `<section class="sd-card"><h2 class="sd-eyebrow">${sdPlural(toMatch.length, 'name')} to match<span class="sd-count">pick once, the hub remembers</span></h2>
       ${toMatch.map(([k, n]) => `<label class="sd-match"><b>${sdEsc(n.from)}<small>${sdPlural(n.n, 'shift')}${n.side ? ` · ${SD_SIDE_LABEL[n.side]}` : ''}</small></b><select class="sd-pick" data-sd-name-for="${sdEsc(k)}">${options(n.to)}</select></label>`).join('')}</section>` : ''}
     ${noSide.length ? `<section class="sd-card"><h2 class="sd-eyebrow">Front or Kitchen<span class="sd-count">${unplaced ? `${unplaced} to place` : 'check these'}</span></h2>

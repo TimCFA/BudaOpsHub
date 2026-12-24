@@ -486,7 +486,7 @@ async function fsAfterChange(){
     const rec = fsRoundNow().rec;
     const mins = rec && fsRoundMinutes(rec);
     // Tim, Dec 8 2026: one encouraging line when someone finishes something.
-    showToast(`✓ Walkthrough done${mins ? ` · ${fsMinutesText(mins)}` : ''}. Safe food is how we care for every guest. · ${esText('Walkthrough done. Safe food is how we care for every guest.')}`);
+    showToast(`Walkthrough done${mins ? ` · ${fsMinutesText(mins)}` : ''}. Safe food is how we care for every guest. · ${esText('Walkthrough done. Safe food is how we care for every guest.')}`);
   }
 }
 

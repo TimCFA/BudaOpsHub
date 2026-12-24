@@ -896,7 +896,7 @@ document.getElementById('allDayparts').addEventListener('click', e=>{
     ready.forEach(({pr, tile}) => { posAssignments[keyFor(tile.slot)] = `${tile.names[0]}/${pr.in}`; });
     renderAllDayparts();
     saveState();
-    showToast(`✓ ${ready.length} handoff${ready.length === 1 ? '' : 's'} added`);
+    showToast(`${ready.length} handoff${ready.length === 1 ? '' : 's'} added`);
     return;
   }
   const dayType = t.closest('[data-su-toggle-daytype]');

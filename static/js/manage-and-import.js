@@ -434,7 +434,7 @@ async function wasteItemSave(id){
   }
   document.getElementById('wasteItemModal').classList.remove('active');
   await saveProductsAndRefresh();
-  showToast('✓ Saved');
+  showToast('Saved');
 }
 
 async function wasteItemDelete(id){

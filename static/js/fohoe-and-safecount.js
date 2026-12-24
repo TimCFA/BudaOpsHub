@@ -140,7 +140,7 @@ document.getElementById('btnMarkFOHOEDone').addEventListener('click', async ()=>
   }
   await saveState();
   renderWalkthroughsPage();
-  showToast('✓ OE Walkthrough Marked Complete!');
+  showToast('OE Walkthrough complete');
 });
 
 // ===== DAILY SAFE COUNT =====
@@ -348,7 +348,7 @@ document.getElementById('safeCountForm').addEventListener('submit', async (e)=>{
   calcSafeCountTotal();
   currentSafeCountEntryType = '';
   openSafeCountEntry();
-  showToast('✓ Safe Count Submitted!');
+  showToast('Safe Count submitted');
 });
 
 function renderSafeCountLog(){

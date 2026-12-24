@@ -95,7 +95,6 @@ const ES = {
   'today': 'hoy',
   'Roster': 'Lista del equipo',
   '+ Add Team Member': '+ Agregar miembro del equipo',
-  'Team Leader': 'Líder de equipo',
   'In training': 'En entrenamiento',
   'New · Day N': n => `Nuevo · Día ${n}`,
   'with NAME': n => `con ${n}`,

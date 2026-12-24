@@ -462,7 +462,7 @@ document.getElementById('formsManageRoot').addEventListener('click', async e => 
     try{
       const saved = await fmSaveForm(fmBuilder);
       fmBuilder = null; fmBuilderNote = '';
-      showToast(`✓ "${saved.title}" is on the Forms tab`);
+      showToast(`"${saved.title}" is on the Forms tab`);
     }catch(err){ fmBuilderNote = err.message; }
     renderFormsManage();
   }

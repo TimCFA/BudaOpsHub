@@ -38,7 +38,7 @@ const LD_GOAL_POSITIONS_SEED = ['Team Lead'];
 // carries them. Every leader is calibrated to the Team Leader card plus
 // their role card(s).
 const LD_CARDS = {
-  tl: {name: 'Team Leader (Foundational)', short: 'Team Leader',
+  tl: {name: 'Team Leader (Foundational)', short: 'Team Lead',
     desc: "Culture carriers and shift coaches. Drive execution through zone and house leadership, coach team members to PEC standards and 3H values, obsess over the guest, lead with clarity, execute the 6E's and foster a Team vs I mindset. They don't just manage, they LEAD.",
     pillars: [['zone', 'Lead the Zone', "Take ownership of your area, anticipate needs, and ensure excellence in execution (6E's)"],
       ['engage', 'Engage the Team', 'Motivate, support, and challenge team members to give their best. Lead through GLEC with high care + high challenge'],
@@ -359,7 +359,7 @@ function ldBriefLines(){
 
 function ldLeaderCard(L, S){
   return `<button type="button" class="ld-card is-${L.status}" data-ld-open="${escapeHtml(L.name)}">
-    <div class="ld-card-top">${ldRing(L.count, L.goal, L.status, 64)}<div class="ld-card-name"><b>${escapeHtml(ldShort(L.name))}</b><span>${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Leader')}</span>${ldStatusChip(L.status)}</div></div>
+    <div class="ld-card-top">${ldRing(L.count, L.goal, L.status, 64)}<div class="ld-card-name"><b>${escapeHtml(ldShort(L.name))}</b><span>${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')}</span>${ldStatusChip(L.status)}</div></div>
     ${ldPips(L.count, L.goal)}
     <div class="ld-card-meta"><span>${L.last ? `Last PEA ${escapeHtml(ldDate(L.last))}` : 'No director PEA this quarter'}</span>${L.streak > 1 ? `<span class="ld-streak">${LD_ICON_FLAME}${L.streak}-week streak</span>` : ''}${Object.keys(L.byDirector).length > 1 ? `<span>${escapeHtml(ldByDirectorText(L.byDirector))}</span>` : ''}${L.notes ? `<span>${ldPlural(L.notes, 'note')}</span>` : ''}</div>
     ${L.focus.length ? `<div class="ld-card-focus"><b>Focus</b> ${escapeHtml(L.focus[0])}${L.focus.length > 1 ? ` (+${L.focus.length - 1})` : ''}</div>` : ''}
@@ -427,7 +427,7 @@ function ldProfileHtml(){
   return `
     <button type="button" class="ld-back" data-ld-back>← People</button>
     <section class="dir-card ld-profile">
-      <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Leader')} · ${escapeHtml(S.quarter.label)}</p></div>${ldStatusChip(L.status)}</div>
+      <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')} · ${escapeHtml(S.quarter.label)}</p></div>${ldStatusChip(L.status)}</div>
       <div class="ld-score">
         <div class="ld-score-ring">${ldRing(L.count, L.goal, L.status, 108)}<p>${escapeHtml(ldPaceText(L, S))}${L.others ? ` <span class="dir-muted">Plus ${ldPlural(L.others, 'PEA')} from leaders, not counted.</span>` : ''}</p>${ldPips(L.count, L.goal)}</div>
         <div class="ld-score-weeks">${ldWeekBars(L, S)}<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div></div>

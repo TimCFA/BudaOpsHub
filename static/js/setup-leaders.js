@@ -295,7 +295,7 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
     if(!posAssignments[slotKey] && posAssignments[key]) posAssignments[slotKey] = posAssignments[key];
     suSheet = null;
     renderAllDayparts();
-    showToast(`✓ ${posAssignments[key]} is working ${home.dataset.suLeadHome}`);
+    showToast(`${posAssignments[key]} is working ${home.dataset.suLeadHome}`);
     saveState();
     return;
   }
@@ -304,5 +304,5 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
   suSheet = null;
   renderAllDayparts();
   saveState();
-  showToast(set ? `✓ ${set.dataset.suSetLead} is Lead Captain` : 'Lead Captain cleared');
+  showToast(set ? `${set.dataset.suSetLead} is Lead Captain` : 'Lead Captain cleared');
 });

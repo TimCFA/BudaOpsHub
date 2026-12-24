@@ -817,7 +817,7 @@ async function duHandleFiles(fileList, hint){
   const twins = duResults.filter(r => r.state === 'waiting' && /^Not saved yet — identical/.test(r.text)).length;
   const waiting = duResults.filter(r => r.state === 'waiting').length - twins;
   if(twins) showToast(`⚠ ${twins} file${twins === 1 ? ' matches' : 's match'} another day’s counts — not saved. Check Data Uploads.`);
-  else showToast(waiting ? `${waiting} file${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} a day — pick it in Data Uploads` : ok === files.length ? `✓ ${ok} file${ok === 1 ? '' : 's'} filed` : `${ok} of ${files.length} files filed — see Data Uploads`);
+  else showToast(waiting ? `${waiting} file${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} a day — pick it in Data Uploads` : ok === files.length ? `${ok} file${ok === 1 ? '' : 's'} filed` : `${ok} of ${files.length} files filed — see Data Uploads`);
 }
 
 // A PDF read as a punch report (Actual vs. Scheduled), or null if it isn't one.
@@ -873,7 +873,7 @@ async function duResolvePending(id, value){
     }
     if(r) Object.assign(r, {state: 'ok', text});
     else duResults.push({file: item.file.name, state: 'ok', kind: src ? src.name : item.kind, text});
-    showToast(`✓ ${item.file.name} filed`);
+    showToast(`${item.file.name} filed`);
   }catch(err){
     if(r) Object.assign(r, {state: 'error', text: err.message});
   }
@@ -1083,7 +1083,7 @@ async function duSalesMixUploadFor(iso, file){
     }
     duResults = [{file: file.name, state: 'ok', kind: 'Sales Mix (items sold)', text}];
     duSmOpen = iso;
-    showToast(`✓ ${duLongDay(iso)} saved`);
+    showToast(`${duLongDay(iso)} saved`);
   }catch(err){
     duResults = [{file: file.name, state: 'error', kind: 'Sales Mix (items sold)', text: err.message}];
   }
@@ -1307,7 +1307,7 @@ async function duRestoreBackup(){
   const n = b.count;
   duBackup = null;
   await saveState();
-  showToast(`✓ Restored ${n} item${n === 1 ? '' : 's'} from the backup`);
+  showToast(`Restored ${n} item${n === 1 ? '' : 's'} from the backup`);
   renderDataUploads();
   if(typeof renderPeaManage === 'function') renderPeaManage();
   if(typeof renderGXScoreboard === 'function') renderGXScoreboard();

@@ -288,7 +288,7 @@ async function peaHandleUpload(file){
 
   const result = peaApplyRatings(data, file.name);
   status.textContent = result.text;
-  showToast(result.added ? `✓ ${result.added} new PEA ratings saved` : 'No new ratings — all were already saved');
+  showToast(result.added ? `${result.added} new PEA ratings saved` : 'No new ratings — all were already saved');
   await saveState();
   renderPeaManage();
   renderDataUploads();
@@ -378,7 +378,7 @@ async function peaLevelsetSync(auto){
     const result = peaApplyRatings(data, 'Levelset sync');
     await saveState();
     if(status) status.textContent = result.text.replace('ratings read', 'ratings from Levelset') + peaNotesLine(data.summary && data.summary.notes);
-    if(!auto || result.added) showToast(result.added ? `✓ ${result.added} new PEA ratings from Levelset` : 'Levelset: no new ratings');
+    if(!auto || result.added) showToast(result.added ? `${result.added} new PEA ratings from Levelset` : 'Levelset: no new ratings');
   }catch(err){
     if(status) status.textContent = `Levelset sync didn’t work: ${err.message}. The PDF upload still works.`;
     if(!auto) showToast('Levelset sync didn’t work — see Data Uploads');
@@ -854,7 +854,7 @@ document.getElementById('peaNameMatchRoot').addEventListener('change', async e=>
     peaNameAliases[peaRosterKey(link.value)] = link.dataset.peaTeamLink;
     peaNameMatchCache.clear();
     await saveState();
-    showToast(`✓ Linked ${link.value} → ${link.dataset.peaTeamLink}`);
+    showToast(`Linked ${link.value} → ${link.dataset.peaTeamLink}`);
     renderPeaManage();
     return;
   }
@@ -863,7 +863,7 @@ document.getElementById('peaNameMatchRoot').addEventListener('change', async e=>
   peaNameAliases[peaRosterKey(sel.dataset.peaAlias)] = sel.value;
   peaNameMatchCache.clear();
   await saveState();
-  showToast(sel.value === PEA_NOT_IN_LEVELSET ? `✓ ${sel.dataset.peaAlias} marked as not in Levelset yet` : `✓ Linked ${sel.dataset.peaAlias} → ${sel.value}`);
+  showToast(sel.value === PEA_NOT_IN_LEVELSET ? `${sel.dataset.peaAlias} marked as not in Levelset yet` : `Linked ${sel.dataset.peaAlias} → ${sel.value}`);
   renderPeaNameMatching();
 });
 document.getElementById('peaNameMatchRoot').addEventListener('click', async e=>{

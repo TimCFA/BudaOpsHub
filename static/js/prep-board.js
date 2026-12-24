@@ -1330,7 +1330,7 @@ document.getElementById('prepBoardRoot').addEventListener('click', function(e){
     const day = document.querySelector('[data-pb-stockout-day]').value;
     const time = document.querySelector('[data-pb-stockout-time]').value;
     prepStockoutEvents.push({ id: pbUid(), day, item, time });
-    saveState().then(() => { renderPrepBoard(); showToast('✓ Stockout logged'); });
+    saveState().then(() => { renderPrepBoard(); showToast('Stockout logged'); });
     return;
   }
 });
@@ -1381,7 +1381,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
     entry.day = pbWeekdayOf(iso);
     entry.label = pbFormatDate(iso, {year: true});
     pbCurrentDay = entry.day;
-    saveState().then(() => { renderPrepBoard(); showToast('✓ Date set'); });
+    saveState().then(() => { renderPrepBoard(); showToast('Date set'); });
     return;
   }
 });

@@ -456,7 +456,7 @@ async function exportBackup(){
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     try{ localStorage.setItem(FULL_BACKUP_KEY, String(Date.now())); }catch(e){}
     renderFullBackupStatus();
-    showToast(`✓ Full backup downloaded (${Math.max(1, Math.round(blob.size / 1024)).toLocaleString('en-US')} KB)`);
+    showToast(`Full backup downloaded (${Math.max(1, Math.round(blob.size / 1024)).toLocaleString('en-US')} KB)`);
   }catch(e){
     console.warn('Full backup failed:', e);
     showToast('Couldn’t reach the server. Nothing was downloaded; check the connection and try again.');

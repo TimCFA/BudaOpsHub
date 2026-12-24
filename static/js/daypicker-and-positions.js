@@ -721,7 +721,7 @@ document.getElementById('btnConfirmVacancy').addEventListener('click', async ()=
   touchLastUpdated(keyDate);
   document.getElementById('vacancyModal').classList.remove('active');
   renderAllDayparts();
-  showToast('✓ Coverage Added!');
+  showToast('Coverage added');
   saveState();
 });
 
@@ -739,7 +739,7 @@ document.getElementById('btnResolveNoSplit').addEventListener('click', async ()=
   delete posVacancyFlags[currentVacancyKey];
   document.getElementById('vacancyModal').classList.remove('active');
   renderAllDayparts();
-  showToast('✓ Marked as resolved');
+  showToast('Marked as resolved');
   saveState();
 });
 
@@ -839,7 +839,7 @@ function renderRoster(){
     const isCompleted = !!completedBreaks[key] && !onBreak;
     const name = escapeHtml(person.name);
     const tags = [
-      person.leader || leaderListed(person.name) ? `<span class="roster-leader-badge">Team Leader${esHtml('Team Leader')}</span>` : '',
+      person.leader || leaderListed(person.name) ? `<span class="roster-leader-badge">Team Lead${esHtml('Team Lead')}</span>` : '',
       person.training ? `<span class="roster-leader-badge is-training">In training${esHtml('In training')}</span>` : '',
       person.source === 'manual' ? `<span class="su-roster-tag" title="Added by hand">Added${person.addedBy ? ` · ${escapeHtml(person.addedBy)}` : ''}</span>` : ''
     ].join('');
@@ -1152,7 +1152,7 @@ document.getElementById('btnConfirmAddTM').addEventListener('click', async ()=>{
   renderRoster();
   renderAllDayparts();
   document.getElementById('addTMModal').classList.remove('active');
-  showToast(`✓ ${name} added to ${formatVerboseDate(dayName)}'s roster`);
+  showToast(`${name} added to ${formatVerboseDate(dayName)}'s roster`);
 });
 
 window.toggleBreak = async function(name){

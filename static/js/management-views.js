@@ -374,7 +374,7 @@ function renderTXManage(){
       <input type="text" value="${escapeHtml(cert.name)}" placeholder="Name" class="mv-in" onchange="txData.certCompetitive[${i}].name=this.value;">
       <select class="mv-in" onchange="txData.certCompetitive[${i}].level=this.value;">
         <option ${cert.level==='Trainer'?'selected':''}>Trainer</option>
-        <option ${cert.level==='Team Leader'?'selected':''}>Team Leader</option>
+        <option value="Team Leader" ${cert.level==='Team Leader'?'selected':''}>Team Lead</option>
       </select>
       <input type="date" value="${escapeHtml(cert.targetDate)}" class="mv-in" onchange="txData.certCompetitive[${i}].targetDate=this.value;">
       <button type="button" class="dir-x" aria-label="Remove" onclick="txData.certCompetitive.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
@@ -426,7 +426,7 @@ async function saveTXScoreboard(quiet){
   txData.lastUpdated = new Date().toISOString();
   await saveState();
   renderTXScoreboard();
-  if(!quiet) showToast('✓ TX Scoreboard Updated');
+  if(!quiet) showToast('TX scoreboard updated');
 }
 
 // Manage → Home (Tim, Nov 24 2026): what Home shows comes first; the vision,
@@ -479,7 +479,7 @@ async function saveHomeScoreboard(quiet){
   homeData.lastUpdated = new Date().toISOString();
   await saveState();
   renderHomeScoreboard();
-  if(!quiet) showToast('✓ Home Page Updated');
+  if(!quiet) showToast('Home page updated');
 }
 
 async function saveLXScoreboard(quiet){
@@ -490,7 +490,7 @@ async function saveLXScoreboard(quiet){
   lxLastUpdated = new Date().toISOString();
   await saveState();
   renderLXScoreboard();
-  if(!quiet) showToast('✓ LX Scoreboard Updated');
+  if(!quiet) showToast('LX scoreboard updated');
 }
 
 async function saveGXScoreboard(quiet){
@@ -517,7 +517,7 @@ async function saveGXScoreboard(quiet){
   if(typeof rpSyncLx === 'function' && rpSyncLx()) renderLXScoreboard();   // LX Food Safety Score follows this one
   await saveState();
   renderGXScoreboard();
-  if(!quiet) showToast('✓ Guest Obsession Scoreboard Updated');
+  if(!quiet) showToast('Guest Obsession scoreboard updated');
 }
 
 // Only the open pillar has fields; the others are untouched.
@@ -531,7 +531,7 @@ async function savePillars(quiet){
   if(!changed) return;
   await saveState();
   renderLXScoreboard();
-  if(!quiet) showToast('✓ Pillars Updated');
+  if(!quiet) showToast('Pillars updated');
 }
 
 // Generic CSV tokenizer (handles quoted fields with embedded commas). Reused
