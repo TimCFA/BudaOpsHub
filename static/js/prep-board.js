@@ -777,6 +777,13 @@ async function pbSetMade(item, total){
   await saveState();
 }
 
+// On a phone an item is one row (Tim, Dec 23 2026: "Prep Board B", less
+// scrolling): its name, the count, +1 / +5 and the number to make. A tap on the
+// name opens the forecast, who counted last and -1; a tap on the line under the
+// days opens how the numbers are worked out. A bigger screen shows it all.
+const pbOpenItems = new Set();
+let pbNoteOpen = false;
+
 function pbMadeHtml(it){
   const iso = pbCurrentDate;
   const made = pbMade(iso, it.name), need = it.buildTo;
@@ -789,7 +796,8 @@ function pbMadeHtml(it){
   return `
     <div class="pb-made${done ? ' is-done' : ''}">
       <div class="pb-made-head"><span class="hub-ring is-sm pb-made-bar ${done ? 'is-good' : 'is-bad'}" style="--p:${pct}" aria-hidden="true"><b>${pct}%</b></span>
-      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div></div>
+      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div>
+      <button type="button" class="pb-made-btn pb-made-less" data-pb-made="${item}" data-delta="-1" aria-label="One less made">−1</button></div>
       <div class="pb-made-ctl">
         <button type="button" class="pb-made-btn" data-pb-made="${item}" data-delta="-1" aria-label="One less made">−1</button>
         <label class="pb-made-num"><span class="sr-only">Made so far</span><input type="number" inputmode="numeric" min="0" value="${made}" data-pb-made-set="${item}"></label>
@@ -819,7 +827,8 @@ function pbRenderBuildTo(){
   const noteEs = f.seasonal ? esText('Seasonal note', esWeekday(f.weekday, true), esDate(f.lyTarget))
     : f.usingDated ? esText('Dated note', f.n, esWeekday(f.weekday, f.n !== 1), esDate(f.lyTarget))
     : esText('Plain note', esWeekday(f.weekday, true));
-  html += `<div class="pb-forecast-note">${note}${esSpan(noteEs, true)}</div>`;
+  html = html.replace('</p>', `<button type="button" class="pb-note-open" data-pb-note aria-expanded="${pbNoteOpen}" aria-label="How these numbers are worked out"></button></p>`);
+  html += `<div class="pb-forecast-note${pbNoteOpen ? ' is-open' : ''}">${note}${esSpan(noteEs, true)}</div>`;
   // Today's sheet: what's made so far, live across devices and shifts.
   const live = pbCurrentDate === today;
   if(live){
@@ -849,9 +858,10 @@ function pbRenderBuildTo(){
           const madeHtml = live && it.buildTo > 0 ? pbMadeHtml(it) : '';
           const isDone = live && it.buildTo > 0 && pbMade(today, it.name) >= it.buildTo;
           return `
-            <div class="pb-item-row${madeHtml ? ' has-made' : ''}${isDone ? ' is-done' : ''}">
+            <div class="pb-item-row${madeHtml ? ' has-made' : ''}${isDone ? ' is-done' : ''}${pbOpenItems.has(it.name) ? ' is-open' : ''}">
               <div class="pb-item-left">
                 <div class="pb-item-name">${escapeHtml(it.name)}</div>
+                <button type="button" class="pb-item-more" data-pb-open-item="${escapeHtml(it.name)}" aria-expanded="${pbOpenItems.has(it.name)}">${escapeHtml(it.name)}</button>
                 <div class="pb-item-meta"><span class="pb-confidence ${pbConfidenceClass(it.n)}"></span>${how}${lastYear}${waste}${esSpan(metaEs, true)}</div>
                 ${madeHtml}
               </div>
@@ -1127,7 +1137,7 @@ function renderPrepBoard(){
 
   let html = `
     <div class="pb-header-row"><h2 class="pb-title">Prep Board${esLine('Prep Board')}</h2></div>
-    <p class="pb-subtitle">Cold-side build-to numbers: salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
+    <p class="pb-subtitle pb-lede">Cold-side build-to numbers: salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
     <nav class="pb-pages">
       ${pages.map(p => `<button class="pb-page-btn ${pbCurrentPage===p.id?'active':''}" data-pb-set-page="${p.id}">${p.label}${esLine(p.label)}</button>`).join('')}
     </nav>
@@ -1280,6 +1290,15 @@ document.getElementById('prepBoardRoot').addEventListener('click', function(e){
     pbSetMade(item, pbMade(pbCurrentDate, item) + parseInt(madeBtn.dataset.delta, 10));
     return;
   }
+
+  const openItem = e.target.closest('[data-pb-open-item]');
+  if(openItem){
+    const name = openItem.dataset.pbOpenItem;
+    if(pbOpenItems.has(name)) pbOpenItems.delete(name); else pbOpenItems.add(name);
+    renderPrepBoard();
+    return;
+  }
+  if(e.target.closest('[data-pb-note]')){ pbNoteOpen = !pbNoteOpen; renderPrepBoard(); return; }
 
   const dateBtn = e.target.closest('[data-pb-select-date]');
   if(dateBtn){ pbCurrentDate = dateBtn.dataset.pbSelectDate; renderPrepBoard(); return; }

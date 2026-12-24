@@ -196,7 +196,7 @@ function wasteTileHtml(p, n){
   const c = wasteItemColor(p), ink = wasteTextOn(c);
   const over = p.ceil > 0 && n >= p.ceil, weight = wasteByWeight(p);
   n = wasteRound(n);
-  return `<div class="wt-tile ${n ? '' : 'is-zero'} ${over ? 'is-over' : ''} ${ink !== '#ffffff' ? 'is-light' : ''}" data-wt-id="${escapeHtml(p.id)}" style="--c:${c};--t:${ink}" role="button" tabindex="0" aria-label="${escapeHtml(p.name)}: ${n} today">
+  return `<div class="wt-tile ${n ? '' : 'is-zero'} ${over ? 'is-over' : ''} ${ink !== '#ffffff' ? 'is-light' : ''} ${p.unit && p.unit !== 'pc' ? 'has-unit' : ''}" data-wt-id="${escapeHtml(p.id)}" style="--c:${c};--t:${ink}" role="button" tabindex="0" aria-label="${escapeHtml(p.name)}: ${n} today">
     <span class="wt-flag">At ceiling${esHtml('At ceiling')}</span>
     ${weight ? '' : `<button type="button" class="wt-minus" data-wt-minus="${escapeHtml(p.id)}" aria-label="Remove one ${escapeHtml(p.name)}">−</button>`}
     <div class="wt-n">${n}</div><div class="wt-u">${escapeHtml(p.unit)}</div>

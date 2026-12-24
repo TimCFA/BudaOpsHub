@@ -297,11 +297,26 @@ function fsStampHtml(a){
   return a ? `<span class="fs-stamp">${escapeHtml(a.i || '')} · ${formatShortTime(a.t)}</span>` : '';
 }
 
+// On a phone an answered check folds to one line (Tim, Dec 23 2026: "Food
+// Safety B", less scrolling); a tap opens it again to read or change it. The
+// line is always drawn and the stylesheet shows it on a phone only.
+const fsOpenAnswers = new Set();
+let fsLastAnswer = {id: '', at: 0};
+
+function fsFoldHtml(item, a){
+  const open = fsOpenAnswers.has(item.id);
+  return `<button type="button" class="fs-fold" data-fs-open="${item.id}" aria-expanded="${open}">
+        <span class="fs-fold-q"><b>${escapeHtml(item.en)}</b><i>${escapeHtml(item.es)}</i></span>
+        <span class="fs-fold-a"><b>${a.v === 'yes' ? 'Yes · Sí' : 'Coached · Entrenado'}</b><i>${escapeHtml(a.i || '')} · ${formatShortTime(a.t)}</i></span>
+      </button>`;
+}
+
 function fsQuestionHtml(item, rec){
   const a = rec && rec.answers ? rec.answers[item.id] : null;
   const v = a ? a.v : null;
   return `
-    <div class="fs-q ${v ? 'answered ' + v : ''}">
+    <div class="fs-q ${v ? 'answered ' + v : ''}${v && fsOpenAnswers.has(item.id) ? ' is-open' : ''}">
+      ${v ? fsFoldHtml(item, a) : ''}
       <div class="fs-q-text">
         <div class="fs-q-en">${escapeHtml(item.en)}</div>
         <div class="fs-q-es">${escapeHtml(item.es)}</div>
@@ -508,8 +523,20 @@ document.getElementById('foodSafetyRoot').addEventListener('click', (e) => {
     renderFoodSafety();
     return;
   }
+  const foldBtn = e.target.closest('[data-fs-open]');
+  if(foldBtn){
+    const id = foldBtn.dataset.fsOpen;
+    if(fsOpenAnswers.has(id)) fsOpenAnswers.delete(id); else fsOpenAnswers.add(id);
+    renderFoodSafety();
+    return;
+  }
   const answerBtn = e.target.closest('[data-fs-answer]');
   if(answerBtn){
+    // The one just answered folds and the next moves up under the finger, so
+    // the second half of a double tap must not answer that one too.
+    const tapped = answerBtn.dataset.fsAnswer;
+    if(tapped !== fsLastAnswer.id && Date.now() - fsLastAnswer.at < 350) return;
+    fsLastAnswer = {id: tapped, at: Date.now()};
     const initials = fsRequireInitials();
     if(!initials) return;
     const rec = fsEnsureRecord();
@@ -518,6 +545,7 @@ document.getElementById('foodSafetyRoot').addEventListener('click', (e) => {
     // Tapping the selected answer again clears it.
     if(rec.answers[id] && rec.answers[id].v === value) delete rec.answers[id];
     else rec.answers[id] = { v: value, i: initials, t: Date.now() };
+    fsOpenAnswers.delete(id);
     fsAfterChange();
   }
 });

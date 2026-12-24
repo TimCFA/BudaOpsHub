@@ -136,6 +136,9 @@ html[data-theme="dark"] .hd-page .knp-stat b{color:var(--ink-navy);}
 .hd-scrim{position:fixed;inset:0;z-index:1200;background:rgba(20,23,28,.45);}
 .hd-sheet{position:fixed;left:0;right:0;bottom:0;z-index:1201;display:grid;gap:8px;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;max-width:560px;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:var(--cfa-white);box-shadow:0 -10px 30px rgba(20,23,28,.18);}
 .hd-grab{justify-self:center;width:40px;height:5px;border-radius:3px;background:var(--border);}
+/* In sight however far the sheet is scrolled ("A way out of every sheet", theme-cfa.css). */
+.hd-sheet-x{position:sticky;top:0;z-index:3;justify-self:end;width:44px;height:44px;margin:0 0 calc(-44px - var(--sp-sm));padding:0;border:0;border-radius:999px;background:var(--sheet-x) center/18px no-repeat var(--cfa-white);cursor:pointer;}
+.hd-sheet-h{padding-right:48px;}
 .hd-sheet-h{margin:0;font-family:var(--font-display);font-size:22px;font-weight:700;}
 .hd-sheet-s{margin:-6px 0 0;font-size:13px;color:var(--text-secondary);}
 .hd-q{margin:8px 0 0;font-size:15px;font-weight:700;}

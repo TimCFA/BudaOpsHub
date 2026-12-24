@@ -926,6 +926,25 @@ values are generated into `static/css/dark-pages.gen.css` by
 `python3 tools/dark_css.py` (run it after changing a page's colours; the
 tests check). Tests: `tests/test_dark_mode.py`.
 
+Shorter phone pages (Tim, Dec 23 2026: "I don't like how much scrolling we
+always have to do on the phone version of so many things"; he picked Waste A,
+Food Safety B and Prep Board B; project files, `uniform-look/`; "Shorter
+phone pages" at the foot of theme-cfa.css, up to 600px only). Waste is three
+tiles across with no price on a tile (a unit that isn't "pc" is still said).
+An answered Food Safety check folds to one line, both languages, a tap opens
+it to change. A Prep Board item is one row (name, count, +1 / +5, the number
+to make); a tap on the name opens the forecast, who counted and −1, and the
+arrow by the date how the numbers are worked out. Tests:
+`tests/test_short_phone_pages.py`.
+
+A way out of every sheet, always in sight (Tim, Dec 23 2026, stuck on a
+Trials sheet that filled his phone: "Can't navigate off this"): a sheet with
+no close button in its head gets a round one just above it from the shared
+rule in theme-cfa.css, drawn on the `.overlay` itself, so every overlay must
+close on a tap on itself (`e.target === el`). One with its own keeps its head
+in sight as it scrolls, and marks its overlay `has-close` if it isn't a
+`su-pick` or `si-sheet`. Tests: `tests/test_sheet_close.py`.
+
 A device's date is checked before anything old is cleared (the same audit:
 a leader's device set two weeks ahead would have cleared the store's Set
 Ups for everyone). `deviceDateTrusted()` in storage.js: the load's upkeep

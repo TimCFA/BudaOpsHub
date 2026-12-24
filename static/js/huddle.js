@@ -357,6 +357,7 @@
     return `
       <form class="hd-sheet" data-hd-form="pre" data-hd-dp="${h(dp.name)}" aria-label="Huddle">
         <span class="hd-grab" aria-hidden="true"></span>
+        <button type="button" class="hd-sheet-x" data-hd-cancel aria-label="Close"></button>
         <h3 class="hd-sheet-h">${h(shortName(dp.name))} ${L('huddle')}</h3>
         <p class="hd-sheet-s">${L('Two taps. What to say is on the card already.')}</p>
         <p class="hd-q">${L('Your ONE priority')}</p>
@@ -378,6 +379,7 @@
     return `
       <form class="hd-sheet" data-hd-form="post" data-hd-dp="${h(dp.name)}" aria-label="Close the shift">
         <span class="hd-grab" aria-hidden="true"></span>
+        <button type="button" class="hd-sheet-x" data-hd-cancel aria-label="Close"></button>
         <h3 class="hd-sheet-h">${L('Close the shift')}: ${h(shortName(dp.name))}</h3>
         <p class="hd-sheet-s">${L('The ONE priority')}: ${h(pre.priority)}${pre.develop ? ` · ${L('Coaching')} ${h(pre.develop.who)}` : ''}</p>
         ${statsHtml(dp)}

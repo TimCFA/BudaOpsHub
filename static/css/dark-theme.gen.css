@@ -353,3 +353,6 @@ html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-seco
 :where(html[data-theme="dark"]) .rv-ini{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .chf-link{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-rowwrap .su-row.is-drop-target,:where(html[data-theme="dark"]) #allDayparts .su-sheet-list .su-rowwrap:nth-child(even) .su-row.is-drop-target{background:#3F2126;}
+@media (max-width:600px){
+  :where(html[data-theme="dark"]) .pb-made-btn.is-add{color:var(--ink-navy);}
+}

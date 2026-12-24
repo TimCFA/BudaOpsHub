@@ -444,6 +444,23 @@ html:has(.overlay.active, .hd-scrim, .ps-scrim, .ap-scrim, .mp-scrim, .rn-evs.is
 html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:hidden;}
 :where(.overlay){overscroll-behavior:contain;}
 :where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+/* A way out of every sheet, always in sight (Tim, Dec 23 2026, stuck on
+   Trials' Pre-work lists: "Can't navigate off this": it filled his screen
+   with no close button and only a sliver of page to tap). A sheet with no
+   close button of its own has a round one just above it, at any length. It is
+   drawn on the overlay, so a tap on it IS the tap outside that every sheet
+   closes on. A sheet with its own keeps that head in sight as it scrolls; one
+   that adds its own marks its overlay has-close. tests/test_sheet_close.py. */
+:root{--sheet-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315181E' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");}
+html[data-theme="dark"]{--sheet-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F4F7FA' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");}
+.overlay.active:where(:not(.su-pick,.si-sheet,.has-close)),.tm-layer:not([hidden]){flex-direction:column;align-items:center;justify-content:flex-end;box-sizing:border-box;padding-top:max(8px,env(safe-area-inset-top,0px));}
+.overlay.active:where(:not(.su-pick,.si-sheet,.has-close))::before,.tm-layer:not([hidden])::before{content:"";flex:none;position:relative;z-index:1;width:44px;height:44px;margin:0 12px 8px auto;border-radius:999px;background:var(--sheet-x) center/18px no-repeat var(--cfa-white);box-shadow:0 2px 10px rgba(20,23,28,0.22);cursor:pointer;}
+.tm-layer:not([hidden])::before{pointer-events:none;}   /* the tap goes through to its scrim, which closes it */
+.overlay.active:where(:not(.su-pick,.si-sheet,.has-close)) > .sheet,.tm-layer:not([hidden]) > .tm-sheet{flex:0 1 auto;min-height:0;box-sizing:border-box;}
+@media (min-width:600px){ .overlay.active:where(:not(.su-pick,.si-sheet,.has-close)),.tm-layer:not([hidden]){justify-content:center;padding-bottom:20px;} .overlay.active:where(:not(.su-pick,.si-sheet,.has-close))::before,.tm-layer:not([hidden])::before{margin-right:auto;} }
+:where(.overlay.active,.si-sheet.active){box-sizing:border-box;padding-top:max(8px,env(safe-area-inset-top,0px));}   /* never under the clock */
+.su-sheet-head,.su-pick-head,.si-head,.ap-head,.mp-head{position:sticky;top:0;z-index:3;background:inherit;}
+:is(.su-sheet-head,.su-pick-head,.si-head,.ap-head,.mp-head)::after{content:"";position:absolute;z-index:-1;inset:-24px -20px 100%;background:inherit;}   /* the rows pass under the sheet's own top edge too */
 /* The person picker: a quick bottom sheet, names best fit first */
 .overlay{background:rgba(20,23,28,0.38);backdrop-filter:none;-webkit-backdrop-filter:none;}
 .overlay .sheet h2{font-family:var(--font-display);font-size:22px;text-transform:none;}
@@ -454,7 +471,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
    sheet moved under a finger mid-tap (Tim, Oct 28 2026). */
 @media (min-width:720px){ .su-pick{align-items:flex-start;padding-top:56px;} .su-pick .sheet{border-radius:22px;padding-bottom:18px;max-height:calc(100% - 80px);} }
 .su-pick-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
-.su-pick-head::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:999px;background:var(--cfa-soft);}
+.su-pick-head::before{content:"";position:absolute;left:50%;top:-8px;width:40px;height:4px;margin-left:-20px;border-radius:999px;background:var(--cfa-soft);}
 .su-pick .sheet{position:relative;--su-crushing:var(--good);--su-rise:var(--warn);--su-notyet:var(--bad-ink);--su-bg:var(--cfa-light);--su-ink:var(--text-primary);}
 .su-pick .su-tier-dot{margin-right:9px;}
 .pos-option-who{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;}
@@ -2737,7 +2754,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 body.rn-evs-on{overflow:hidden;}
 .rn-evs-card{position:relative;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--cfa-white);border-radius:22px 22px 0 0;border-top:6px solid var(--ev);padding:20px 20px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.2);}
 @media (min-width:700px){ .rn-evs{align-items:center;} .rn-evs-card{border-radius:22px;} }
-.rn-evs-x{position:absolute;top:10px;right:10px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--cfa-soft);color:var(--text-primary);cursor:pointer;}
+.rn-evs-x{position:sticky;top:0;z-index:3;float:right;margin:-10px -10px 0 8px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--cfa-soft);color:var(--text-primary);cursor:pointer;}
 .rn-evs-kind{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-tertiary);}
 .rn-evs-kind i{width:10px;height:10px;border-radius:50%;background:var(--ev);}
 .rn-evs-card h2{margin:6px 48px 6px 0;font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.15;color:var(--text-primary);}
@@ -5244,3 +5261,65 @@ body.locked-out #hdrWaste{display:none !important;}
 /* The drop target's wash wins over the striped and coming rows (Set Ups
    drag, Dec 19 2026). */
 #allDayparts .su-sheet-list .su-rowwrap .su-row.is-drop-target,#allDayparts .su-sheet-list .su-rowwrap:nth-child(even) .su-row.is-drop-target{background:#FAD9DF;}
+
+/* Shorter phone pages (Tim, Dec 23 2026: "I don't like how much scrolling we
+   always have to do on the phone"; he picked Waste A, Food Safety B and Prep
+   Board B of the mock-ups; project files, uniform-look/). Phones only: a
+   tablet and a computer keep each page as it was. */
+.fs-fold,.pb-item-more,.pb-note-open,.pb-made-less{display:none;}
+@media (max-width:600px){
+  /* Waste: three tiles across. The cost waits on the banner and the count sheet. */
+  .wt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  .wt-tile{min-height:78px;padding:8px 6px;border-radius:14px;}
+  .wt-n{font-size:28px;}
+  .wt-p,.wt-u{display:none;}
+  .wt-tile.has-unit .wt-u{display:block;margin:0;font-size:var(--fs-label);line-height:1.1;}
+  .wt-nm{margin-top:4px;font-size:var(--fs-small);line-height:1.2;overflow-wrap:anywhere;}
+  .wt-es{font-size:var(--fs-label);}
+  .wt-minus{top:4px;right:4px;width:28px;height:28px;font-size:16px;}
+  .wt-minus::after{content:"";position:absolute;inset:-6px -6px -10px -10px;}   /* 44px to the finger */
+
+  /* Food Safety: temperatures two across, an answered check is one line. */
+  .fs-list.fs-temps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .fs-temp{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:6px;padding:8px 10px;}
+  .fs-temp-input input{flex:1;width:100%;min-width:0;}
+  .fs-q{padding:10px 12px;}
+  .fs-q-en{line-height:1.3;}
+  .fs-q-es{font-size:var(--fs-meta);line-height:1.3;}
+  .fs-q.answered{padding:0;}
+  .fs-q.answered:not(.is-open) .fs-q-actions,.fs-q.answered :is(.fs-q-text,.fs-stamp){display:none;}
+  .fs-q.answered.is-open .fs-q-actions{margin-top:4px;padding:0 12px 10px;}
+  .fs-fold{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border:0;background:none;color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;}
+  .fs-fold > span{display:grid;gap:1px;min-width:0;}
+  .fs-fold-q{flex:1;}
+  .fs-fold :is(b,i){font-size:var(--fs-small);font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fs-q.is-open .fs-fold{align-items:flex-start;padding-top:10px;}
+  .fs-q.is-open .fs-fold-q :is(b,i){white-space:normal;}
+  .fs-fold i{font-size:var(--fs-label);font-weight:400;color:var(--text-secondary);}
+  .fs-fold-q i{font-family:var(--font-display);}
+  .fs-fold-a{flex:none;text-align:right;}
+  .fs-fold-a i{font-style:normal;}
+  .fs-fold-a b{color:var(--good-ink);}
+  .fs-q.coached .fs-fold-a b{color:var(--warn-ink);}
+
+  /* Prep Board: one row an item, the details behind its name. */
+  .pb-lede,.pb-item-name,.pb-forecast-note:not(.is-open),.pb-item-row:not(.is-open) :is(.pb-item-meta,.pb-made-head){display:none;}
+  .pb-item-row,.pb-item-row.has-made{align-items:flex-start;gap:8px;padding:6px 0;}
+  .pb-item-left{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;flex:1;min-width:0;}
+  .pb-item-more{display:flex;align-items:center;flex:1 1 90px;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--text-primary);font-family:var(--font-ui);font-size:var(--fs-body);font-weight:600;line-height:1.25;text-align:left;cursor:pointer;}
+  .pb-item-row.is-done .pb-item-more{color:var(--text-secondary);}
+  .pb-made{display:contents;}
+  .pb-made-ctl{flex:none;flex-wrap:nowrap;gap:6px;}
+  .pb-made-ctl .pb-made-btn:first-child{display:none;}
+  .pb-made-btn{min-width:44px;padding:0;}
+  .pb-made-num input{width:44px;font-size:18px;}
+  .pb-made-btn.is-add{background:var(--inset);border-color:transparent;color:var(--cfa-navy);}
+  .pb-item-buildto{box-sizing:border-box;min-width:44px;height:44px;padding:12px 4px;}
+  .pb-item-row.is-open .pb-item-meta{order:3;flex:1 0 100%;}
+  .pb-item-row.is-open .pb-made-head{order:4;flex:1 0 100%;padding:4px 0;}
+  .pb-made-less{display:block;flex:none;}
+  .pb-subline{position:relative;padding-right:40px;}
+  .pb-note-open{display:grid;place-items:center;position:absolute;top:50%;right:-4px;width:44px;height:44px;margin-top:-22px;padding:0;border:0;background:none;color:var(--text-secondary);cursor:pointer;}
+  .pb-note-open::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);}
+  .pb-note-open[aria-expanded="true"]::before{transform:translateY(2px) rotate(225deg);}
+}
