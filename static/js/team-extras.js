@@ -129,11 +129,12 @@ function apProfileHtml(profile){
 function apLevelHtml(p){
   const role = typeof HC_ROLE_LABELS !== 'undefined' ? HC_ROLE_LABELS[p.role] : '';
   return `<div class="ap-block"><h4>Level</h4>
-      <select class="ap-in" data-ap-level="${escapeHtml(p.name)}" aria-label="Level">
-        <option value="" ${p.levelSet ? '' : 'selected'}>From the PIN list${role ? `: ${escapeHtml(role)}` : ''}</option>
-        ${apData.levels.map(l => `<option value="${l.id}" ${p.levelSet && p.level === l.id ? 'selected' : ''}>${escapeHtml(l.label)}</option>`).join('')}
-      </select>
-      <small class="ap-sub">${p.level ? `Now: <b>${escapeHtml(apLevelLabel(p.level))}</b>. ` : 'No level yet. '}It sets their PTO hours.</small></div>`;
+      <b>${p.level ? escapeHtml(apLevelLabel(p.level)) : 'No level yet'}</b>
+      <small class="ap-sub">${p.levelSet ? '' : 'From the PIN list. '}It sets their PTO hours.</small>
+      <details class="ap-more is-level"><summary>Change level</summary><div class="uo-choices" role="group" aria-label="Level">
+        ${[{id: '', label: `From the PIN list${role ? `: ${role}` : ''}`}, ...apData.levels].map(l => { const on = l.id ? p.levelSet && p.level === l.id : !p.levelSet;
+          return `<button type="button" class="uo-choice${on ? ' is-on' : ''}" aria-pressed="${on}" data-ap-level="${l.id}" data-ap-who="${escapeHtml(p.name)}">${escapeHtml(l.label)}</button>`; }).join('')}
+      </div></details></div>`;
 }
 // Points from Admin → Points (points.js), this quarter.
 function apPointsHtml(name){
@@ -166,7 +167,7 @@ function apPtoHtml(p){
 }
 function apPtoFormHtml(name){
   return `<form class="ap-pto-form" data-ap-pto-form>
-      ${name ? `<input type="hidden" name="name" value="${escapeHtml(name)}">` : `<select class="ap-in" name="name" aria-label="Who"><option value="">Who took it?</option>${apData.people.map(p => `<option>${escapeHtml(p.name)}</option>`).join('')}</select>`}
+      ${name ? `<input type="hidden" name="name" value="${escapeHtml(name)}">` : `<div class="ap-who"><input class="ap-in" type="text" name="name" autocomplete="off" placeholder="Who took it?" aria-label="Who" data-ap-find><div class="tm-picks"></div></div>`}
       <input class="ap-in" type="date" name="date" value="${escapeHtml(today)}" aria-label="Day">
       <input class="ap-in" type="number" name="hours" step="0.25" min="0.25" max="400" inputmode="decimal" placeholder="Hours" aria-label="Hours">
       <input class="ap-in ap-grow" type="text" name="note" maxlength="400" placeholder="Note (optional)" aria-label="Note">
@@ -294,18 +295,27 @@ function apShrink(file){
 // ----- what people do -----
 document.addEventListener('change', async e => {
   const t = e.target;
-  if(t.dataset && t.dataset.apLevel !== undefined){ apPost('/api/team/level', {name: t.dataset.apLevel, level: t.value}, 'Level saved'); return; }
   if(t.matches && t.matches('[data-ap-photo]') && t.files[0] && apSheet){
     const form = t.closest('form');
     if(form){ apSheet.amount = form.amount.value; apSheet.date = form.date.value; apSheet.note = form.note.value; }
     try { apSheet.photo = await apShrink(t.files[0]); apDraw(); } catch(err){ showToast(err.message); }
   }
 });
+// Who took PTO: the names as one is typed, a tap fills it in.
+document.addEventListener('input', e => {
+  if(!e.target.matches || !e.target.matches('[data-ap-find]') || !apData) return;
+  const typed = e.target.value.trim().toLowerCase();
+  const list = !typed || apWho(typed) ? [] : apData.people.filter(p => typed.split(/\s+/).every(w => p.name.toLowerCase().split(/\s+/).some(x => x.startsWith(w)))).slice(0, 6);
+  e.target.nextElementSibling.innerHTML = list.map(p => `<button type="button" class="tm-pick" data-ap-pick="${escapeHtml(p.name)}">${escapeHtml(p.name)}</button>`).join('');
+});
+const apWho = typed => (apData ? apData.people : []).find(p => p.name.toLowerCase() === String(typed).trim().toLowerCase());
 document.addEventListener('submit', async e => {
   const f = e.target;
   if(f.matches('[data-ap-pto-form]')){
     e.preventDefault(); e.stopPropagation();
-    const body = {name: f.name.value, date: f.date.value, hours: f.hours.value, note: f.note.value};
+    const find = f.querySelector('[data-ap-find]'), who = find && apWho(find.value);
+    if(find && !who){ showToast('Pick who took it from the names.'); return; }
+    const body = {name: who ? who.name : f.elements.name.value, date: f.date.value, hours: f.hours.value, note: f.note.value};
     if(await apPost('/api/team/pto', body, `PTO logged: ${body.hours} h`)) f.reset();
   } else if(f.matches('[data-ap-hours-form]')){
     e.preventDefault(); e.stopPropagation();
@@ -327,9 +337,16 @@ document.addEventListener('submit', async e => {
     finally { apBusy = false; apDraw(); }
   }
 });
-document.addEventListener('click', e => {
-  const t = e.target.closest('[data-ap-close], [data-ap-credit-open], [data-ap-decide], [data-ap-pto-del]');
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-ap-close], [data-ap-credit-open], [data-ap-decide], [data-ap-pto-del], [data-ap-level], [data-ap-pick]');
   if(!t) return;
+  if(t.dataset.apPick){ const box = t.parentNode; box.previousElementSibling.value = t.dataset.apPick; box.innerHTML = ''; return; }
+  if(t.dataset.apLevel !== undefined){
+    if(t.getAttribute('aria-pressed') === 'true') return;
+    const name = t.dataset.apWho, level = t.dataset.apLevel;
+    if(await hubConfirm({title: `Change ${name}’s level?`, body: `${level ? `To ${apLevelLabel(level)}` : 'Back to the role on the PIN list'}. It sets their PTO hours.`, ok: 'Change level'})) apPost('/api/team/level', {name, level}, 'Level saved');
+    return;
+  }
   if(t.hasAttribute('data-ap-close')){ apClose(); return; }
   if(t.hasAttribute('data-ap-credit-open')){ apOpenCredit(); return; }
   if(t.dataset.apDecide){

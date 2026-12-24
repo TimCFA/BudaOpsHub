@@ -149,6 +149,8 @@ const TH_STATUS = {done: 'Done', now: 'This week', behind: 'Missed', next: 'Comi
 const TH_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const thShort = pos => TH_SHORT[pos] || pos;
 const thId = name => 'th-p-' + String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const TH_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+const TH_X = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const thPea = pea => pea ? `<span class="th-pea is-${thEsc(pea.tier)}" title="${thEsc(pea.label)} on Day ${pea.day}">${pea.score.toFixed(2)}</span>` : '';
 const thShifts = n => `${n} shift${n === 1 ? '' : 's'}`;
 // Shifts that week on other positions (Tim, Dec 2 2026: a new hire who
@@ -392,7 +394,7 @@ function thPeaSheetHtml(p){
   return `<div class="th-ps-head">
       <span class="ro-initials" aria-hidden="true">${thEsc(thInitials(p.name))}</span>
       <div><h2 class="th-ps-title">${thEsc(p.name)}</h2><div class="th-ps-when">Day ${p.day} · ${thPlural(thPeaGot(p), 'PEA')} received · on ${done} of ${thPlural(total, 'shift')}</div></div>
-      <button type="button" class="th-ps-x" data-th-peas-close aria-label="Close">×</button>
+      <button type="button" class="th-ps-x" data-th-peas-close aria-label="Close">${TH_X}</button>
     </div>
     <div class="th-ps-banner ${p.peaMissing ? 'is-bad' : 'is-good'}"><b>${p.peaMissing ? thPlural(p.peaMissing, 'shift') + ' without a PEA' : 'A PEA every shift'}</b>${thRing(done / Math.max(total, 1), p.peaMissing ? '' : 'is-good', `${done}<small>/${total}</small>`)}</div>
     ${thPeaGotHtml(p)}
@@ -402,7 +404,7 @@ function thPeaSheetHtml(p){
     ${missing.length ? `<div class="ro-eyebrow">Days without a PEA</div><ol class="th-peas-list is-missing">${missing.map(x => `<li>
       <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
       <span class="th-day-v"><b>${thEsc(thTrainerLine(x))}</b><small>Worked ${thEsc(thWorked(x))}</small></span></li>`).join('')}</ol>` : ''}
-    <p class="th-ps-foot">The trainer is who Set Ups paired them with that day (the day’s pick, else their standing trainer when both worked that side). A PEA from anyone that day counts.</p>`;
+    <p class="th-ps-foot">The trainer is who Set Ups paired them with that day . A PEA from anyone that day counts.</p>`;
 }
 function thPeaSheetDraw(){
   const el = document.getElementById('thPeaModal');
@@ -460,7 +462,7 @@ function thBoardHtml(people, plan){
       <div class="th-board-k"><span>${TH_SIDE_LABEL[side]}</span><span>${thPlural(mine.length, 'new hire')}${behind ? ` · <b>${behind} with a missed week</b>` : ''}</span></div>
       <div class="th-board-scroll"><table class="th-grid"><thead><tr><th scope="col" class="th-b-who">${cols} weeks</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     </section>`;
-  }).join('') + `<p class="th-legend"><span class="th-cell is-done"></span>Done · PEA at the end of its week <span class="th-cell is-now"></span>This week <span class="th-cell is-behind"></span>Missed <span class="th-cell is-next"></span>Coming up</p>`;
+  }).join('') + `<p class="th-legend">${[['done', 'Done · PEA at the end of its week'], ['now', 'This week'], ['behind', 'Missed'], ['next', 'Coming up']].map(([k, l]) => `<span class="th-key"><span class="th-cell is-${k}"></span>${l}</span>`).join('')}</p>`;
 }
 
 // "Dec 1–5", "Dec 28–Jan 2": the store days of a plan week.
@@ -536,7 +538,7 @@ function thStatsHtml(p){
   const tiles = [];
   if(p.plan && p.plan.length){
     const done = p.plan.filter(w => w.status === 'done').length;
-    tiles.push(`<div class="th-stat${p.behind ? ' is-bad' : ''}"><span class="th-stat-k">Weeks done</span><b>${done}<small> of ${p.plan.length}</small></b>
+    tiles.push(`<div class="th-stat${p.behind ? ' is-bad' : ''}"><span class="th-stat-k">Weeks</span><b>${done}<small> of ${p.plan.length} done</small></b>
       <span class="th-stat-v">${p.behind ? `${p.behind} missed` : 'None missed'}</span></div>`);
   }
   if(thHasPeaCheck(p) && p.peaShifts.length){
@@ -593,15 +595,16 @@ function thPlanHtml(p){
 function thEditHtml(p){
   const plan = thData.plan || {};
   const choices = [...((plan.choices || {})[thEdit.side] || []), plan.weakest || 'Strengthen weakest'];
-  const opts = cur => choices.map(c => `<option value="${thEsc(c)}"${c === cur ? ' selected' : ''}>${thEsc(c)}</option>`).join('');
+  const picks = (cur, i) => `<div class="uo-choices" role="group" aria-label="Week ${i + 1}">${choices.map(c => `<button type="button" class="uo-choice${c === cur ? ' is-on' : ''}" aria-pressed="${c === cur}" data-th-ed-week="${i}" data-th-ed-pos="${thEsc(c)}">${thEsc(c)}</button>`).join('')}</div>`;
   const shift = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const dates = i => (p.plan[0] ? thRange(shift(p.plan[0].from, 7 * i), shift(p.plan[0].from, 7 * i + 5)) : '');
   return `<div class="th-side th-editor"><div class="th-side-k">Change ${thEsc(p.name.split(' ')[0])}’s plan</div>
     <div class="th-ed-side" role="group" aria-label="Side">${['foh', 'boh'].map(sd => `<button type="button" data-th-ed-side="${sd}" class="${thEdit.side === sd ? 'is-on' : ''}">${TH_SIDE_LABEL[sd]}</button>`).join('')}</div>
     <ol class="th-ed-weeks">${thEdit.weeks.map((w, i) => `<li>
       <span class="th-plan-wk">Wk ${i + 1}<small>${thEsc(dates(i))}</small></span>
-      <select data-th-ed-week="${i}" aria-label="Week ${i + 1}">${opts(w)}</select>
-      <button type="button" class="th-ed-x" data-th-ed-drop="${i}" aria-label="Take out week ${i + 1}" ${thEdit.weeks.length < 2 ? 'disabled' : ''}>×</button>
+      <button type="button" class="th-ed-pos" data-th-ed-open="${i}" aria-expanded="${thEdit.at === i}" aria-label="Week ${i + 1}: ${thEsc(w)}. Change it">${thEsc(w)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="th-ed-x" data-th-ed-drop="${i}" aria-label="Take out week ${i + 1}" ${thEdit.weeks.length < 2 ? 'disabled' : ''}>${TH_X}</button>
+      ${thEdit.at === i ? picks(w, i) : ''}
     </li>`).join('')}</ol>
     ${thEdit.weeks.length < (plan.max || 10) ? '<button type="button" class="th-ed-add" data-th-ed-add>Add a week</button>' : ''}
     ${thEdit.error ? `<p class="th-ed-err">${thEsc(thEdit.error)}</p>` : ''}
@@ -715,7 +718,7 @@ function thRender(){
     return;
   }
   const head = `<div class="th-head">
-      <div><button type="button" class="th-back" data-launch-go="talent">‹ Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their training plan, and hours at each position in their first 60 days</p></div>
+      <div><button type="button" class="tr-crumb" data-launch-go="talent">${TH_BACK}Talent</button><h2 class="th-title">New Hires</h2><p class="th-sub">Their training plan, and hours at each position in their first 60 days</p></div>
       <button type="button" class="th-refresh" data-th-refresh ${thLoading ? 'disabled' : ''}>${thLoading ? 'Loading…' : 'Refresh'}</button>
     </div>`;
   if(!thData){
@@ -775,11 +778,6 @@ document.addEventListener('input', e => {
   thApplyFind();
 });
 
-document.addEventListener('change', e => {
-  const sel = e.target.closest && e.target.closest('[data-th-ed-week]');
-  if(sel && thEdit) thEdit.weeks[+sel.getAttribute('data-th-ed-week')] = sel.value;
-});
-
 document.addEventListener('click', e => {
   if(e.target.closest('[data-th-refresh]')) thLoad(true);
   const ed = e.target.closest('[data-th-edit]');
@@ -796,6 +794,9 @@ document.addEventListener('click', e => {
       thEdit.weeks = [...(thData.plan.positions[thEdit.side] || [])];
       return thRender();
     }
+    const row = e.target.closest('[data-th-ed-open]'), pos = e.target.closest('[data-th-ed-pos]');
+    if(row){ const i = +row.getAttribute('data-th-ed-open'); thEdit.at = thEdit.at === i ? null : i; return thRender(); }
+    if(pos){ thEdit.weeks[+pos.getAttribute('data-th-ed-week')] = pos.getAttribute('data-th-ed-pos'); thEdit.at = null; return thRender(); }
     if(e.target.closest('[data-th-ed-add]')){
       thEdit.weeks.push(thEdit.weeks[thEdit.weeks.length - 1]);
       return thRender();

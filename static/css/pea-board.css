@@ -6,19 +6,20 @@
 .psc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 2px 12px;}
 .psc-title{margin:0;font-family:var(--font-display);font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.1;color:var(--text-primary);}
 .psc-title .es{display:block;font-family:var(--font-ui);font-size:13px;font-weight:500;color:var(--text-secondary);}
-.psc-refresh{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 13.5px/1 var(--font-ui);cursor:pointer;}
+.psc-refresh{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--eyebrow);font:700 13.5px/1 var(--font-ui);cursor:pointer;}
 .psc-refresh .es{font-weight:500;color:var(--text-secondary);}
 .psc-refresh:disabled{opacity:.6;cursor:default;}
 
 /* Front / Kitchen / Leaders & 3H, and People / Positions: one segmented look. */
-.psc-sides,.psc-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--cfa-soft);}
+.psc-views,.psc-sides,.psc-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--inset-strong);}
 .psc-sides{margin:0 0 14px;}
-.psc-sides button,.psc-seg button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
-.psc-sides button.is-on,.psc-seg button.is-on{background:var(--cfa-white);color:var(--text-primary);box-shadow:var(--card-shadow);}
+.psc-sides button,.psc-seg button{flex:1;min-height:44px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary);font:600 14px/1.15 var(--font-ui);cursor:pointer;}
+.psc-sides button.is-on,.psc-seg button.is-on{background:var(--text-primary);color:var(--cfa-white);}
+.psc-sides button.is-on .es,.psc-seg button.is-on .es{color:inherit;opacity:.8;}
 .psc-sides .es,.psc-seg .es{display:block;font-size:11px;font-weight:500;}
 
 /* The banner: the share of scores Crushing It. */
-.psc-banner{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:18px;background:var(--cfa-navy);color:#FFFFFF;box-shadow:0 6px 18px rgba(0,79,113,.22);}
+.psc-banner{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:18px;background:var(--cfa-navy);color:#FFFFFF;box-shadow:0 6px 18px rgba(0,79,113,.22);}
 .psc-banner.is-bad{background:var(--cfa-red);box-shadow:0 6px 18px rgba(221,0,49,.18);}
 .psc-banner.is-loading{opacity:.85;}
 .psc-k{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);}
@@ -49,7 +50,7 @@
 .psc-people,.psc-positions{list-style:none;margin:0;padding:0;}
 .psc-person{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--inset-line);}
 .psc-person:first-child,.psc-pos:first-child{border-top:0;}
-.psc-init{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:999px;background:var(--inset-strong);color:var(--cfa-navy);font:800 13px/1 var(--font-ui);}
+.psc-init{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--inset-strong);color:var(--eyebrow);font:800 13px/1 var(--font-ui);}
 .psc-who{min-width:0;flex:1;}
 .psc-name{font-size:16.5px;font-weight:700;line-height:1.25;color:var(--text-primary);}
 .psc-meta{font-size:12.5px;color:var(--text-tertiary);margin-top:1px;}
@@ -115,7 +116,7 @@
 .psc-rank-list{list-style:none;margin:0;padding:0;}
 .psc-rank-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--inset-line);}
 .psc-sec-k + .psc-rank-list .psc-rank-row:first-child{border-top:0;}
-.psc-rank-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--inset-strong);color:var(--cfa-navy);font:800 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;}
+.psc-rank-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--inset-strong);color:var(--eyebrow);font:800 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;}
 .psc-rank-row .psc-pos-avg{flex:none;}
 .psc-chip.is-none{background:var(--inset-faint);border-color:var(--inset-line);color:var(--text-tertiary);}
 .psc-rank-foot{margin:0;padding:10px 14px 14px;}
@@ -123,8 +124,8 @@
 /* ----- Scores / Team / Raters (Tim, Dec 4 2026): Team and Raters moved here
    from Directors → People, for a manager session (pea-board.js pscTeamShown).
    The page's own segmented control, a step above the side switch. ----- */
-.psc-views{display:flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:14px;background:var(--cfa-soft);}
-.psc-views button{flex:1;min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.psc-views{margin:0 0 14px;}
+.psc-views button{flex:1;min-height:44px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary);font:600 14px/1.15 var(--font-ui);cursor:pointer;}
 .psc-views button.is-on{background:var(--text-primary);color:var(--cfa-white);}
 .psc-tp-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 2px 12px;}
 .psc-tp-sub{margin:0;font-size:13px;color:var(--text-secondary);}
@@ -185,7 +186,7 @@
 .psi-col.is-now .psi-col-bar i{background:var(--cfa-navy);}
 .psi-col small{font-size:11px;font-weight:600;color:var(--text-tertiary);white-space:nowrap;min-height:14px;}
 .psi-cols.is-weeks{height:96px;gap:4px;}
-.psi-two{display:grid;grid-template-columns:4fr 6fr;gap:14px;}
+.psi-two{display:grid;gap:14px;}
 .psi-two .psi-sub{margin-top:0;}
 
 /* Numbers side by side. */
@@ -282,7 +283,7 @@
 .pn-eyebrow{display:block;font:800 11px/1.2 var(--font-ui);letter-spacing:0.1em;text-transform:uppercase;color:var(--eyebrow);margin:0 0 10px;}
 .pn-row{display:flex;gap:10px;width:100%;min-height:44px;padding:10px;margin:0 0 8px;border:0;border-radius:10px;background:var(--inset);text-align:left;color:var(--text-primary);font:inherit;cursor:pointer;}
 .pn-row:last-child{margin-bottom:0;}
-.pn-ini{flex:none;width:36px;height:36px;border-radius:999px;display:grid;place-items:center;background:var(--cfa-navy);color:var(--cfa-white);font:700 13px/1 var(--font-ui);}
+.pn-ini{flex:none;width:40px;height:40px;border-radius:999px;display:grid;place-items:center;background:var(--inset-strong);color:var(--eyebrow);font:700 13px/1 var(--font-ui);}
 .pn-body{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .pn-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;}
 .pn-meta{font-size:12px;color:var(--text-secondary);}
@@ -292,8 +293,7 @@
 .pn-score.is-good{background:var(--good-fill);color:var(--good-ink);}
 .pn-score.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
 .pn-score.is-bad{background:var(--bad-fill);color:var(--bad-ink);}
-.pn-back{min-height:44px;padding:0 4px;margin:0 0 4px;border:0;background:none;color:var(--cfa-navy);font:700 15px/1 var(--font-ui);cursor:pointer;}
-.pn-banner{display:flex;flex-direction:column;gap:4px;background:var(--cfa-navy);color:var(--cfa-white);border-radius:14px;padding:16px;margin:0 0 12px;}
+.pn-banner{display:flex;flex-direction:column;gap:4px;background:var(--cfa-navy);color:#FFFFFF;border-radius:14px;padding:16px;margin:0 0 12px;}
 .pn-banner .pn-k{font:700 11px/1.2 var(--font-ui);letter-spacing:0.1em;text-transform:uppercase;opacity:0.85;}
 .pn-banner b{font:700 26px/1.15 var(--font-display);}
 .pn-banner span:last-child{font-size:13px;opacity:0.9;}

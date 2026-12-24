@@ -291,7 +291,6 @@ function trpOwnResultHtml(t){
 }
 
 // ----- the sheets (trials.js trSheetHtml asks here first) -----
-function trpNamesHtml(){ return `<datalist id="trNames">${(trData.names || []).map(n => `<option value="${trEsc(n)}">`).join('')}</datalist>`; }
 function trpKinds(sel){
   return `<div class="trp-outs" role="radiogroup">${['member', 'trainer', 'lead'].map(k => `<button type="button" role="radio" aria-checked="${sel === k}" class="trp-out${sel === k ? ' is-sel' : ''}" data-trp-kind="${k}">${trEsc(trBook(k).label)}</button>`).join('')}</div>`;
 }
@@ -301,14 +300,13 @@ function trpSheetHtml(s){
     const ends = s.start ? (() => { const d = new Date(s.start + 'T12:00:00'); d.setDate(d.getDate() + b.days - 1); return trDate(toLocalISODate(d), true); })() : '';
     return `<h2 class="tr-sheet-title" id="trSheetTitle">Start a trial</h2>
       <h3 class="tr-eyebrow tr-lbl">Which trial</h3>${trpKinds(s.kind)}
-      <label class="tr-field"><span class="tr-eyebrow">Who</span><input type="text" list="trNames" data-tr-field="name" value="${trEsc(s.name)}" autocomplete="off" placeholder="Their name"></label>
-      <label class="tr-field"><span class="tr-eyebrow">Their coach</span><input type="text" list="trNames" data-tr-field="coach" value="${trEsc(s.coach)}" autocomplete="off" placeholder="Who signs most of it off"></label>
+      <label class="tr-field"><span class="tr-eyebrow">Who</span><input type="text" data-tr-field="name" value="${trEsc(s.name)}" autocomplete="off" placeholder="Their name"></label><div class="tm-picks" data-tr-picks="name"></div>
+      <label class="tr-field"><span class="tr-eyebrow">Their coach</span><input type="text" data-tr-field="coach" value="${trEsc(s.coach)}" autocomplete="off" placeholder="Who signs most of it off"></label><div class="tm-picks" data-tr-picks="coach"></div>
       <label class="tr-field"><span class="tr-eyebrow">Day 1</span><input type="date" data-tr-field="start" value="${trEsc(s.start)}"></label>
       <p class="tr-quiet">${past ? 'Already under way: it starts on the trial, with no pre-work.' : `${b.days} days${ends ? `, through ${trEsc(ends)}` : ''}. Day 1 waits for the pre-work.`}</p>
       ${f ? `<h3 class="tr-eyebrow tr-lbl">The hub checks</h3><div class="trp-checks">
         ${trpRow(f.levelOk, s.kind === 'member' ? 'On the team' : `${trEsc(f.needs)} or above`, trEsc(f.level ? `${f.level} on their profile` : 'No level on their profile'))}
         ${s.kind === 'member' ? '' : trpRow(trpPeasGreen({facts: f}), 'Every PEA Crushing It', trEsc(trpPeasSaid({facts: f})))}</div>${f.levelOk && (s.kind === 'member' || trpPeasGreen({facts: f})) ? '' : '<p class="tr-quiet">You can still start it. This is only so you know.</p>'}` : ''}
-      ${trpNamesHtml()}
       <button type="button" class="tr-btn" data-tr-save-start ${s.name.trim() ? '' : 'disabled'}>${past ? 'Start the trial' : 'Start and open the checklist'}</button>`;
   }
   if(s.type === 'book'){
@@ -341,7 +339,7 @@ function trpSheetHtml(s){
   if(s.type === 'director'){
     return `<h2 class="tr-sheet-title" id="trSheetTitle">Talent director</h2>
       <p class="tr-quiet">The one person who starts trials, changes the pre-work lists and begins Day 1. With nobody picked, any director or Talent Leader can.</p>
-      <label class="tr-field"><span class="tr-eyebrow">Who</span><input type="text" list="trNames" data-tr-field="name" value="${trEsc(s.name)}" autocomplete="off" placeholder="Their name"></label>${trpNamesHtml()}
+      <label class="tr-field"><span class="tr-eyebrow">Who</span><input type="text" data-tr-field="name" value="${trEsc(s.name)}" autocomplete="off" placeholder="Their name"></label><div class="tm-picks" data-tr-picks="name"></div>
       <button type="button" class="tr-btn" data-trp-save-director>Save</button>
       ${trData.director ? '<button type="button" class="tr-btn is-quiet" data-trp-clear-director>Nobody in particular</button>' : ''}`;
   }

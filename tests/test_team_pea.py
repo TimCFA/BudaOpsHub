@@ -53,7 +53,7 @@ class WhoIsWho(unittest.TestCase):
           const priya = T.people.find(p => p.name === 'Priya Nair'), maya = T.people.find(p => p.name === 'Maya Torres');
           const html = tpTeamHtml();
           return [leaders, priya.leader, tpWhoText(priya), tpWhoText({role: 'Team Member', leader: true, sides: ['foh', 'lead', 'new']}), html.includes('Leadership'), html.includes('New hire'), html.includes('>Leaders<')]; }""")
-        self.assertEqual(got, [['Maya Torres'], False, 'Trainer', 'Team Lead · FOH', False, False, True])
+        self.assertEqual(got, [['Maya Torres'], False, 'Trainer', 'Team Lead · Front', False, False, True])
 
 
 class GoalTypes(unittest.TestCase):
@@ -207,7 +207,7 @@ class Rendering(unittest.TestCase):
 
     def test_the_profile_text_reads_like_eval_prep(self):
         got = run("c => { " + QUARTER + " peaRatings.labels = {Bagging: ['Accuracy', 'Speed', 'Sauces', 'Bag build', 'Hospitality']}; teamNotes = {'Noah Bennett': [{text: 'Coached on sauces', ts: 1, date: '2026-10-03', type: 'coach', tags: ['Bagging:2']}]}; return tpProfileText('Noah Bennett'); }")
-        self.assertIn('Noah Bennett — Team Member (FOH)\nQ4 2026 (Oct–Dec 2026)', got)
+        self.assertIn('Noah Bennett — Team Member (Front)\nQ4 2026 (Oct–Dec 2026)', got)
         self.assertIn('PEAs this quarter: 4 · last Oct 12 · 3 raters', got)
         self.assertIn('Average: 2.25 (+1.50 since the quarter began) · green: 0 of 2 positions', got)
         self.assertIn('Bagging: 2.00 On the Rise (×1) · coach on Speed (1.0) · Accuracy 3.0, Speed 1.0, Sauces 2.0, Bag build 2.0, Hospitality 2.0', got)

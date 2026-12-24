@@ -96,7 +96,7 @@ function pnOneHtml(n){
   const names = Array.isArray(n.labels) && n.labels.length === 5 ? n.labels : ['Step 1', 'Step 2', 'Step 3', 'Step 4', 'Step 5'];
   const lo = steps ? Math.min(...steps) : 0;
   const weak = steps && !steps.every(s => s === lo);
-  return `<button type="button" class="pn-back" data-pn-back>‹ Latest notes</button>
+  return `<button type="button" class="tr-crumb" data-pn-back><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Latest notes</button>
     <div class="pn-banner"><span class="pn-k">${pnH(n.position)} · ${pnH(pnWhen(n.at))}</span>
       <b>${pnH(n.employee)}${typeof n.overall === 'number' ? ` · ${n.overall.toFixed(2)}` : ''}</b>
       <span>${typeof n.overall === 'number' ? `${pnTierLabel(n.overall)} · ` : ''}${n.rater ? `rated by ${pnH(n.rater)}` : 'rater not named'}</span></div>

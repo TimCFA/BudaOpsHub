@@ -127,6 +127,7 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
       history.replaceState({view: want}, '', PL_PATHS[want] + location.search + location.hash);
     }
   }
+  window.plRetry = retry;   // a page only some of a role have asks once it knows (trials.js)
   if(typeof launchSetManager === 'function'){
     const set0 = launchSetManager;
     launchSetManager = async function(){

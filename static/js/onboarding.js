@@ -172,7 +172,7 @@ function obCheckRowHtml(p, def, st){
     if(obSizesEdit === p.name || !st.sizes) return `<li class="ob-ck-row is-sizes${st.done ? ' is-done' : ''}">
         <span class="ob-ck-mark" aria-hidden="true"></span>
         <label class="ob-ck-sizes"><span>${obEsc(def.label)}</span>
-          <input type="text" maxlength="60" autocomplete="off" placeholder="Shirt M · pants 32x30 · hat S/M" value="${obEsc(st.sizes || '')}" data-ob-sizes="${nm}"></label>
+          <input type="text" maxlength="60" autocomplete="off" placeholder="Shirt, pants, hat" value="${obEsc(st.sizes || '')}" data-ob-sizes="${nm}"></label>
         <button type="button" class="ob-btn ob-ck-save" data-ob-sizes-save="${nm}">Save</button></li>`;
     return `<li class="ob-ck-row is-done"><span class="ob-ck-mark" aria-hidden="true"></span>
         <span class="ob-ck-label">${obEsc(def.label)}<small>${obEsc(st.sizes)}</small></span>
@@ -275,7 +275,7 @@ function renderOnboarding(){
   const rows = obRowsFrom(obWaiting());
   obForm = {rows, busy: obForm ? obForm.busy : false, error: obForm ? obForm.error : ''};
   const n = rows.length;
-  const head = `<div class="ob-page-head"><button type="button" class="ob-back" data-launch-go="admin">‹ Admin</button>
+  const head = `<div class="ob-page-head"><button type="button" class="tr-crumb" data-launch-go="admin"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Admin</button>
       <h2 class="ob-page-title">Onboarding</h2>
       <p class="ob-sub">Bringing someone onto the team. Each person is set up once, and every page reads it.</p></div>`;
   const waiting = n ? `<h3 class="ob-eyebrow">Waiting to be set up · ${n}</h3>

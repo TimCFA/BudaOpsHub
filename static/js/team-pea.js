@@ -96,7 +96,7 @@ const tpNotes = () => (typeof teamNotes === 'object' && teamNotes) ? teamNotes :
 const tpStrength = upTo => typeof peaStrengthByPerson === 'function' ? peaStrengthByPerson(upTo) : {};
 const tpGroupOf = pos => { const g = PEA_POSITION_GROUPS.find(x => x.positions.includes(pos)); return g ? g.key : ''; };
 const tpSides = positions => { const s = new Set(Object.keys(positions).map(tpGroupOf).filter(Boolean)); return ['foh', 'boh', 'lead', 'new'].filter(k => s.has(k)); };
-const tpSideLabel = {foh: 'FOH', boh: 'BOH', lead: 'Leadership', new: 'New hire'};
+const tpSideLabel = {foh: 'Front', boh: 'Kitchen', lead: 'Leadership', new: 'New hire'};
 // What a person is, for the Team page (Tim, Oct 18 2026): their role, then
 // the sides they're rated on. "Leadership" and "New hire" are kinds of PEA
 // (Team Lead, Trainer, 3H Week ratings), not who someone is: a trainer
@@ -288,6 +288,7 @@ function tpPerson(name, q){
 }
 
 // ----- Rendering -----
+const TP_ICON_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
 const TP_ICON_MEDAL = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="6"/><path d="M8.5 9 6 2h4l2 5 2-5h4l-2.5 7"/></svg>';
 const TP_ICON_UP = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
 const TP_ICON_DOWN = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
@@ -336,7 +337,7 @@ function tpRaterChipsHtml(R){
 }
 
 function tpRaterRow(r, R){
-  return `<button type="button" class="tp-row is-${r.status} ${r.rank === 1 && r.points ? 'is-first' : ''}" data-tp-open="${escapeHtml(r.name)}">
+  return `<button type="button" class="tp-row is-${r.status}" data-tp-open="${escapeHtml(r.name)}">
     ${tpRankBadge(r.rank)}
     <span class="tp-row-name"><b>${escapeHtml(ldShort(r.name))}</b><span>${escapeHtml(r.role)}${r.last ? ` · last PEA ${escapeHtml(ldDate(r.last))}` : ' · none this quarter'}${r.streak > 1 ? ` · <em class="ld-streak">${LD_ICON_FLAME}${r.streak} wk</em>` : ''}</span></span>
     <span class="tp-row-pts"><b>${r.points}</b><span>pts</span></span>
@@ -449,7 +450,7 @@ function tpCmpHtml(){
       ${tpGivenHtml(r)}
     </section>`;
   return `
-    <button type="button" class="ld-back" data-tp-cmp-close>← Rater leaderboard</button>
+    <button type="button" class="tr-crumb" data-tp-cmp-close>${TP_ICON_BACK}Rater leaderboard</button>
     <section class="dir-card tp-cmp"><div class="ld-row"><h3>Compare raters</h3>${tpCmpPick.length ? '<button type="button" class="ld-link" data-tp-cmp-clear>Clear picks</button>' : ''}</div>
       <p class="dir-note">Pick a period, then tap raters to put them side by side. Self-ratings don’t count.</p>
       <div class="ld-chips tp-cmp-periods" role="group" aria-label="Period">${chips}</div>${custom}
@@ -490,7 +491,7 @@ function tpTeamHtml(){
     <section class="dir-card"><h3>Team scoreboard</h3>
       <p class="dir-note">Everyone with a Levelset rating, ranked on growth this quarter: positions gone green since ${escapeHtml(ldDate(T.quarter.from))} first, then the change in average score. A position’s score is its latest ${PEA_RECENT_RATINGS} ratings; green is Crushing It (2.75+).</p>
       <div class="ld-stats tp-stats">${stat(T.peas, `PEAs in ${T.quarter.label}`)}${stat(`${T.rated} of ${T.people.length}`, 'people rated')}${stat(`+${T.gained}${T.lost ? ` / −${T.lost}` : ''}`, 'positions green')}${stat(`${T.green} of ${T.positions}`, 'positions green now')}${stat(T.allGreen, 'all green')}${T.current ? stat(T.stale, 'due a PEA') : ''}</div>
-      <div class="tp-filters"><div class="ld-chips">${[['', 'All'], ['foh', 'FOH'], ['boh', 'BOH'], ['lead', 'Leaders']].map(([k, l]) => `<button type="button" class="ld-chip" data-tp-side="${k}" aria-pressed="${tpSide === k ? 'true' : 'false'}">${l}</button>`).join('')}</div>
+      <div class="tp-filters"><div class="ld-chips">${[['', 'All'], ['foh', 'Front'], ['boh', 'Kitchen'], ['lead', 'Leaders']].map(([k, l]) => `<button type="button" class="ld-chip" data-tp-side="${k}" aria-pressed="${tpSide === k ? 'true' : 'false'}">${l}</button>`).join('')}</div>
         <div class="ld-chips tp-moves" role="group" aria-label="Movement">${TP_MOVES.map(m => `<button type="button" class="ld-chip is-${m.key}" data-tp-move="${m.key}" aria-pressed="${tpMove === m.key ? 'true' : 'false'}">${m.label} <b>${T.people.filter(p => tpMoveOf(p, m.key) && (m.key !== 'due' || T.current)).length}</b></button>`).join('')}</div>
         <input type="search" id="tpSearch" class="tp-search" placeholder="Find a name" value="${escapeHtml(tpSearch)}" aria-label="Find a name" autocomplete="off"></div>
       ${shown.length ? `<div class="tp-board">${shown.map(tpTeamRow).join('')}</div>` : `<p class="dir-empty">${T.people.length ? 'Nobody matches.' : 'No ratings yet. Sync Levelset in Manage → Levelset.'}</p>`}
@@ -524,7 +525,7 @@ function tpProfileHtml(){
   const tagOptions = P.positions.map(x => `<optgroup label="${escapeHtml(x.pos)}">${x.criteria.map(c => `<option value="${escapeHtml(`${x.pos}:${c.i}`)}">${escapeHtml(c.label)}</option>`).join('')}</optgroup>`).join('');
   const R = P.rater;
   return `
-    <button type="button" class="ld-back" data-tp-back>← ${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>
+    <button type="button" class="tr-crumb" data-tp-back>${TP_ICON_BACK}${tpTab === 'team' ? 'Team' : tpCmp ? 'Compare raters' : 'Raters'}</button>
     <section class="dir-card ld-profile">
       <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(tpWhoText({role: P.role, leader: P.leaderProfile, sides: P.sides}) || 'Team member')} · ${escapeHtml(b.label)}${cert ? ` · ${escapeHtml(cert)}` : ''}</p></div>${row && row.allGreen ? '<span class="ld-status is-done">All green</span>' : row && row.stale ? `<span class="ld-status is-behind">Due a PEA</span>` : ''}</div>
       ${stats.length ? `<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div>` : '<p class="dir-empty">No Levelset rating on this name yet.</p>'}
