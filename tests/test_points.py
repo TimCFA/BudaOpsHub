@@ -526,6 +526,24 @@ class LeftTheTeam(unittest.TestCase):
         self.assertEqual(got['off'], {'carry': False, 'todo': False, 'add': False, 'main': False, 'fold': True})
         self.assertGreater(got['kept'], 0)
 
+    def test_memos_of_who_left_are_filed_away(self):
+        got = run("""c => { setup(); const was = pointsMemos;
+          const memo = (id, tm, tmName) => ({id, tm, tmName, quarter: ptQ(), at: 20, title: 'Leader Conversation Record', date: '2026-10-05'});
+          pointsMemos = {a: memo('a', 'ruiz-ana', 'Ruiz, Ana'), b: memo('b', 'cole-ben', 'Cole, Ben')};
+          const look = () => { const h = ptMemosHtml(), cut = h.indexOf('<details'); return {main: cut < 0 ? h : h.slice(0, cut), fold: cut < 0 ? '' : h.slice(cut)}; };
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}]; const off = look();
+          ptMemoSearch = 'ben'; const found = look(); ptMemoSearch = '';
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Ben Cole'}]; const on = look();
+          const kept = Object.keys(pointsMemos).length; tmPinNames = undefined; pointsMemos = was; return {off, found, on, kept}; }""")
+        self.assertIn('Ana Ruiz', got['off']['main'])
+        self.assertNotIn('Ben Cole', got['off']['main'])
+        self.assertIn('Ben Cole', got['off']['fold'])
+        self.assertIn('data-pt-memo-dl="b"', got['off']['fold'])
+        self.assertNotIn(' open>', got['off']['fold'].split('<summary')[0])
+        self.assertIn(' open>', got['found']['fold'].split('<summary')[0])
+        self.assertEqual(got['on']['fold'], '')
+        self.assertEqual(got['kept'], 2)
+
     def test_report_spelling_and_nicknames_pair(self):
         got = run("""c => { tmPinNames = [{name: 'Kenzi Layne'}, {name: 'Nathan Ortiz'}];
           const r = [ptOnTeam('x', 'Layne, Makenzi (Kenzi)'), ptOnTeam('y', 'Ortiz, Nathan'), ptOnTeam('z', 'Ortiz, Nate')];

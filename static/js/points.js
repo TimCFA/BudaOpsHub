@@ -1035,12 +1035,12 @@ function ptEventRowHtml(tm, e, opts){
 
 function ptMemosHtml(){
   const list = ptMemosThisQuarter(), q = ptMemoSearch.toLowerCase();
-  const shown = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
-  const owed = ptTasks().length;
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Memos this quarter${list.length ? ` <span class="tr-count">${list.length}</span>` : ''}</h3>
-    <p class="acp-intro">One memo for every ladder step from 20. Writing one after the conversation closes the step. Download any memo for the HR folder.</p>
-    ${list.length > 5 ? `<div class="acp-find acp-find-in"><input type="search" placeholder="Find someone" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Find a memo by name"></div>` : ''}
-    ${shown.length ? shown.map(m => {
+  const found = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
+  // Someone who left: their memos are filed away under Left the team, kept
+  // and one tap to open (Tim, Dec 23 2026: "filed in some hidden way").
+  const isLeft = m => !ptOnTeam(m.tm, m.tmName);
+  const shown = found.filter(m => !isLeft(m)), left = found.filter(isLeft), here = list.filter(m => !isLeft(m)).length;
+  const row = m => {
       const ack = (PT_ACKS.find(a => a[0] === m.ack) || [0, 'No acknowledgment'])[1];
       return `<div class="acp-memo-row"><button type="button" class="tr-row" data-pt-memo-edit="${escapeHtml(m.id)}">
         <span class="acp-path-n ${m.at >= 50 ? 'is-high' : 'is-mid'}">${escapeHtml(m.at)}</span>
@@ -1048,10 +1048,17 @@ function ptMemosHtml(){
           <span class="tr-meta">${escapeHtml(ptDay(m.date))}${m.leader ? ` · ${escapeHtml(m.leader)}` : ''} · ${escapeHtml(ack)}${m.followUp ? ` · follow-up ${escapeHtml(ptDay(m.followUp))}` : ''}</span></span>
         <span class="acp-chev" aria-hidden="true">›</span></button>
         <button type="button" class="acp-link acp-dl" data-pt-memo-dl="${escapeHtml(m.id)}">Download for HR</button></div>`;
-    }).join('')
-      : `<p class="acp-empty">${list.length ? 'No memos match that name.' : `No memos yet this quarter.${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in To do.` : ''}`}</p>`}
+  };
+  const owed = ptTasks().length;
+  return `<section class="tr-card"><h3 class="tr-eyebrow">Memos this quarter${here ? ` <span class="tr-count">${here}</span>` : ''}</h3>
+    <p class="acp-intro">One memo for every ladder step from 20. Writing one after the conversation closes the step. Download any memo for the HR folder.</p>
+    ${list.length > 5 ? `<div class="acp-find acp-find-in"><input type="search" placeholder="Find someone" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Find a memo by name"></div>` : ''}
+    ${shown.length ? shown.map(row).join('')
+      : `<p class="acp-empty">${q && list.length ? (left.length ? 'Only under Left the team, below.' : 'No memos match that name.') : `${left.length ? 'No memos for anyone on the team this quarter.' : 'No memos yet this quarter.'}${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in To do.` : ''}`}</p>`}
     ${!list.length && owed ? '<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-jump="tasks">See what’s owed</button></div>' : ''}
-  </section>`;
+  </section>
+  ${left.length ? `<details class="tr-card acp-left" ${q ? 'open' : ''}><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Kept for the HR folder.</span></summary>
+    ${left.map(row).join('')}</details>` : ''}`;
 }
 
 // A date as a tap target (Tim's iPad, Dec 8 2026: the bare date boxes ran
