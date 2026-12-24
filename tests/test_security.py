@@ -42,6 +42,7 @@ class ProxySecurityTest(unittest.TestCase):
         store['appState'] = json.dumps({'entries': [1], 'products': [{'id': 'p1'}]})
         appmod._login_failures.clear()
         getattr(appmod, '_all_login_failures', []).clear()
+        getattr(appmod, "_login_ok", {}).clear()
         self.c = appmod.app.test_client()
 
     def post(self, url, body, **kw):

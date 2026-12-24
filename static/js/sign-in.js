@@ -300,10 +300,10 @@ function siRenderSettings(){
   root.innerHTML = `
     <label class="si-switch${on ? ' is-on' : ''}">
       <span class="si-switch-text"><span class="si-switch-h">Require sign-in <i class="si-state">${on ? 'On' : 'Off'}</i></span>
-        <span class="si-switch-p">${on ? 'Only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only Home, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'Anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span></span>
+        <span class="si-switch-p">${on ? 'Only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only the log in page, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'Anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span></span>
       <input type="checkbox" class="si-toggle" role="switch" data-si-require ${on ? 'checked' : ''} aria-label="Require sign-in">
     </label>
-    <p class="si-gap${gaps && gaps.missing.length ? ' is-warn' : ''}">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Profiles → Team → PIN on file): they couldn’t make changes with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Profiles → Team → PIN on file before turning this on.'}</p>
+    <p class="si-gap${gaps && gaps.missing.length ? ' is-warn' : ''}">${gaps ? (gaps.missing.length ? `<b>${gaps.missing.length} on the schedule ${gaps.missing.length === 1 ? 'has' : 'have'} no PIN on file</b> (Profiles → Team → PIN on file): they couldn’t get in with this on.` : 'Everyone on the schedule has a PIN on file.') : 'Check Profiles → Team → PIN on file before turning this on.'}</p>
     <h4>Shared store devices</h4>
     <p class="dir-note">A shared device (the kitchen iPad, the counter tablet, a store phone) logs waste, zone resets and the Prep Board without a PIN, signed as the device, and keeps seeing the floor with sign-in required. Give each one its page (the waste iPad on Waste, the timers iPad on Timers) and it goes back there by itself after two minutes without a tap. Make each one a store device before turning sign-in on. Anything else on it needs a personal PIN, which goes back to the device after 10 minutes without a tap.</p>
     ${siDevices.length ? `<ul class="si-devs">${siDevices.map(d => `<li class="si-dev"><i class="si-dev-ic">${devIcon}</i><span class="si-dev-main"><b>${escapeHtml(d.name)}</b><small>Added ${escapeHtml(d.addedAt ? new Date(d.addedAt * 1000).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '')}${d.by ? ` by ${escapeHtml(d.by)}` : ''}</small></span><button type="button" class="si-dev-del si-dev-pick${d.page ? '' : ' is-unset'}" data-si-device-pick="${escapeHtml(d.id)}" aria-expanded="${siDevOpen === d.id}">${d.page ? `Stays on ${siDevPageLabel(d.page)}` : 'Set its page'}</button><button type="button" class="si-dev-del" data-si-device-del="${escapeHtml(d.id)}" aria-label="Remove ${escapeHtml(d.name)}">Remove</button>${siDevOpen === d.id ? `<span class="si-dev-ask"><small>The page this device goes back to after two minutes without a tap.</small>${siDevPagesHtml('data-si-device-page', d.id, d.page)}</span>` : ''}</li>`).join('')}</ul>` : '<p class="dir-empty">None yet.</p>'}
@@ -324,7 +324,12 @@ async function siLoadDevices(){
 document.addEventListener('change', async e => {
   if(!e.target.matches('[data-si-require]')) return;
   const on = e.target.checked;
-  if(on && !(await hubConfirm({title: 'Require sign-in for every change?', body: 'Anyone without a PIN on file won’t be able to log waste or make changes.', ok: 'Turn it on'}))){ e.target.checked = false; return; }
+  // What it does since reads close too (Dec 6 2026), and who it would shut out.
+  if(on){
+    const gaps = typeof hcPinGaps === 'function' && typeof hcData !== 'undefined' && hcData ? hcPinGaps() : null;
+    const out = gaps && gaps.missing.length ? ` Right now that is ${gaps.missing.length} on the schedule.` : '';
+    if(!(await hubConfirm({title: 'Require sign-in to see the hub?', body: `A phone nobody is signed in on will see only the log in page, Our Why and Training Guides. Anyone without a PIN on file can’t get in.${out} You can turn it off here at any time.`, ok: 'Turn it on'}))){ e.target.checked = false; return; }
+  }
   try{
     const res = await fetch(`${API_BASE}/api/settings/sign-in`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({requireSignIn: on})});
     const data = await res.json();
