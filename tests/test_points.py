@@ -109,7 +109,7 @@ class Report(unittest.TestCase):
         self.assertIn('+5', got['detail'])
         self.assertIn('To do, in order', got['call'])
         self.assertIn('aria-label="No-call/no-show (+50)"', got['call'])
-        self.assertIn('‹ Admin', got['head'])
+        self.assertIn('</svg>Admin</button>', got['head'])
     def test_upload_preview(self):
         got = run("""c => { ptPending = Object.assign(ptPrepare(APS.parseReport(REPORT)), {file: 'Actual <x>.pdf'}); ptPane = 'upload'; return ptBodyHtml(); }""")
         self.assertIn('Add 4 events', got)
@@ -327,7 +327,7 @@ class AddPointsAndSettings(unittest.TestCase):
           acUser = {name: 'Paige Holloway', role: 'admin'}; ptPane = 'todo'; const foot = ptBoardHtml(); acUser = null;
           return {html, rows, picked: ptAddHtml(), foot}; }""")
         self.assertIn('What happened', got['html'])
-        self.assertIn('‹ Points', got['html'])
+        self.assertIn('</svg>Points</button>', got['html'])
         self.assertIn('data-pt-add-type="ncns"><span>No-call/no-show</span><b>+50</b>', got['html'])
         self.assertIn('data-pt-add-type="pickup"><span>Picked up a shift</span><b>−10</b>', got['html'])
         self.assertIn('Zed &lt;Q&gt;', got['rows'])      # the schedule's names are found by typing
@@ -508,6 +508,41 @@ class LeftTheTeam(unittest.TestCase):
         self.assertGreater(got['kept'], 0)     # nothing deleted
         self.assertTrue(got['back'])
         self.assertTrue(got['inactive'])
+
+    def test_gone_from_settings_carryover_notes_and_add(self):
+        # Tim, Dec 23 2026: someone who left was "still in our points system".
+        got = run("""c => { setup();
+          const e = {id: 'cole-ben-x', tm: 'cole-ben', tmName: 'Cole, Ben', date: '2026-10-05', type: 'ncns', status: 'confirmed'};
+          pointsRecords['2026-Q4']['cole-ben'].events.push(e);
+          ptNoteState.notes = [{id: 'n1', tm: 'cole-ben', quarter: ptQ(), text: 'hi', at: 1, date: '2026-10-05'}];
+          const look = () => { const h = ptSettingsHtml(), cut = h.indexOf('Left the team <span');
+            return {carry: ptCarryList().map(x => x.tm).includes('cole-ben'), todo: ptTodoList().map(x => x.tm).includes('cole-ben'),
+                    add: ptAddNames().includes('Ben Cole'), main: (cut < 0 ? h : h.slice(0, cut)).includes('Ben Cole'), fold: cut > 0 && h.slice(cut).includes('Ben Cole')}; };
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}, {name: 'Ben Cole'}]; const on = look();
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}]; const off = look();
+          const kept = pointsRecords['2026-Q4']['cole-ben'].events.length;
+          tmPinNames = undefined; ptNoteState.notes = []; return {on, off, kept}; }""")
+        self.assertEqual(got['on'], {'carry': True, 'todo': True, 'add': True, 'main': True, 'fold': False})
+        self.assertEqual(got['off'], {'carry': False, 'todo': False, 'add': False, 'main': False, 'fold': True})
+        self.assertGreater(got['kept'], 0)
+
+    def test_memos_of_who_left_are_filed_away(self):
+        got = run("""c => { setup(); const was = pointsMemos;
+          const memo = (id, tm, tmName) => ({id, tm, tmName, quarter: ptQ(), at: 20, title: 'Leader Conversation Record', date: '2026-10-05'});
+          pointsMemos = {a: memo('a', 'ruiz-ana', 'Ruiz, Ana'), b: memo('b', 'cole-ben', 'Cole, Ben')};
+          const look = () => { const h = ptMemosHtml(), cut = h.indexOf('<details'); return {main: cut < 0 ? h : h.slice(0, cut), fold: cut < 0 ? '' : h.slice(cut)}; };
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Maya Torres'}]; const off = look();
+          ptMemoSearch = 'ben'; const found = look(); ptMemoSearch = '';
+          tmPinNames = [{name: 'Ana Ruiz'}, {name: 'Ben Cole'}]; const on = look();
+          const kept = Object.keys(pointsMemos).length; tmPinNames = undefined; pointsMemos = was; return {off, found, on, kept}; }""")
+        self.assertIn('Ana Ruiz', got['off']['main'])
+        self.assertNotIn('Ben Cole', got['off']['main'])
+        self.assertIn('Ben Cole', got['off']['fold'])
+        self.assertIn('data-pt-memo-dl="b"', got['off']['fold'])
+        self.assertNotIn(' open>', got['off']['fold'].split('<summary')[0])
+        self.assertIn(' open>', got['found']['fold'].split('<summary')[0])
+        self.assertEqual(got['on']['fold'], '')
+        self.assertEqual(got['kept'], 2)
 
     def test_report_spelling_and_nicknames_pair(self):
         got = run("""c => { tmPinNames = [{name: 'Kenzi Layne'}, {name: 'Nathan Ortiz'}];

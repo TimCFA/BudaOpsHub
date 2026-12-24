@@ -297,18 +297,33 @@ function fsStampHtml(a){
   return a ? `<span class="fs-stamp">${escapeHtml(a.i || '')} · ${formatShortTime(a.t)}</span>` : '';
 }
 
+// On a phone an answered check folds to one line (Tim, Dec 23 2026: "Food
+// Safety B", less scrolling); a tap opens it again to read or change it. The
+// line is always drawn and the stylesheet shows it on a phone only.
+const fsOpenAnswers = new Set();
+let fsLastAnswer = {id: '', at: 0};
+
+function fsFoldHtml(item, a){
+  const open = fsOpenAnswers.has(item.id);
+  return `<button type="button" class="fs-fold" data-fs-open="${item.id}" aria-expanded="${open}">
+        <span class="fs-fold-q"><b>${escapeHtml(item.en)}</b><i>${escapeHtml(item.es)}</i></span>
+        <span class="fs-fold-a"><b>${a.v === 'yes' ? 'Yes · Sí' : 'Coached · Entrenado'}</b><i>${escapeHtml(a.i || '')} · ${formatShortTime(a.t)}</i></span>
+      </button>`;
+}
+
 function fsQuestionHtml(item, rec){
   const a = rec && rec.answers ? rec.answers[item.id] : null;
   const v = a ? a.v : null;
   return `
-    <div class="fs-q ${v ? 'answered ' + v : ''}">
+    <div class="fs-q ${v ? 'answered ' + v : ''}${v && fsOpenAnswers.has(item.id) ? ' is-open' : ''}">
+      ${v ? fsFoldHtml(item, a) : ''}
       <div class="fs-q-text">
         <div class="fs-q-en">${escapeHtml(item.en)}</div>
         <div class="fs-q-es">${escapeHtml(item.es)}</div>
       </div>
       <div class="fs-q-actions">
         <button type="button" class="fs-btn yes ${v === 'yes' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="yes" aria-pressed="${v === 'yes'}">✓ Yes <span>Sí</span></button>
-        <button type="button" class="fs-btn coached ${v === 'coached' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="coached" aria-pressed="${v === 'coached'}">↺ Coached &amp; Corrected <span>Entrenado y Corregido</span></button>
+        <button type="button" class="fs-btn coached ${v === 'coached' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="coached" aria-pressed="${v === 'coached'}">Coached &amp; corrected <span>Entrenado y corregido</span></button>
         ${fsStampHtml(a)}
       </div>
     </div>`;
@@ -358,7 +373,7 @@ function fsHistoryDayHtml(d){
   const coached = rounds.reduce((n, r) => n + fsTotals(r.rec).coached, 0);
   const open = fsOpenHistory.has(d);
   const head = `<button type="button" class="fs-history-row" data-fs-history="${d}" aria-expanded="${open}">
-      <span>${escapeHtml(formatVerboseDate(d))}${rounds.length > 1 ? ` · ${rounds.length} walkthroughs` : ''}</span>
+      <span>${escapeHtml(new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: d.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'}))}${rounds.length > 1 ? ` · ${rounds.length} walkthroughs` : ''}</span>
       <span class="${best.complete ? 'fs-ok' : 'fs-partial'}">${best.complete ? `✓ Complete${esHtml('Complete')}` : `${best.done}/${best.total}`}</span>
       <span class="fs-history-coached">${coached} coached${esHtml('coached')}</span>
     </button>`;
@@ -401,19 +416,19 @@ function renderFoodSafety(){
     <div class="fs-head">
       <div>
         <h2 class="fs-title">Food Safety Walkthrough</h2>
-        <div class="fs-subtitle">Recorrido de Seguridad Alimentaria · ${escapeHtml(formatVerboseDate(today))}</div>
+        <div class="fs-subtitle">Recorrido de Seguridad Alimentaria · ${escapeHtml(new Date(today + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}))}</div>
       </div>
       <span class="hub-ring fs-count${t.complete ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${t.done} of ${t.total}"><b>${t.done}<small>/${t.total}</small></b></span>
     </div>
     ${fsRoundsHtml(round)}
-    <div class="fs-meta">${status}${t.coached ? `<span class="fs-coached-total">↺ ${t.coached} coached &amp; corrected${esHtml('N coached & corrected', t.coached)}</span>` : ''}</div>
+    <div class="fs-meta">${status}${t.coached ? `<span class="fs-coached-total"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4"/></svg> ${t.coached} coached &amp; corrected${esHtml('N coached & corrected', t.coached)}</span>` : ''}</div>
 
     <nav class="fs-chips">${FS_SECTIONS.map(s => {
       const p = fsSectionProgress(rec, s);
       const done = p.done === p.total;
       return `<button type="button" class="fs-chip ${s.id === section.id ? 'active' : ''} ${done ? 'done' : ''}" data-fs-section="${s.id}">
         <span class="fs-chip-name">${done ? '✓ ' : ''}${escapeHtml(s.name)}${esSpan(s.es, true)}</span>
-        <span class="fs-chip-count">${p.done}/${p.total}${p.coached ? ` · <i>↺${p.coached}</i>` : ''}${done && fsZoneMinutes(rec, s) !== null ? ` · ${fsMinutesText(fsZoneMinutes(rec, s))}` : ''}</span>
+        <span class="fs-chip-count">${p.done}/${p.total}${p.coached ? ` · <i><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4"/></svg> ${p.coached}</i>` : ''}${done && fsZoneMinutes(rec, s) !== null ? ` · ${fsMinutesText(fsZoneMinutes(rec, s))}` : ''}</span>
       </button>`;
     }).join('')}</nav>
 
@@ -426,7 +441,7 @@ function renderFoodSafety(){
         <span class="fs-section-count">${idx + 1} of ${FS_SECTIONS.length} · ${sp.done}/${sp.total}${esLine('N of M', idx + 1, FS_SECTIONS.length)}</span>
       </div>
       ${section.temps.length ? `
-      <div class="fs-temps-head">🌡️ Temperatures here <span>Temperaturas aquí · °F</span></div>
+      <div class="fs-temps-head"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Temperatures here <span>Temperaturas aquí · °F</span></div>
       <div class="fs-list fs-temps">
         ${section.temps.map(item => fsTempHtml(item, rec)).join('')}
       </div>
@@ -486,7 +501,7 @@ async function fsAfterChange(){
     const rec = fsRoundNow().rec;
     const mins = rec && fsRoundMinutes(rec);
     // Tim, Dec 8 2026: one encouraging line when someone finishes something.
-    showToast(`✓ Walkthrough done${mins ? ` · ${fsMinutesText(mins)}` : ''}. Safe food is how we care for every guest. · ${esText('Walkthrough done. Safe food is how we care for every guest.')}`);
+    showToast(`Walkthrough done${mins ? ` · ${fsMinutesText(mins)}` : ''}. Safe food is how we care for every guest. · ${esText('Walkthrough done. Safe food is how we care for every guest.')}`);
   }
 }
 
@@ -508,8 +523,20 @@ document.getElementById('foodSafetyRoot').addEventListener('click', (e) => {
     renderFoodSafety();
     return;
   }
+  const foldBtn = e.target.closest('[data-fs-open]');
+  if(foldBtn){
+    const id = foldBtn.dataset.fsOpen;
+    if(fsOpenAnswers.has(id)) fsOpenAnswers.delete(id); else fsOpenAnswers.add(id);
+    renderFoodSafety();
+    return;
+  }
   const answerBtn = e.target.closest('[data-fs-answer]');
   if(answerBtn){
+    // The one just answered folds and the next moves up under the finger, so
+    // the second half of a double tap must not answer that one too.
+    const tapped = answerBtn.dataset.fsAnswer;
+    if(tapped !== fsLastAnswer.id && Date.now() - fsLastAnswer.at < 350) return;
+    fsLastAnswer = {id: tapped, at: Date.now()};
     const initials = fsRequireInitials();
     if(!initials) return;
     const rec = fsEnsureRecord();
@@ -518,6 +545,7 @@ document.getElementById('foodSafetyRoot').addEventListener('click', (e) => {
     // Tapping the selected answer again clears it.
     if(rec.answers[id] && rec.answers[id].v === value) delete rec.answers[id];
     else rec.answers[id] = { v: value, i: initials, t: Date.now() };
+    fsOpenAnswers.delete(id);
     fsAfterChange();
   }
 });

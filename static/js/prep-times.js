@@ -105,16 +105,16 @@ function ptItemBoard(item){
 // Record a finished time; returns a short note for the toast.
 function ptRecord({name, item, qty, secs, source}){
   const perItem = secs / Math.max(1, qty);
-  if(perItem < PT_MIN_SECS) throw new Error(`That’s under ${PT_MIN_SECS} seconds per item — not counted. Check the count. · ${esText('Too fast', PT_MIN_SECS)}`);
-  if(perItem > PT_MAX_SECS) throw new Error(`That’s over 3 hours per item — not counted. · ${esText('Too slow')}`);
+  if(perItem < PT_MIN_SECS) throw new Error(`That’s under ${PT_MIN_SECS} seconds per item, so not counted. Check the count. · ${esText('Too fast', PT_MIN_SECS)}`);
+  if(perItem > PT_MAX_SECS) throw new Error(`That’s over 3 hours per item, so not counted. · ${esText('Too slow')}`);
   const prevBest = prepTimes.filter(t => t.item === item && t.name.toLowerCase() === name.toLowerCase()).map(ptPerItem).sort((a, b) => a - b)[0];
   const recordBest = prepTimes.filter(t => t.item === item).map(ptPerItem).sort((a, b) => a - b)[0];
   prepTimes.push({id: ptUid(), at: new Date().toISOString(), date: today, name, item, qty, secs: Math.round(secs), source});
   if(prepTimes.length > 5000) prepTimes = prepTimes.slice(-5000);
   const each = ptClock(perItem);
-  if(recordBest === undefined || perItem < recordBest) return `🏆 ${each} per ${ptShortItem(item)} — the fastest on record! · ${esText('Fastest on record')}`;
-  if(prevBest === undefined) return `✓ ${each} per ${ptShortItem(item)} — first time logged · ${esText('First time logged')}`;
-  if(perItem < prevBest) return `⭐ ${each} per ${ptShortItem(item)} — a personal best! · ${esText('Personal best')}`;
+  if(recordBest === undefined || perItem < recordBest) return `${each} per ${ptShortItem(item)}, the fastest on record · ${esText('Fastest on record')}`;
+  if(prevBest === undefined) return `${each} per ${ptShortItem(item)}, first time logged · ${esText('First time logged')}`;
+  if(perItem < prevBest) return `${each} per ${ptShortItem(item)}, a personal best · ${esText('Personal best')}`;
   return `✓ ${each} per ${ptShortItem(item)}`;
 }
 
@@ -173,7 +173,7 @@ function ptRenderPage(){
   const overall = ptOverallBoard();
   const avg = ptItemAverages();
   const itemBoard = ptItemBoard(ptBoardItem);
-  const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  const medal = i => `${i + 1}.`;
   const overallHtml = overall.length
     ? `<ol class="pt-board">${overall.slice(0, 10).map((p, i) => `<li><span class="pt-rank">${medal(i)}</span><b>${escapeHtml(p.name)}</b><span class="pt-val">${p.speed >= 1 ? `${Math.round((p.speed - 1) * 100)}% faster${esHtml('N% faster', Math.round((p.speed - 1) * 100))}` : `${Math.round((1 - p.speed) * 100)}% slower${esHtml('N% slower', Math.round((1 - p.speed) * 100))}`}</span><span class="pt-n">${p.n} times${esHtml('N times', p.n)}</span></li>`).join('')}</ol>`
     : `<p class="pt-empty">Anyone with ${PT_MIN_FOR_OVERALL}+ times ${ptScope === 'week' ? 'this week' : ptScope === 'month' ? 'this month' : ''} shows up here.${esLine('Overall empty', PT_MIN_FOR_OVERALL, ptScope)}</p>`;
@@ -194,11 +194,11 @@ function ptRenderPage(){
       ${itemHtml}
       ${recent.length ? `
         <details class="pt-recent"><summary>Recent times (${prepTimes.length} logged)${esHtml('Recent times', prepTimes.length)}</summary>
-          <ul>${recent.map(t => `<li><span>${escapeHtml(t.name)} · ${escapeHtml(ptShortItem(t.item))} × ${t.qty}</span><b>${ptClock(t.secs)}</b><button type="button" class="pt-remove" data-pt-remove="${t.id}" aria-label="Remove this time">✕</button></li>`).join('')}</ul>
+          <ul>${recent.map(t => `<li><span>${escapeHtml(t.name)} · ${escapeHtml(ptShortItem(t.item))} × ${t.qty}</span><b>${ptClock(t.secs)}</b><button type="button" class="pt-remove" data-pt-remove="${t.id}" aria-label="Remove this time"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>
         </details>` : ''}
     </section>`;
 
-  return `<p class="pb-subline">Time a batch of prep — the leaderboard compares time per item.${esLine('Prep times subline')}</p>${timers}${start}${boards}`;
+  return `<p class="pb-subline">Time a batch of prep: the leaderboard compares time per item.${esLine('Prep times subline')}</p>${timers}${start}${boards}`;
 }
 
 // Tick running clocks once a second (text only — no re-render).

@@ -39,6 +39,13 @@ class NoBrowserConfirm(unittest.TestCase):
         page = re.findall(r'(?<![\w.$])confirm\s*\(', code(read(PAGE)))
         self.assertEqual(found + page, [], 'Ask with hubConfirm (confirm-sheet.js)')
 
+    def test_no_browser_box_to_type_in(self):
+        # Timers' counter has its own sheet; the one left is the change order's
+        # copy, for a browser that won't let the page copy.
+        found = [m.group(0) for name in sorted(os.listdir(JS)) if name.endswith('.js')
+                 for m in re.finditer(r"(?<![\w.$])(?:window\.)?prompt\s*\([^,)]*", code(read(os.path.join(JS, name))))]
+        self.assertEqual(found, ["prompt('Copy the order:'"])
+
     def test_every_ask_names_its_action(self):
         calls = 0
         for name in sorted(os.listdir(JS)):

@@ -1,3 +1,33 @@
+// A page's Find box starts empty each time the page is opened again (Tim,
+// Dec 19 2026: letters typed on Profiles were still there after he went
+// away and came back). Only an open, never a redraw of the page on screen
+// (saved data coming in), and never a step inside the page (a profile and
+// back to the list keeps what was typed).
+function hubFreshSearch(view){
+  if(view === 'headcount'){                                                         // Profiles, and My PEAs' Find a teammate
+    if(typeof pfQuery !== 'undefined') pfQuery = '';
+    if(typeof phMateQuery !== 'undefined') phMateQuery = '';
+  }
+  if(view === 'schedule' && typeof tsSearch !== 'undefined') tsSearch = '';         // Schedule
+  if(view === 'newhires' && typeof thFind !== 'undefined') thFind = '';             // New Hires
+  if(view === 'guides' && typeof pgQuery !== 'undefined') pgQuery = '';             // Training Guides
+  if(view === 'wastelog' && typeof wasteQuery !== 'undefined') wasteQuery = '';     // Waste
+  if(view === 'scoreboard' && typeof wdQuery !== 'undefined') wdQuery = '';         // Scoreboards → Waste summary
+  if(view === 'pea'){                                                               // PEAs
+    if(typeof pscQuery !== 'undefined') pscQuery = '';
+    if(typeof tpSearch !== 'undefined') tpSearch = '';
+  }
+  if(view === 'points'){                                                            // Points
+    if(typeof ptSearch !== 'undefined') ptSearch = '';
+    if(typeof ptMemoSearch !== 'undefined') ptMemoSearch = '';
+  }
+  if(view === 'manage'){                                                            // Team and sign-in, Waste items, Levelset
+    if(typeof tlSearch !== 'undefined') tlSearch = '';
+    if(typeof peaPersonFilter !== 'undefined') peaPersonFilter = '';
+    if(typeof wiQuery !== 'undefined') wiQuery = '';
+  }
+}
+
 function activateView(view){
   if(typeof launchIsOn === 'function' && launchIsOn() && LAUNCH_FULL_ONLY_VIEWS.includes(view)) view = 'home';
   // Directors is managers-only (Tim, Oct 2026); the Calendar is for
@@ -15,6 +45,8 @@ function activateView(view){
   if(view === 'admin' && typeof window.bnavCan === 'function' && !window.bnavCan('admin')) view = 'home';
   // Change Fund (Admin; Tim, Dec 14 2026): those who order it, a manager session (safe-order.js).
   if(view === 'changefund' && !(typeof launchManager !== 'undefined' && launchManager)) view = 'home';
+  // Pay Scale: a director signed in or the owner (pay-rate.js payShown), never under View as.
+  if(view === 'payscale' && !(typeof payShown === 'function' && payShown())) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).
@@ -57,6 +89,7 @@ function activateView(view){
   const was = document.querySelector('.view.active');
   const opened = !was || was.id !== view + 'View';
   const t0 = performance.now();
+  if(opened) hubFreshSearch(view);
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   document.getElementById(view+'View').classList.add('active');
   if(view === 'positions') renderPositionsTab();
@@ -76,11 +109,14 @@ function activateView(view){
       const want = opened && /^\/scoreboards?\/?$/.test(location.pathname) && location.hash.slice(1);
       const on = document.querySelector('#scoreboardView .sb-panel.active');
       const cur = on ? on.id.replace(/^sbPanel/, '').toLowerCase() : '';
+      // Some boards wait for the sign-in to be known: sbwActivate opens it then.
+      if(want && typeof sbwWant === 'function') sbwWant(want);
       if(want && ok.includes(want)) sbShowPanel(want);
       else if(!ok.includes(cur)) sbShowPanel(ok.includes('waste') ? 'waste' : ok[0]);
     }
     renderScoreboardView(); renderOperationalIntelligence(); renderCustomScoreboards();
     renderGXScoreboard(); renderTXScoreboard(); renderLXScoreboard();
+    if(typeof sbRenderZones === 'function' && document.getElementById('sbPanelZones').classList.contains('active')) sbRenderZones();   // the saved Set Ups and ticks came in
     if(typeof sbwActivate === 'function') sbwActivate(opened);   // scoreboard-week.js: This week and Quarter
   }
   if(view === 'tx') renderTXScoreboard();
@@ -97,6 +133,7 @@ function activateView(view){
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(view === 'newhires' && typeof thActivate === 'function') thActivate();
   if(view === 'onboarding' && typeof renderOnboarding === 'function') renderOnboarding();   // onboarding.js   // trainee-hours.js
+  if(view === 'payscale' && typeof renderPayScale === 'function') renderPayScale();   // pay-scale.js
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js
@@ -128,6 +165,7 @@ function sbShowPanel(key){
   document.querySelectorAll('.sb-panel').forEach(p => p.classList.remove('active'));
   const panel = document.getElementById('sbPanel' + key.charAt(0).toUpperCase() + key.slice(1));
   panel.classList.add('active');
+  if(typeof hubPillInView === 'function') hubPillInView(document.querySelector('.sb-subtabs'));   // a phone's row can be cut
   // The Levelset scoreboard (TX) loads when its panel opens, not with every page.
   panel.querySelectorAll('iframe[data-src]').forEach(f => { if(!f.src) f.src = f.dataset.src; });
   if(key === 'zones' && typeof sbRenderZones === 'function') sbRenderZones();   // zone-page.js: the leaders

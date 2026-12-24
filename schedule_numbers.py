@@ -4,7 +4,7 @@ part after).
 
 The store builds each week from three things the hub now holds beside the
 schedule: what each day is forecast to sell, how those sales fall across the
-day in 15 minutes, and how many labour hours that pays for. This works a
+day in 15 minutes, and how many labor hours that pays for. This works a
 week's shifts out against them:
 
   sales       a day's forecast is the Forecast page's own figure (forecast.js),
@@ -18,7 +18,7 @@ week's shifts out against them:
               (schedule_api.floor_need) or more where sales call for it: one
               more person for each of the "People for the sales" rule's
               dollars an hour. The kitchen never needs more than it holds.
-  productivity  forecast sales for each labour hour: the paid hours on the
+  productivity  forecast sales for each labor hour: the paid hours on the
               schedule (each shift's unpaid break off, the Break rule) plus
               the hours set aside for senior leaders, a sixth of them a day.
               By daypart it is the scheduled hours alone.
@@ -240,7 +240,7 @@ def work(shifts, monday, rules, saved, days15):
         room = round(sales / floor * 60 - paid - senior_day) if sales is not None and floor > 0 else None
         if prod is not None and prod < floor:
             flags.append({'rule': 'prod', 'name': '', 'date': d, 'side': '', 'title': f"{sa.day_name(d)} · the day",
-                          'text': f"{money(prod)} a labour hour with the senior leaders’ hours. "
+                          'text': f"{money(prod)} a labor hour with the senior leaders’ hours. "
                                   f"{-room / 60:.1f} h more than the ${floor:g} floor allows.",
                           'tag': f'Under ${floor:g}'})
         out_days[d] = {'sales': sales, 'forecast': forecast, 'hand': hand, 'lastYear': last_year, 'paid': paid,

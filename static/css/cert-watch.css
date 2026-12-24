@@ -1,0 +1,35 @@
+/* Certification at the month's cutoff (cert-watch.js; Tim, Dec 23 2026).
+   Prefix cw. The sheets, rows and tags are Talent's (talent-center.css, tc). */
+.cw-n{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:400 var(--fs-body) var(--font-ui);text-align:left;}
+.cw-n + .cw-n{border-top:1px solid var(--inset-line);}
+.cw-n span{flex:1;}
+.cw-n b{font-family:var(--font-display);font-size:var(--fs-h3);}
+.cw-dot{flex:none;width:10px;height:10px;border-radius:999px;background:var(--off);}
+.cw-dot.is-good{background:var(--good);}
+.cw-dot.is-warn{background:var(--warn);}
+.cw-dot.is-bad{background:var(--bad);}
+.cw-card{padding:0 var(--sp-lg);}
+.cw-next{margin:0 0 var(--sp-sm);color:var(--text-secondary);font-size:var(--fs-small);}
+.cw-cuts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-sm);margin-top:var(--sp-lg);}
+.cw-cut{min-width:0;padding:var(--sp-md);border-radius:10px;background:var(--inset);font-size:var(--fs-small);line-height:1.35;overflow-wrap:anywhere;}
+.cw-cut b{display:block;font-size:var(--fs-body);}
+.cw-cut.is-good{background:var(--good-fill);color:var(--good-ink);}
+.cw-cut.is-warn{background:var(--warn-fill);color:var(--warn-ink);}
+.cw-say{margin:0;font-size:var(--fs-row);line-height:1.45;}
+.cw-peas{margin:0;padding:0 var(--sp-md);border-radius:10px;background:var(--inset);list-style:none;}
+.cw-peas li{display:flex;align-items:center;gap:var(--sp-md);min-height:40px;font-size:var(--fs-body);}
+.cw-peas li + li{border-top:1px solid var(--inset-line);}
+.cw-peas span{flex:1;}
+.cw-quiet{display:block;width:100%;margin-top:var(--sp-sm);text-align:center;}
+.cw-steps{margin:0;padding:0;list-style:none;}
+.cw-steps li + li{border-top:1px solid var(--inset-line);}
+.cw-step{display:flex;align-items:center;gap:var(--sp-md);width:100%;min-height:56px;padding:var(--sp-sm) 0;border:0;background:none;color:inherit;text-align:left;}
+.cw-step:disabled{cursor:default;}
+.cw-step.is-wait{opacity:.6;}
+.cw-tick{flex:none;display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;border:2px solid var(--border);border-radius:6px;color:var(--cfa-white);}
+.is-done .cw-tick{border-color:var(--good);background:var(--good);}
+.cw-step b{display:block;font-size:var(--fs-row);}
+.cw-step small{font-size:var(--fs-small);color:var(--text-secondary);}
+.cw-msg{margin:0 0 var(--sp-md);padding:var(--sp-md);border-radius:10px;background:var(--inset);font-size:var(--fs-body);line-height:1.45;}
+.cw-msg .tc-link{display:block;}
+.cw-back{margin:var(--sp-lg) 0 0;padding:var(--sp-md);border-radius:10px;background:var(--good-fill);color:var(--good-ink);font-size:var(--fs-body);line-height:1.4;}

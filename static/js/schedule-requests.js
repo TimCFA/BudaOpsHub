@@ -243,13 +243,25 @@ function sqTomorrow(){
   d.setDate(d.getDate() + 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+// A date the way Points asks for one (points.css .acp-date): the day in words over the device's picker.
+function sqDateBox(key, label, value, min){
+  return `<label class="acp-date${value ? '' : ' is-empty'}"><span class="acp-date-l">${label}${esHtml(label)}</span>
+      <b class="acp-date-v" data-sq-date-v>${sqDateWords(value)}</b><input type="date" data-sq-f="${key}" min="${min}" value="${sqEsc(value || '')}"></label>`;
+}
+function sqDateWords(v){ return v ? `${sqEsc(sqDay(v))}${esSpan(sqDay(v, 'es'))}` : `Pick a day${esHtml('Pick a day')}`; }
+function sqDateShow(input){
+  const box = input && input.closest('.acp-date');
+  if(!box) return;
+  box.classList.toggle('is-empty', !input.value);
+  box.querySelector('[data-sq-date-v]').innerHTML = sqDateWords(input.value);
+}
 function sqTimeoffSheet(){
   const s = sqSheet, min = sqTomorrow();
   return `<h2 class="sd-sheet-title" id="sqSheetTitle">Ask for time off${esLine('Ask for time off')}</h2>
     <p class="sd-sheet-sub">Whole days, from tomorrow on. A director answers.${esLine('Whole days, from tomorrow on. A director answers.')}</p>
     <div class="sd-times">
-      <label class="sd-field"><span>First day${esHtml('First day')}</span><input type="date" class="sd-input" data-sq-f="from" min="${min}" value="${sqEsc(s.from || '')}"></label>
-      <label class="sd-field"><span>Last day${esHtml('Last day')}</span><input type="date" class="sd-input" data-sq-f="to" min="${min}" value="${sqEsc(s.to || '')}"></label>
+      ${sqDateBox('from', 'First day', s.from, min)}
+      ${sqDateBox('to', 'Last day', s.to, s.from || min)}
     </div>
     <label class="sd-field sd-field-wide"><span>A note for the director${esHtml('A note for the director')}</span>
       <textarea class="sd-input sq-note" data-sq-f="note" maxlength="200" rows="2" placeholder="Optional">${sqEsc(s.note || '')}</textarea></label>
@@ -399,14 +411,14 @@ function sqDeclineSheet(){
   const s = sqSheet;
   return `<h2 class="sd-sheet-title" id="sqSheetTitle">Decline this one?</h2><p class="sd-sheet-sub">${sqEsc(s.what)}</p>
     <label class="sd-field sd-field-wide"><span>Tell them why</span><textarea class="sd-input sq-note" data-sq-f="why" maxlength="200" rows="2" placeholder="Optional. They see it on their Schedule page.">${sqEsc(s.why || '')}</textarea></label>
-    <button type="button" class="sd-btn is-red is-wide" data-sq-do-decline${sqBusy ? ' disabled' : ''}>Decline</button><button type="button" class="sd-btn is-ghost is-wide" data-sq-close>Not now</button>`;
+    <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sq-close>Not now</button><button type="button" class="sd-btn is-red" data-sq-do-decline${sqBusy ? ' disabled' : ''}>Decline</button></div>`;
 }
 function sqSwitchSheet(){
   const on = sqSheet.on;
   return `<h2 class="sd-sheet-title" id="sqSheetTitle">${on ? 'Switch requests on for the team?' : 'Switch requests off?'}</h2>
     <p class="sd-sheet-sub">${on ? 'Everyone signed in with their own clock-in PIN will see Release, Pick up, Time off and Availability on their Schedule page. Requests come here for an answer.'
       : 'The team’s side goes away from the Schedule page. Everything already asked and answered is kept, and you can still answer what is waiting.'}</p>
-    <button type="button" class="${on ? 'sd-btn is-red' : 'sd-btn is-quiet'} is-wide" data-sq-do-switch${sqBusy ? ' disabled' : ''}>${on ? 'Switch on for the team' : 'Switch off'}</button><button type="button" class="sd-btn is-ghost is-wide" data-sq-close>Not now</button>`;
+    <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sq-close>Not now</button><button type="button" class="sd-btn is-ink" data-sq-do-switch${sqBusy ? ' disabled' : ''}>${on ? 'Switch on' : 'Switch off'}</button></div>`;
 }
 
 // An approved pick-up: that one day goes to Set Ups the way a published week does (schedule-builder.js sdSendToSetUps).
@@ -523,7 +535,9 @@ document.addEventListener('input', e => {
       if(to){ to.min = el.value || to.min; if(!sqSheet.to || sqSheet.to < el.value){ sqSheet.to = el.value; to.value = el.value; } }
       const go = document.querySelector('#sqModal [data-sq-do-timeoff]');
       if(go) go.disabled = !el.value;
+      sqDateShow(to);
     }
+    if(el.type === 'date') sqDateShow(el);
   }
 });
 document.addEventListener('change', e => {

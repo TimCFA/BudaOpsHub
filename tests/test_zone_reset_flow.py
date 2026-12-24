@@ -156,7 +156,7 @@ class YourZoneFromHome(unittest.TestCase):
         self.assertEqual(got[1], [True, 0])                                 # ticks stay on the sheet
         self.assertEqual(got[2:4], [3, False])                              # the last tick closes it
         self.assertEqual(got[4:7], [M_D, '', 1])                            # the page is where it was; Home drawn again
-        self.assertEqual(got[7], ['The Spot reset ✓ · 8 zones left'])
+        self.assertEqual(got[7], ['The Spot reset · 8 zones left'])
         self.assertEqual(got[8], 3)
 
     def test_closing_goes_back_to_home_and_a_handoff_not_today_falls_back(self):
@@ -206,7 +206,7 @@ class AHandoffAndAZone(unittest.TestCase):
         self.assertEqual(got[1], [2, 'The Spot', 0])
         self.assertEqual(got[2], [1, 'The Spot'])
         self.assertEqual(got[3:6], [3, '', False])                                # the last tick closes the sheet
-        self.assertEqual(got[6], ['The Spot reset ✓ · 8 zones left'])
+        self.assertEqual(got[6], ['The Spot reset · 8 zones left'])
         self.assertEqual(got[7], 5)                                               # every tap saved
         zp = read('static', 'js', 'zone-page.js')
         self.assertIn("    bucket[itemText] = {initials, ts: Date.now()};\n    zrNoteZoneDone(daypart, zoneName);", zp)

@@ -41,6 +41,30 @@ function crtNeedsYou(){
 }
 window.crtNeedsYou = crtNeedsYou;
 
+// The messages the Admin Team sends (Tim, Dec 23 2026: "communicating to the
+// team member when their pay rate change will take affect, communicating to
+// the team a celebratory message"). The hub sends nothing itself: they are
+// written here to copy into wherever the team hears from us. The pay start
+// is the date on their pay rate marked Certified (`payStarts`), never the
+// rate; the announcement names no score.
+function crtDay(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}) : '';
+}
+function crtMessages(values, payStarts){
+  const v = values || {};
+  const name = String(v.employee || '').trim() || 'our teammate';
+  const first = name.split(/\s+/)[0];
+  const lvl = CRT_LEVEL[v.level] || 'certified';
+  const a = /^[aeiou]/i.test(lvl) ? 'an' : 'a';
+  const when = crtDay(payStarts) ? `on ${crtDay(payStarts)}` : 'with the next pay period';
+  return {
+    tell: `Hi ${first}! Congratulations on becoming ${a} ${lvl}. Your new pay rate starts ${when}. Thank you for all your hard work!`,
+    announce: `Please join us in congratulating ${name} on becoming ${a} ${lvl}! ${first} finished their Pathway and is Crushing It on every position. Well done, ${first}!`
+  };
+}
+window.crtMessages = crtMessages;
+
 // The card on a Certification Review's ticket.
 function crtTicketCard(sub){
   if(!sub || sub.formId !== 'certification' || !sub.cert) return null;
@@ -55,29 +79,44 @@ function crtTicketCard(sub){
     return `<li class="${ok ? 'is-ok' : 'is-no'}"><span aria-hidden="true">${ok ? CRT_CHECK : ''}</span>${crtEsc(n.label)}${n.key === 'score' && c.score != null ? ` <small>${crtEsc(c.score)}</small>` : ''}</li>`;
   }).join('');
   let todo = c.todo || [];
-  const rest = () => todo.filter(t => t.key !== 'level').every(t => t.done);
-  const draw = (status) => {
+  const done = k => !!(todo.find(t => t.key === k) || {}).done;
+  // The approval waits for the pay rate; the announcement waits for the approval.
+  const waitsOn = {level: 'pay', cfa: 'level', keys: 'level', announce: 'level'};
+  const msgs = crtMessages(v, c.payStarts);
+  const draw = (status, copied) => {
     const all = todo.length && todo.every(t => t.done);
     box.innerHTML = `<div class="of-cat">Certification</div>
       <div class="crt-card ${c.passed ? 'is-pass' : 'is-not'}">
         <div class="crt-head"><b>${c.passed ? `${who} passed` : 'Not a pass yet'}</b>
-          <span>${c.passed ? `Ready to be ${lvl}` : 'Nothing for the Admin Team to change'}</span></div>
+          <span>${c.passed ? `Ready to be ${lvl}` : 'Nothing for the Admin Team to change'}</span>
+          ${c.passed && c.clearedOn ? `<span>Passed ${crtEsc(crtDay(c.clearedOn))} · ${c.payStarts ? `new pay starts ${crtEsc(crtDay(c.payStarts))}` : 'no start date for the new pay yet'}</span>` : ''}</div>
         <ul class="crt-needs">${needs}</ul>
-        ${c.passed ? `<div class="crt-k">${all ? 'Every change made' : 'Changes to make'}</div>
+        ${c.passed ? `<div class="crt-k">${all ? 'Every step done' : 'Steps for the Admin Team'}</div>
         <div class="crt-todo">${todo.map(t => {
-            // The approval is last and waits for the rest; it makes them certified on the hub.
-            const appr = t.key === 'level', wait = appr && !t.done && !rest();
+            const appr = t.key === 'level', wait = !t.done && waitsOn[t.key] && !done(waitsOn[t.key]);
             const label = appr ? `Approved: make ${who} a ${lvl} on the hub` : crtEsc(t.label);
-            const sub = t.done && t.by ? crtEsc(t.by) : wait ? 'After the changes above' : appr && !t.done ? 'Their profile shows it, and their next step' : '';
-            return `<button type="button" class="crt-tick${t.done ? ' is-done' : ''}${appr ? ' is-approve' : ''}" role="checkbox" aria-checked="${!!t.done}" data-crt="${crtEsc(t.key)}"${wait ? ' disabled' : ''}>
+            const sub = t.done && t.by ? crtEsc(t.by)
+              : wait ? (t.key === 'level' ? 'After the pay rate' : 'After the approval')
+              : appr && !t.done ? 'Their profile shows it, and their next step'
+              : t.key === 'tell' && !t.done ? (c.payStarts ? `Starts ${crtEsc(crtDay(c.payStarts))}, from their pay rate` : 'No start date on their pay rate yet') : '';
+            const msg = msgs[t.key] && !t.done && !wait ? `<div class="crt-msg"><p>${crtEsc(msgs[t.key])}</p>
+              <button type="button" class="crt-copy" data-crt-copy="${t.key}">${copied === t.key ? 'Copied' : 'Copy message'}</button></div>` : '';
+            return `<div class="crt-step"><button type="button" class="crt-tick${t.done ? ' is-done' : ''}${appr ? ' is-approve' : ''}" role="checkbox" aria-checked="${!!t.done}" data-crt="${crtEsc(t.key)}"${wait ? ' disabled' : ''}>
             <span class="crt-box" aria-hidden="true">${t.done ? CRT_CHECK : ''}</span>
-            <span class="crt-tx">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+            <span class="crt-tx">${label}${sub ? `<small>${sub}</small>` : ''}</span></button>${msg}</div>`;
           }).join('')}</div>
         ${all ? `<p class="crt-note">Done. ${who} is a ${lvl}. Congratulations.</p>` : status ? `<p class="crt-note is-bad">${crtEsc(status)}</p>` : ''}` : ''}
       </div>`;
   };
   draw();
   box.addEventListener('click', async e => {
+    const cp = e.target.closest('[data-crt-copy]');
+    if(cp){
+      const k = cp.dataset.crtCopy;
+      try{ await navigator.clipboard.writeText(msgs[k] || ''); draw('', k); }
+      catch(err){ draw('Couldn’t copy. Press and hold the message to copy it.'); }
+      return;
+    }
     const b = e.target.closest('[data-crt]');
     if(!b || b.disabled) return;
     const key = b.dataset.crt, was = todo.find(t => t.key === key);

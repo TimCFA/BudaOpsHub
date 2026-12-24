@@ -6,7 +6,7 @@ function renderGXScoreboard(){
   const wigContainer = document.getElementById('gxWigMetrics');
   wigContainer.innerHTML = Object.entries(gxData.wig).map(([key, metric]) => `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(metric.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(metric.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(metric.label)}</div>
     </div>
   `).join('');
@@ -14,7 +14,7 @@ function renderGXScoreboard(){
   const dtContainer = document.getElementById('gxDtMetrics');
   dtContainer.innerHTML = Object.entries(gxData.dt).map(([key, metric]) => `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(metric.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(metric.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(metric.label)}</div>
     </div>
   `).join('');
@@ -24,23 +24,23 @@ function renderGXScoreboard(){
   const satPct = parseFloat(gxData.satisfaction.highlySatisfied.value) || 0;
   satisfactionContainer.innerHTML = `
     <div style="margin-bottom:8px;">
-      <div class="gx-satisfaction-ring" style="background:conic-gradient(#004F71 ${satPct}%, #EBE4D8 ${satPct}%);">
+      <div class="gx-satisfaction-ring" style="--gx-ring:${satPct}%">
         <div class="gx-satisfaction-ring-inner">
-          <div class="gx-satisfaction-ring-value">${escapeHtml(gxData.satisfaction.highlySatisfied.value)}</div>
+          <div class="gx-satisfaction-ring-value">${escapeHtml(gxData.satisfaction.highlySatisfied.value || '—')}</div>
           <div class="gx-satisfaction-ring-label">Highly Satisfied</div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.top5Satisfied.value)}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.top5Satisfied.value || '—')}</div>
           <div class="gx-metric-label">Top 5%</div>
         </div>
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.notSatisfied.value)}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.notSatisfied.value || '—')}</div>
           <div class="gx-metric-label">% Not Satisfied</div>
         </div>
         <div class="gx-metric-card">
-          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.foodSafety.value)}${fsTier ? `<span class="gx-fs-tier is-${escapeHtml(fsTier.key)}">${escapeHtml(fsTier.label)}</span>` : ''}</div>
+          <div class="gx-metric-value">${escapeHtml(gxData.satisfaction.foodSafety.value || '—')}${fsTier ? `<span class="gx-fs-tier is-${escapeHtml(fsTier.key)}">${escapeHtml(fsTier.label)}</span>` : ''}</div>
           <div class="gx-metric-label">Food Safety</div>
         </div>
       </div>
@@ -52,11 +52,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -66,11 +66,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -80,11 +80,11 @@ function renderGXScoreboard(){
     <div class="gx-comparison-card">
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">${escapeHtml(metric.label)}</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.value)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.value || '—')}</div>
       </div>
       <div class="gx-comparison-value">
         <div class="gx-comparison-label">Top 5%</div>
-        <div class="gx-comparison-num">${escapeHtml(metric.top5)}</div>
+        <div class="gx-comparison-num">${escapeHtml(metric.top5 || '—')}</div>
       </div>
     </div>
   `).join('');
@@ -95,7 +95,7 @@ function renderGXScoreboard(){
   const secondMileContainer = document.getElementById('gxSecondMileMetrics');
   secondMileContainer.innerHTML = uploadedShop ? '' : `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.secondMile.smartShopScore.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.secondMile.smartShopScore.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.secondMile.smartShopScore.label)}</div>
     </div>
   `;
@@ -106,11 +106,11 @@ function renderGXScoreboard(){
   const teamContainer = document.getElementById('gxTeamMetrics');
   teamContainer.innerHTML = `
     <div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.attentiveCourteous.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.teamMembers.attentiveCourteous.label)}</div>
     </div>
     ${uploadedShop ? '' : `<div class="gx-metric-card">
-      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.smartShopScore.value)}</div>
+      <div class="gx-metric-value">${escapeHtml(gxData.teamMembers.smartShopScore.value || '—')}</div>
       <div class="gx-metric-label">${escapeHtml(gxData.teamMembers.smartShopScore.label)}</div>
     </div>`}
   `;
@@ -168,7 +168,7 @@ function renderTXScoreboard(){
       return `
         <div class="tx-cert-card">
           <div class="tx-cert-name">${escapeHtml(cert.name)}</div>
-          <div class="tx-cert-level">${escapeHtml(cert.level)}</div>
+          <div class="tx-cert-level">${escapeHtml(cert.level === 'Team Leader' ? 'Team Lead' : cert.level)}</div>
           <div class="tx-cert-target">Target: ${dateStr}</div>
         </div>
       `;
@@ -177,7 +177,7 @@ function renderTXScoreboard(){
 
   const celebContainer = document.getElementById('txCelebrationContainer');
   if(txData.celebrations.length === 0){
-    celebContainer.innerHTML = '<div class="celeb-empty">No celebrations this month — check back soon!</div>';
+    celebContainer.innerHTML = '<div class="celeb-empty">No celebrations this month.</div>';
   } else {
     celebContainer.innerHTML = txData.celebrations.map(celeb => {
       const isBirthday = String(celeb.type).toLowerCase() === 'birthday';   // older saves have 'Birthday'
@@ -249,7 +249,7 @@ function renderEOISubmissions(){
       <div class="eoi-submission" data-id="${escapeHtml(sub.id)}">
         <div class="eoi-sub-top">
           <span class="eoi-sub-name">${escapeHtml(sub.name)} <span style="font-weight:400;color:var(--text-secondary);">(${escapeHtml(String(sub.section || '').toUpperCase())})</span></span>
-          <span class="eoi-sub-date">${date} <button class="eoi-delete-btn" data-id="${escapeHtml(sub.id)}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:700;margin-left:8px;">✕</button></span>
+          <span class="eoi-sub-date">${date} <button class="eoi-delete-btn" aria-label="Delete this form" data-id="${escapeHtml(sub.id)}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:700;margin-left:8px;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
         </div>
         <div class="eoi-sub-role">${escapeHtml(sub.currentRole)} → ${escapeHtml(sub.targetRole)}</div>
         <div class="eoi-sub-detail"><b>Why:</b> ${escapeHtml(sub.why)}</div>
@@ -317,7 +317,7 @@ document.getElementById('eoiForm').addEventListener('submit', async (e)=>{
   document.getElementById('eoiForm').reset();
   renderEOIRequirements();
   document.getElementById('eoiPanel').style.display = 'none';
-  showToast('✓ Expression of Interest Submitted!');
+  showToast('Expression of Interest submitted');
 });
 
 function renderHomeQuote(){

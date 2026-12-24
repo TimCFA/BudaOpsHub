@@ -1,0 +1,66 @@
+/* A trial as one path (trial-path.js; Tim, Dec 23 2026: "A. One path on the
+   trial page"). On trials.css's own pieces (tr-); prefix trp. One meaning a
+   colour: ink is selected, green done, amber On the rise, red needs someone. */
+.trp-seg .tr-seg-b{flex:1 1 auto;min-height:44px;padding:0 var(--sp-xs);white-space:nowrap;}
+.trp-set{display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--sp-lg);margin-top:var(--sp-sm);text-align:center;}
+.trp-set .tr-link{margin:0;min-height:44px;}
+
+/* the four stages */
+.trp-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-sm);margin:0 0 var(--sp-md);}
+.trp-st{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:4px;border:0;border-radius:10px;background:var(--inset-strong);color:var(--text-secondary);font-family:var(--font-ui);font-size:var(--fs-small);font-weight:700;line-height:1.15;cursor:pointer;}
+.trp-st svg{flex:none;}
+.trp-st.is-done{background:var(--good-fill);color:var(--good-ink);}
+.trp-st.is-here{box-shadow:inset 0 0 0 2px var(--cfa-navy);color:var(--eyebrow);}
+.trp-st.is-on{background:var(--text-primary);color:var(--cfa-white);}
+.trp-st:focus-visible,.trp-act:focus-visible,.trp-g:focus-visible,.trp-out:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
+.trp-es{display:block;font-size:var(--fs-meta);font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-secondary);}
+.trp-st.is-on .trp-es,.trp-g.is-sel .trp-es,.tr-btn .trp-es{color:inherit;}
+.tr-h1 .trp-es{font-family:var(--font-ui);font-size:var(--fs-row);}
+
+/* a row with its own button */
+.trp-row{display:flex;align-items:center;gap:var(--sp-md);min-height:44px;padding:var(--sp-md) var(--sp-lg);border-top:1px solid var(--border);}
+.tr-eyebrow + .trp-row{border-top:0;}
+.tr-sheet .trp-row{padding-left:0;padding-right:0;}
+.trp-act{flex:none;min-height:44px;padding:0 var(--sp-lg);border:0;border-radius:999px;background:var(--inset-strong);color:var(--eyebrow);font-family:var(--font-ui);font-size:var(--fs-body);font-weight:700;cursor:pointer;}
+.trp-act.is-quiet{padding:0 var(--sp-sm);background:transparent;font-weight:600;}
+.trp-hub{flex:none;padding:4px 8px;border-radius:8px;background:var(--inset);color:var(--text-secondary);font-size:var(--fs-meta);font-weight:600;}
+.trp-flat{padding:0 0 var(--sp-sm);}
+
+/* the areas */
+.trp-area{padding:var(--sp-md) var(--sp-lg) var(--sp-lg);border-top:1px solid var(--border);}
+.trp-area > span{display:block;}
+.trp-area-t{font-size:var(--fs-lead);font-weight:700;line-height:1.25;}
+.trp-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-sm);margin:var(--sp-sm) 0;}
+.trp-g,.trp-out{min-height:44px;padding:4px 8px;border:1.5px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:var(--fs-body);font-weight:600;cursor:pointer;}
+.trp-g.g1.is-sel{border-color:var(--bad);background:var(--bad-fill);color:var(--bad-ink);}
+.trp-g.g2.is-sel{border-color:var(--warn);background:var(--warn-fill);color:var(--warn-ink);}
+.trp-g.g3.is-sel{border-color:var(--good);background:var(--good-fill);color:var(--good-ink);}
+.trp-outs{display:flex;flex-wrap:wrap;gap:var(--sp-sm);}
+.trp-gap{margin-top:var(--sp-sm);}
+.trp-out{padding:0 var(--sp-lg);}
+.trp-out.is-sel{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
+.trp-in{display:block;width:100%;margin-top:var(--sp-sm);padding:var(--sp-md);box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:var(--fs-lead);line-height:1.4;resize:vertical;}
+.trp-in:focus{outline:0;border-color:var(--cfa-navy);}
+
+/* what everyone saw, and the score */
+.trp-saws{display:flex;flex-direction:column;gap:var(--sp-sm);padding:var(--sp-xs) var(--sp-lg) var(--sp-lg);}
+.trp-saw,.trp-said{margin:0;padding:var(--sp-md);border-radius:10px;background:var(--inset);font-size:var(--fs-body);line-height:1.45;overflow-wrap:anywhere;}
+.trp-score{margin:0;font-size:var(--fs-row);color:var(--text-secondary);}
+.trp-score b{font-family:var(--font-display);font-size:var(--fs-hero-xl);line-height:1;color:var(--text-primary);}
+.trp-score.is-pass b{color:var(--good-ink);}
+.trp-checks{border-radius:12px;background:var(--inset);padding:0 var(--sp-md);}
+.trp-checks .trp-row:first-child{border-top:0;}
+.trp-when{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-md);}
+.trp-when .tr-field{min-width:0;}
+.trp-when input{min-width:0;-webkit-appearance:none;appearance:none;min-height:50px;}
+
+/* a computer: resources beside touchpoints, the evidence beside the areas */
+@media (min-width:960px){
+  .tr-page:has(.trp-strip){max-width:1360px;}
+  .tr-page:has(.trp-strip) .tr-cols{grid-template-columns:minmax(300px,340px) minmax(0,1fr);}
+  .tr-col-person:has(.trp-strip){max-width:none;}
+}
+@media (min-width:1280px){
+  .trp-two{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--sp-lg);align-items:start;}
+  .trp-split{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:0 var(--sp-lg);align-items:start;}
+}

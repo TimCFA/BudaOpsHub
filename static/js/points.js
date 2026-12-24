@@ -114,7 +114,9 @@ function ptImportedTwin(pool, e){
 // Until the PIN list is in, nobody is hidden. Someone not on the team
 // leaves the Board and the Inbox (their calls, messages and steps stop
 // counting) and is listed, folded, under "Left the team" with every record
-// kept; "Still on the team" (pointsTeam[tm].onTeam) brings back someone the
+// kept (Settings' roster folds them the same way; they carry nothing into the
+// next quarter, their notes don't wait and Add points doesn't offer them: Tim,
+// Dec 23 2026); "Still on the team" (pointsTeam[tm].onTeam) brings back someone the
 // names didn't pair.
 function ptForms(n){
   const d = APS.displayName(String(n || '')).trim();
@@ -264,7 +266,8 @@ function ptResolve(tm, id, as){
 }
 
 // ----- Rendering -----
-const ptDay = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : '';
+const PT_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+const ptDay = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
 const ptQLabel = q => q === 'TEST' ? 'Test run' : `${q.slice(5)} ${q.slice(0, 4)}`;
 function ptLevelChip(total){
   const lv = APS.ladderLevel(total);
@@ -272,9 +275,11 @@ function ptLevelChip(total){
   return `<span class="pt-chip ${cls}">${escapeHtml(!lv ? 'Clear' : lv.at >= 20 ? lv.short : 'Message')}</span>`;
 }
 
+// A report with no run date read out of it goes by the last day it covers, then the day it was added.
+const ptRunDay = u => u.runDate || u.coversTo || String(u.at || '').slice(0, 10);
 function ptHeadSub(){
-  const ups = pointsUploads.filter(u => u.quarter === ptQ());
-  return `${ptQ() === 'TEST' ? 'TEST RUN' : escapeHtml(ptQLabel(ptQ()))} · ${ups.length ? `last report ${escapeHtml(ptDay(ups[0].runDate))}` : 'no reports yet'}`;
+  const ups = pointsUploads.filter(u => u.quarter === ptQ()), last = ups.length ? ptDay(ptRunDay(ups[0])) : '';
+  return `${ptQ() === 'TEST' ? 'TEST RUN' : escapeHtml(ptQLabel(ptQ()))} · ${last ? `last report ${escapeHtml(last)}` : ups.length ? 'last report undated' : 'no reports yet'}`;
 }
 
 function ptUploadHtml(){
@@ -305,7 +310,7 @@ function ptUploadHtml(){
     ${typeof piCardHtml === 'function' ? piCardHtml() : ''}
     <section class="tr-card"><h3 class="tr-eyebrow">Recent reports${ups.length ? ` <span class="tr-count">${ups.length}</span>` : ''}</h3>
       ${ups.length ? ups.map(u => `<div class="tr-row acp-static"><span class="acp-day"><b>${u.runDate ? new Date(u.runDate + 'T12:00:00').getDate() : '–'}</b><span>${u.runDate ? new Date(u.runDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short'}).toUpperCase() : ''}</span></span>
-        <span class="tr-grow"><b class="tr-name">${escapeHtml(ptDay(u.runDate) || 'Report')} report</b><span class="tr-meta">${u.coversTo ? `Through ${escapeHtml(ptDay(u.coversTo))} · ` : ''}${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></span></div>`).join('')
+        <span class="tr-grow"><b class="tr-name">${u.runDate ? `${escapeHtml(ptDay(u.runDate))} report` : 'Punch report'}</b><span class="tr-meta">${u.coversTo ? `Through ${escapeHtml(ptDay(u.coversTo))} · ` : ''}${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></span></div>`).join('')
         : '<p class="acp-empty">No reports added this quarter yet.</p>'}
     </section>`;
 }
@@ -418,7 +423,7 @@ function ptHeadHtml(){
   const ups = pointsUploads.filter(u => u.quarter === ptQ());
   const last = ups[0] && ups[0].runDate, since = last ? Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5) : null;
   const due = ptLooksAdmin() && ptPane === 'todo' && !ptDetail && (since === null || since >= 7);
-  return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
+  return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>${PT_BACK}Admin</button>
       <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
     ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
     ${ptIsAdmin() ? '' : `<p class="acp-ro">${ptViewingAdmin() ? 'View as the Admin Team: their page as they see it. A look only: nothing you tap here saves.' : typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : ptReadOnlyWhy()}</p>`}`;
@@ -443,7 +448,7 @@ function ptTodoList(sc){
   const all = {reviews: ptReviewItems(), tasks: ptTasks(sc), cards: ptMessageCards(sc)};
   const tms = new Set(Object.keys(sc).filter(tm => !ptGone(tm)));
   all.reviews.forEach(e => tms.add(e.tm));
-  (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm]) tms.add(n.tm); });
+  (ptNoteState.notes || []).forEach(n => { if(n.quarter === ptQ() && !n.seen && recs[n.tm] && !ptGone(n.tm)) tms.add(n.tm); });
   return [...tms].map(tm => {
     const steps = ptStepsOf(tm, sc, all);
     if(!steps.length) return null;
@@ -470,7 +475,7 @@ function ptEveryoneHtml(sc){
     </section>
     ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept; nothing of theirs waits in To do.</span></summary>
       ${left.map(r => `<button type="button" class="tr-row acp-row is-left" data-pt-open="${escapeHtml(r.tm)}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b><span class="tr-meta">${r.s.score.events.length} event${r.s.score.events.length === 1 ? '' : 's'} this quarter</span></span><b class="acp-total is-clear">${r.total}</b></button>`).join('')}</details>` : ''}
-    <details class="tr-card acp-how"><summary><span class="tr-eyebrow">How points work</span></summary>${ptLadderHtml(null)}</details>`;
+    <details class="tr-card acp-how"><summary><span class="tr-grow"><b>How points work</b></span><span class="acp-chev" aria-hidden="true">›</span></summary>${ptLadderHtml(null)}</details>`;
 }
 
 // The ladder as a path: each step, and where this person stands on it.
@@ -560,7 +565,7 @@ function ptPersonHtml(tm, s){
         ${acts ? `<span class="acp-acts">${acts}</span>` : ''}</span>${pts}</li>`;
   };
   const counted = s ? s.score.events.length : 0;
-  return `<button type="button" class="tr-crumb" data-pt-back>‹ ${ptFrom === 'everyone' ? 'Everyone' : 'To do'}</button>
+  return `<button type="button" class="tr-crumb" data-pt-back>${PT_BACK}${ptFrom === 'everyone' ? 'Everyone' : 'To do'}</button>
     <div class="tr-banner ${tone} acp-banner">
       <span class="tr-banner-k">${escapeHtml(name)} · ${escapeHtml(ptQLabel(ptQ()))}</span>
       <span class="tr-banner-big acp-big">${total} <small>point${total === 1 ? '' : 's'}</small></span>
@@ -599,7 +604,11 @@ function ptBodyHtml(){
   else if(PT_SUB_TITLES[ptPane]){
     const inner = ptPane === 'upload' ? ptUploadHtml() : ptPane === 'memos' ? (ptMemoDraft ? ptMemoFormHtml() : ptMemosHtml())
       : ptPane === 'add' ? ptAddHtml() : ptSettingsHtml();
-    body = `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-pane="todo">‹ Points</button><h2 class="acp-h1">${PT_SUB_TITLES[ptPane]}</h2></div>${inner}`;
+    body = `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-pane="todo">${PT_BACK}Points</button><h2 class="acp-h1">${PT_SUB_TITLES[ptPane]}</h2></div>${inner}`;
+  } else if(ptDetail){
+    // A person's page has its own way back: no Admin and Points title stacked over it.
+    const note = (ptHeadHtml().match(/<p class="acp-ro">[\s\S]*?<\/p>/) || [''])[0];
+    body = ptBoardHtml().replace('</button>', b => b + note);
   } else body = `${ptHeadHtml()}${ptBoardHtml()}`;
   return `<div class="acp-page">${banner}${body}</div>`;
 }
@@ -1033,12 +1042,12 @@ function ptEventRowHtml(tm, e, opts){
 
 function ptMemosHtml(){
   const list = ptMemosThisQuarter(), q = ptMemoSearch.toLowerCase();
-  const shown = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
-  const owed = ptTasks().length;
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Memos this quarter${list.length ? ` <span class="tr-count">${list.length}</span>` : ''}</h3>
-    <p class="acp-intro">One memo for every ladder step from 20. Writing one after the conversation closes the step. Download any memo for the HR folder.</p>
-    ${list.length > 5 ? `<div class="acp-find acp-find-in"><input type="search" placeholder="Find someone" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Find a memo by name"></div>` : ''}
-    ${shown.length ? shown.map(m => {
+  const found = list.filter(m => !q || APS.displayName(m.tmName).toLowerCase().includes(q));
+  // Someone who left: their memos are filed away under Left the team, kept
+  // and one tap to open (Tim, Dec 23 2026: "filed in some hidden way").
+  const isLeft = m => !ptOnTeam(m.tm, m.tmName);
+  const shown = found.filter(m => !isLeft(m)), left = found.filter(isLeft), here = list.filter(m => !isLeft(m)).length;
+  const row = m => {
       const ack = (PT_ACKS.find(a => a[0] === m.ack) || [0, 'No acknowledgment'])[1];
       return `<div class="acp-memo-row"><button type="button" class="tr-row" data-pt-memo-edit="${escapeHtml(m.id)}">
         <span class="acp-path-n ${m.at >= 50 ? 'is-high' : 'is-mid'}">${escapeHtml(m.at)}</span>
@@ -1046,10 +1055,17 @@ function ptMemosHtml(){
           <span class="tr-meta">${escapeHtml(ptDay(m.date))}${m.leader ? ` · ${escapeHtml(m.leader)}` : ''} · ${escapeHtml(ack)}${m.followUp ? ` · follow-up ${escapeHtml(ptDay(m.followUp))}` : ''}</span></span>
         <span class="acp-chev" aria-hidden="true">›</span></button>
         <button type="button" class="acp-link acp-dl" data-pt-memo-dl="${escapeHtml(m.id)}">Download for HR</button></div>`;
-    }).join('')
-      : `<p class="acp-empty">${list.length ? 'No memos match that name.' : `No memos yet this quarter.${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in To do.` : ''}`}</p>`}
+  };
+  const owed = ptTasks().length;
+  return `<section class="tr-card"><h3 class="tr-eyebrow">Memos this quarter${here ? ` <span class="tr-count">${here}</span>` : ''}</h3>
+    <p class="acp-intro">One memo for every ladder step from 20. Writing one after the conversation closes the step. Download any memo for the HR folder.</p>
+    ${list.length > 5 ? `<div class="acp-find acp-find-in"><input type="search" placeholder="Find someone" value="${escapeHtml(ptMemoSearch)}" data-pt-memo-search aria-label="Find a memo by name"></div>` : ''}
+    ${shown.length ? shown.map(row).join('')
+      : `<p class="acp-empty">${q && list.length ? (left.length ? 'Only under Left the team, below.' : 'No memos match that name.') : `${left.length ? 'No memos for anyone on the team this quarter.' : 'No memos yet this quarter.'}${owed ? ` ${owed} conversation${owed === 1 ? ' is' : 's are'} owed in To do.` : ''}`}</p>`}
     ${!list.length && owed ? '<div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-jump="tasks">See what’s owed</button></div>' : ''}
-  </section>`;
+  </section>
+  ${left.length ? `<details class="tr-card acp-left" ${q ? 'open' : ''}><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Kept for the HR folder.</span></summary>
+    ${left.map(row).join('')}</details>` : ''}`;
 }
 
 // A date as a tap target (Tim's iPad, Dec 8 2026: the bare date boxes ran
@@ -1075,7 +1091,7 @@ function ptMemoFormHtml(){
   const total = m ? m.total : s ? s.score.total : 0;
   const leaders = [...new Set([...ptLeaders(), ...(f.leader ? [f.leader] : [])])];
   const tone = d.at >= 50 ? 'is-bad' : 'is-warn';
-  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>‹ ${ptMemoBack ? 'Back' : 'Memos'}</button></div>
+  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>${PT_BACK}${ptMemoBack ? 'Back' : 'Memos'}</button></div>
   <div class="tr-banner ${tone} acp-banner"><span class="tr-banner-k">Step ${escapeHtml(d.at)} · ${d.existing ? 'Memo on file' : 'New memo'}</span>
     <span class="tr-banner-big acp-memo-title">${escapeHtml(t.title)}</span>
     <span class="tr-banner-sub">${escapeHtml(name)} · ${total} points this quarter · ${PT_STORE.name}</span></div>
@@ -1084,7 +1100,7 @@ function ptMemoFormHtml(){
     <div class="acp-dates">${ptDateHtml('data-pt-mf', 'date', f.date, 'Date of the conversation')}${ptDateHtml('data-pt-mf', 'followUp', f.followUp, 'Follow-up', {empty: 'None set', clear: true})}</div>
     ${d.at === 75 ? `<h3 class="tr-eyebrow acp-sub-eyebrow">The suspension</h3><div class="acp-dates">${ptDateHtml('data-pt-mf', 'susStart', f.susStart, 'Suspension start', {empty: 'Pick the first day'})}${ptDateHtml('data-pt-mf', 'susEnd', f.susEnd, 'Suspension end', {empty: 'Pick the last day', min: f.susStart})}</div>` : ''}
     <h3 class="tr-eyebrow acp-sub-eyebrow">Leader${f.leader ? '' : ' <span class="tr-count is-bad">needed</span>'}</h3>
-    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Settings).</p>'}
+    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Team and sign-in).</p>'}
   </section>
   <section class="tr-card acp-form">
     <label class="tr-field"><span class="tr-eyebrow">What was discussed</span><textarea class="tr-note-in" rows="5" data-pt-mf="notes" placeholder="What the leader said, what the team member said, anything they raised that is getting in the way.">${escapeHtml(f.notes)}</textarea></label>
@@ -1140,7 +1156,7 @@ function ptAddPoints(typed, date, type, note){
   if(!pointsRecords[q][tm]) pointsRecords[q][tm] = {tm, tmName: name, events: []};
   const at = new Date().toISOString();
   const e = {id: `${tm}_${date}_${type}_${Date.now().toString(36)}`, tm, tmName: pointsRecords[q][tm].tmName, date, type, status: 'confirmed',
-    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ' — send home immediately and message HR' : ''),
+    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ': send home immediately and message HR' : ''),
     note: String(note || '').trim(), source: 'manual', createdAt: at, by: typeof getInitials === 'function' ? getInitials() : ''};
   pointsRecords[q][tm].events.push(e);
   return '';
@@ -1187,7 +1203,7 @@ function ptCarryList(){
   const recs = (pointsRecords || {})[ptSettings().quarter] || {}, out = [];
   Object.values(recs).forEach(r => {
     const t = pointsTeam[r.tm] || {};
-    if(t.active === false || ptExcluded(r.tmName)) return;
+    if(!ptOnTeam(r.tm, r.tmName || t.name || r.tm) || ptExcluded(r.tmName)) return;
     const total = APS.scoreTM((r.events || []).filter(e => e.status === 'confirmed').map(e => Object.assign({}, e))).total;
     const carry = APS.carryover(total);
     if(carry > 0) out.push({tm: r.tm, tmName: r.tmName, total, carry});
@@ -1215,7 +1231,7 @@ function ptCloseQuarter(){
 function ptAddNames(){
   const roster = typeof fohRoster === 'object' ? [...new Set(Object.values(fohRoster).concat(Object.values(typeof bohRoster === 'object' ? bohRoster : {}))
     .flatMap(l => Array.isArray(l) ? l.map(p => p.name) : []))] : [];
-  return [...new Set([...ptKnownNames().map(APS.displayName), ...roster])].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  return [...new Set([...ptKnownNames().filter(n => ptOnTeam(ptKeyFor(n), n)).map(APS.displayName), ...roster])].filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 // The names under the find box: up to eight that match, the typed name last.
 function ptAddWhoRows(){
@@ -1265,6 +1281,13 @@ function ptSettingsHtml(){
   const recsN = Object.keys((pointsRecords || {}).TEST || {}).length, upsN = pointsUploads.filter(u => u.quarter === 'TEST').length;
   const sw = (r, what, on, label) => `<label class="acp-sw"><input type="checkbox" data-pt-team="${what}" data-pt-tm="${escapeHtml(r.tm)}" ${on ? 'checked' : ''} aria-label="${escapeHtml(APS.displayName(r.name))} ${label.toLowerCase()}"><i aria-hidden="true"></i><span>${label}</span></label>`;
   const lang = (r, v, label) => `<button type="button" class="acp-lang-b ${r.lang === v ? 'is-on' : ''}" aria-pressed="${r.lang === v}" ${r.lang === v ? '' : `data-pt-team-lang="${escapeHtml(r.tm)}" data-pt-to="${v}"`}>${label}</button>`;
+  const person = r => `<div class="acp-person ${r.active ? '' : 'is-off'}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
+        <b class="tr-name tr-grow">${escapeHtml(APS.displayName(r.name))}</b>
+        <span class="acp-person-ctl">${sw(r, 'active', r.active, 'Active')}${sw(r, 'scored', !r.excluded, 'Scored')}
+          <span class="acp-lang" role="group" aria-label="Messages in">${lang(r, 'en', 'EN')}${lang(r, 'es', 'ES')}</span></span></div>`;
+  // Someone turned off here stays in sight, so a slip can be turned back on.
+  const isLeft = r => r.active && !ptOnTeam(r.tm, r.name);
+  const here = roster.filter(r => !isLeft(r)), left = roster.filter(isLeft);
   return `
     <section class="tr-card acp-form"><h3 class="tr-eyebrow">Rules the system applies</h3>
       ${num('breakMinutes', 'Break length', 'Minutes')}${num('graceMinutes', 'Break grace', 'Minutes, leaders only')}${num('clockGraceMinutes', 'Clock-in grace', 'Minutes, leaders only')}${num('extendedHours', 'Extended shift', 'Hours past scheduled', 0.5)}
@@ -1273,14 +1296,12 @@ function ptSettingsHtml(){
       <p class="acp-intro acp-pad">A clock-in within the clock-in grace counts as on time; later is a tardy. A break up to its length plus the break grace is on time. Team members are never shown either grace. New rules apply to reports added from now on.</p>
       <div class="acp-foot"><button type="button" class="tr-btn is-quiet" data-pt-rules-save>Save rules</button></div>
     </section>
-    <section class="tr-card"><h3 class="tr-eyebrow">Team roster${roster.length ? ` <span class="tr-count">${roster.length}</span>` : ''}</h3>
-      <p class="acp-intro">Names come from the punch reports. Turn off Active for anyone who left, so they’re left out of carryover. Leaders on the leader list aren’t scored unless you turn Scored back on.</p>
-      ${roster.length ? roster.map(r => `<div class="acp-person ${r.active ? '' : 'is-off'}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span>
-        <b class="tr-name tr-grow">${escapeHtml(APS.displayName(r.name))}</b>
-        <span class="acp-person-ctl">${sw(r, 'active', r.active, 'Active')}${sw(r, 'scored', !r.excluded, 'Scored')}
-          <span class="acp-lang" role="group" aria-label="Messages in">${lang(r, 'en', 'EN')}${lang(r, 'es', 'ES')}</span></span></div>`).join('')
-        : '<p class="acp-empty">The roster fills in from the first punch report.</p>'}
+    <section class="tr-card"><h3 class="tr-eyebrow">Team roster${here.length ? ` <span class="tr-count">${here.length}</span>` : ''}</h3>
+      <p class="acp-intro">Names come from the punch reports. Anyone off the clock-in PIN list is under Left the team and carries nothing over; turn off Active to do the same by hand. Leaders on the leader list aren’t scored unless you turn Scored back on.</p>
+      ${here.length ? here.map(person).join('') : roster.length ? '' : '<p class="acp-empty">The roster fills in from the first punch report.</p>'}
     </section>
+    ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept.</span></summary>
+      ${left.map(person).join('')}</details>` : ''}
     <section class="tr-card acp-form"><h3 class="tr-eyebrow">Test run${s.testMode ? ' <span class="tr-count is-warn">on</span>' : ''}</h3>
       <p class="acp-intro">A test run scores into a sandbox instead of the real quarter, with no date limit, so you can add an older report and walk the whole flow. Ending it deletes everything from the test; roster changes are kept.</p>
       ${ptConfirm === 'test' ? `<div class="acp-confirm"><p>This deletes <b>${recsN} test record${recsN === 1 ? '' : 's'}</b> and ${upsN} test upload${upsN === 1 ? '' : 's'}. The real quarter (${escapeHtml(ptQLabel(s.quarter))}) is untouched.</p>

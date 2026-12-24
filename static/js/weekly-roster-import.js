@@ -485,7 +485,7 @@ function createWeeklyImportPreviewModal(){
         <div class="rv-days" id="weeklyImportDayTabs" role="tablist"></div>
         <div id="weeklyImportUnrecognizedWarning" class="rv-note" style="display:none;"></div>
         <div id="weeklyImportDayContent" class="rv-day-body"></div>
-        <button id="btnConfirmWeeklyImport" class="btn btn-primary">Confirm & Save Whole Week</button>
+        <button id="btnConfirmWeeklyImport" class="btn btn-primary">Confirm and save the week</button>
         <button id="btnCancelWeeklyImport" class="btn btn-ghost">Skip this week (don’t apply)</button>
         <button id="btnSkipAllWeeklyImport" class="btn btn-ghost" hidden></button>
       </div>
@@ -577,7 +577,7 @@ function wriBarHtml(mins){
 }
 
 function wriRowHtml(r){
-  const tags = (r.leader ? '<i class="rv-tag">Team Leader</i>' : '') + (r.training ? '<i class="rv-tag">In training</i>' : '');
+  const tags = (r.leader ? '<i class="rv-tag">Team Lead</i>' : '') + (r.training ? '<i class="rv-tag">In training</i>' : '');
   const flag = r.kind !== 'same' ? `<i class="rv-flag is-${r.kind}">${RV_KIND[r.kind]}</i>` : '';
   return `<div class="rv-row${r.kind !== 'same' ? ' is-' + r.kind : ''}">` +
     `<span class="rv-ini" aria-hidden="true">${escapeHtml(wriInitials(r.name))}</span>` +
@@ -625,7 +625,7 @@ function showWeeklyImportPreview(){
   const rangeLabel = weekDays.length ? `${weekDays[0].label} – ${weekDays[weekDays.length-1].label}` : '';
   document.getElementById('weeklyImportWeekLabel').textContent = weeklyImportFileStart
     ? `Applying to: ${rangeLabel} (dates from ${/^HotSchedules_Sync_/.test(weeklyImportPendingFile || '') ? 'HotSchedules' : weeklyRosterStartFromFileName(weeklyImportPendingFile) ? 'the file name' : 'the file'})`
-    : `Applying to: ${weeklyImportOffset === 0 ? 'This Week' : 'Next Week'} (${rangeLabel}) — the file name has no dates`;
+    : `Applying to: ${weeklyImportOffset === 0 ? 'This Week' : 'Next Week'} (${rangeLabel}): the file name has no dates`;
   // No dates in the file name: let the leader pick the week here.
   let weekPick = document.getElementById('weeklyImportWeekPick');
   if(!weekPick){
@@ -676,7 +676,7 @@ function showWeeklyImportPreview(){
   if(weeklyImportShiftList){
     // A row a shift: say where Front / Kitchen and the rest came from, and the file's notes.
     const notes = weeklyImportShiftList.notes || [];
-    parts.push(`<b>This file has a row a shift, with no Schedule or Job.</b> Front or Kitchen, Team Leader and In training come from each person’s latest days on the rosters. Truck time isn’t in it: a truck shift shows as time on the floor.` +
+    parts.push(`<b>This file has a row a shift, with no Schedule or Job.</b> Front or Kitchen, Team Lead and In training come from each person’s latest days on the rosters. Truck time isn’t in it: a truck shift shows as time on the floor.` +
       (notes.length ? `<div class="wi-notes">Notes in the file: ${notes.slice(0, 6).map(n => escapeHtml(`${n.name} (${n.day}): ${n.note}`)).join('; ')}${notes.length > 6 ? `, +${notes.length - 6} more` : ''}</div>` : ''));
   }
   if(trainees.length){
@@ -736,6 +736,6 @@ async function confirmWeeklyImport(){
   renderAllDayparts();
   updateSelectedDayInfo('daySelect', 'daySelectedInfo');
   renderDataUploads();
-  showToast(changesNow ? `✓ Roster saved · ${changesNow} shift change${changesNow === 1 ? '' : 's'}` : '✓ Weekly Roster Imported!');
+  showToast(changesNow ? `Roster saved · ${changesNow} shift change${changesNow === 1 ? '' : 's'}` : 'Weekly roster imported');
   if(typeof duRosterNext === 'function') duRosterNext();
 }

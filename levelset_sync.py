@@ -213,15 +213,15 @@ def fetch_area(token, area, get=requests.get):
     except requests.RequestException as e:
         raise LevelsetError(f'Couldn’t reach Levelset ({type(e).__name__}).')
     if res.status_code in (401, 403, 404):
-        raise LevelsetError('Levelset refused the share code — make a new share link in Levelset and update it.')
+        raise LevelsetError('Levelset refused the share code. Make a new share link in Levelset and update it.')
     if res.status_code != 200:
         raise LevelsetError(f'Levelset answered {res.status_code} for {area}.')
     try:
         body = res.json()
     except ValueError:
-        raise LevelsetError('Levelset sent something that isn’t ratings data — its page may have changed.')
+        raise LevelsetError('Levelset sent something that isn’t ratings data. Its page may have changed.')
     if not isinstance(body, dict) or not body.get('success') or not isinstance(body.get('data'), list):
-        raise LevelsetError('Levelset’s ratings data looks different than expected — use the PDF upload for now.')
+        raise LevelsetError('Levelset’s ratings data looks different than expected. Use the PDF upload for now.')
     return body['data']
 
 
@@ -245,8 +245,8 @@ def fetch_ratings(token, get=requests.get):
             fields['noteLike'][k] = fields['noteLike'].get(k, 0) + n
         per_area[area] = {'people': len(body['data']), 'ratings': len(found), 'expected': expected}
         if expected and len(found) < expected:
-            warnings.append(f'Levelset listed {expected} {area} ratings from the last 90 days but sent {len(found)} — '
-                            f'if a score looks off, upload the {area} PDF for those dates.')
+            warnings.append(f'Levelset listed {expected} {area} ratings from the last 90 days but sent {len(found)}. '
+                            f'If a score looks off, upload the {area} PDF for those dates.')
     today = datetime.now(STORE_TZ).date()
     start = today.fromordinal(today.toordinal() - (WINDOW_DAYS - 1))
     # Each side Levelset answered for counts as checked for the whole window

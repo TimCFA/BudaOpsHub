@@ -14,7 +14,7 @@ import threading
 import time
 import unicodedata
 
-from flask import Flask, Response, request, jsonify, send_file, session, redirect
+from flask import Flask, Response, g as _this_call, request, jsonify, send_file, session, redirect
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import firebase_admin
@@ -163,7 +163,7 @@ STATE_SECTIONS = {
     'setups': ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
                'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
     'history': ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
-    'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
+    'waste': ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut', 'wasteRemoved'],
     'ops': ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',
             'fohLeaderTransitionChecked', 'fohLeaderTransitionDate', 'zoneChecklistState',
             'numbersData'],
@@ -930,7 +930,7 @@ PAGE_PATHS = (
     '/numbers/forecast', '/numbers/cem', '/experience/gx', '/experience/tx',
     '/experience/lx', '/celebrate', '/our-why', '/manage', '/hub', '/pea', '/talent', '/talent/newhires', '/talent/trials',
     '/talent/guides',
-    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund', '/admin/onboarding',
+    '/schedule/build', '/lists/hospitality', '/leaderboards', '/vendors', '/admin', '/admin/points', '/admin/change-fund', '/admin/onboarding', '/admin/pay-scale',
     '/needs-you',
 )
 
@@ -1444,7 +1444,7 @@ OPEN_API = {'/api/manager/login', '/api/manager/logout', '/api/manager/status', 
             '/api/state/load', '/api/state/sync', '/api/state/patch', '/api/state/save', '/api/firebase/write',
             '/api/health/visit',   # Manage → Health's note of a visit's load time: written, never read back
             '/api/health/stuck',   # a page that stopped taking taps says so (stuck-check.js): written, never read back
-            '/api/setup-feed', '/api/briefing',   # read by token, never by a phone (_feed_token_matches)
+            '/api/setup-feed', '/api/briefing', '/api/audit',   # read by token, never by a phone (_feed_token_matches)
             '/api/forms/submit'}   # the Applicant Questionnaire (/apply) needs no sign-in; every other form still does (forms_api.py)
 OPEN_VERSION_SUFFIX = '~open'   # the cut-down copy's version, so a sign-in hears the whole section
 
@@ -1824,11 +1824,11 @@ def accounts_pins():
             skipped.append(f'{name}: the PIN isn’t 6 digits')
         elif role == 'director':
             directors += 1
-            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Our Team')
+            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Profiles')
         elif role not in TEAM_ROLES:
             skipped.append(f'{name}: role “{r.get("role")}” isn’t one of Team Member, Trainer, Team Lead, Admin Team')
         elif _turnover_key(name) in left:
-            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Our Team to bring them back')
+            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Profiles to bring them back')
         elif pin in seen:
             skipped.append(f'{name}: the same PIN as someone else in the list')
         elif _team_pin_key(pin, salt) not in before and is_manage_pin(pin):   # one already on the list was checked when added
@@ -1890,6 +1890,23 @@ def _profiles_all():
 
 def _profiles_changed():
     _profiles_cache.update(data=None, at=0.0)
+    _training_now_cache.update(data=None, at=0.0)
+
+_turnover_kept = {'data': None, 'at': 0.0, 'src': None}
+
+def _turnover_all():
+    """The departure log, for the pages that only read it (who is in
+    training). Kept like _profiles_all, dropped when it is written here.
+    Treat it as read-only."""
+    got, at = _turnover_kept['data'], _turnover_kept['at']
+    if got is None or time.monotonic() - at > PROFILES_CACHE_SECONDS or _turnover_kept['src'] is not db.reference:
+        got = db.reference(TURNOVER_PATH).get()
+        got = got if isinstance(got, dict) else {}
+        _turnover_kept.update(data=got, at=time.monotonic(), src=db.reference)
+    return got
+
+def _turnover_changed():
+    _turnover_kept.update(data=None, at=0.0)
     _training_now_cache.update(data=None, at=0.0)
 PROFILE_DATES = ('permitExpires', 'hireDate', 'birthday')
 _turnover_lock = threading.Lock()
@@ -1985,6 +2002,7 @@ def _turnover_after_pins(before, after, source, directors=None):
                 departures[secrets.token_hex(6)] = {'name': v.get('name'), 'role': v.get('role') or 'member', 'status': 'pending',
                                                     'source': source, 'noticed': today, 'at': int(time.time())}
             ref.set({'counts': counts, 'departures': departures, 'hires': hires})
+            _turnover_changed()
         if left or joined:
             print(f"[TEAM] {len(new) + directors} on the team; {len(left)} left, {len(joined)} joined")
     except Exception as e:
@@ -2065,6 +2083,7 @@ def _departures_sweep(data):
                 d['pin'] = stash
         fresh['departures'] = departures
         ref.set(fresh)
+        _turnover_changed()
     if changed:
         print('[TEAM] a last day passed; their PIN is off the list')
         _auth_changed()                    # their sign-ins end now
@@ -2212,8 +2231,9 @@ def team_profiles():
 # owner reads and writes it; never the Admin Team, the shared manager PIN or
 # the person themselves. Kept under its own path, never in teamProfiles (which
 # goes to the Admin Team with the headcount) and never a saved-state section.
-PAY_PATH = 'secure/payRates'      # {profileKey: {entryId: {name, cents, effective, reason, note, by, at}}}
-PAY_REASONS = ('Hired', 'Raise', 'Certified', 'Promotion', 'Correction', 'Other')
+PAY_PATH = 'secure/payRates'      # {profileKey: {entryId: {name, cents, effective, reason, note, by, at, line, step, scale, review, passed}}}
+PAY_SCALE_PATH = 'secure/payScale'   # {rates: {line: {start, cert}}, by, at, periods: {start, days}}: pay_scale.py
+PAY_REASONS = ('Hired', 'Raise', 'Certified', 'Certification removed', 'Promotion', 'Pay scale', 'Correction', 'Other')
 PAY_MAX_CENTS = 20000             # $200.00 an hour: anything above is a typo
 
 
@@ -2227,8 +2247,12 @@ def _pay_access():
 
 
 def _pay_entries(name):
-    raw = db.reference(f'{PAY_PATH}/{_profile_key(name)}').get() or {}
-    out = [dict({k: v for k, v in e.items() if k in ('cents', 'effective', 'reason', 'note', 'by', 'at')}, id=i)
+    return _pay_sorted(db.reference(f'{PAY_PATH}/{_profile_key(name)}').get())
+
+
+def _pay_sorted(raw):
+    raw = raw if isinstance(raw, dict) else {}
+    out = [dict({k: v for k, v in e.items() if k in ('cents', 'effective', 'reason', 'note', 'by', 'at', 'line', 'step', 'scale', 'review', 'passed')}, id=i)
            for i, e in raw.items() if isinstance(e, dict) and isinstance(e.get('cents'), int)]
     # Newest effective date first; the same day, the later entry first.
     out.sort(key=lambda e: (str(e.get('effective') or ''), int(e.get('at') or 0)), reverse=True)
@@ -2280,11 +2304,185 @@ def team_pay():
                    'by': str(user.get('name') or 'Director').strip()[:80], 'at': int(time.time())}
             if note:
                 rec['note'] = note
+            rec.update(_pay_line(body.get('line'), body.get('step'), db.reference(PAY_SCALE_PATH).get()))
+            rec.update(_pay_passed(name, reason, effective, body.get('passed')))
             db.reference(base).update({f'{int(time.time() * 1000):x}{secrets.token_hex(3)}': rec})
             print('[PAY] entry saved')
     entries = _pay_entries(name)
+    try:
+        entries = _pay_cleared(entries, forms_api.cleared_reviews())
+    except Exception as e:
+        print(f'[PAY] reviews not read: {type(e).__name__}')
     now, ahead = _pay_current(entries, _turnover_today())
-    resp = jsonify({'entries': entries, 'current': now, 'next': ahead, 'reasons': list(PAY_REASONS)})
+    out = {'today': _turnover_today(), 'entries': entries, 'current': now, 'next': ahead, 'reasons': list(PAY_REASONS)}
+    try:
+        out['scale'] = _pay_against_scale(only=name)
+    except Exception as e:             # the rate on file still shows
+        print(f'[PAY] scale not read: {type(e).__name__}')
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+# ===== THE PAY SCALE (Tim, Dec 23 2026: "automatically input instead of
+# manually inputting all those"; he picked "Fill everyone once, then
+# suggest") =====
+# The rules are pay_scale.py's, the page Admin -> Pay Scale
+# (static/js/pay-scale.js). The same people as a pay rate (_pay_access), and
+# nothing is written until a director saves the list they checked.
+import pay_scale
+
+
+PAY_CERT_DAYS = 120      # how long a passed certification stays on the page's own list
+
+
+def _pay_line(line, step, kept):
+    """What an entry keeps of the scale: the line, the step and the scale's
+    figure that day, so a later level or scale change can be told."""
+    rate = (((kept or {}).get('rates') or {}).get(line) or {}).get(step) if line in pay_scale.LINE_IDS and step in pay_scale.STEPS else None
+    return {'line': line, 'step': step, 'scale': rate} if rate else {}
+
+
+def _pay_review(name, reviews=None):
+    """Their latest passed Certification Review, or None."""
+    key = _turnover_key(name)
+    return next((r for r in (forms_api.cleared_reviews() if reviews is None else reviews) if _turnover_key(r['name']) == key), None)
+
+
+def _pay_passed(name, reason, effective, typed=''):
+    """What a Certified entry keeps of the day they passed: the review's id
+    (the day itself stays on the review, forms_api.cleared_on), or the day a
+    director types when they passed outside the hub."""
+    if reason != 'Certified':
+        return {}
+    review = _pay_review(name)
+    if review and effective >= review['clearedOn']:
+        return {'review': review['id']}
+    typed = str(typed or '').strip()
+    return {'passed': typed} if re.fullmatch(r'\d{4}-\d{2}-\d{2}', typed) else {}
+
+
+def _pay_cleared(entries, reviews):
+    """Each entry with `cleared`, the day they passed, read from its review."""
+    days = {r['id']: r['clearedOn'] for r in reviews}
+    return [dict(e, cleared=days.get(e.get('review')) or e.get('passed') or '') for e in entries]
+
+
+def _pay_against_scale(only=None):
+    """{rates, by, at, people, offScale}: everyone on the team (or `only` one
+    person) against the scale."""
+    import team_extras as te
+    paths = (PAY_SCALE_PATH, te.LEVELS_PATH, f'{PAY_PATH}/{_profile_key(only)}' if only else PAY_PATH)
+    kept, levels, pay = _firebase_get_all(*paths)
+    kept, levels = kept if isinstance(kept, dict) else {}, levels if isinstance(levels, dict) else {}
+    pay = {_profile_key(only): pay} if only else (pay if isinstance(pay, dict) else {})
+    rates = kept.get('rates') or None
+    profiles = _profiles_all()
+    _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
+    gone = {_turnover_key(n) for n in _left_team(profiles, rosters, _turnover_today())}
+    certs = {_profile_key(c['name']): c['level'] for c in forms_api.certs_waiting('director') or []}
+    reviews, today = forms_api.cleared_reviews(), _turnover_today()
+    periods = kept.get('periods') if isinstance(kept.get('periods'), dict) else dict(pay_scale.PAY_PERIODS)
+    people, off, done = [], [], set()
+    for p in _pass_people():
+        key = _profile_key(p['name'])
+        if key in done or (only and key != _profile_key(only)) or _turnover_key(p['name']) in gone:
+            continue
+        done.add(key)
+        rec = levels.get(key) if isinstance(levels.get(key), dict) else {}
+        level, passed = te.level_of(rec, p.get('role')), certs.get(key)
+        # The pay step comes before the approval that sets the level: a passed review counts already.
+        cert = bool(passed in te.LEVEL_IDS and level in te.LEVEL_IDS and te.LEVEL_IDS.index(passed) > te.LEVEL_IDS.index(level))
+        level = passed if cert else level
+        prof = profiles.get(key) if isinstance(profiles.get(key), dict) else {}
+        seen = pay_scale.on_rosters(p['name'], prof.get('scheduleName'), rosters)
+        got = pay_scale.person(p['name'], level, _pay_sorted(pay.get(key)), seen, rates, level_at=rec.get('at') or 0, cert=cert)
+        if got:
+            review = _pay_review(p['name'], reviews) if got['reason'] == 'Certified' else None
+            cleared = (review or {}).get('clearedOn') or ''
+            people.append(dict(got, levelLabel=te.LEVEL_LABEL.get(level, ''), cleared=cleared,
+                               # Certified in the middle of a pay period, paid it from the next.
+                               starts=pay_scale.next_period(periods, cleared or today)))
+        else:
+            off.append(p['name'])
+    people.sort(key=lambda p: _turnover_key(p['name']))
+    certified = []
+    for r in reviews if not only else []:
+        key = _profile_key(r['name'])
+        if key not in done or r['clearedOn'] < (datetime.now(levelset_sync.STORE_TZ).date() - timedelta(days=PAY_CERT_DAYS)).isoformat():
+            continue
+        mine = [e for e in _pay_sorted(pay.get(key)) if e.get('reason') == 'Certified']
+        e = next((e for e in mine if e.get('review') == r['id']), None) or next((e for e in mine if not e.get('review') and str(e.get('effective') or '') >= r['clearedOn']), None)
+        certified.append({'name': r['name'], 'levelLabel': te.LEVEL_LABEL.get(r['level'], ''), 'cleared': r['clearedOn'], 'effective': (e or {}).get('effective') or ''})
+    return {'periods': periods, 'certified': certified, 'rates': rates, 'by': kept.get('by') or '', 'at': kept.get('at') or 0, 'people': people,
+            'offScale': sorted(off, key=_turnover_key), 'lines': [{'id': k, 'label': v} for k, v in pay_scale.LINES]}
+
+
+def _pay_fill(body, by):
+    """Save the checked list in one write. Someone whose rate changed since the
+    page was read is left alone and named."""
+    effective = str(body.get('effective') or '').strip()
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', effective):
+        raise ValueError('When do the rates start?')
+    rows = [r for r in body['fill'] if isinstance(r, dict)][:400] if isinstance(body.get('fill'), list) else []
+    if not rows:
+        raise ValueError('Nobody is ticked.')
+    now = _pay_against_scale()
+    if not now['rates']:
+        raise ValueError('Put the pay scale in first.')
+    here = {_turnover_key(p['name']): p for p in now['people']}
+    changes, skipped, at = {}, [], int(time.time())
+    for r in rows:
+        p = here.get(_turnover_key(r.get('name')))
+        if not p:
+            raise ValueError(f'{str(r.get("name") or "Someone")[:80]} isn\u2019t on the team list.')
+        line = str(r.get('line') or '')
+        if line not in pay_scale.LINE_IDS or pay_scale.split_line(line)['kind'] != p['kind']:
+            raise ValueError(f'{p["name"]}: pick Front or Kitchen, and open or limited.')
+        cents = pay_scale.cents(r.get('rate'), PAY_MAX_CENTS)
+        if cents is None:
+            raise ValueError(f'{p["name"]}: the rate as dollars an hour, like 15.50.')
+        starts = str(r.get('effective') or effective).strip()       # a certified person's own date
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', starts):
+            raise ValueError(f'{p["name"]}: when does the new rate start?')
+        if p['last'] != str(r.get('last') or ''):
+            skipped.append(p['name'])
+            continue
+        changes[f'{_profile_key(p["name"])}/{int(time.time() * 1000):x}{secrets.token_hex(3)}'] = dict(
+            {'name': p['name'], 'cents': cents, 'effective': starts, 'reason': p['reason'], 'by': by, 'at': at},
+            **_pay_line(line, p['step'], now), **_pay_passed(p['name'], p['reason'], starts))
+    if changes:
+        db.reference(PAY_PATH).update(changes)     # one write: all of them or none
+    print(f'[PAY] filled from the scale: {len(changes)}')
+    return {'saved': len(changes), 'skipped': skipped}
+
+
+@app.route('/api/team/pay-scale', methods=['GET', 'POST'])
+def team_pay_scale():
+    """GET: the scale and everyone against it. POST {rates: {line: {start,
+    cert}}} keeps a scale; POST {periods: {start, days}} when pay periods
+    start; POST {fill: [{name, line, rate, last, effective}], effective} saves
+    the list."""
+    if not _pay_access():
+        return jsonify({'error': 'Directors only.'}), 403
+    did = {}
+    if request.method == 'POST':
+        body = request.get_json(silent=True) or {}
+        user = session.get('user') if isinstance(session.get('user'), dict) else {}
+        by = str(user.get('name') or 'Director').strip()[:80]
+        try:
+            if 'fill' in body:
+                did = _pay_fill(body, by)
+            elif 'periods' in body:
+                db.reference(PAY_SCALE_PATH).update({'periods': pay_scale.clean_periods(body['periods'])})
+                print('[PAY] pay periods saved')
+            else:
+                rates = pay_scale.clean_scale(body.get('rates'), PAY_MAX_CENTS)
+                db.reference(PAY_SCALE_PATH).update({'rates': rates, 'by': by, 'at': int(time.time())})
+                print('[PAY] scale saved')
+        except ValueError as e:
+            return jsonify({'error': str(e)}), 400
+    resp = jsonify(dict(_pay_against_scale(), today=_turnover_today(), **did))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -2600,6 +2798,7 @@ def team_departures():
             departures[did or secrets.token_hex(6)] = rec
         data['departures'] = departures
         ref.set(data)
+        _turnover_changed()
     if pins_changed:
         _auth_changed()                    # their sign-ins end now
     resp = jsonify(dict(_turnover_out(), success=True))
@@ -2831,7 +3030,7 @@ def reports_parse():
     if not session.get('manager'):
         return jsonify({'error': 'Manager sign-in required'}), 403
     if request.content_length and request.content_length > REPORT_MAX_BYTES:
-        return jsonify({'error': 'That file is over 40 MB — upload the reports one at a time.'}), 413
+        return jsonify({'error': 'That file is over 40 MB. Upload the reports one at a time.'}), 413
     upload = request.files.get('file')
     if not upload or not upload.filename:
         return jsonify({'error': 'No file uploaded'}), 400
@@ -3217,6 +3416,49 @@ def pea_notes_latest():
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
+# The PEA scores board (Tim, Dec 23 2026: "Build it as mocked up"; pea_scores.py):
+# People / Position / Leaders as Levelset's own board shows them, for whoever
+# opens the PEAs page (Trainers and up). Leaders for Team Leads and up, as
+# Raters; a director's PEAs given show to directors only (Raters' rule, Dec
+# 19 2026). No notes here: a tap reads /api/pea/history, My PEAs' rule. The
+# saved ratings and Levelset's live read (kept 90 s); nothing stored.
+import pea_scores
+
+@app.route('/api/pea/scores')
+def pea_scores_get():
+    if not _signed_in_by_name():
+        return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
+    if not _trainer_or_up():
+        return jsonify({'error': 'The store’s PEAs are for Trainers and up.'}), 403
+    me = _seen_me() or {}
+    live = []
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, _, _ = _pea_board_ratings(token)
+            live = got or []
+        except Exception as e:
+            print(f'[PEA SCORES] Levelset not read: {type(e).__name__}')
+    pea = (_read_sections() or {}).get('pea') or {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    rows = pea_scores.gather(pea, live)
+    team = _pea_on_team(rows, aliases)
+    # Under View as, the role viewed (a look only: never more than the viewer's own).
+    raters = me.get('role') in ('lead', 'admin', 'director') if me.get('seen') else _lead_or_up()
+    # A director by name; the shared manager PIN ('manager') is not (Raters' rule).
+    director = me.get('role') == 'director'
+    hidden = set()
+    if raters and not director:
+        leaders = sorted({r['leader'] for r in rows if r['leader']})
+        hidden = pea_mine.on_team(leaders, sorted(_director_names()), aliases) or set()
+    out = pea_scores.board(pea, live, today=datetime.now(levelset_sync.STORE_TZ).date(), team=team,
+                           raters=raters, hidden_raters=hidden)
+    if token:
+        out['levelsetUrl'] = f'https://app.levelset.io/public/positional-excellence/{token}'
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 NEW_HIRE_DAYS = 30
 
 NEW_HIRE_HOME_DAYS = 60   # Home's "new hires on today" line; the New Hires page's window (trainee_hours.TRAINEE_DAYS)
@@ -3253,6 +3495,24 @@ def new_hire_days(profiles, today, days=NEW_HIRE_DAYS):
 TRAINING_NOW_SECONDS = 120
 _training_now_cache = {'data': None, 'at': 0.0, 'day': None}
 
+def _left_team(profiles, rosters, today):
+    """Everyone new who has left, as Profiles and the schedule spell them
+    (Tim, Dec 22 2026: "if we offboard somebody, its not removing them from
+    the new hires list"): a logged departure past its last day, or off the
+    PIN list and still waiting to be explained. Someone who gave notice stays
+    through their last day; a PIN put on file since brings them back
+    (_departed). A log that can't be read hides nobody."""
+    try:
+        data = _turnover_all()
+        pins = _auth_lists().get('pins') or {}
+        gone = [d['name'] for d in _departed(data, pins).values() if d['lastDay'] < today]
+        gone += [d['name'] for d in (data.get('departures') or {}).values()
+                 if isinstance(d, dict) and d.get('status') == 'pending' and d.get('name') and not _pins_of(pins, d['name'])]
+        return trainee_hours.left_names(gone, profiles, rosters, [v.get('name') for v in pins.values() if isinstance(v, dict)])
+    except Exception as e:
+        print(f'[NEW HIRES] departures not read: {type(e).__name__}')
+        return []
+
 def _training_now(today=None):
     """{people: [{name, day, side}], off: [names], plan: [...], firstWeeks: [{name, weeks}]}."""
     today = today or _turnover_today()
@@ -3262,11 +3522,14 @@ def _training_now(today=None):
         return c['data']
     profiles = _profiles_all()
     people, plan, firsts = None, [], []
+    left = []
     try:
-        if _ensure_cache():
-            set_ups, rosters, history = _trainee_hours_live()
+        ready = _ensure_cache()
+        set_ups, rosters, history = _trainee_hours_live() if ready else ({}, {}, {})
+        left = _left_team(profiles, rosters, today)
+        if ready:
             people = trainee_hours.report(profiles, set_ups, rosters, history, _trainee_hours_kept(), today,
-                                          plans=_trainee_plans())['people']
+                                          plans=_trainee_plans(), left=left)['people']
             plan = trainee_hours.plans_ahead(people, today)
             # When each position's first week ends: a trainer after it isn't asked for.
             firsts = [{'name': p['name'], 'weeks': p['firstWeeks']} for p in people if p.get('firstWeeks')]
@@ -3275,8 +3538,8 @@ def _training_now(today=None):
         people, plan, firsts = None, [], []
     if people is None:          # the saved state isn't read yet: hire dates, as before
         people = [p for p in new_hire_days(profiles, today, NEW_HIRE_HOME_DAYS)
-                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {})]
-    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles), today), plan=plan, firstWeeks=firsts)
+                  if trainee_hours.in_training(onboarding.find(profiles, p['name'])[1] or {}) and p['name'] not in left]
+    data = dict(onboarding.training_view(people, trainee_hours.training_off(profiles) + left, today), plan=plan, firstWeeks=firsts)
     c.update(data=data, at=time.monotonic(), day=today, src=db.reference)   # src: a test's database is its own
     return data
 
@@ -3336,6 +3599,44 @@ def _onboarding_waiting():
     return onboarding.waiting(turnover.get('hires') or {}, pins, _profiles_all(), rosters, _turnover_today(),
                               _profile_key, left=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)])
 
+# The checklist (Tim, Dec 21 2026; onboarding.CHECKLIST): ticks only, one
+# record a person, for those who keep the people records (`_turnover_access`:
+# directors, the manager PIN, the Admin Team; not a Talent Leader, whose area
+# leaves paperwork and permits out). No document or number is ever kept.
+CHECKLIST_PATH = 'secure/onboardingChecklist'   # {profile key: {ticks: {id: {by, at}}, sizes, completeAt}}
+
+def _onboarding_checklist():
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    records = db.reference(CHECKLIST_PATH).get() or {}
+    return onboarding.checklist_people(pins, _profiles_all(), records, _turnover_today(), _profile_key,
+                                       outside=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)],
+                                       now=int(time.time()), goals=_goals_written())
+
+def _goals_written():
+    """{profile key: True} for everyone who has written career goals on
+    their profile (team_extras GOALS_PATH). Only that they have: the words
+    stay on the profile."""
+    goals = db.reference(team_extras.GOALS_PATH).get() or {}
+    return {k: True for k, v in goals.items() if isinstance(v, dict) and str(v.get('text') or '').strip()} if isinstance(goals, dict) else {}
+
+def _onboarding_check_post(body, by):
+    """{name, tick, on} or {name, sizes}: one change to one person's checklist."""
+    pins = db.reference(TEAM_PINS_PATH).get() or {}
+    listed = {_turnover_key(v.get('name')): v['name'] for v in pins.values() if isinstance(v, dict) and v.get('name')}
+    name = listed.get(_turnover_key(body.get('name')))
+    if not name:
+        raise ValueError(f'{body.get("name") or "Someone"} isn’t on the PIN list.')
+    key = _profile_key(name)
+    ref = db.reference(f'{CHECKLIST_PATH}/{key}')
+    now = int(time.time())
+    goals = bool(_goals_written().get(key))
+    if 'sizes' in body:
+        rec = onboarding.set_sizes(ref.get(), body.get('sizes'), by, now, goals)
+    else:
+        rec = onboarding.tick(ref.get(), str(body.get('tick') or ''), bool(body.get('on')), by, now, goals)
+    ref.set(rec)
+    print('[ONBOARDING] checklist: 1')
+
 @app.route('/api/team/onboarding', methods=['GET', 'POST'])
 def team_onboarding():
     """GET: {waiting: [...], people: [{name, side}] (the schedule's names)}.
@@ -3347,6 +3648,18 @@ def team_onboarding():
     by = str((session.get('user') or {}).get('name') or ('Director' if session.get('manager') else '')).strip()[:80]
     if request.method == 'POST':
         body = request.get_json(silent=True) or {}
+        if 'tick' in body or 'sizes' in body:
+            if not _turnover_access():
+                return jsonify({'error': 'Directors and the admin team keep the checklist.'}), 403
+            try:
+                _onboarding_check_post(body, by)
+            except ValueError as e:
+                return jsonify({'error': str(e)}), 400
+            try:
+                return jsonify({'ok': True, 'checklist': _onboarding_checklist()})
+            except Exception as e:
+                print(f'[ONBOARDING] checklist not read: {type(e).__name__}')
+                return jsonify({'ok': True})
         if body.get('done'):
             name = re.sub(r'\s+', ' ', str(body.get('name') or '')).strip()[:80]
             key, prof = onboarding.find(_profiles_all(), name)
@@ -3393,8 +3706,15 @@ def team_onboarding():
         print(f'[ONBOARDING] not read: {type(e).__name__}')
         return jsonify({'error': 'Not read, try again.'}), 503
     _, rosters, _ = _trainee_hours_live() if _ensure_cache() else (None, {}, None)
-    resp = jsonify({'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
-                    'people': onboarding.schedule_people(rosters, today)})
+    out = {'today': today, 'waiting': waiting, 'saved': request.method == 'POST',
+           'people': onboarding.schedule_people(rosters, today)}
+    if _turnover_access():
+        try:
+            out['checklist'] = _onboarding_checklist()
+            out['checkItems'] = onboarding.CHECKLIST
+        except Exception as e:
+            print(f'[ONBOARDING] checklist not read: {type(e).__name__}')
+    resp = jsonify(out)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
@@ -3749,7 +4069,8 @@ def new_hire_hours():
     pea_of, pea_source = _new_hire_peas(pea, notes=notes, reader=(me or {}).get('name') if me and not (me['id'] == 'director' and not me.get('seen')) else None)
     out = trainee_hours.report(profiles, set_ups, rosters, history, kept, today,
                                off=off, plans=plans, pea_of=pea_of, pea_source=pea_source,
-                               pairs=_train_pairs(), kept_trainers=kept_trainers)
+                               pairs=_train_pairs(), kept_trainers=kept_trainers,
+                               left=_left_team(profiles, rosters, today))
     out['today'] = today
     out['peaNotes'] = bool(reads)
     resp = jsonify(out)
@@ -3951,8 +4272,20 @@ def _at_path(data, path):
         data = data.get(k)
     return data
 
+def _waste_logged_by(current, entry):
+    """Who logged this waste entry, as saved: by the entry itself, or by the
+    record of it being taken off (`wasteRemoved`). None when neither says."""
+    if not isinstance(entry, dict) or not entry.get('id'):
+        return None
+    for key, ident, name in (('entries', 'id', 'who'), ('wasteRemoved', 'eid', 'from')):
+        for r in current.get(key) or []:
+            if isinstance(r, dict) and r.get(ident) == entry['id']:
+                return r.get(name)
+    return None
+
 def _stamp_ops(ops, current, who):
-    """ops with who written on what they add or change."""
+    """ops with who written on what they add or change. Waste put back stays
+    signed by whoever logged it."""
     out = []
     for op in ops:
         op = dict(op)
@@ -3969,7 +4302,11 @@ def _stamp_ops(ops, current, who):
             def was(v):
                 ident = _identity(v)
                 return next((x for x in olds if ident is not None and _identity(x) == ident), None)
-            op['add'] = [dict(a, v=_stamp(a['v'], was(a['v']) if a.get('rep') else None, who)) for a in op['add']]
+            def before(a):
+                if a.get('rep'):
+                    return was(a['v'])
+                return {'who': _waste_logged_by(current, a['v'])} if op['p'] == ['entries'] else None
+            op['add'] = [dict(a, v=_stamp(a['v'], before(a), who)) for a in op['add']]
         out.append(op)
     return out
 
@@ -4843,22 +5180,16 @@ def _stuck_recent(days=7):
     return sorted(rows, key=lambda r: r.get('ts') or 0, reverse=True)[:50]
 
 
-@app.route('/api/health', methods=['GET'])
-def health_read():
+def _health_week():
     """The last week, day by day (what Firebase has plus what's pending), and
-    the deploy: its build, when it went live, the last save that landed."""
-    if not session.get('manager'):
-        return jsonify({'error': 'Manager sign-in required'}), 403
+    the deploy: its build, when it went live, the last save that landed.
+    Manage → Health and the audit feed read the same answer."""
     today = date.fromisoformat(_health_today())
     week = [(today - timedelta(days=n)).isoformat() for n in range(7)]
-    try:
-        # The week in one read (days are keyed by date), not one per day:
-        # seven trips to Firebase made Health slow to open (Tim, Oct 22 2026).
-        got = db.reference(HEALTH_PATH).order_by_key().start_at(week[-1]).end_at(week[0]).get() or {}
-        days = {day: got[day] if isinstance(got.get(day), dict) else {} for day in week}
-    except Exception as e:
-        print(f'[HEALTH] read failed: {e}')
-        return jsonify({'error': 'Could not read the counts'}), 500
+    # The week in one read (days are keyed by date), not one per day:
+    # seven trips to Firebase made Health slow to open (Tim, Oct 22 2026).
+    got = db.reference(HEALTH_PATH).order_by_key().start_at(week[-1]).end_at(week[0]).get() or {}
+    days = {day: got[day] if isinstance(got.get(day), dict) else {} for day in week}
     with _health_lock:
         for day, delta in _health_pending.items():
             if day in days:
@@ -4868,8 +5199,64 @@ def health_read():
                  'webOut': dict(_fb_meter['out']), 'webCalls': dict(_fb_meter['outCalls'])}
     if (meter['fbDown'] or meter['webOut']) and today.isoformat() in days:
         _health_add(days[today.isoformat()], meter)   # since the last hourly note
-    return jsonify({'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
-                    'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)})
+    return {'build': BUILD, 'liveSince': STARTED_AT, 'lastSaveAt': _health_last_save,
+            'today': today.isoformat(), 'days': days, 'now': int(time.time() * 1000)}
+
+
+@app.route('/api/health', methods=['GET'])
+def health_read():
+    if not session.get('manager'):
+        return jsonify({'error': 'Manager sign-in required'}), 403
+    try:
+        return jsonify(_health_week())
+    except Exception as e:
+        print(f'[HEALTH] read failed: {e}')
+        return jsonify({'error': 'Could not read the counts'}), 500
+
+
+# ===== AUDIT FEED (Tim, Dec 19 2026) =====
+# A scheduled Claude audit reads Manage → Health without anyone signing in
+# or downloading it ("a schedule of auditing the website. Without ... having
+# to manually upload ... downloads from the website"). The same counts
+# Health shows, as /api/health and /api/health/stuck send them: no names,
+# nothing written, nothing else of the hub's. Off unless AUDIT_TOKEN (32+
+# characters, its own, never the briefing's) is set on Render; until then,
+# and for a wrong key, it answers like any unknown address, with the feeds'
+# guess limit. Changing the variable cuts off the old key. The key comes as
+# "Authorization: Bearer" (a Claude network secret) or ?token=.
+@app.route('/api/audit', methods=['GET'])
+def audit_feed():
+    ip = _client_ip()
+    if _feed_throttled(ip):
+        return jsonify({'error': 'Too many attempts. Try again later.'}), 429
+    taken = {os.environ.get('SETUP_FEED_TOKEN', ''), os.environ.get('BRIEFING_PEOPLE_TOKEN', '')}
+    if os.environ.get('AUDIT_TOKEN', '') in taken or not _feed_token_matches('AUDIT_TOKEN'):
+        if os.environ.get('AUDIT_TOKEN'):
+            _setup_feed_failures[ip].append(time.time())
+        return jsonify({'error': 'Endpoint not found'}), 404
+    try:
+        out = _health_week()
+    except Exception as e:
+        print(f'[AUDIT] health read failed: {e}')
+        return jsonify({'error': 'Could not read the counts'}), 500
+    try:
+        out['stuck'] = _stuck_recent()
+    except Exception as e:
+        print(f'[AUDIT] stuck read failed: {e}')
+        out['stuck'] = None
+    # Today's Set Ups as one count (spots filled), so the audit still sees
+    # they're intact once Require sign-in closes the state calls to it.
+    try:
+        today = datetime.now(levelset_sync.STORE_TZ).date().isoformat()
+        pos = ((_read_sections() or {}).get('setups') or {}).get('posAssignments') or {}
+        out['setUpsToday'] = {'day': today, 'spots': sum(1 for k, v in pos.items()
+                                                         if v and str(k).split('||')[1:2] == [today])}
+    except Exception as e:
+        print(f'[AUDIT] set ups read failed: {e}')
+        out['setUpsToday'] = None
+    response = jsonify(out)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 # ===== COMPRESSION =====
@@ -4920,7 +5307,18 @@ def _cert_set_level(name, level):
     return was
 
 
-forms_api.register(app, _client_ip, set_level=_cert_set_level)
+def _cert_pay_starts(name, since):
+    """When `name`'s certified pay starts: the latest pay entry marked
+    Certified dated on or after the review (Profiles → HR file, directors
+    enter it). The date only, for the Admin Team's message to them."""
+    if not name:
+        return ''
+    dates = [str(e.get('effective') or '') for e in _pay_entries(name)
+             if e.get('reason') == 'Certified' and str(e.get('effective') or '') >= (since or '')]
+    return max(dates) if dates else ''
+
+
+forms_api.register(app, _client_ip, set_level=_cert_set_level, pay_starts=_cert_pay_starts)
 
 # ===== TASKS: THE PASS (Oct 28 2026) =====
 # Delegation for the leadership team on the Tasks tab (pass_api.py; the
@@ -5273,7 +5671,10 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
     'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
-    'certs': lambda who=None: forms_api.certs_waiting(who)})
+    'certs': lambda who=None: forms_api.certs_waiting(who),
+    'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent')),
+    'growth': lambda p: app.extensions['growth_store'].waiting_on(p),
+    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -5635,7 +6036,22 @@ import trials_api
 
 TRIAL_PEA_GOAL = 80             # the Trainer Playbook's quarterly PEAs (p.20)
 
+def _trials_facts(name, kind):
+    """What the hub knows about someone before a trial and at its end: their
+    level against the one the trial starts from, and their PEAs."""
+    import team_extras as te
+    key = _turnover_key(name)
+    role = next((p['role'] for p in _pass_people() if _turnover_key(p['name']) == key), 'member')
+    level = te.level_of(db.reference(f'{te.LEVELS_PATH}/{_profile_key(name)}').get(), role)
+    pos = (pea_mine.scores_for((_read_sections() or {}).get('pea'), name) or {}).get('positions') or []
+    from_level = {'member': 'member', 'trainer': 'cert_member', 'lead': 'cert_trainer'}[kind]
+    return {'level': te.LEVEL_LABEL.get(level, ''), 'needs': te.LEVEL_LABEL[from_level],
+            'levelOk': level in te.LEVEL_IDS and te.LEVEL_IDS.index(level) >= te.LEVEL_IDS.index(from_level),
+            'peas': len(pos), 'crushing': len([p for p in pos if p.get('tier') == 'crushing'])}
+
 def _trials_numbers(v):
+    if v['kind'] == 'member':
+        return []                               # their PEAs are on the evaluation, their hours on New Hires
     idx = _badges_index()
     ls = idx.levelset_name(v['name'])
     gave = idx.gave.get(ls, []) if ls else []
@@ -5660,7 +6076,193 @@ def _trials_legacy():
 
 trials_api.register(app, me=_pass_me, seen=lambda: _seen_me(), ref=lambda path: db.reference(path), legacy=_trials_legacy,
                     today=_badges_today, numbers=_trials_numbers, people=_pass_people,
-                    talent=lambda: _area_lead('talent'))   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
+                    talent=lambda: _area_lead('talent'),   # a Talent Leader starts a trial and changes its coach (Dec 11 2026)
+                    facts=_trials_facts, certify=lambda review: forms_api.send_certification(review))
+
+# ===== TALENT: THE COMMAND CENTER (Dec 23 2026) =====
+# Who needs the talent director, who comes next and where everyone is
+# (talent_api.py; the page is static/js/talent-center.js, /talent). Put
+# together from New Hires' report, Levelset's PEAs, Profiles, levels, trials
+# and the departure log, all kept in memory already; only the check-ins are
+# new, one record each under secure/talent/events, never a saved-state
+# section.
+import growth_api
+import talent_api
+import team_extras as _talent_extras
+
+def _talent_trials():
+    """(the open trials, may_start or None): a director picks who starts trials
+    once Trials has that setting (trials_store.may_start)."""
+    store = app.extensions['trials_store']
+    store.ensure()
+    store.carry_over(_trials_legacy)
+    with store.lock:
+        trials = trials_api.fold(list(store.events.values()))
+    return trials_api.board(trials, _badges_today())[0], getattr(store, 'may_start', None)
+
+def _talent_numbers(who, today):
+    out = {'peaGoal': scoreboard_api.GOALS['pea']}
+    ratings = _scoreboard_ratings()
+    if ratings is not None:
+        out['peas'] = pea_board.board(ratings, full=True, today=date.fromisoformat(today))['month']['perDay']
+    if _turnover_access() and who.get('role') != 'lead':      # retention stays with directors and the Admin Team
+        out['kept'] = talent_api.kept_90(_turnover_all(), date.fromisoformat(today))
+    return out
+
+def _talent_sources(who):
+    """What talent_api.build reads, but the check-ins. A part that can't be
+    read leaves its lines out; the page still draws."""
+    if not _ensure_cache():
+        raise talent_api.Unavailable()
+    today = _badges_today()
+    def part(name, read, empty):
+        try:
+            return read()
+        except Exception as e:
+            print(f'[TALENT] {name} not read: {type(e).__name__}')
+            return empty
+    try:
+        profiles, people = _profiles_all(), _pass_people()
+        set_ups, rosters, history = _trainee_hours_live()
+        kept, left = _trainee_hours_kept(), _left_team(profiles, rosters, today)
+        pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+        report = trainee_hours.report(profiles, set_ups, rosters, history, kept, today, plans=_trainee_plans(), pea_of=pea_of, left=left)
+    except Exception as e:
+        print(f'[TALENT] not read: {type(e).__name__}')
+        raise talent_api.Unavailable()
+    trials, may_start = part('trials', _talent_trials, ([], None))
+    owner = who.get('role') in trials_api.OWNERS
+    start = may_start() if callable(may_start) else owner or who.get('role') == 'lead'
+    gone = {_turnover_key(n) for n in left}
+    certs = part('certifications', lambda: forms_api.certs_waiting('director') or [], [])
+    return {
+        'people': [p for p in people if _turnover_key(p['name']) not in gone],
+        'profiles': profiles, 'profile_key': _profile_key,
+        'levels': part('levels', lambda: db.reference(_talent_extras.LEVELS_PATH).get() or {}, {}),
+        'report': report, 'pea_of': pea_of, 'trials': trials, 'kinds': trials_api.KINDS,
+        'start_of': lambda name, hired: trainee_hours.first_shift(name, rosters, kept, hired, history, after=trainee_hours.START_DAYS, set_ups=set_ups),
+        'certs': [c['name'] for c in certs], 'may': {'start': bool(start), 'decide': owner},
+        'numbers': part('numbers', lambda: _talent_numbers(who, today), {}),
+        'growth': lambda names: part('growth goals', lambda: app.extensions['growth_store'].for_talent(names, who), None),
+        'watch': lambda: part('certification flags', lambda: app.extensions['certwatch_store'].for_talent(who), None),
+    }
+
+talent_api.register(app, me=_pass_me, seen=lambda: _seen_me(), access=_talent_access,
+                    director=_turnover_access,
+                    sources=_talent_sources, today=_badges_today, ref=lambda path: db.reference(path))
+
+# Growth goals that get followed up (growth_api.py; the page's part is
+# static/js/growth.js; Tim, Dec 23 2026): set by whoever keeps talent, on
+# their coach's Needs you the day they are due. Events under secure/growth/.
+def _growth_keeper(p):
+    if p.get('seen'):                       # View as: what that person would see
+        return p.get('role') in ('director', 'admin') or (p.get('role') == 'lead' and 'talent' in _areas_of(p.get('name')))
+    return _talent_access()
+
+def _growth_same(a, b):
+    """One person. Two names both on the team today are two people, however
+    alike; the loose match is only for a name the PIN list has since respelt."""
+    ka, kb = _turnover_key(a), _turnover_key(b)
+    if not ka or not kb or ka == kb:
+        return bool(ka) and ka == kb
+    if 'growth_names' not in _this_call:
+        _this_call.growth_names = {_turnover_key(p['name']) for p in _pass_people()}
+    return not (ka in _this_call.growth_names and kb in _this_call.growth_names) and trials_api.same_person(a, b)
+
+def _growth_finished(p):
+    """(the trials decided, the Certification Reviews this person may read)
+    with what each says to work on next."""
+    tz = levelset_sync.STORE_TZ
+    day = lambda ms: datetime.fromtimestamp((ms or 0) / 1000, tz).date().isoformat()
+    store = app.extensions['trials_store']
+    store.ensure()
+    with store.lock:
+        trials = [t for t in trials_api.fold(list(store.events.values())).values() if t['decision'] and not t['removed']]
+    out = [{'name': t['name'], 'kind': trials_api.KINDS[t['kind']]['label'], 'outcome': t['decision']['outcome'],
+            'idp': t['decision'].get('idp') or '', 'date': day(t['decision']['at'])} for t in trials]
+    try:
+        # View as: what that person reads, never more (a Talent Leader reads no reviews).
+        role = p.get('role') if p.get('seen') else None
+        reviews = [] if role == 'lead' else forms_api.cert_reviews(role)
+    except Exception as e:
+        print(f'[GROWTH] reviews not read: {type(e).__name__}')
+        reviews = []
+    return out, [dict(r, date=day(r.pop('at'))) for r in reviews]
+
+def _growth_known(name):
+    pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+    sched = trainee_hours.schedule_name(_profiles_all().get(_profile_key(name)) or {}) or name
+    days = {}
+    for day, rows in _trainee_hours_kept().items():
+        for r in rows if isinstance(rows, list) else ():
+            if isinstance(r, list) and len(r) == 5 and trainee_hours.name_key(r[0]) in (trainee_hours.name_key(sched), trainee_hours.name_key(name)):
+                days.setdefault(day, set()).add(r[2])
+    return (pea_of(name) or {}).get('ratings') or [], days
+
+growth_api.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), keeper=lambda p: _growth_keeper(p), people=lambda: _pass_people(), same=_growth_same,
+                    sources={'finished': lambda p: _growth_finished(p), 'known': lambda name: _growth_known(name)},
+                    today=lambda: _badges_today(), ref=lambda path: db.reference(path))
+
+# Earning and keeping certification by the month (cert_watch.py; the page's
+# part is static/js/cert-watch.js; Tim, Dec 23 2026): who is green, or not, at
+# the last Thursday of each month. It reads levels, Levelset's PEAs, trials and
+# the reviews; what a leader did about it is under secure/certWatch/.
+import cert_watch
+
+def _certwatch_may(p):
+    """keep: sees the flags; decide: a director, who holds the conversation;
+    paper: directors and the Admin Team, who make the pay and level changes."""
+    role = p.get('role')
+    decide = role in trials_api.OWNERS
+    return {'keep': bool(_growth_keeper(p)), 'decide': decide, 'paper': decide or role == 'admin'}
+
+def _certwatch_team():
+    if not _ensure_cache():
+        raise talent_api.Unavailable()
+    today = _badges_today()
+    try:
+        profiles = _profiles_all()
+        gone = {_turnover_key(n) for n in _left_team(profiles, _trainee_hours_live()[1], today)}
+        levels = db.reference(_talent_extras.LEVELS_PATH).get() or {}
+        pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+        in_trial = [t['name'] for t in _talent_trials()[0] if t['kind'] == 'member']
+        with_admin = [c['name'] for c in forms_api.certs_waiting('director') or []]
+        decided, reviews = _growth_finished({'role': 'director', 'seen': True})
+    except Exception as e:
+        print(f'[CERT WATCH] not read: {type(e).__name__}')
+        raise talent_api.Unavailable()
+    held = [(r['name'], r['date']) for r in reviews if not r['passed'] and r['level'] == 'cert_member']
+    held += [(t['name'], t['date']) for t in decided if t['kind'] == trials_api.KINDS['member']['label'] and t['outcome'] != 'certify']
+    out = []
+    for p in _pass_people():
+        name = p['name']
+        if p.get('role') != 'member' or _turnover_key(name) in gone:
+            continue
+        rec = levels.get(_profile_key(name))
+        rec = rec if isinstance(rec, dict) else {}
+        if rec.get('level') not in (None, 'member', 'cert_member'):
+            continue
+        mine = lambda names: any(_growth_same(n, name) for n in names)
+        out.append({'name': name, 'ratings': (pea_of(name) or {}).get('ratings') or [], 'certified': rec.get('level') == 'cert_member',
+                    'since': datetime.fromtimestamp(rec['at'], levelset_sync.STORE_TZ).date() if rec.get('at') else None,
+                    'waiting': mine(with_admin), 'trial': mine(in_trial),
+                    'held': max((date.fromisoformat(d) for n, d in held if _growth_same(n, name)), default=None)})
+    return out
+
+def _certwatch_pay(name, since):
+    """The day a removal's pay change starts: the HR file's entry marked
+    'Certification removed' since the talk. The date only, never the rate."""
+    try:
+        dates = [str(e.get('effective') or '') for e in _pay_entries(name)
+                 if e.get('reason') == 'Certification removed' and str(e.get('effective') or '') >= since]
+    except Exception as e:
+        print(f'[CERT WATCH] pay date not read: {type(e).__name__}')
+        return ''
+    return max(dates, default='')
+
+cert_watch.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), may=lambda p: _certwatch_may(p), same=lambda a, b: _growth_same(a, b),
+                    sources={'team': lambda: _certwatch_team(), 'set_level': lambda n, l: _cert_set_level(n, l), 'pay': lambda n, s: _certwatch_pay(n, s)},
+                    today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules

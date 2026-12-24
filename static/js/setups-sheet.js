@@ -256,7 +256,7 @@ function suResetsStripHtml(section, date, dp){
       <section class="su-resets ${open ? 'is-open' : ''}" aria-label="Zone resets">
         <button type="button" class="su-resets-head" data-su-resets-toggle="1" aria-expanded="${open}">
           <h3>Resets</h3><span>${escapeHtml(title)} handoff</span>${unowned ? `<em>${unowned} unowned</em>` : '<em class="is-ok">all owned</em>'}
-          <span class="su-resets-chev" aria-hidden="true">▾</span>
+          <span class="su-resets-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
         </button>
         ${open ? `<div class="su-resets-body">${rows}</div>` : ''}
       </section>`;
@@ -374,12 +374,14 @@ document.getElementById('allDayparts').addEventListener('click', e=>{
     const date = document.getElementById('daySelect').value;
     const {dp} = suCurrentDaypart(currentPosSection, date);
     const k = suEvalKey(currentPosSection, date, dp.name) + '||' + clear.dataset.suUnassign;
+    const was = suSplitNames(posAssignments[k]);
     delete posAssignments[k];
     delete posVacancyFlags[k];
+    const ended = nhEndPairing(currentPosSection, date, dp.name, was);   // off the spot, off the pairing
     touchLastUpdated(date);
     suSheet = null;
     renderAllDayparts();
-    showToast('Spot cleared');
+    showToast(`Spot cleared${nhEndedText(ended, was)}`);
     saveState();
   }
 }, true);

@@ -73,14 +73,14 @@ class TheList(unittest.TestCase):
         # and the open-spots line that opens the same spot as the banner only once.
         self.assertEqual([g['go'] for g in got], ['spot:foh|Lunch (10:30-1:00)|iPOS 1 (Captain)', 'zone:Lunch to Mid', 'hospitality'])
         self.assertEqual(got[0], {'now': True, 'label': 'Set Ups · Front', 'what': 'Nobody is on iPOS 1 (Captain) for Lunch (FOH)', 'meta': '', 'tag': '', 'go': got[0]['go']})
-        self.assertEqual((got[1]['what'], got[1]['now']), ('3 zones with nobody', False))
+        self.assertEqual((got[1]['what'], got[1]['now']), ('3 zones with nobody', True))   # red, as on Home
         self.assertEqual(got[2]['tag'], 'In 2 days')
 
     def test_whats_wrong_leads(self):
         card = {'first': {'text': 'Winning this week.', 'tone': 'ok', 'go': 'scoreboard'},
                 'rows': [{'n': '16', 'text': 'FOH staffed for Lunch · 2 open spots', 'tone': 'flag', 'go': 'spot:foh|Lunch|Bagging'}]}
         got = self.items(card, {'role': 'director', 'name': 'Jordan Ellis'})
-        self.assertEqual([(g['what'], g['meta'], g['now']) for g in got], [('2 open spots', '16 FOH staffed for Lunch', False)])
+        self.assertEqual([(g['what'], g['meta'], g['now']) for g in got], [('2 open spots', '16 FOH staffed for Lunch', True)])   # red, as on Home
 
     def test_the_team_never_gets_the_leaders_zone_count(self):
         card = dict(self.LEAD, team=True, first=None)
@@ -115,7 +115,7 @@ class TheWayIn(unittest.TestCase):
         # Tim, Dec 19 2026: "let's get rid of the needs you card at the top".
         self.assertNotIn('nyHubRow', self.nav)
         self.assertIn("if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();", self.nav)
-        self.assertGreater(self.nav.index('foot += nyHubFoot()'), self.nav.index('Your go-tos <i>Lo de siempre</i>'))
+        self.assertGreater(self.nav.index('foot += nyHubFoot()'), self.nav.index('<h3 class="hub-h">Your go-tos'))
         self.assertIn("n = v === 'hub' ? needCount() : badge(v)", self.nav)
         # The row shows only while something waits.
         self.assertIn("if(!items.length) return '';", self.js)
@@ -123,7 +123,9 @@ class TheWayIn(unittest.TestCase):
     def test_manage_first_among_the_go_tos(self):
         # Tim, Dec 19 2026: "I personally need manage higher on the page".
         self.assertIn("gos = ['manage'].concat(gos.filter(v => v !== 'manage'))", self.nav)
-        self.assertNotIn('data-hub-go="manage"', self.nav)
+        # Only with a manager session; anyone else's is a pill at the foot (it opens a PIN screen).
+        self.assertIn("typeof launchManager !== 'undefined' && !!launchManager;", self.nav)
+        self.assertIn("&& !manageUp) foot += `<button type=\"button\" class=\"hub-ft\" data-hub-go=\"manage\">", self.nav)
 
     def test_nothing_new_on_home(self):
         self.assertNotIn('nyItems', read('static', 'js', 'right-now.js'))

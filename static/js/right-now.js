@@ -506,7 +506,7 @@ function rnOpenPeaGuide(position){
   if(key && typeof pgGo === 'function' && (typeof pgFind !== 'function' || pgFind(key))) pgGo(key);
   else if(typeof pfOpenMine === 'function') pfOpenMine('growth');
 }
-const PEA_RECENT_RATINGS_RN = 5;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
+const PEA_RECENT_RATINGS_RN = 4;   // pea_mine.py RECENT, pea-ratings.js PEA_RECENT_RATINGS
 
 // A director's requests for their time, waiting on an answer (week.js,
 // Directors' Week on the Calendar tab; Tim, Nov 18 2026): the first row.
@@ -959,8 +959,8 @@ function rnTeamCard(day){
 // open to everyone are a tap away. No floor, no calendar, no side switch.
 function rnLockedCard(){
   const rows = [
-    rnWith(rnRow('', 'Our Why: vision, mission, values and how we win', '', 'ourwhy', ''), {icon: 'heart'}),
-    rnWith(rnRow('', 'Training Guides: what good looks like at each position', '', 'guides', ''), {icon: 'book'}),
+    rnWith(rnRow('', 'Our Why: vision, mission, values and how we win', '', 'ourwhy', ''), {icon: 'why'}),
+    rnWith(rnRow('', 'Training Guides: what good looks like at each position', '', 'guides', ''), {icon: 'guide'}),
     rnRow('', 'Sign in with your clock-in PIN', '', 'signin', ''),
   ];
   return {side: 'foh', rows, team: true, title: '', locked: true, floorTitle: 'Open to everyone',
@@ -1705,8 +1705,8 @@ function renderRightNow(){
   const side = flow.slice(lead).map(k => parts[k]).join('')
     + (groups.more.length ? `<details class="rn-more rn-sec" data-rn-more${rnMoreOpen ? ' open' : ''}><summary>More about ${escapeHtml(card.kicker || 'today')} <span>${groups.more.length}</span>${RN_ICON_GO}</summary>${lines(groups.more)}</details>` : '')
     + groups.cta.map(r => `<button type="button" class="rn-cta" data-rn-go="${escapeHtml(r.go)}"><span class="rn-cta-main"><b>${escapeHtml(r.text)}</b>${RN_ICON_GO}</span>${es(r.es)}</button>`).join('')
-    + (extra ? extra.how : '')
-    + (rnMayEdit(v) && !card.sideSwitch && typeof heOpen === 'function' ? `<button type="button" class="rn-edit" data-rn-edit>${RN_ICON_EDIT}<span>Edit Home${esIn(esText('Edit Home'))}</span></button>` : '');
+    + (extra ? extra.how : '');
+  const edit = rnMayEdit(v) && !card.sideSwitch && typeof heOpen === 'function' ? `<button type="button" class="rn-edit" data-rn-edit>${RN_ICON_EDIT}<span>Edit Home${esIn(esText('Edit Home'))}</span></button>` : '';
   // It rises in when Home is opened or someone signs in, once the saved data
   // is in (or early-paint.js has drawn it): never on the minute's redraw.
   const who = v.role + '|' + v.name;
@@ -1722,7 +1722,7 @@ function renderRightNow(){
       ${card.sideSwitch ? rnSideSwitchHtml() : ''}
     </div>
     ${card.first ? rnHeroHtml(card.first, boh, es, go) : ''}
-    <div class="rn-cols${main && side ? '' : ' is-one'}">${main ? `<div class="rn-col">${main}</div>` : ''}${side ? `<div class="rn-col">${side}</div>` : ''}</div>`;
+    <div class="rn-cols${main && side ? '' : ' is-one'}">${main ? `<div class="rn-col">${main}</div>` : ''}${side ? `<div class="rn-col">${side}</div>` : ''}${edit}</div>`;
 }
 
 // ----- The look (Tim, Nov 21 2026) -----
@@ -1759,6 +1759,8 @@ const RN_ICONS = {
   team: rnSvg('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 14.2c1.8.6 3 2.2 3.5 4.8"/>', 20, 2),
   gift: rnSvg('<rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5.5 13v7h13v-7M12 9v11"/><path d="M12 9c-1.5-4-5.5-4-5.5-1.8S10 9 12 9zM12 9c1.5-4 5.5-4 5.5-1.8S14 9 12 9z"/>', 20, 2),
   heart: rnSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', 20, 2),
+  why: rnSvg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', 20, 2),   // the bar's own for Our Why and Training Guides
+  guide: rnSvg('<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13M9 8h6M9 12h4"/>', 20, 2),
   book: rnSvg('<path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15H7a2.5 2.5 0 0 0-2.5 2.5z"/><path d="M4.5 20.5A2.5 2.5 0 0 1 7 18h12.5v3H7a2.5 2.5 0 0 1-2.5-.5z"/>', 20, 2),
   huddle: rnSvg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', 20, 2),
 };
@@ -1843,7 +1845,7 @@ function rnLineHtml(r, es, go){
   // A count out of a total is a ring with the count in its middle; a share
   // with no count (a shift's time left) rings the row's own icon.
   const ring = bar === null || done || String(r.n).length > 5 ? ''
-    : rnRingHtml(bar, r.tone, '', r.n !== '' ? escapeHtml(r.n) : RN_ICONS[r.icon] || '', 'is-sm rn-row-ring');
+    : rnRingHtml(bar, r.tone, '', r.n !== '' ? escapeHtml(r.n) : RN_ICONS[r.icon] || '', 'is-sm rn-row-ring' + (String(r.n).length > 4 ? ' is-wide' : ''));
   const lead = ring || (done ? `<i class="rn-ic is-ok">${RN_ICONS.check}</i>`
     : r.n !== '' ? `<b class="rn-pill${tone}">${escapeHtml(r.n)}</b>`
     : r.color ? `<i class="rn-dot" style="--dot:${escapeHtml(r.color)}"></i>`
@@ -1923,7 +1925,7 @@ function rnBoxOf(r, card){
   } else if(k === 'peascores'){
     Object.assign(box, {icon: 'pea', name: 'PEAs a day', unit: 'this month', detail: after(t)});
   } else if(k === 'newhires'){
-    Object.assign(box, {icon: 'sprout', name: 'New hires on today', unit: '', detail: p.value});
+    Object.assign(box, {icon: 'sprout', name: 'New hires', unit: '', detail: p.value});
   } else if(k === 'hospitality'){
     const days = /^(\d+)d$/.exec(n);
     const order = /^hospitality order (for .+)$/.exec(t.split(' · ')[0]);
@@ -1946,7 +1948,7 @@ function rnBoxOf(r, card){
   } else if(k === 'huddles'){
     Object.assign(box, {icon: 'huddle', name: 'Huddles today', unit: frac ? `of ${frac[2]} set` : 'set', detail: after(t)});
   } else if(k === 'coming'){
-    Object.assign(box, {icon: 'heart', name: 'Celebrations this week', unit: '', detail: p.value});
+    Object.assign(box, {icon: 'heart', name: 'Celebrations', unit: 'this week', detail: p.value});
   } else if(k === 'roster'){
     Object.assign(box, {icon: 'people', name: 'On the schedule today', unit: 'people', detail: ''});
   } else if(/break/.test(t)){
@@ -1976,7 +1978,7 @@ function rnBreaksBoxHtml(rows, es, go){
 const RN_WHO_CIRCLES = 4;
 function rnBoxHtml(r, card, es, go){
   const b = rnBoxOf(r, card), tone = b.chip ? b.chip[0] : r.tone === 'flag' ? 'bad' : r.tone || b.edge || '';
-  const bar = b.chip ? null : rnBarOf(r);
+  const bar = rnBarOf(r);
   // Who: four circles at most, then "+N" for the rest, and every name under
   // them, wrapping rather than running off the box's edge (Tim, Dec 14 2026).
   const more = b.who ? b.who.length - RN_WHO_CIRCLES : 0;

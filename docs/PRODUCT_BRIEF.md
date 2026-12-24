@@ -532,7 +532,7 @@ restore button yet; a backup file can be put back by hand if ever needed.
 ### PEA tiers and "all green"
 - Tiers by average overall score: **Crushing It 2.75–3.00** (green),
   **On the Rise 1.75–2.74**, **Not Yet 1.00–1.74**.
-- A position's score = average of that person's **latest 5 ratings** there.
+- A position's score = average of that person's **latest 4 ratings** there.
 - A "safe pick" = Crushing It on 2+ ratings.
 - **All green** = Crushing It in **every position they've been rated in** on
   their side (FOH: iPOS, Bagging, Drinks 1/3, Drinks 2, OMD, Host, Runner;

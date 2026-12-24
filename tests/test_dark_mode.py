@@ -25,9 +25,22 @@ class Generated(unittest.TestCase):
             self.assertEqual(read('static', 'css', dst), dark_css.build(src),
                              f'{dst} is out of date: run python3 tools/dark_css.py')
 
+    def test_every_page_stylesheet_has_its_dark_words(self):
+        # A page's navy words stayed navy on a navy card (Dec 23 2026 audit).
+        self.assertEqual(read('static', 'css', dark_css.PAGES_DST), dark_css.build_pages(),
+                         f'{dark_css.PAGES_DST} is out of date: run python3 tools/dark_css.py')
+        self.assertGreater(len(dark_css.page_sources()), 25)
+        page = read('cfa-buda-ops-hub-complete.html')
+        last = max(page.index(f'/static/css/{c}"') for c in dark_css.page_sources())
+        self.assertGreater(page.index(f'/static/css/{dark_css.PAGES_DST}"'), last)   # after every page's own
+
+    def test_white_words_on_a_colour_stay_white(self):
+        css = dark_css.convert('.go{background:var(--cfa-red);color:var(--cfa-white);} .on{background:var(--text-primary);color:var(--cfa-white);}')
+        self.assertEqual(css, ':where(html[data-theme="dark"]) .go{color:#fff;}')
+
     def test_only_ever_dark(self):
         # Every rule is scoped to html[data-theme="dark"]: the light pages don't change.
-        for _, dst in dark_css.SOURCES:
+        for dst in [d for _, d in dark_css.SOURCES] + [dark_css.PAGES_DST]:
             css = dark_css.strip_comments(read('static', 'css', dst))
             def check(text):
                 for prelude, body in dark_css.blocks(text):

@@ -172,7 +172,7 @@ function lbRender(){
   if(lbDenied){ root.innerHTML = `<div class="tr-card"><p class="lb-empty">Sign in to see the leaderboards.</p></div>`; return; }
   const tabs = d ? d.tabs || ['team'] : [];
   if(d && !tabs.includes(lbTab)) lbTab = tabs[tabs.length - 1];   // your own tier first
-  const head = `<div class="lb-head"><h2 class="tr-h">Leaderboards</h2><p class="tr-sub">Who’s leading the way</p></div>`;
+  const head = `<header class="tr-head"><h1 class="tr-h1">Leaderboards</h1><span class="tr-sub">Who’s leading the way</span></header>`;
   const seg = tabs.length > 1 ? `<div class="tr-seg" role="tablist">${tabs.map(t =>
     `<button type="button" class="tr-seg-b${lbTab === t ? ' is-on' : ''}" role="tab" aria-selected="${lbTab === t}" data-lb-tab="${t}">${LB_TAB_NAMES[t]}</button>`).join('')}</div>` : '';
   let body = '';

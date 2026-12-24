@@ -9,10 +9,9 @@ let scoreboardItems = []; // persisted: [{icon, title, notes, metrics: [{label, 
 function renderCustomScoreboards(){
   const container = document.getElementById('customScoreboardContainer');
   if(!container) return;
-  if(scoreboardItems.length === 0){
-    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet — add one from Manage.</div>';
-    return;
-  }
+  // None yet: no heading over nothing (they are added in Manage).
+  const label = container.previousElementSibling;
+  if(label && label.classList.contains('sbq-label')) label.hidden = !scoreboardItems.length;
   container.innerHTML = scoreboardItems.map(item => `
     <div class="standup-card">
       <h3>${item.icon ? escapeHtml(item.icon) + ' ' : ''}${escapeHtml(item.title || 'Untitled')}</h3>
@@ -55,7 +54,7 @@ function renderScoreboardManage(opening){
   if(!opening && list.contains(document.activeElement)) return;
   if(opening || !sbDraftDirty){ sbDraft = JSON.parse(JSON.stringify(scoreboardItems)); sbDraftDirty = false; }
   if(sbDraft.length === 0){
-    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet — add one below</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet. Add one below.</div>';
     return;
   }
   list.innerHTML = sbDraft.map((item, i) => `
@@ -63,7 +62,7 @@ function renderScoreboardManage(opening){
       <div style="display:flex;gap:8px;margin-bottom:8px;">
         <input type="text" value="${escapeHtml(item.icon || '')}" placeholder="Icon" style="width:50px;padding:8px;border:1px solid var(--border);border-radius:6px;text-align:center;font-family:var(--font-ui);" data-sb-field="icon" data-idx="${i}">
         <input type="text" value="${escapeHtml(item.title || '')}" placeholder="Title" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;" data-sb-field="title" data-idx="${i}">
-        <button data-sb-delete-item="${i}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+        <button data-sb-delete-item="${i}" aria-label="Remove this scoreboard" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <textarea placeholder="Notes / description (optional)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;resize:vertical;min-height:50px;margin-bottom:10px;" data-sb-field="notes" data-idx="${i}">${escapeHtml(item.notes || '')}</textarea>
       <div style="font-size:10px;text-transform:uppercase;color:var(--text-secondary);font-weight:600;margin-bottom:6px;letter-spacing:0.04em;">Metrics</div>
@@ -72,11 +71,11 @@ function renderScoreboardManage(opening){
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             <input type="text" value="${escapeHtml(m.label || '')}" placeholder="Label" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;" data-sb-metric-field="label" data-idx="${i}" data-midx="${mi}">
             <input type="text" value="${escapeHtml(m.value || '')}" placeholder="Value" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;" data-sb-metric-field="value" data-idx="${i}" data-midx="${mi}">
-            <button data-sb-delete-metric="${i}" data-midx="${mi}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+            <button data-sb-delete-metric="${i}" aria-label="Remove this metric" data-midx="${mi}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
         `).join('')}
       </div>
-      <button data-sb-add-metric="${i}" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:10px;margin-top:4px;">+ Add Metric</button>
+      <button data-sb-add-metric="${i}" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:10px;margin-top:4px;">+ Add a metric</button>
     </div>
   `).join('');
 }
@@ -132,7 +131,7 @@ document.getElementById('scoreboardManageList').addEventListener('click', async 
 });
 
 document.getElementById('btnAddScoreboardItem').addEventListener('click', ()=>{
-  sbDraft.push({icon: '', title: 'New Scoreboard', notes: '', metrics: []});
+  sbDraft.push({icon: '', title: 'New scoreboard', notes: '', metrics: []});
   sbDraftDirty = true;
   renderScoreboardManage();
   sbCommit();

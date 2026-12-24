@@ -63,7 +63,8 @@ function obChanged(){
   const v = document.getElementById('needsyouView');
   if(v && v.classList.contains('active') && typeof renderNeedsYou === 'function') renderNeedsYou();
   const o = document.getElementById('onboardingView');
-  if(o && o.classList.contains('active') && !(obForm && obForm.busy)) renderOnboarding();
+  const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#onboardingRoot input');
+  if(o && o.classList.contains('active') && !(obForm && obForm.busy) && !typing) renderOnboarding();
 }
 function obWaiting(){ return obShown() && obData && Array.isArray(obData.waiting) ? obData.waiting : []; }
 
@@ -148,6 +149,124 @@ function obWaysHtml(){
     `<button type="button" class="ob-way" data-ob-way="${k}"><span><b>${obEsc(t)}</b><small>${obEsc(a)}</small></span><span class="ob-chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
 }
 
+// ----- The checklist (Tim, Dec 21 2026) ---------------------------------------
+// "Onboarding checklist: confirm availability, uniform sizes, uniform was
+// given ..., ensuring all apps are downloaded (Hotschedules, pathway, Buda
+// Ops Hub, Connectteams), first week schedule assigned already, all
+// paperwork is acquired (I-9 form, copy of government issued I.D. ..., social
+// security number that will not be stored on the website, food handlers
+// license)". One card a person set up in the last 30 days (onboarding.py
+// checklist_people), the steps as rows to tick. Ticks only: who and when.
+// Nothing is uploaded and no number is typed; the uniform sizes are the one
+// line kept. Directors, the manager PIN and the Admin Team (the server sends
+// `checklist` only to them).
+let obCheckOpen = null;     // names opened on this visit (null: the first still going)
+let obCheckBusy = '';       // the tick being saved
+let obSizesEdit = '';       // whose sizes box is open
+function obCheckPeople(){ return obData && Array.isArray(obData.checklist) ? obData.checklist : null; }
+function obItemsOf(){ return obData && Array.isArray(obData.checkItems) ? obData.checkItems : []; }
+
+function obCheckRowHtml(p, def, st){
+  const nm = obEsc(p.name);
+  if(def.sizes){
+    if(obSizesEdit === p.name || !st.sizes) return `<li class="ob-ck-row is-sizes${st.done ? ' is-done' : ''}">
+        <span class="ob-ck-mark" aria-hidden="true"></span>
+        <label class="ob-ck-sizes"><span>${obEsc(def.label)}</span>
+          <input type="text" maxlength="60" autocomplete="off" placeholder="Shirt, pants, hat" value="${obEsc(st.sizes || '')}" data-ob-sizes="${nm}"></label>
+        <button type="button" class="ob-btn ob-ck-save" data-ob-sizes-save="${nm}">Save</button></li>`;
+    return `<li class="ob-ck-row is-done"><span class="ob-ck-mark" aria-hidden="true"></span>
+        <span class="ob-ck-label">${obEsc(def.label)}<small>${obEsc(st.sizes)}</small></span>
+        <button type="button" class="ob-ck-change" data-ob-sizes-edit="${nm}">Change</button></li>`;
+  }
+  if(def.parts){
+    const n = st.parts.filter(x => x.done).length;
+    return `<li class="ob-ck-row is-parts${st.done ? ' is-done' : ''}"><span class="ob-ck-mark" aria-hidden="true"></span>
+        <div class="ob-ck-body"><span class="ob-ck-label">${obEsc(def.label)}<small>${n} of ${def.parts.length}</small></span>
+        <div class="ob-ck-parts">${def.parts.map(pt => {
+          const on = (st.parts.find(x => x.id === pt.id) || {}).done;
+          const id = `${def.id}_${pt.id}`;
+          return `<button type="button" class="ob-ck-part" aria-pressed="${!!on}" data-ob-tick="${id}" data-name="${nm}"${obCheckBusy === p.name + id ? ' disabled' : ''}>${obEsc(pt.label)}${pt.note ? `<small>${obEsc(pt.note)}</small>` : ''}</button>`;
+        }).join('')}</div></div></li>`;
+  }
+  // Career goals (Tim, Dec 23 2026): done by itself once they have written
+  // them on their profile; until then a leader ticks it after asking them.
+  if(def.goals && st.written) return `<li class="ob-ck-row is-done"><span class="ob-ck-mark" aria-hidden="true"></span>
+      <span class="ob-ck-label">${obEsc(def.label)}<small>In their own words on their profile</small></span></li>`;
+  const hint = def.goals ? '<small>Ask where they want to grow. They can also write it on their profile.</small>' : '';
+  return `<li class="ob-ck-row${st.done ? ' is-done' : ''}"><button type="button" class="ob-ck-tap" aria-pressed="${st.done}" data-ob-tick="${def.id}" data-name="${nm}"${obCheckBusy === p.name + def.id ? ' disabled' : ''}>
+      <span class="ob-ck-mark" aria-hidden="true"></span><span class="ob-ck-label">${obEsc(def.label)}${hint}</span></button></li>`;
+}
+
+function obCheckCardHtml(p){
+  const st = p.state || {items: [], done: 0, of: 0};
+  const pct = st.of ? Math.round(st.done / st.of * 100) : 0;
+  const open = obCheckOpen && obCheckOpen.has(p.name);
+  const items = obItemsOf();
+  const sub = [OB_ROLE[p.role] || '', p.hireDate ? `hired ${obDay(p.hireDate)}` : ''].filter(Boolean).join(' · ');
+  return `<li class="ob-ck${open ? ' is-open' : ''}${st.complete ? ' is-complete' : ''}">
+    <button type="button" class="ob-ck-head" aria-expanded="${!!open}" data-ob-ck="${obEsc(p.name)}">
+      <span class="ob-init" aria-hidden="true">${obEsc(obInitials(p.name))}</span>
+      <span class="ob-ck-who"><b>${obEsc(p.name)}</b><small>${obEsc(sub)}</small></span>
+      <span class="hub-ring is-sm${st.complete ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${st.done} of ${st.of} done"><b>${st.done}<small>/${st.of}</small></b></span>
+    </button>
+    ${open ? `<ul class="ob-ck-list">${items.map(def => obCheckRowHtml(p, def, st.items.find(x => x.id === def.id) || {done: false, parts: []})).join('')}</ul>
+      <p class="ob-note ob-ck-foot">Ticks only. The paperwork itself stays where the store keeps it.</p>` : ''}
+  </li>`;
+}
+
+function obChecklistHtml(){
+  const people = obCheckPeople();
+  if(!people) return '';
+  if(!people.length) return `<h3 class="ob-eyebrow">Getting them ready</h3>
+      <div class="ob-done"><b>No checklists open</b><span>Everyone set up in the last 30 days gets one here: availability, uniform, apps, schedule, paperwork and career goals.</span></div>`;
+  const going = people.filter(p => !(p.state && p.state.complete));
+  const done = people.filter(p => p.state && p.state.complete);
+  if(obCheckOpen === null) obCheckOpen = new Set(going.length ? [going[0].name] : []);
+  return `<h3 class="ob-eyebrow">Getting them ready${going.length ? ` · ${going.length}` : ''}</h3>
+    ${going.length ? `<ul class="ob-cks">${going.map(obCheckCardHtml).join('')}</ul>`
+      : '<div class="ob-done"><b>Everyone is ready</b><span>Every checklist is done.</span></div>'}
+    ${done.length ? `<details class="ob-ck-done"><summary>All done · ${done.length}</summary><ul class="ob-cks">${done.map(obCheckCardHtml).join('')}</ul></details>` : ''}`;
+}
+
+async function obCheckSend(body, busyKey){
+  obCheckBusy = busyKey || '';
+  renderOnboarding();
+  try{
+    const r = await fetch('/api/team/onboarding', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || 'Not saved, try again.');
+    if(obData && Array.isArray(d.checklist)) obData.checklist = d.checklist;
+    obCheckBusy = '';
+    renderOnboarding();
+    return true;
+  }catch(e){
+    obCheckBusy = '';
+    renderOnboarding();
+    if(typeof showToast === 'function') showToast(e.message);
+    return false;
+  }
+}
+
+async function obTick(name, id){
+  const p = (obCheckPeople() || []).find(x => x.name === name);
+  if(!p || obCheckBusy) return;
+  const [item, part] = id.split('_');
+  const st = (p.state.items || []).find(x => x.id === item) || {};
+  const on = part ? !((st.parts || []).find(x => x.id === part) || {}).done : !st.done;
+  const wasDone = p.state.complete;
+  if(await obCheckSend({name, tick: id, on}, name + id)){
+    const now = (obCheckPeople() || []).find(x => x.name === name);
+    if(now && now.state.complete && !wasDone && typeof showToast === 'function') showToast(`${name.split(' ')[0]} is ready for the floor`);
+  }
+}
+
+async function obSaveSizes(name){
+  const box = document.querySelector(`[data-ob-sizes="${CSS.escape(name)}"]`);
+  if(!box) return;
+  if(await obCheckSend({name, sizes: box.value}, name + 'sizes')) obSizesEdit = '';
+  renderOnboarding();
+}
+
 function renderOnboarding(){
   const root = document.getElementById('onboardingRoot');
   if(!root) return;
@@ -156,7 +275,7 @@ function renderOnboarding(){
   const rows = obRowsFrom(obWaiting());
   obForm = {rows, busy: obForm ? obForm.busy : false, error: obForm ? obForm.error : ''};
   const n = rows.length;
-  const head = `<div class="ob-page-head"><button type="button" class="ob-back" data-launch-go="admin">‹ Admin</button>
+  const head = `<div class="ob-page-head"><button type="button" class="tr-crumb" data-launch-go="admin"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Admin</button>
       <h2 class="ob-page-title">Onboarding</h2>
       <p class="ob-sub">Bringing someone onto the team. Each person is set up once, and every page reads it.</p></div>`;
   const waiting = n ? `<h3 class="ob-eyebrow">Waiting to be set up · ${n}</h3>
@@ -165,7 +284,7 @@ function renderOnboarding(){
       ${obForm.error ? `<p class="ob-error" role="alert">${obEsc(obForm.error)}</p>` : ''}
       <div class="ob-actions"><button type="button" class="ob-btn is-go" data-ob-save ${obForm.busy ? 'disabled' : ''}>${obForm.busy ? 'Saving…' : n === 1 ? 'Save' : `Save all ${n}`}</button></div>`
     : `<div class="ob-done"><b>Everyone new is set up</b><span>Someone new on the next PIN report shows up here.</span></div>`;
-  root.innerHTML = head + waiting + obWaysHtml();
+  root.innerHTML = head + waiting + obChecklistHtml() + obWaysHtml();
 }
 window.renderOnboarding = renderOnboarding;
 
@@ -239,6 +358,20 @@ document.addEventListener('click', e => {
     else launchShowTab(k);
     return;
   }
+  const ck = e.target.closest('[data-ob-ck]');
+  if(ck){
+    const n = ck.getAttribute('data-ob-ck');
+    if(!obCheckOpen) obCheckOpen = new Set();
+    if(obCheckOpen.has(n)) obCheckOpen.delete(n); else obCheckOpen.add(n);
+    renderOnboarding();
+    return;
+  }
+  const tk = e.target.closest('[data-ob-tick]');
+  if(tk) return obTick(tk.getAttribute('data-name'), tk.getAttribute('data-ob-tick'));
+  const se = e.target.closest('[data-ob-sizes-edit]');
+  if(se){ obSizesEdit = se.getAttribute('data-ob-sizes-edit'); renderOnboarding(); const b = document.querySelector(`[data-ob-sizes="${CSS.escape(obSizesEdit)}"]`); if(b) b.focus(); return; }
+  const ss = e.target.closest('[data-ob-sizes-save]');
+  if(ss) return obSaveSizes(ss.getAttribute('data-ob-sizes-save'));
   if(!obForm) return;
   if(e.target.closest('[data-ob-save]')) return obSave();
   const nn = e.target.closest('[data-ob-notnew]');
@@ -251,6 +384,10 @@ document.addEventListener('click', e => {
   }
   const t = e.target.closest('[data-ob-train]');
   if(t){ const r = obForm.rows[+t.getAttribute('data-ob-train')]; if(r){ r.training = !r.training; renderOnboarding(); } }
+});
+document.addEventListener('keydown', e => {
+  const b = e.key === 'Enter' && e.target.closest && e.target.closest('[data-ob-sizes]');
+  if(b){ e.preventDefault(); obSaveSizes(b.getAttribute('data-ob-sizes')); }
 });
 document.addEventListener('change', e => {
   const h = e.target.closest && e.target.closest('[data-ob-hire]');

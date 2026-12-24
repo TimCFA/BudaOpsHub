@@ -219,6 +219,15 @@ def register(app, me, sources):
             # read from the inbox's own one-minute copy, so never kept here).
             if sources.get('certs'):
                 part(out, 'certs', lambda: sources['certs']('admin' if seen else None))
+        # What their trials wait on them for (Needs you; trials_api.waiting).
+        if named and sources.get('trials'):
+            part(out, 'trials', lambda: sources['trials'](p) or None)
+        # The growth goals they coach that are due (Needs you; growth_api.waiting).
+        if named and sources.get('growth'):
+            part(out, 'growth', lambda: sources['growth'](p) or None)
+        # Certification at the month's cutoff (Needs you; cert_watch.waiting).
+        if role in LEADS and sources.get('certwatch'):
+            part(out, 'certwatch', lambda: sources['certwatch'](p) or None)
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)

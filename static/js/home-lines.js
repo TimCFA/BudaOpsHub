@@ -47,6 +47,7 @@ function hlGet(){
         if(hlState.who !== who || !d) return;
         hlState.data = d;
         hlRedraw();
+        if(typeof nyRedraw === 'function') nyRedraw();      // a trial or a growth goal waiting on them
       });
   }
   return hlState.who === who ? hlState.data : null;

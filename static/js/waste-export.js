@@ -116,7 +116,7 @@ async function wxExport(kind){
   }
   wasteLogLastClosedOut = Date.now();
   if(typeof wasteExportStatus === 'function') wasteExportStatus();
-  showToast(`✓ ${label} · ${kind.toUpperCase()} downloaded`);
+  showToast(`${label} · ${kind.toUpperCase()} downloaded`);
   await saveState();
 }
 

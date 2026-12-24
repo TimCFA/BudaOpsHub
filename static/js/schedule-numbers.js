@@ -205,7 +205,7 @@ function snStats(){
 function snGridHead(iso){
   const n = snN(), d = n && n.days[iso];
   if(!d || d.sales == null) return '';
-  return `<span class="sn-gh-sales">${snMoney(d.sales)}</span>${d.prod == null ? '' : `<span class="sn-prod${snTone(d.tone)}" title="Sales for each labour hour, the whole store">${snCents(d.prod)}</span>`}`;
+  return `<span class="sn-gh-sales">${snMoney(d.sales)}</span>${d.prod == null ? '' : `<span class="sn-prod${snTone(d.tone)}" title="Sales for each labor hour, the whole store">${snCents(d.prod)}</span>`}`;
 }
 // A day on Front or Kitchen that has a forecast: '' leaves the builder its own "people on, by hour".
 // On All it is Front and Kitchen together: a quarter hour is red or amber when either side is.
@@ -223,7 +223,7 @@ function snDayTop(iso, hours){
   const top = Math.max(1, ...s.on, ...s.need);
   const low = s.tone.includes('low'), short = s.tone.includes('short');
   const cols = s.on.map((v, i) => `<span><i class="${s.tone[i] ? 'is-' + s.tone[i] : ''}" style="height:${(v / top * 100).toFixed(1)}%"></i>${s.need[i] ? `<u style="bottom:${(s.need[i] / top * 100).toFixed(1)}%"></u>` : ''}</span>`).join('');
-  return `<p class="sd-day-sum"><b>${sdEsc(sdLong(iso))}</b> · ${sdSide === 'all' ? '' : s.label + ' '}${hours} · forecast ${snMoney(d.sales)}${d.prod == null ? '' : ` · ${snCents(d.prod)} a labour hour for the day`}</p>
+  return `<p class="sd-day-sum"><b>${sdEsc(sdLong(iso))}</b> · ${sdSide === 'all' ? '' : s.label + ' '}${hours} · forecast ${snMoney(d.sales)}${d.prod == null ? '' : ` · ${snCents(d.prod)} a labor hour for the day`}</p>
     <div class="sn-need">
       <div class="sn-need-h"><b>People on against people needed</b><span>every 15 minutes</span></div>
       <div class="sn-plot is-on is-tall" role="img" aria-label="${sdEsc(`${s.label}: people on and people needed each 15 minutes${low ? ', under the fewest the rules allow at times' : short ? ', short of what sales call for at times' : ', never short'}`)}">${cols}</div>
@@ -266,7 +266,7 @@ function snPastHtml(){
     <table class="sn-table"><thead><tr><th>Week</th><th class="is-wide">Forecast</th><th>Actual sales</th><th>Off by</th><th class="is-wide">Productivity planned</th><th>Productivity actual</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td>${sdEsc(sdWeekRange(r.week))}</td><td class="is-wide">${snMoney(r.fc)}</td><td>${snMoney(r.act)}</td><td>${r.off == null ? '–' : `${r.off >= 0 ? '+' : '−'}${Math.abs(r.off).toFixed(1)}%`}</td><td class="is-wide">${snCents(r.planned)}</td><td>${pill(r.actual)}</td></tr>`).join('')}
     </tbody></table>
-    <p class="sn-foot">${run == null ? '' : `Sales ran ${Math.abs(run).toFixed(1)}% ${run >= 0 ? 'over' : 'under'} forecast across the days that have both. `}Actual productivity is sales over the labour hours uploaded for those days; planned is the forecast over the published hours and the senior leaders’ hours.</p>
+    <p class="sn-foot">${run == null ? '' : `Sales ran ${Math.abs(run).toFixed(1)}% ${run >= 0 ? 'over' : 'under'} forecast across the days that have both. `}Actual productivity is sales over the labor hours uploaded for those days; planned is the forecast over the published hours and the senior leaders’ hours.</p>
   </section>`;
 }
 function snFilesHtml(){
@@ -299,7 +299,7 @@ function snRailHtml(){
       ${snSrc(n.rules.prod && n.rules.need, 'The rules', `Productivity is switched ${n.rules.prod ? 'on' : 'off'}; People for the sales is switched ${n.rules.need ? 'on' : 'off'}.`, '<button type="button" class="sd-link" data-sd-rules>See or change the rules</button>')}
     </section>
     <section class="sd-card"><h2 class="sd-eyebrow">The goal</h2>
-      <div class="sn-vals"><button type="button" class="sd-val" data-sd-rules><small>Goal</small>$${sdNum(n.goal)} a labour hour</button><button type="button" class="sd-val" data-sd-rules><small>Floor</small>$${sdNum(n.floor)}</button><button type="button" class="sd-val" data-sd-rules><small>Senior leaders</small>${sdNum(n.senior)} h a week</button></div>
+      <div class="sn-vals"><button type="button" class="sd-val" data-sd-rules><small>Goal</small>$${sdNum(n.goal)} a labor hour</button><button type="button" class="sd-val" data-sd-rules><small>Floor</small>$${sdNum(n.floor)}</button><button type="button" class="sd-val" data-sd-rules><small>Senior leaders</small>${sdNum(n.senior)} h a week</button></div>
       <p class="sd-pad sd-quiet">Productivity is forecast sales over every paid hour on the schedule plus the hours set aside for senior leaders, a sixth of them a day. These three are on the rules list.</p>
     </section>
     ${snFilesHtml()}`;
@@ -316,9 +316,9 @@ function snScreen(){
   const vs = snVsLastYear(w.sales, w.lastYear);
   const tiles = `<div class="sd-tiles">
     <div class="sd-tile is-navy"><span class="sd-small">Sales forecast</span><b>${snMoney(w.sales)}</b><span>${!w.days ? 'no forecast yet' : w.days < all ? `${w.days} of ${all} days` : vs || 'for the week'}</span></div>
-    <div class="sd-tile"><span class="sd-small">Hours at the goal</span><b>${w.hoursGoal == null ? '–' : snH(Math.max(0, w.hoursGoal))}</b><span>paid hours at $${sdNum(n.goal)} a labour hour</span></div>
+    <div class="sd-tile"><span class="sd-small">Hours at the goal</span><b>${w.hoursGoal == null ? '–' : snH(Math.max(0, w.hoursGoal))}</b><span>paid hours at $${sdNum(n.goal)} a labor hour</span></div>
     <div class="sd-tile"><span class="sd-small">Hours at the floor</span><b>${w.hoursFloor == null ? '–' : snH(Math.max(0, w.hoursFloor))}</b><span>the most $${sdNum(n.floor)} allows</span></div>
-    <div class="sd-tile"><span class="sd-small">On the schedule</span><b>${snH(w.paid / 60)}</b><span>${!t.shifts ? 'no shifts yet' : w.prod == null ? 'paid hours' : `paid hours · <b class="sn-inline${snTone(w.tone)}">${snCents(w.prod)}</b> a labour hour`}</span></div>
+    <div class="sd-tile"><span class="sd-small">On the schedule</span><b>${snH(w.paid / 60)}</b><span>${!t.shifts ? 'no shifts yet' : w.prod == null ? 'paid hours' : `paid hours · <b class="sn-inline${snTone(w.tone)}">${snCents(w.prod)}</b> a labor hour`}</span></div>
   </div>`;
   const days = `<section class="sd-card"><h2 class="sd-eyebrow">Sales by day<span class="sd-count">From the Forecast page</span></h2>
     <div class="sn-days">${d.days.map(x => {

@@ -84,8 +84,16 @@ function pbUid(){
   return 'pb' + Date.now() + Math.random().toString(36).slice(2, 8);
 }
 
+// The store's own Prep section is here, so what is missing from it is really
+// missing. The page opened at its own address draws once before the saved data
+// is in, and each time that added the starter counts again (Dec 23 2026 audit:
+// four copies of each on the live board, pulling the build-to numbers).
+function pbSavedHere(){
+  return typeof stateVersions !== 'undefined' && !!stateVersions.prep && stateVersions.prep !== '?';
+}
+
 async function pbSeedHistoryIfNeeded(){
-  if(prepHistorySeeded) return;
+  if(prepHistorySeeded || !pbSavedHere()) return;
   PB_DAYS.forEach(day => {
     (PB_SEED_HISTORY[day] || []).forEach(entry => {
       prepSoldEntries.push({ id: pbUid(), day, label: entry.label, items: entry.items, source: 'manual' });
@@ -343,11 +351,11 @@ function pbComputeSuggestion(day){
   let suggested = null, reason = '', reasonEs = '';
   if(ratio >= PB_WASTE_RATIO_HIGH){
     suggested = Math.max(0, current - 5);
-    reason = 'Waste is running about ' + Math.round(ratio*100) + '% of what you sold — consider trimming the buffer.';
+    reason = 'Waste is running about ' + Math.round(ratio*100) + '% of what you sold. Consider trimming the buffer.';
     reasonEs = esText('Waste high reason', Math.round(ratio*100));
   } else if(ratio <= PB_WASTE_RATIO_LOW && current < 15){
     suggested = Math.min(100, current + 5);
-    reason = 'Waste is very low (about ' + Math.round(ratio*100) + '%) — if you’re running short, a slightly higher buffer may help.';
+    reason = 'Waste is very low (about ' + Math.round(ratio*100) + '%). If you’re running short, a slightly higher buffer may help.';
     reasonEs = esText('Waste low reason', Math.round(ratio*100));
   }
   if(suggested === null || suggested === current) return null;
@@ -662,7 +670,7 @@ function pbTrendSvg(rows, opts){
   opts = opts || {};
   const unit = opts.unit || 'wasted';
   if(rows.length === 0) return `<div class="pb-empty">${opts.emptyText || 'No waste logged yet for this item.' + esLine('No waste logged yet for this item.')}</div>`;
-  const W = 600, H = 160, padL = 8, padR = 8, padT = 14, padB = 22;
+  const W = window.innerWidth < 600 ? 320 : 900, H = window.innerWidth < 600 ? 160 : 220, padL = 8, padR = 8, padT = 14, padB = 22;
   const maxV = Math.max.apply(null, rows.map(r => r.value)) || 1;
   const stepX = rows.length > 1 ? (W - padL - padR) / (rows.length - 1) : 0;
   const xAt = i => padL + stepX * i;
@@ -676,7 +684,7 @@ function pbTrendSvg(rows, opts){
       <path d="${areaPath}" fill="rgba(227,28,35,0.12)" stroke="none"></path>
       <polyline points="${linePts}" fill="none" stroke="var(--cfa-red)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
       ${rows.map((r,i) => `<circle cx="${xAt(i)}" cy="${yAt(r.value).toFixed(1)}" r="3.5" fill="var(--cfa-white)" stroke="var(--cfa-red)" stroke-width="2"><title>${escapeHtml(r.label || r.day)} · ${r.value} ${unit}</title></circle>`).join('')}
-      ${labelIdxs.map(i => `<text x="${xAt(i)}" y="${H-6}" font-size="9" fill="var(--text-tertiary)" text-anchor="${i===0?'start':(i===rows.length-1?'end':'middle')}">${escapeHtml(rows[i].label || rows[i].day)}</text>`).join('')}
+      ${labelIdxs.map(i => `<text x="${xAt(i)}" y="${H-6}" font-size="11" fill="var(--text-secondary)" text-anchor="${i===0?'start':(i===rows.length-1?'end':'middle')}">${escapeHtml(rows[i].label || rows[i].day)}</text>`).join('')}
     </svg>
   `;
 }
@@ -709,8 +717,7 @@ function pbDateNavHtml(){
   return `<nav class="pb-days">${days.map(d => {
     const wd = pbWeekdayOf(d);
     const buf = prepBuffers[wd] != null ? prepBuffers[wd] : 10;
-    const md = pbDateFromISO(d);
-    return `<button class="pb-day-btn ${d===pbCurrentDate?'active':''}" data-pb-select-date="${d}">${wd.slice(0,3)} ${md.getMonth()+1}/${md.getDate()}${esSpan(esWeekday(wd.slice(0,3)), true)}<span class="pb-buf-tag">${buf}%</span></button>`;
+    return `<button class="pb-day-btn ${d===pbCurrentDate?'active':''}" data-pb-select-date="${d}">${pbFormatDate(d)}${esSpan(esWeekday(wd.slice(0,3)), true)}<span class="pb-buf-tag">${buf}%</span></button>`;
   }).join('')}
   <label class="pb-date-jump">or <input type="date" data-pb-prep-date value="${pbCurrentDate}"></label></nav>`;
 }
@@ -770,6 +777,13 @@ async function pbSetMade(item, total){
   await saveState();
 }
 
+// On a phone an item is one row (Tim, Dec 23 2026: "Prep Board B", less
+// scrolling): its name, the count, +1 / +5 and the number to make. A tap on the
+// name opens the forecast, who counted last and -1; a tap on the line under the
+// days opens how the numbers are worked out. A bigger screen shows it all.
+const pbOpenItems = new Set();
+let pbNoteOpen = false;
+
 function pbMadeHtml(it){
   const iso = pbCurrentDate;
   const made = pbMade(iso, it.name), need = it.buildTo;
@@ -782,7 +796,8 @@ function pbMadeHtml(it){
   return `
     <div class="pb-made${done ? ' is-done' : ''}">
       <div class="pb-made-head"><span class="hub-ring is-sm pb-made-bar ${done ? 'is-good' : 'is-bad'}" style="--p:${pct}" aria-hidden="true"><b>${pct}%</b></span>
-      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div></div>
+      <div class="pb-made-txt">${text}${last && last.i ? `<span class="pb-made-who"> · ${escapeHtml(last.i)} ${formatShortTime(last.t)}</span>` : ''}${esSpan(textEs, true)}</div>
+      <button type="button" class="pb-made-btn pb-made-less" data-pb-made="${item}" data-delta="-1" aria-label="One less made">−1</button></div>
       <div class="pb-made-ctl">
         <button type="button" class="pb-made-btn" data-pb-made="${item}" data-delta="-1" aria-label="One less made">−1</button>
         <label class="pb-made-num"><span class="sr-only">Made so far</span><input type="number" inputmode="numeric" min="0" value="${made}" data-pb-made-set="${item}"></label>
@@ -797,9 +812,9 @@ function pbRenderBuildTo(){
   const plural = f.weekday + 's';
   const basisText = f.n === 0 ? 'no data yet' : `${f.n} ${f.n === 1 ? f.weekday : plural} on record`;
   const basisEs = f.n === 0 ? esText('no data yet') : esText('N weekdays on record', f.n, esWeekday(f.weekday, f.n !== 1));
-  let html = `<p class="pb-subline">${pbFormatDate(pbCurrentDate, {year: true})} · ${basisText} · ${f.bufferPct}% buffer${esLine('Build-to subline', esDate(pbCurrentDate), basisEs, f.bufferPct)}</p>`;
+  let html = `<p class="pb-subline">${pbFormatDate(pbCurrentDate)} · ${basisText} · ${f.bufferPct}% buffer${esLine('Build-to subline', esDate(pbCurrentDate), basisEs, f.bufferPct)}</p>`;
   if(f.stats.length === 0){
-    return html + `<div class="pb-empty-day">No sold counts on file for ${plural} yet — switch to Sold Counts to add some.${esLine('No sold counts for', esWeekday(f.weekday, true))}</div>`;
+    return html + `<div class="pb-empty-day">No sold counts on file for ${plural} yet. Switch to Sold Counts to add some.${esLine('No sold counts for', esWeekday(f.weekday, true))}</div>`;
   }
   let note;
   if(f.seasonal){
@@ -807,12 +822,13 @@ function pbRenderBuildTo(){
   } else if(f.usingDated){
     note = `Based on the last ${f.n} ${f.n === 1 ? f.weekday : plural}, newest weighted most. <b>Seasonal adjustment</b> starts once there are sold counts from around ${pbFormatDate(f.lyTarget, {year: true})} (same time last year).`;
   } else {
-    note = `Based on a plain average of ${plural} on file — these entries have no dates yet. Give them dates on Sold Counts to weight recent weeks.`;
+    note = `Based on a plain average of ${plural} on file: these entries have no dates yet. Give them dates on Sold Counts to weight recent weeks.`;
   }
   const noteEs = f.seasonal ? esText('Seasonal note', esWeekday(f.weekday, true), esDate(f.lyTarget))
     : f.usingDated ? esText('Dated note', f.n, esWeekday(f.weekday, f.n !== 1), esDate(f.lyTarget))
     : esText('Plain note', esWeekday(f.weekday, true));
-  html += `<div class="pb-forecast-note">${note}${esSpan(noteEs, true)}</div>`;
+  html = html.replace('</p>', `<button type="button" class="pb-note-open" data-pb-note aria-expanded="${pbNoteOpen}" aria-label="How these numbers are worked out"></button></p>`);
+  html += `<div class="pb-forecast-note${pbNoteOpen ? ' is-open' : ''}">${note}${esSpan(noteEs, true)}</div>`;
   // Today's sheet: what's made so far, live across devices and shifts.
   const live = pbCurrentDate === today;
   if(live){
@@ -842,9 +858,10 @@ function pbRenderBuildTo(){
           const madeHtml = live && it.buildTo > 0 ? pbMadeHtml(it) : '';
           const isDone = live && it.buildTo > 0 && pbMade(today, it.name) >= it.buildTo;
           return `
-            <div class="pb-item-row${madeHtml ? ' has-made' : ''}${isDone ? ' is-done' : ''}">
+            <div class="pb-item-row${madeHtml ? ' has-made' : ''}${isDone ? ' is-done' : ''}${pbOpenItems.has(it.name) ? ' is-open' : ''}">
               <div class="pb-item-left">
                 <div class="pb-item-name">${escapeHtml(it.name)}</div>
+                <button type="button" class="pb-item-more" data-pb-open-item="${escapeHtml(it.name)}" aria-expanded="${pbOpenItems.has(it.name)}">${escapeHtml(it.name)}</button>
                 <div class="pb-item-meta"><span class="pb-confidence ${pbConfidenceClass(it.n)}"></span>${how}${lastYear}${waste}${esSpan(metaEs, true)}</div>
                 ${madeHtml}
               </div>
@@ -877,8 +894,8 @@ function pbRenderEntryCards(list, removeAttr, kind){
     const open = pbOpenEntries.has(entry.id);
     const isNew = pbJustAdded.has(entry.id);
     const title = entry.date
-      ? escapeHtml(pbFormatDate(entry.date, {year: true}))
-      : `<span class="pb-undated">Undated${esHtml('Undated')}${entry.label ? ' — ' + escapeHtml(entry.label) : ''}</span>`;
+      ? escapeHtml(pbFormatDate(entry.date, {year: entry.date.slice(0, 4) !== today.slice(0, 4)}))
+      : `<span class="pb-undated">Undated${esHtml('Undated')}${entry.label ? ' · ' + escapeHtml(entry.label) : ''}</span>`;
     const dateFix = entry.date || !removeAttr ? '' : `
       <div class="pb-date-fix">
         <label>Set the date for this entry${esHtml('Set the date for this entry')}</label>
@@ -918,7 +935,7 @@ function pbDateFieldHtml(attr, question, kind){
         <button type="button" class="pb-step-btn" data-pb-step-date="${kind}" data-delta="1" aria-label="Next day" ${iso >= today ? 'disabled' : ''}>Next day →${esLine('Next day →')}</button>
         <span class="pb-date-weekday" data-pb-weekday-for="${attr}">${pbWeekdayOf(iso)}</span>
       </div>
-      <div class="pb-field-hint">Stays on this date after each upload — tap Next day to move on. Files with a date column use each row's own date.${esLine('Date field hint')}</div>
+      <div class="pb-field-hint">Stays on this date after each upload; tap Next day to move on. Files with a date column use each row's own date.${esLine('Date field hint')}</div>
     </div>`;
 }
 
@@ -956,7 +973,7 @@ function pbRenderWaste(){
   const list = pbWasteEntries();
   let html = pbHistorySubline(list, 'waste day');
   html += `<div class="pb-panel"><div class="pb-panel-body pb-waste-note">
-    <b>Waste comes from the Waste tab.</b> Cold-side items logged there (salads, wraps, fruit cups, parfaits) show here by day and feed the build-to numbers, buffer suggestions and Insights. To fix an entry, use the Waste Summary on the Scoreboard tab.
+    <b>Waste comes from the Waste tab.</b> Cold-side items logged there (salads, wraps, fruit cups, parfaits) show here by day and feed the build-to numbers, buffer suggestions and Insights. To fix an entry, use the Waste Summary in Scoreboards → Waste.
     ${esLine('Prep waste note')}
   </div></div>`;
   html += pbRenderEntryCards(list, null, 'waste');
@@ -965,7 +982,7 @@ function pbRenderWaste(){
 
 function pbRenderBuffers(){
   let html = `<p class="pb-subline">Per-day prep buffers · applied on top of the average sold${esLine('Buffers subline')}</p>`;
-  html += `<p class="pb-buffers-intro">Each day builds to its own buffer on top of the average sold count. Saturday defaults to 0% since sales are less predictable to over-build for; every other day defaults to 10%. Once a day has at least 3 waste-log entries, a suggested adjustment shows up here and on the Build-To Sheet — nothing changes automatically until you tap Apply.${esLine('Buffers intro')}</p>`;
+  html += `<p class="pb-buffers-intro">Each day builds to its own buffer on top of the average sold count. Saturday defaults to 0% since sales are less predictable to over-build for; every other day defaults to 10%. Once a day has at least 3 waste-log entries, a suggested adjustment shows up here and on the Build-To Sheet; nothing changes automatically until you tap Apply.${esLine('Buffers intro')}</p>`;
   html += '<div class="pb-buffer-table">';
   PB_DAYS.forEach(day => {
     const current = prepBuffers[day] != null ? prepBuffers[day] : 10;
@@ -982,7 +999,7 @@ function pbRenderBuffers(){
         <div class="pb-preset-chips">
           ${[0,5,10,15,20].map(val => `<button class="pb-preset-chip ${current===val?'active':''}" data-pb-buffer-set="${day}" data-value="${val}">${val}%</button>`).join('')}
         </div>
-        ${showSuggest ? `<div class="pb-bd-suggest"><span>suggest ${s.suggested}% — ${s.reason}${esLine('suggest N%', s.suggested, s.reasonEs)}</span><button data-pb-apply-suggestion="${day}" data-suggested="${s.suggested}">Apply${esLine('Apply')}</button></div>` : ''}
+        ${showSuggest ? `<div class="pb-bd-suggest"><span>suggest ${s.suggested}%: ${s.reason}${esLine('suggest N%', s.suggested, s.reasonEs)}</span><button data-pb-apply-suggestion="${day}" data-suggested="${s.suggested}">Apply${esLine('Apply')}</button></div>` : ''}
       </div>
     `;
   });
@@ -1033,8 +1050,7 @@ function pbRenderInsights(){
     subHtml: r => { const st = pbRatioStatus(r.ratio); return `<span class="pb-status-pill ${st.cls}">${st.label}${esHtml(st.label)}</span>`; },
     fillColor: (r) => {
       const s = pbRatioStatus(r.ratio).cls;
-      const tok = s === 'high' ? '--cfa-red' : (s === 'good' ? '--success' : '#C97A1E');
-      return tok.startsWith('--') ? `color-mix(in srgb, var(${tok}) 70%, transparent)` : `color-mix(in srgb, ${tok} 70%, transparent)`;
+      return `color-mix(in srgb, var(${s === 'high' ? '--bad' : s === 'good' ? '--good' : '--warn'}) 70%, transparent)`;
     }
   });
   html += '</section>';
@@ -1063,7 +1079,7 @@ function pbRenderInsights(){
     </div>
   `;
   if(stockoutEventsIsEmpty()){
-    html += `<div class="pb-empty-day">No stockouts logged yet — add one above when an item runs out mid-shift.${esLine('No stockouts logged yet')}</div>`;
+    html += `<div class="pb-empty-day">No stockouts logged yet. Add one above when an item runs out mid-shift.${esLine('No stockouts logged yet')}</div>`;
   } else {
     const byItem = {};
     prepStockoutEvents.forEach(ev => { (byItem[ev.item] = byItem[ev.item] || []).push(ev); });
@@ -1099,11 +1115,11 @@ function stockoutEventsIsEmpty(){ return prepStockoutEvents.length === 0; }
 function renderPrepBoard(){
   const root = document.getElementById('prepBoardRoot');
   if(!root) return;
-  if(!prepHistorySeeded){
+  if(!prepHistorySeeded && pbSavedHere()){
     pbSeedHistoryIfNeeded().then(renderPrepBoard);
     return;
   }
-  if(!pbDatesMigrated){
+  if(!pbDatesMigrated && pbSavedHere()){
     pbDatesMigrated = true;
     if(pbMigrateEntryDates()) saveState();
   }
@@ -1120,8 +1136,8 @@ function renderPrepBoard(){
   ];
 
   let html = `
-    <div class="pb-header-row"><h2 class="pb-title">🥗 Prep Board${esLine('Prep Board')}</h2></div>
-    <p class="pb-subtitle">Cold-side build-to numbers — salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
+    <div class="pb-header-row"><h2 class="pb-title">Prep Board${esLine('Prep Board')}</h2></div>
+    <p class="pb-subtitle pb-lede">Cold-side build-to numbers: salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
     <nav class="pb-pages">
       ${pages.map(p => `<button class="pb-page-btn ${pbCurrentPage===p.id?'active':''}" data-pb-set-page="${p.id}">${p.label}${esLine(p.label)}</button>`).join('')}
     </nav>
@@ -1140,6 +1156,7 @@ function renderPrepBoard(){
   else if(pbCurrentPage === 'times') html += ptRenderPage();
 
   root.innerHTML = html;
+  if(typeof hubPillInView === 'function') root.querySelectorAll('.pb-pages, .pb-days').forEach(hubPillInView);
   if(pbCurrentPage === 'times' && prepTimers.length) ptStartTicking();
 }
 
@@ -1196,9 +1213,9 @@ async function pbFinishAdd(kind, result, skipped){
 function pbAddPasted(kind){
   const iso = pbPanelDate(kind);
   if(!iso){ pbFeedback(kind, 'Pick the date this data is from.'); return; }
-  if(pbWeekdayOf(iso) === 'Sunday'){ pbFeedback(kind, 'That date is a Sunday — the store is closed. Double-check the date.'); return; }
+  if(pbWeekdayOf(iso) === 'Sunday'){ pbFeedback(kind, 'That date is a Sunday, and the store is closed. Double-check the date.'); return; }
   const { counts, skipped } = pbParsePaste(document.querySelector(PB_KIND[kind].paste).value);
-  if(Object.keys(counts).length === 0){ pbFeedback(kind, 'Nothing added — check that the pasted text has item names and counts separated by tabs.'); return; }
+  if(Object.keys(counts).length === 0){ pbFeedback(kind, 'Nothing added. Check that the pasted text has item names and counts separated by tabs.'); return; }
   const result = pbAddDatedEntries(PB_KIND[kind].list(), { [iso]: counts }, 'manual');
   pbFinishAdd(kind, result, skipped);
 }
@@ -1214,11 +1231,11 @@ function pbDateFromFileName(name){
 function pbImportFile(kind, input){
   const file = input.files[0];
   const iso = pbPanelDate(kind);
-  if(!iso){ pbFeedback(kind, 'Pick a date first — it’s used for any rows without their own date.'); input.value = ''; return; }
+  if(!iso){ pbFeedback(kind, 'Pick a date first. It’s used for any rows without their own date.'); input.value = ''; return; }
   pbReadWorkbookRows(file, async (err, rows) => {
-    if(err || !rows || rows.length === 0){ pbFeedback(kind, 'Couldn’t read that file — make sure it’s a CSV or Excel export.'); input.value = ''; return; }
+    if(err || !rows || rows.length === 0){ pbFeedback(kind, 'Couldn’t read that file. Make sure it’s a CSV or Excel export.'); input.value = ''; return; }
     const parsed = pbRowsToDateEntries(rows, iso);
-    if(Object.keys(parsed.byDate).length === 0){ pbFeedback(kind, 'Nothing usable in that file — check it has an item-name column and a count column.'); input.value = ''; return; }
+    if(Object.keys(parsed.byDate).length === 0){ pbFeedback(kind, 'Nothing usable in that file. Check it has an item-name column and a count column.'); input.value = ''; return; }
     // Report exports often carry the business date in the file name
     // (…_2026-09-19.csv). If it disagrees with the picked date, ask.
     const nameDate = pbDateFromFileName(file.name);
@@ -1274,6 +1291,15 @@ document.getElementById('prepBoardRoot').addEventListener('click', function(e){
     return;
   }
 
+  const openItem = e.target.closest('[data-pb-open-item]');
+  if(openItem){
+    const name = openItem.dataset.pbOpenItem;
+    if(pbOpenItems.has(name)) pbOpenItems.delete(name); else pbOpenItems.add(name);
+    renderPrepBoard();
+    return;
+  }
+  if(e.target.closest('[data-pb-note]')){ pbNoteOpen = !pbNoteOpen; renderPrepBoard(); return; }
+
   const dateBtn = e.target.closest('[data-pb-select-date]');
   if(dateBtn){ pbCurrentDate = dateBtn.dataset.pbSelectDate; renderPrepBoard(); return; }
 
@@ -1322,7 +1348,7 @@ document.getElementById('prepBoardRoot').addEventListener('click', function(e){
     const day = document.querySelector('[data-pb-stockout-day]').value;
     const time = document.querySelector('[data-pb-stockout-time]').value;
     prepStockoutEvents.push({ id: pbUid(), day, item, time });
-    saveState().then(() => { renderPrepBoard(); showToast('✓ Stockout logged'); });
+    saveState().then(() => { renderPrepBoard(); showToast('Stockout logged'); });
     return;
   }
 });
@@ -1345,7 +1371,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
   if(e.target.matches('[data-pb-prep-date]')){
     if(!e.target.value) return;
     let iso = e.target.value;
-    if(pbWeekdayOf(iso) === 'Sunday'){ iso = pbAddDays(iso, 1); showToast('Closed Sundays — showing Monday'); }
+    if(pbWeekdayOf(iso) === 'Sunday'){ iso = pbAddDays(iso, 1); showToast('Closed Sundays, showing Monday'); }
     pbCurrentDate = iso;
     renderPrepBoard();
     return;
@@ -1362,7 +1388,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
   if(e.target.matches('[data-pb-set-date]')){
     const iso = e.target.value;
     if(!iso) return;
-    if(pbWeekdayOf(iso) === 'Sunday'){ showToast('That’s a Sunday — the store is closed'); e.target.value = ''; return; }
+    if(pbWeekdayOf(iso) === 'Sunday'){ showToast('That’s a Sunday, and the store is closed'); e.target.value = ''; return; }
     const list = e.target.dataset.kind === 'waste' ? prepWasteEntries : prepSoldEntries;
     const entry = list.find(x => x.id === e.target.dataset.pbSetDate);
     if(!entry) return;
@@ -1373,7 +1399,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
     entry.day = pbWeekdayOf(iso);
     entry.label = pbFormatDate(iso, {year: true});
     pbCurrentDay = entry.day;
-    saveState().then(() => { renderPrepBoard(); showToast('✓ Date set'); });
+    saveState().then(() => { renderPrepBoard(); showToast('Date set'); });
     return;
   }
 });

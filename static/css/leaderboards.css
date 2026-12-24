@@ -7,10 +7,9 @@
    person their own avatar colour (Tim, Dec 11 2026: "a little too one
    note ... more engaging and diverse"). */
 #leaderboardsRoot{max-width:760px;}
-.lb-head{margin:4px 2px 12px;}
 .lb-periods{display:flex;gap:6px;margin:0 0 4px;flex-wrap:wrap;}
-.lb-period{min-height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--cfa-white);box-shadow:inset 0 0 0 1px var(--border);color:var(--text-secondary);font:600 13.5px var(--font-ui);cursor:pointer;}
-.lb-period.is-on{background:var(--text-primary);box-shadow:none;color:#fff;}
+.lb-period{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--cfa-white);box-shadow:inset 0 0 0 1px var(--border);color:var(--text-secondary);font:600 14px var(--font-ui);cursor:pointer;}
+.lb-period.is-on{background:var(--text-primary);box-shadow:none;color:var(--cfa-white);}
 .lb-chips{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;}
 .lb-chips::-webkit-scrollbar{display:none;}
 .lb-chip{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--cfa-white);box-shadow:inset 0 0 0 1px var(--border);color:var(--text-secondary);font:600 13.5px var(--font-ui);white-space:nowrap;cursor:pointer;}
@@ -80,7 +79,7 @@
 .lb-card-t{min-width:0;display:flex;flex-direction:column;gap:2px;}
 .lb-title{margin:0;font-family:var(--font-display);font-weight:700;font-size:20px;line-height:1.2;color:var(--text-primary);}
 .lb-card-t small{font-size:13px;line-height:1.35;color:var(--text-secondary);}
-.lb-more{display:block;width:100%;margin-top:8px;min-height:40px;border:0;border-radius:12px;background:color-mix(in srgb,var(--lb-acc,var(--cfa-navy)) 10%,var(--cfa-white));color:var(--lb-acc,var(--cfa-navy));font:700 14px var(--font-ui);cursor:pointer;}
+.lb-more{display:block;width:100%;margin-top:8px;min-height:44px;border:0;border-radius:12px;background:color-mix(in srgb,var(--lb-acc,var(--cfa-navy)) 10%,var(--cfa-white));color:var(--lb-acc,var(--cfa-navy));font:700 14px var(--font-ui);cursor:pointer;}
 .lb-more:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .lb-periods{margin-top:12px;}
 @media (min-width:960px){ .lb-cards{grid-template-columns:1fr 1fr;align-items:start;} #leaderboardsRoot{max-width:1100px;} }

@@ -39,6 +39,7 @@ const PL_PATHS = {
   points: '/admin/points',
   changefund: '/admin/change-fund',
   onboarding: '/admin/onboarding',
+  payscale: '/admin/pay-scale',
   needsyou: '/needs-you',
   knownumbers: '/numbers',
   forecast: '/numbers/forecast',
@@ -71,6 +72,9 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
   let ready = false;     // the address has been read once the page is up
   let replaying = false; // opening a page from the address (load, back, forward)
   let pending = null;    // the address named a page this device can't open yet
+  // The page's head hides the view (html.pl-wait) on any address but Home's,
+  // so another page doesn't flash first; it takes it off itself after 3 s.
+  const settle = () => document.documentElement.classList.remove('pl-wait');
 
   const open0 = activateView;
   activateView = function(){
@@ -82,6 +86,7 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
         const tapped = !replaying && Date.now() - lastInput < 1500;
         if(tapped){
           pending = null;
+          settle();
           history.pushState({view}, '', path);
         }else{
           history.replaceState({view}, '', path + location.search + location.hash);
@@ -118,15 +123,17 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
     return typeof launchIsOn === 'function' && launchIsOn() && typeof LAUNCH_VIEWS !== 'undefined' && !LAUNCH_VIEWS.includes(view);
   }
   function retry(){
-    if(!pending || pending === current()) { pending = null; return; }
+    if(!pending || pending === current()) { pending = null; settle(); return; }
     if(held(pending)) return;
     const want = pending;
     show(want);
     if(current() === want){
       pending = null;
       history.replaceState({view: want}, '', PL_PATHS[want] + location.search + location.hash);
+      settle();
     }
   }
+  window.plRetry = retry;   // a page only some of a role have asks once it knows (trials.js)
   if(typeof launchSetManager === 'function'){
     const set0 = launchSetManager;
     launchSetManager = async function(){
@@ -140,6 +147,7 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
     acApplyStatus = function(){
       const out = ac0.apply(this, arguments);
       retry();
+      settle();   // who's here is known: what's open is what they get
       return out;
     };
   }
@@ -149,10 +157,10 @@ const PL_OLD_PATHS = {'/scoreboard': 'scoreboard'};
   const start = () => {
     ready = true;
     const want = viewOf(location.pathname);
-    if(!want){ history.replaceState({view: current()}, '', PL_PATHS[current()] + location.search + location.hash); return; }
+    if(!want){ history.replaceState({view: current()}, '', PL_PATHS[current()] + location.search + location.hash); settle(); return; }
     if(held(want)){ pending = want; return; }
     if(want !== current()) show(want);
-    if(current() !== want) pending = want;
+    if(current() !== want) pending = want; else settle();
   };
   if(typeof hubScriptsRan !== 'undefined') hubScriptsRan.then(start); else start();
 })();

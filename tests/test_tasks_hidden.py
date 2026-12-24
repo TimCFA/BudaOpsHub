@@ -118,6 +118,6 @@ class RolesToolsCem(unittest.TestCase):
         self.assertIn("if(view === 'cem' && typeof CEM_SHOWN !== 'undefined' && !CEM_SHOWN) view = 'home';", read('static', 'js', 'navigation.js'))
         self.assertIn("case 'cem': return !(typeof offForNow === 'function' && offForNow('cem'));", read('static', 'js', 'bottom-nav.js'))
         self.assertIn('|| offForNow(l.view)', self.launch)                     # no pill
-        self.assertIn('body.cem-off .gx-cem-link{display:none !important;}', self.css)   # no link from Guest Obsession
+        self.assertIn('body.cem-off .gx-cem-link[data-launch-go="cem"]{display:none !important;}', self.css)   # no link from Guest Obsession
         self.assertIn('<div class="view" id="cemView">', self.page)
         self.assertIn("'cem': ['cemEntries'],", read('app.py'))               # the saved months stay

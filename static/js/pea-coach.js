@@ -104,7 +104,7 @@ function suPeaTodo(section, date, dp){
       if(!cell){ score += 3; reasons.push('never rated here'); }
       else if(age < PEA_TODO_RECENT_DAYS) return;
       else if(age >= PEA_TODO_STALE_DAYS){ score += 1.5 + Math.min(age / 60, 1); reasons.push(`last rated ${age} days ago`); }
-      else if(cell.tier.key !== 'crushing' && age >= 14){ score += 1; reasons.push(`${cell.tier.label} ${cell.avg.toFixed(2)} — re-rate to see progress`); }
+      else if(cell.tier.key !== 'crushing' && age >= 14){ score += 1; reasons.push(`${cell.tier.label} ${cell.avg.toFixed(2)}, re-rate to see progress`); }
       else return;
       if(!cert.allGreen && cert.missing.includes(pos)){
         const left = cert.missing.length;
@@ -186,9 +186,9 @@ function suStrengthHtml(m){
   const s = suStrength(m);
   if(!s.total) return '';
   const band = s.pct >= 80 ? 'strong' : s.pct >= 60 ? 'fair' : 'thin';
-  const rest = [s.rise ? `${s.rise} On the Rise` : '', s.notyet ? `${s.notyet} Not Yet` : '', s.unrated ? `${s.unrated} unrated` : ''].filter(Boolean).join(' · ');
+  const rest = [s.rise ? `${s.rise} On the Rise` : '', s.notyet ? `${s.notyet} Not Yet` : '', s.unrated ? `${s.unrated} not rated` : ''].filter(Boolean).join(' · ');
   return `<div class="su-strength is-${band}" title="Share of filled spots held by someone Crushing It (2.75+) in that position.">
-    <span class="su-strength-bar" aria-hidden="true"><span style="width:${s.pct}%"></span></span>
-    <span><b>Strength ${s.pct}%</b> · ${s.crushing} of ${s.total} spots Crushing It${rest ? ` <em>· ${escapeHtml(rest)}</em>` : ''}</span>
+    <span class="hub-meter is-on-navy is-sm${s.pct < 40 ? ' is-low' : ''}" style="--p:${s.pct}" aria-hidden="true"><i style="width:${s.pct}%"></i><b>${s.pct}%</b></span>
+    <span><b>Strength</b> · ${s.crushing} of ${s.total} spots Crushing It${rest ? ` <em>· ${escapeHtml(rest)}</em>` : ''}</span>
   </div>`;
 }

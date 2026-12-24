@@ -41,6 +41,7 @@
     admin: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9.5 12.5h5M12 10v5"/>',
     points: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><circle cx="16" cy="6" r="2"/>',
     onboarding: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/><path d="M19 8v6M16 11h6"/>',
+    payscale: '<path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
     changefund: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
     directors: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     gx: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
@@ -99,7 +100,7 @@
     newhires: {label: 'New Hires', es: 'Nuevos', group: 'talent', find: 'trainee training hours positions experience first 60 days development', about: "First 60 days: plan, shifts and PEAs"},
     ourwhy: {label: 'Our Why', es: 'Nuestro porqué', group: 'people', find: 'vision mission values hospitality hustle humility pillars wave theory next role eoi culture lx why', about: "Vision, values and how we win"},
     leaderboards: {label: 'Leaderboards', es: 'Clasificaciones', group: 'people', find: 'leaderboard leaders ranking rank top best zone resets zones finished shift wins shout-outs specialists pros streak trainers peas given timers huddles set ups ready waste logged food safety leader of the week', about: "Who's leading the way: team, trainers, leaders"},
-    celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgements celebrations culture tx', about: "Birthdays, anniversaries and shout-outs"},
+    celebrate: {label: 'Celebrate', es: 'Celebrar', group: 'people', find: 'birthdays anniversaries work anniversary shout-outs shoutouts recognition acknowledgments acknowledgements celebrations culture tx', about: "Birthdays, anniversaries and shout-outs"},
     trials: {label: 'Trials', es: 'Pruebas', group: 'talent', find: 'trainer trial team lead trial playbook certify certification sign off', about: "Trainer and Team Lead trials"},
     guides: {label: 'Training Guides', es: 'Guías', group: 'talent', find: 'pec positional excellence card position how to role winning boost omd primary host ipos runner bagging drinks fries machines prep breading secondary trainer', about: "What good looks like at each position"},
     pea: {label: 'PEAs', es: 'Evaluaciones PEA', group: 'talent', find: 'pea scores levelset positional excellence scoreboard ratings crushing it team raters leaderboard progression', about: "Live scores from Levelset, and trends"},
@@ -110,6 +111,7 @@
     // Change Fund (Tim, Dec 14 2026: "move the ordering piece to the admin tab"): the
     // order for the bank, moved here from the Safe Count, and the leaders' emergency asks.
     onboarding: {label: 'Onboarding', es: 'Incorporación', group: 'admin', find: 'onboard new hire new team member set up pin report hire date in training schedule name start', about: "Set up new team members once"},
+    payscale: {label: 'Pay Scale', es: 'Escala salarial', group: 'admin', find: 'pay rate wage wages raise hourly certified pay starting salary money', about: "What each level pays, and rates filled from it"},
     changefund: {label: 'Change Fund', es: 'Fondo de Cambio', group: 'admin', find: 'change order bank cash coin bills ones quarters dimes nickels emergency short safe aaliyah', about: "What to order from the bank, and leaders' asks"},
     points: {label: 'Points', es: 'Puntos', group: 'admin', find: 'accountability points aps attendance tardy call out no show write-up memo punch report', about: "Attendance points and the talks they call for"},
     directors: {label: 'Directors', es: 'Directores', group: 'people', find: 'pea', about: "Leaders, their focus and notes"},
@@ -174,6 +176,8 @@
     // Who is new on the PIN list waits as its own Needs you row (onboarding.js obNeedsYou), so `ny: false`.
     {key: 'onboarding', group: 'People records', about: 'New on the PIN list: hire date, schedule name and In training, once', ny: false,
       count: () => typeof obWaiting === 'function' ? obWaiting().length : 0},
+    // Directors only (pay-rate.js payShown).
+    {key: 'payscale', group: 'People records', about: 'What each level pays, and everyone’s rate filled from it'},
     // A passed Certification Review waits as its own Needs you row (certification.js crtNeedsYou), so `ny: false`.
     {key: 'certifications', group: 'People records', label: 'Certifications', icon: 'tasks', about: 'Who passed, and their pay rate for the next pay period', ny: false,
       shown: () => can('forms') && typeof fmCanInbox === 'function' && fmCanInbox() && typeof crtWaiting === 'function' && crtWaiting().length > 0,
@@ -189,9 +193,9 @@
     {key: 'changefund', group: 'Requests and orders', about: 'What to order from the bank, and the leaders’ emergency asks', ny: false,
       count: () => typeof chfOpenCount === 'function' ? chfOpenCount() : 0},
     {key: 'hospitality', group: 'Requests and orders', label: 'Hospitality order', about: 'Next month’s kits, and what the leaders asked for',
-      shown: () => can('hospitality') && typeof hsShown === 'function' && hsShown(), open: () => go('hospitality')},
+      shown: () => can('hospitality') && typeof hcAllowed === 'function' && hcAllowed(), open: () => go('hospitality')},
     {key: 'vendors', group: 'Requests and orders', about: 'Who to call for what’s broken', shown: () => can('vendors'), open: () => go('vendors')},
-    {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate'), open: () => go('celebrate')}
+    {key: 'celebrate', group: 'Celebrations', label: 'Coming up', about: 'Birthdays and work anniversaries to plan for', shown: () => can('celebrate') && typeof hcAllowed === 'function' && hcAllowed(), open: () => go('celebrate')}
   ];
   const adminShown = a => a.shown ? a.shown() : can(a.key);
   // Admin's counts for Needs you (needs-you.js): Points' To do, today.
@@ -220,6 +224,7 @@
       case 'builder': return typeof sdShown === 'function' && sdShown();   // directors, the manager PIN and the Admin Team (schedule-builder.js)
       case 'directors': return typeof launchManager !== 'undefined' && !!launchManager;
       case 'onboarding': return typeof obShown === 'function' && obShown();   // directors, the Admin Team, the manager PIN, a Talent Leader (onboarding.js)
+      case 'payscale': return typeof payShown === 'function' && payShown();   // a director signed in or the owner (pay-rate.js)
       case 'changefund': return typeof launchManager !== 'undefined' && !!launchManager;   // those who order it (safe-order.js)
       case 'points': return typeof ptCanSee === 'function' && ptCanSee();   // the Admin Team and the owner; directors to look (points.js)
       case 'admin': return ADMIN.some(adminShown);
@@ -261,9 +266,12 @@
     pill.classList.add('is-on');
   }
   window.addEventListener('resize', () => { pill.classList.remove('is-on'); placePill(); });
+  // Drawn while the keyboard hid the bar, the tile had no width and the open tab stayed white on
+  // white once the bar was back (Tim's iPad, Dec 21 2026): placed again as the keyboard goes.
+  window.addEventListener('hub:kbclosed', placePill);
   // The kitchen's Spanish under the names, only where the screen is the kitchen's (Tim, Dec 15 2026;
   // the front stays English only): a kitchen iPad, or someone on the kitchen's floor alone today.
-  const kitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
+  const kitchenSide = window.hubKitchenSide = () => role() === 'kitchen' || (typeof rnOpeningSide === 'function' && rnOpeningSide() === 'boh');
 
   function barKey(view, items){
     if(items.includes(view)) return view;
@@ -334,10 +342,10 @@
     {key: 'requests', label: 'Requests', es: 'Solicitudes', views: ['forms', 'vendors', 'hospitality', 'tasks']},
     {key: 'culture', label: 'Culture', es: 'Cultura', views: ['ourwhy', 'celebrate', 'gx', 'lx']},
     // Admin (Tim, Dec 12 2026): the Admin page, and Points, "an exclusively admin tool".
-    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'onboarding', 'changefund']}
+    {key: 'admin', label: 'Admin', es: 'Administración', views: ['admin', 'points', 'onboarding', 'changefund', 'payscale']}
   ];
   const HUB_OF = {shift: 'lists', people: 'plan', talent: 'talent', numbers: 'scoreboards', admin: 'requests'};
-  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows) and Manage (the foot).
+  // Not rows: the bar's own pages, Hub, the Talent page (its pages are rows; it is one for whoever keeps talent, hubGroupViews) and Manage (the foot).
   const HUB_FOOT = ['home', 'positions', 'wastelog', 'hub', 'talent', 'manage', 'needsyou'];
   // Inside Scoreboards, each board has a line of its own in the computer's
   // menu (the page's tabs, scoreboard-week.js); This week, Quarter and Guest
@@ -354,7 +362,10 @@
   const boardShown = b => (!b.full || !(typeof launchIsOn === 'function' && launchIsOn())) && (!b.lead || (typeof siLeadOrUp === 'function' && siLeadOrUp()));
   window.hubBoards = () => BOARDS.filter(boardShown).map(b => b.key);   // the Scoreboards page's tabs follow it
   function hubGroupViews(g){
-    const named = g.views.filter(v => PAGES[v]);
+    // Talent's own page is a row, the first, for whoever it is more than a
+    // list of these rows (talent-center.js; Dec 23 2026).
+    const own = g.key === 'talent' && typeof tcShown === 'function' && tcShown() ? ['talent'] : [];
+    const named = own.concat(g.views.filter(v => PAGES[v] && !own.includes(v)));
     const others = Object.keys(PAGES).filter(v => !HUB_FOOT.includes(v) && !CATS.some(x => x.views.includes(v)) && HUB_OF[PAGES[v].group] === g.key);
     return named.concat(others);
   }
@@ -400,17 +411,19 @@
     if(n) GOTOS_PINNED.forEach(v => { if(ok(v) && !out.includes(v)){ if(out.length >= n) out.pop(); out.push(v); } });
     return out;
   }
-  // Each group to the column with the fewest rows so far, in the groups'
-  // order, so three columns come out about as long as each other (a group's
-  // label counts as a row and a half).
-  function hubColumns(groups, n){
-    const cols = Array.from({length: n}, () => ({len: 0, items: []}));
-    groups.forEach(x => {
-      const c = cols.reduce((a, b) => b.len < a.len ? b : a);
-      c.items.push(x); c.len += x.views.length + 1.5;
-    });
-    return cols.map(c => c.items).filter(c => c.length);
+  // The groups in one fixed order, the same for everyone (Tim, Dec 19 2026:
+  // "I find it hard to locate what i need on the hub page"; he picked A of
+  // the mock-ups, project files hub-scan/): four columns from 900px, read
+  // left to right, never moved to even out their lengths; a phone reads
+  // them in the same order, top to bottom. A group nobody gave a column
+  // goes in the last one.
+  const HUB_COLS = [['lists', 'scoreboards'], ['plan', 'requests', 'leaderboards'], ['talent'], ['culture', 'admin']];
+  function hubColumns(groups){
+    const cols = HUB_COLS.map(keys => keys.map(k => groups.find(x => x.g.key === k)).filter(Boolean));
+    groups.forEach(x => { if(!HUB_COLS.some(c => c.includes(x.g.key))) cols[cols.length - 1].push(x); });
+    return cols.filter(c => c.length);
   }
+  const hubOrder = k => [].concat(...HUB_COLS).indexOf(k);
   // The page someone was on before Hub or Forms, this visit only: the
   // Feedback form (form-definitions.js, hub_feedback) starts with its name.
   // A page counts once it was in view a moment, so an address that opens a
@@ -418,9 +431,13 @@
   let feedbackFrom = '', viewSince = Date.now() + 4000;
   window.hubFeedbackPage = () => feedbackFrom && PAGES[feedbackFrom] ? PAGES[feedbackFrom].label : '';
   let query = '';
-  function row(view){
-    const p = PAGES[view], n = badge(view);
-    return `<button type="button" class="hub-row" data-hub-go="${view}"><span class="hub-ic">${svg(view, 18)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}<i class="hub-es">${esc(p.es)}</i>${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+  // A page is one line: its icon and name (Tim, Dec 19 2026, A of the
+  // mock-ups). What it is for (`about`) shows on a search's results, where
+  // it helps tell pages apart, and the Spanish only where the screen is the
+  // kitchen's (FOH stays English only).
+  function row(view, full){
+    const p = PAGES[view], n = badge(view), es = kitchenSide();
+    return `<button type="button" class="hub-row${full ? ' is-full' : ''}" data-hub-go="${view}"><span class="hub-ic">${svg(view, full ? 18 : 16)}</span><span class="hub-tx"><span class="hub-lb">${esc(p.label)}${es ? `<i class="hub-es">${esc(p.es)}</i>` : ''}${n ? ` <span class="bnav-badge">${esc(n)}</span>` : ''}</span>${full && p.about ? `<span class="hub-about">${esc(p.about)}</span>` : ''}</span><span class="hub-chev" aria-hidden="true">${svg('chev', 16)}</span></button>`;
   }
   function goTile(view){
     const n = badge(view);
@@ -437,21 +454,23 @@
         const hay = hubFold(PAGES[v].label + ' ' + PAGES[v].es + ' ' + (PAGES[v].bar || '') + ' ' + (PAGES[v].about || '') + ' ' + (PAGES[v].find || ''));
         return words.every(w => hay.includes(w));
       });
-      return hits.length ? `<div class="hub-card hub-hits">${hits.map(row).join('')}</div>`
+      return hits.length ? `<div class="hub-card hub-hits">${hits.map(v => row(v, true)).join('')}</div>`
         : `<p class="hub-none">Nothing matches “${esc(query.trim())}”.</p>`;
     }
     let html = '';
+    const es = kitchenSide();
     const who = role(), mine = barFor(who).filter(v => v !== 'zonereset');   // Lists on the bar stands for the category; its pages stay rows
     // Manage first among the go-tos for whoever opens it (Tim, Dec 19 2026:
     // "I personally need manage higher on the page"), so it sits right under
     // Find a page; the foot no longer repeats it.
-    const manageUp = can('manage') && !mine.includes('manage');
+    // Without a manager session it opens a PIN screen: a pill at the foot.
+    const manageUp = can('manage') && !mine.includes('manage') && typeof launchManager !== 'undefined' && !!launchManager;
     let gos = goTos(who, mine);
     if(manageUp){ gos = ['manage'].concat(gos.filter(v => v !== 'manage')); if(gos.length > (GOTO_N[who] || 8)){ const drop = gos.map(v => !GOTOS_PINNED.includes(v)).lastIndexOf(true); gos.splice(drop > 0 ? drop : gos.length - 1, 1); } }
-    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos <i>Lo de siempre</i></h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
-    const shown = CATS.map((g, i) => ({g, i, views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
-    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown, 3).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
-      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label} <i>${g.es}</i></h3><div class="hub-card">${views.map(row).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
+    if(gos.length) html += `<section class="hub-grp hub-gos-grp"><h3 class="hub-h">Your go-tos${es ? ' <i>Lo de siempre</i>' : ''}</h3><div class="hub-gos">${gos.map(goTile).join('')}</div></section>`;
+    const shown = CATS.map(g => ({g, i: hubOrder(g.key), views: hubGroupViews(g).filter(v => can(v) && !mine.includes(v))})).filter(x => x.views.length);
+    if(shown.length) html += `<div class="hub-cols">${hubColumns(shown).map(col => `<div class="hub-col">${col.map(({g, i, views}) =>
+      `<section class="hub-grp" data-hub-grp="${g.key}" style="order:${i}"><h3 class="hub-h">${g.label}${es ? ` <i>${g.es}</i>` : ''}</h3><div class="hub-card">${views.map(v => row(v)).join('')}</div></section>`).join('')}</div>`).join('')}</div>`;
     // The foot: Needs you, Feedback (Tim, Dec 7 2026: one of the Forms, a tap
     // away from every page's Hub) and dark mode.
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -459,6 +478,7 @@
     // Needs you (needs-you.js): a pill here only while something waits.
     if(typeof nyHubFoot === 'function' && who !== 'locked') foot += nyHubFoot();
     if(can('forms')) foot += `<button type="button" class="hub-ft" data-hub-feedback>${svg('chat', 17)}<span>Feedback</span></button>`;
+    if(can('manage') && who !== 'locked' && !manageUp) foot += `<button type="button" class="hub-ft" data-hub-go="manage">${svg('manage', 17)}<span>${esc(PAGES.manage.label)}</span></button>`;
     foot += `<button type="button" class="hub-ft" data-hub-theme role="switch" aria-checked="${dark}">${svg('moon', 17)}<span>Dark mode</span><span class="hub-sw" aria-hidden="true"></span></button>`;
     html += `<div class="hub-foot">${foot}</div>`;
     return html;
@@ -488,7 +508,7 @@
     const root = document.getElementById('hubRoot');
     if(!root) return;
     if(!root.querySelector('.hub-search')){
-      root.innerHTML = `<div class="hub-top"><div class="hub-head"><h2 class="hub-title">Hub <span>Todo</span></h2></div>
+      root.innerHTML = `<div class="hub-top"><div class="hub-head"><h2 class="hub-title">Hub <span id="hubTitleEs"></span></h2></div>
         <label class="hub-search">${svg('search', 18)}<input type="search" id="hubSearch" placeholder="Find a page" aria-label="Find a page" autocomplete="off" enterkeyhint="go"></label></div>
         <div class="hub-list" id="hubList"></div>`;
       const input = root.querySelector('#hubSearch');
@@ -513,6 +533,7 @@
     }
     const input = root.querySelector('#hubSearch');
     if(input.value !== query) input.value = query;
+    root.querySelector('#hubTitleEs').textContent = kitchenSide() ? PAGES.hub.es : '';
     document.getElementById('hubList').innerHTML = hubList();
   }
 
@@ -695,6 +716,13 @@
     if(html === sideDrawn) return;
     sideDrawn = html;
     nav.innerHTML = html;
+    // The page you're on is never hidden behind the card at the foot.
+    requestAnimationFrame(() => {
+      const at = nav.querySelector('.is-on'), dock = nav.querySelector('.snav-dock');
+      if(!at || !dock) return;
+      const over = at.getBoundingClientRect().bottom + 8 - dock.getBoundingClientRect().top;
+      if(over > 0) nav.scrollTop += over;
+    });
   }
   nav.addEventListener('click', e => {
     if(e.target.closest('[data-snav-find]')){ hubOpenSearch(); return; }
@@ -776,10 +804,16 @@
     const root = document.getElementById('talentRoot');
     if(!root) return;
     const rows = TALENT.filter(talentShown);
-    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent <span>Talento</span></h2></div>
+    // Whoever keeps talent gets the command center (talent-center.js; Tim,
+    // Dec 23 2026: "Who needs you"), these rows its tools.
+    if(typeof tcShown === 'function' && tcShown()){
+      tcActivate(rows.map(t => ({key: t.key, label: t.label || PAGES[t.key].label, icon: svg(t.icon || t.key, 18)})));
+      return;
+    }
+    root.classList.remove('tc');
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Talent${kitchenSide() ? ' <span>Talento</span>' : ''}</h2></div>
       <p class="talent-sub">Developing our people: where they are and what's next.</p>
-      ${typeof siAreaLead === 'function' && siAreaLead('talent') ? `<p class="talent-area"><b>Talent Leader.</b> New Hires, everyone's profiles and starting trials are open to you.</p>` : ''}
-      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">›</span></button>`).join('')}</div>`
+      ${rows.length ? `<div class="talent-list">${rows.map(t => `<button type="button" class="talent-row" data-talent="${t.key}"><span class="hub-ic">${svg(t.icon || t.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(t.label || PAGES[t.key].label)}</span><span class="talent-about">${esc(t.about || PAGES[t.key].about)}</span></span><span class="talent-go" aria-hidden="true">${svg('chev', 18)}</span></button>`).join('')}</div>`
         : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }
   document.addEventListener('click', e => {
@@ -799,11 +833,11 @@
     const root = document.getElementById('adminRoot');
     if(!root) return;
     const rows = ADMIN.filter(adminShown), groups = [...new Set(rows.map(a => a.group))];
-    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Admin <span>Administración</span></h2></div>
+    root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Admin${kitchenSide() ? ' <span>Administración</span>' : ''}</h2></div>
       <p class="talent-sub">Records and orders the Admin Team keeps.</p>
       ${groups.length ? groups.map(g => `<h3 class="hub-h admin-h">${esc(g)}</h3><div class="talent-list">${rows.filter(a => a.group === g).map(a => {
         const n = a.count ? a.count() : 0;
-        return `<button type="button" class="talent-row" data-admin="${a.key}"><span class="hub-ic">${svg(a.icon || a.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(a.label || PAGES[a.key].label)}</span><span class="talent-about">${esc(a.about || PAGES[a.key].about)}</span></span>${n ? `<span class="admin-count">${n}</span>` : '<span class="talent-go" aria-hidden="true">›</span>'}</button>`;
+        return `<button type="button" class="talent-row" data-admin="${a.key}"><span class="hub-ic">${svg(a.icon || a.key, 20)}</span><span class="talent-tx"><span class="talent-lb">${esc(a.label || PAGES[a.key].label)}</span><span class="talent-about">${esc(a.about || PAGES[a.key].about)}</span></span>${n ? `<span class="admin-count${a.key === 'changefund' ? ' is-bad' : ''}">${n}</span>` : ''}<span class="talent-go" aria-hidden="true">${svg('chev', 18)}</span></button>`;
       }).join('')}</div>`).join('') : '<p class="hub-none">Nothing here for this sign-in.</p>'}`;
   }
   window.renderAdmin = renderAdmin;
@@ -840,17 +874,18 @@
   }
   // Who's holding the device can change without a page opening: a sign-in,
   // the manager PIN, the iPad's Front / Back switch.
+  const redraw = () => { const v = currentView(); if(v === 'hub') renderHub(); else if(v === 'talent') renderTalent(); else if(v === 'admin') renderAdmin(); };
   ['siRender', 'rnSetDeviceSide'].forEach(name => {
     const f = window[name];
     if(typeof f !== 'function') return;
-    window[name] = function(){ const out = f.apply(this, arguments); sync(); if(currentView() === 'hub') renderHub(); return out; };
+    window[name] = function(){ const out = f.apply(this, arguments); sync(); redraw(); return out; };
   });
   if(typeof launchSetManager === 'function'){
     const set0 = launchSetManager;
     launchSetManager = async function(){
       const out = await set0.apply(this, arguments);
       sync();
-      if(currentView() === 'hub') renderHub();
+      redraw();
       return out;
     };
   }

@@ -53,7 +53,7 @@ class WhoIsWho(unittest.TestCase):
           const priya = T.people.find(p => p.name === 'Priya Nair'), maya = T.people.find(p => p.name === 'Maya Torres');
           const html = tpTeamHtml();
           return [leaders, priya.leader, tpWhoText(priya), tpWhoText({role: 'Team Member', leader: true, sides: ['foh', 'lead', 'new']}), html.includes('Leadership'), html.includes('New hire'), html.includes('>Leaders<')]; }""")
-        self.assertEqual(got, [['Maya Torres'], False, 'Trainer', 'Team Lead · FOH', False, False, True])
+        self.assertEqual(got, [['Maya Torres'], False, 'Trainer', 'Team Lead · Front', False, False, True])
 
 
 class GoalTypes(unittest.TestCase):
@@ -197,7 +197,7 @@ class Rendering(unittest.TestCase):
         self.assertEqual(got, [True, True, True, True, False])
 
     def test_the_board_text_lists_both_boards(self):
-        got = run("c => { " + QUARTER + " return tpBoardText(); }")
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Timothy Lane', role: 'director'}; return tpBoardText(); }")
         self.assertIn('RATER LEADERBOARD · Q4 2026 (Oct–Dec 2026)', got)
         self.assertIn('1. Maya Torres — 7 pts (3 PEAs, 2 people, 2 positions)', got)
         self.assertIn('2. Jordan Reyes — 3 pts (1 PEA, 1 person, 1 position)', got)
@@ -207,7 +207,7 @@ class Rendering(unittest.TestCase):
 
     def test_the_profile_text_reads_like_eval_prep(self):
         got = run("c => { " + QUARTER + " peaRatings.labels = {Bagging: ['Accuracy', 'Speed', 'Sauces', 'Bag build', 'Hospitality']}; teamNotes = {'Noah Bennett': [{text: 'Coached on sauces', ts: 1, date: '2026-10-03', type: 'coach', tags: ['Bagging:2']}]}; return tpProfileText('Noah Bennett'); }")
-        self.assertIn('Noah Bennett — Team Member (FOH)\nQ4 2026 (Oct–Dec 2026)', got)
+        self.assertIn('Noah Bennett — Team Member (Front)\nQ4 2026 (Oct–Dec 2026)', got)
         self.assertIn('PEAs this quarter: 4 · last Oct 12 · 3 raters', got)
         self.assertIn('Average: 2.25 (+1.50 since the quarter began) · green: 0 of 2 positions', got)
         self.assertIn('Bagging: 2.00 On the Rise (×1) · coach on Speed (1.0) · Accuracy 3.0, Speed 1.0, Sauces 2.0, Bag build 2.0, Hospitality 2.0', got)
@@ -220,11 +220,11 @@ class Compare(unittest.TestCase):
     whom each rated and on what. Today is Mon Oct 12 2026."""
 
     def test_the_period_lists_raters_most_first_and_skips_self_ratings(self):
-        got = run("c => { " + QUARTER + " tpCmpPeriod = 'quarter'; const D = tpCmpData(); return [D.from, D.to, D.total, D.raters.map(r => [r.name, r.count, r.peopleN, r.positions.length])]; }")
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Timothy Lane', role: 'director'}; tpCmpPeriod = 'quarter'; const D = tpCmpData(); return [D.from, D.to, D.total, D.raters.map(r => [r.name, r.count, r.peopleN, r.positions.length])]; }")
         self.assertEqual(got, ['2026-10-01', '2026-10-12', 5, [['Maya Torres', 3, 2, 2], ['Jordan Reyes', 1, 1, 1], ['Timothy Lane', 1, 1, 1]]])
 
     def test_week_month_and_custom_ranges(self):
-        got = run("c => { " + QUARTER + " const out = []; tpCmpPeriod = 'week'; let D = tpCmpData(); out.push([D.from, D.total]);"
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Timothy Lane', role: 'director'}; const out = []; tpCmpPeriod = 'week'; let D = tpCmpData(); out.push([D.from, D.total]);"
                   " tpCmpPeriod = 'month'; D = tpCmpData(); out.push([D.from, D.total]);"
                   " tpCmpPeriod = 'custom'; tpCmpFrom = '2026-10-07'; tpCmpTo = '2026-09-01'; D = tpCmpData(); out.push([D.from, D.to, D.total, D.first]); return out; }")
         self.assertEqual(got, [['2026-10-12', 1], ['2026-10-01', 5], ['2026-09-01', '2026-10-07', 8, '2026-09-10']])
@@ -262,3 +262,31 @@ class Compare(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RaterRoleFilters(unittest.TestCase):
+    """Tim, Dec 19 2026: "a team lead, trainers and directors filters,
+    directors only being visible to directors" on the rater leaderboard."""
+
+    def test_lead_sees_team_leads_and_trainers_but_no_directors(self):
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Maya Torres', role: 'lead'}; tpTab = 'raters'; const all = tpRatersHtml();"
+                  " tpRaterFilter = 'Trainer'; const tr = tpRatersHtml(); tpRaterFilter = 'Director'; const d = tpRatersHtml(); tpRaterFilter = '';"
+                  " return [all.includes('data-tp-rrole=\"Team Lead\"'), all.includes('data-tp-rrole=\"Trainer\"'), all.includes('data-tp-rrole=\"Director\"'),"
+                  " all.includes('Timothy'), all.includes('by directors'), tr.includes('Jordan'), tr.includes('data-tp-open=\"Maya Torres\"'), d.includes('Timothy'), tpBoardText().includes('DIRECTORS')]; }")
+        self.assertEqual(got, [True, True, False, False, False, True, False, False, False])
+
+    def test_director_gets_the_directors_filter(self):
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Timothy Lane', role: 'director'}; tpTab = 'raters'; const all = tpRatersHtml();"
+                  " tpRaterFilter = 'Director'; const d = tpRatersHtml(); tpRaterFilter = 'Team Lead'; const l = tpRatersHtml(); tpRaterFilter = '';"
+                  " return [all.includes('data-tp-rrole=\"Director\"'), all.includes('Timothy'), d.includes('Timothy'), d.includes('data-tp-open=\"Maya Torres\"'), l.includes('Maya'), l.includes('Jordan'), tpBoardText().includes('DIRECTORS')]; }")
+        self.assertEqual(got, [True, True, True, False, True, False, True])
+
+    def test_a_filter_ranks_that_role_alone(self):
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Maya Torres', role: 'lead'}; tpRaterFilter = 'Trainer'; const h = tpRatersHtml(); tpRaterFilter = '';"
+                  " return h.match(/tp-rank[^>]*>(?:<svg[\\s\\S]*?<\\/svg>)?(\\d+)/)[1]; }")
+        self.assertEqual(got, '1')
+
+    def test_compare_leaves_directors_out_for_a_lead(self):
+        got = run("c => { " + QUARTER + " siIdentity = {name: 'Maya Torres', role: 'lead'}; tpCmpPeriod = 'quarter'; const a = tpCmpData().raters.map(r => r.name);"
+                  " siIdentity = {name: 'Timothy Lane', role: 'director'}; const b = tpCmpData().raters.map(r => r.name); return [a.includes('Timothy Lane'), b.includes('Timothy Lane')]; }")
+        self.assertEqual(got, [False, True])

@@ -30,13 +30,13 @@ const BREAK_DEFAULT_BUSY = {11: 0.8, 12: 1, 13: 0.7, 16: 0.5, 17: 0.8, 18: 0.9, 
 const SHIFT_TASKS = [
   {at: 480, name: 'Restroom check', mins: '10–15 min'},
   {at: 570, name: 'Lemonades for lunch', mins: '15–20 min'},
-  {at: 600, name: 'Restrooms — full reset', mins: '20–30 min'},
+  {at: 600, name: 'Restrooms: full reset', mins: '20–30 min'},
   {at: 615, name: 'Trash reset', mins: '5–10 min (+5 to the dumpster)'},
-  {at: 840, name: 'Restrooms — full reset', mins: '20–30 min'},
+  {at: 840, name: 'Restrooms: full reset', mins: '20–30 min'},
   {at: 855, name: 'Restock', mins: '15–30 min'},
   {at: 885, name: 'Trash to the dumpster', mins: '10–15 min'},
   {at: 915, name: 'Lemonades for dinner', mins: '15–20 min'},
-  {at: 1230, name: 'Restrooms — full reset', mins: '20–30 min'},
+  {at: 1230, name: 'Restrooms: full reset', mins: '20–30 min'},
   {at: 1245, name: 'Trash reset', mins: '5–10 min (+5 to the dumpster)'},
   {at: 1260, name: 'Restock for tomorrow', mins: '15–30 min'}
 ];
@@ -178,7 +178,7 @@ function suBreaksCardHtml(section, date, dpIndex){
     <section class="su-bt" aria-label="Breaks and tasks">
       <h3>Breaks &amp; tasks</h3>
       ${here.length ? `<ul class="su-bt-list">${breakRows}</ul>` : '<p class="su-bt-none">No breaks start this daypart.</p>'}
-      ${unplanned.map(b => `<p class="su-bt-warn">${escapeHtml(suDisplayName(b.name))} is owed a break — ${escapeHtml(b.warn)}.</p>`).join('')}
+      ${unplanned.map(b => `<p class="su-bt-warn">${escapeHtml(suDisplayName(b.name))} is owed a break: ${escapeHtml(b.warn)}.</p>`).join('')}
       ${tasks.length ? `<h4>Tasks</h4><ul class="su-bt-list is-tasks">${taskRows}</ul>` : ''}
       <p class="su-bt-foot">30-minute breaks for shifts of 6+ hours, nearer the middle (earlier over later), none 10–10:30 or 12–1, up to 2 off at once and staggered so the next person is back within 15 minutes${plan.source ? `, steered by the ${escapeHtml(plan.source)} productivity report` : ''}.</p>
     </section>`;

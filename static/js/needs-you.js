@@ -85,12 +85,12 @@ function nyItems(){
   }
   (card.rows || []).forEach(r => {
     if(!r || !r.go) return;
-    if(needs.includes(r.tone)){ add(nyFromLine(r, card, r.tone === 'bad')); return; }
+    if(needs.includes(r.tone)){ add(nyFromLine(r, card, true)); return; }
     // A leader's zones with nobody on them (Zone Resets' leaders' view says the same in red).
     const nobody = !card.team && /^(my)?zone:/.test(r.go) ? /(\d+) with nobody/.exec(r.text || '') : null;
     if(nobody && Number(nobody[1])){
       const p = rnParts(r.text);
-      add({now: false, label: 'Zone resets', what: `${nobody[1]} ${nobody[1] === '1' ? 'zone' : 'zones'} with nobody`, meta: p.detail.replace(/\s*·\s*\d+ with nobody/, ''), es: '', go: r.go, tag: ''});
+      add({now: true, label: 'Zone resets', what: `${nobody[1]} ${nobody[1] === '1' ? 'zone' : 'zones'} with nobody`, meta: p.detail.replace(/\s*·\s*\d+ with nobody/, ''), es: '', go: r.go, tag: ''});
       return;
     }
     // The orderers' hospitality order coming due, or asks waiting to be ordered.
@@ -102,6 +102,12 @@ function nyItems(){
   if(typeof obNeedsYou === 'function') obNeedsYou().forEach(add);
   // Someone passed their Certification Review: their pay rate and the rest (certification.js).
   if(typeof crtNeedsYou === 'function') crtNeedsYou().forEach(add);
+  // A trial's pre-work, evaluation or decision waiting on them (trial-path.js).
+  if(typeof trNeedsYou === 'function') trNeedsYou().forEach(add);
+  // A growth goal they coach coming due, or newly theirs (growth.js).
+  if(typeof grNeedsYou === 'function') grNeedsYou().forEach(add);
+  // Certification at the month's cutoff: a talk, an evaluation, the steps after (cert-watch.js).
+  if(typeof cwNeedsYou === 'function') cwNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -147,13 +153,15 @@ function nyIconFor(go){
   if(/^breaks/.test(g)) return 'schedule';
   if(/^(my)?zone/.test(g)) return 'zonereset';
   if(g === 'sqrequests') return 'builder';
+  if(/^trial/.test(g)) return 'trials';
+  if(/^(growth|cert:)/.test(g)) return 'talent';
   if(/^admin:/.test(g)) return g.slice(6);
   const k = g.split(':')[0];
   return k === 'week' ? 'calendar' : k === 'tickets' || k === 'ticket' ? 'tasks' : k;
 }
 function nyRowHtml(it, i){
   const tag = it.tag || (it.now ? 'Now' : 'Waiting');
-  return `<button type="button" class="ny-row${it.now ? ' is-now' : ''}" data-ny-go="${i}"><span class="hub-ic">${nyIcon(nyIconFor(it.go), 18)}</span><span class="ny-tx"><span class="ny-lb">${nyEsc(it.label)}</span><span class="ny-what">${nyEsc(it.what)}</span>${it.es ? `<span class="ny-es" lang="es">${nyEsc(it.es)}</span>` : ''}<span class="ny-meta"><span class="ny-tag${it.now ? ' is-now' : ''}">${nyEsc(tag)}</span>${nyEsc(it.meta)}</span></span><span class="hub-chev" aria-hidden="true">›</span></button>`;
+  return `<button type="button" class="ny-row${it.now ? ' is-now' : ''}" data-ny-go="${i}"><span class="hub-ic">${nyIcon(nyIconFor(it.go), 18)}</span><span class="ny-tx"><span class="ny-lb">${nyEsc(it.label)}</span><span class="ny-what">${nyEsc(it.what)}</span>${it.es ? `<span class="ny-es" lang="es">${nyEsc(it.es)}</span>` : ''}<span class="ny-meta"><span class="ny-tag${it.now ? ' is-now' : ''}">${nyEsc(tag)}</span>${nyEsc(it.meta)}</span></span><span class="hub-chev" aria-hidden="true">${nyIcon('chev', 16)}</span></button>`;
 }
 let nyShown = [];
 function renderNeedsYou(){
@@ -164,8 +172,9 @@ function renderNeedsYou(){
   const now = items.filter(i => i.now), later = items.filter(i => !i.now);
   const sub = !nyWho() ? 'Sign in by name to see what is waiting on you.'
     : items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'}${now.length ? ' · ' + now.length + ' right now' : ' waiting on you'}` : '';
-  const group = (title, es, list) => list.length ? `<h3 class="hub-h">${title} <i>${es}</i></h3><div class="hub-card ny-card">${list.map(it => nyRowHtml(it, items.indexOf(it))).join('')}</div>` : '';
-  root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Needs you <span>Te necesitan</span></h2></div>
+  const kitchen = typeof hubKitchenSide === 'function' && hubKitchenSide();
+  const group = (title, es, list) => list.length ? `<h3 class="hub-h">${title}${kitchen ? ` <i>${es}</i>` : ''}</h3><div class="hub-card ny-card">${list.map(it => nyRowHtml(it, items.indexOf(it))).join('')}</div>` : '';
+  root.innerHTML = `<div class="hub-head"><h2 class="hub-title">Needs you${kitchen ? ' <span>Te necesitan</span>' : ''}</h2></div>
     ${sub ? `<p class="talent-sub">${nyEsc(sub)}</p>` : ''}
     ${group('Right now', 'Ahora', now)}${group('Waiting on you', 'Te esperan', later)}
     ${nyWho() && !items.length ? `<div class="ny-clear">${nyIcon('check', 22)}<span><b>Nothing needs you right now.</b> Anything that comes up shows here and on the Hub tab.</span></div>` : ''}
@@ -185,4 +194,10 @@ document.addEventListener('click', e => {
 });
 // The count on the Hub tab keeps up with the floor: once a minute, the same
 // minute Home redraws on.
-setInterval(() => { nyCache.at = 0; if(typeof bnavSync === 'function') bnavSync(); const v = document.getElementById('needsyouView'); if(v && v.classList.contains('active')) renderNeedsYou(); }, 60 * 1000);
+function nyRedraw(){
+  nyCache.at = 0;
+  if(typeof bnavSync === 'function') bnavSync();
+  const v = document.getElementById('needsyouView');
+  if(v && v.classList.contains('active')) renderNeedsYou();
+}
+setInterval(nyRedraw, 60 * 1000);

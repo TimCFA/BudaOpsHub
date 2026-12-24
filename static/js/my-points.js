@@ -27,6 +27,7 @@ let mptBusy = false;
 
 const mptH = s => typeof escapeHtml === 'function' ? escapeHtml(s) : String(s == null ? '' : s);
 const mptEs = en => typeof esLine === 'function' ? esLine(en) : '';
+const mptSvg = (d, s) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const mptBase = () => typeof API_BASE === 'string' ? API_BASE : '';
 function mptName(){ return typeof siIdentity !== 'undefined' && siIdentity && siIdentity.name ? siIdentity.name : ''; }
 function mptReadOnly(){ return !!(mptData && mptData.seen) || (typeof vaActive === 'function' && vaActive()); }
@@ -101,7 +102,7 @@ function mptPointsHtml(){
           <p class="mpt-meta">Please leave out medical details.${mptEs('Please leave out medical details.')}</p>
           <div class="mpt-two"><button type="button" class="tr-btn" data-mpt-send="${mptH(e.id)}" data-mpt-label="${mptH(l.en)}" ${mptBusy ? 'disabled' : ''}>Send note${mptEs('Send note')}</button><button type="button" class="tr-btn is-quiet" data-mpt-cancel>Cancel${mptEs('Cancel')}</button></div>
         </div>`
-        : ro || e.type === 'carryover' ? '' : `<button type="button" class="mpt-add" data-mpt-note="${mptH(e.id)}">✎ Add a note${mptEs('Add a note')}</button>`}
+        : ro || e.type === 'carryover' ? '' : `<button type="button" class="mpt-add" data-mpt-note="${mptH(e.id)}">${mptSvg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', 16)}Add a note${mptEs('Add a note')}</button>`}
     </li>`;
   };
   const evs = sc.events.slice().reverse();
@@ -112,7 +113,7 @@ function mptPointsHtml(){
     ${ro ? '<p class="mpt-meta mpt-pad">View as: read only.</p>' : ''}
     <section class="mpt-card"><h3 class="mpt-eyebrow">This quarter${mptEs('This quarter')}</h3>
       ${evs.length ? `<ol class="mpt-evs">${evs.map(row).join('')}</ol>` : `<p class="mpt-meta mpt-pad">No points this quarter.${mptEs('No points this quarter.')}</p>`}</section>
-    <details class="mpt-card mpt-how"><summary>How points work${mptEs('How points work')}</summary>
+    <details class="mpt-card mpt-how"><summary><span>How points work${mptEs('How points work')}</span>${mptSvg('<path d="m9 6 6 6-6 6"/>', 16)}</summary>
       <p class="mpt-meta mpt-pad">Late in or back late from a break, a missed shift, and a few other things add points. Picking up a shift or covering for someone takes 10 off. Points start over each quarter, with half carried over (20 at most).${mptEs('Late in or back late from a break, a missed shift, and a few other things add points. Picking up a shift or covering for someone takes 10 off. Points start over each quarter, with half carried over (20 at most).')}</p>
       <ol class="mpt-ladder">${steps.map(s => `<li><b>${s.at}</b><span>${mptH(s.label)}</span></li>`).join('')}</ol></details>`;
 }
@@ -143,7 +144,7 @@ function mptDraw(){
   const body = !mptData ? '<p class="mpt-meta mpt-pad">Loading…</p>' : mptView === 'owed' ? mptOwedHtml() : mptPointsHtml();
   layer.innerHTML = `<div class="mp-scrim" data-mpt-close></div>
     <div class="mp-sheet mpt-sheet${mptBoh() && mptView === 'points' ? ' is-boh' : ''}" role="dialog" aria-modal="true" aria-label="${mptView === 'owed' ? 'Conversations you owe' : 'Your points'}">
-      <div class="mp-head"><button type="button" class="mpt-back" data-mpt-back>‹ Me</button><button type="button" class="mp-close" data-mpt-close aria-label="Close">${typeof MP_ICON_X !== 'undefined' ? MP_ICON_X : '×'}</button></div>
+      <div class="mp-head"><button type="button" class="mpt-back" data-mpt-back>${mptSvg('<path d="m15 6-6 6 6 6"/>', 16)}Me</button><button type="button" class="mp-close" data-mpt-close aria-label="Close">${typeof MP_ICON_X !== 'undefined' ? MP_ICON_X : '×'}</button></div>
       ${body}
     </div>`;
   const ta = layer.querySelector('[data-mpt-draft]');

@@ -467,7 +467,7 @@ function soPlaceFormHtml(m){
         <span class="so-place-in"><i aria-hidden="true">$</i><input type="number" inputmode="decimal" min="0" step="${r.value * (r.step > 1 ? r.step : 1)}" data-so-amt="${escapeHtml(r.key)}" value="${v || ''}" placeholder="0" aria-label="${escapeHtml(r.label)} to order, in dollars"></span></label>`;
     }).join('')}
     <p class="so-place-sum" data-so-place-sum>${escapeHtml(soPlaceSumText(rows, amounts))}</p>
-    <label class="so-lead">Expected to arrive <input type="date" id="soExpected" value="${soAddDaysIso(today, lead)}" min="${today}"></label>
+    <div class="so-date"><span>Expected to arrive</span><b data-so-expected>${escapeHtml(soDayText(soAddDaysIso(today, lead)))}</b><input type="date" id="soExpected" value="${soAddDaysIso(today, lead)}" min="${today}" aria-label="Expected to arrive"></div>
     <label class="so-lead">Note for the leaders <input type="text" id="soOrderNote" maxlength="140" placeholder="Optional, e.g. delivered with the morning drop"></label>
     <div class="so-go"><button type="button" class="btn btn-primary" data-so-place-save>Mark ${soMoney(total)} as ordered</button><button type="button" class="btn btn-ghost" data-so-copy>Copy order</button><button type="button" class="ld-link" data-so-place-cancel>Cancel</button></div>
   </div>`;
@@ -475,6 +475,7 @@ function soPlaceFormHtml(m){
 // Typing an amount updates its line, the total and the button, never the
 // whole card (so the box keeps its focus).
 document.getElementById('safeOrderRoot').addEventListener('input', e => {
+  if(e.target.id === 'soExpected'){ e.target.closest('.so-date').querySelector('[data-so-expected]').textContent = soDayText(e.target.value) || 'Pick a day'; return; }
   if(!soPlacing || !e.target.matches || !e.target.matches('[data-so-amt]')) return;
   soPlacing.amounts[e.target.dataset.soAmt] = e.target.value;
   const rows = soPlaceRows(soPlaceModel()), form = e.target.closest('[data-so-placing]');
@@ -509,6 +510,10 @@ function renderSafeOrderStatus(){
   if(o && o.status === 'received' && (!o.receivedAt || Date.now() - o.receivedAt > SO_LEAD_SHOW_DAYS * SO_DAY_MS)) o = null;
   const status = soStatusHtml(o, true, true);
   const ask = typeof chfLeadHtml === 'function' ? chfLeadHtml({manager, coming: !!(o && o.status !== 'received')}) : '';
+  // Nothing on its way and nothing asked: only the small ask, at the page's foot
+  // (safe-count.css; Tim, Dec 23 2026, one screen on a phone).
+  const quiet = !status && /^<(button|div class="chf-form")/.test(ask);
+  root.className = quiet ? (ask.startsWith('<button') ? 'is-quiet is-bare' : 'is-quiet') : '';
   root.innerHTML = status || ask ? `<section class="chf-card"><div class="chf-kicker">Change fund</div>${status}${ask}</section>` : '';
 }
 

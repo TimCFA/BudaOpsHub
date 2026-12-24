@@ -211,8 +211,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(of(flags(day + [sh('dddddd', 'Jonah Reyes', 3, 14, 16, leader=True)]), 'leader'), [])
         # through cleanup: a closer on to 10:30p with the leader gone at 10:00p, an hour later on Friday and Saturday
         late = lambda d: of(flags([sh('aaaaaa', 'Leo Park', d, 14, 22, leader=True), sh('bbbbbb', 'Ana Ruiz', d, 14, 23.5)]), 'leader')[0]['text']
-        self.assertEqual(late(3), 'No Team Leader on from 10:00p to 10:30p.')
-        self.assertEqual(late(4), 'No Team Leader on from 10:00p to 11:30p.')
+        self.assertEqual(late(3), 'No Team Lead on from 10:00p to 10:30p.')
+        self.assertEqual(late(4), 'No Team Lead on from 10:00p to 11:30p.')
 
     def test_the_floors_are_the_stores_own_by_the_quarter_hour(self):
         v = lambda side: {x['k']: x['v'] for x in SB.RULE_OF[f'floor_{side}']['vals']}

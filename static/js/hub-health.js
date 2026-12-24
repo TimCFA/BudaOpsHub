@@ -98,7 +98,7 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 setInterval(() => hhFlushViews(false), 5 * 60 * 1000);
 
 // ----- Manage → Health -----
-const HH_VIEW_LABELS = {home: 'Home', positions: 'Set Ups', wastelog: 'Waste', scoreboard: 'Scoreboard', zonereset: 'Zone Reset', huddle: 'Huddle', pea: 'PEAs', talent: 'Talent', newhires: 'New Hires', trials: 'Trials', celebrate: 'Celebrate', ourwhy: 'Our Why', hospitality: 'Hospitality Supplies', leaderboards: 'Leaderboards', vendors: 'Approved Vendors', admin: 'Admin', points: 'Points',
+const HH_VIEW_LABELS = {home: 'Home', positions: 'Set Ups', wastelog: 'Waste', scoreboard: 'Scoreboard', zonereset: 'Zone Reset', huddle: 'Huddle', pea: 'PEAs', talent: 'Talent', newhires: 'New Hires', trials: 'Trials', celebrate: 'Celebrate', ourwhy: 'Our Why', hospitality: 'Hospitality Supplies', leaderboards: 'Leaderboards', vendors: 'Approved Vendors', admin: 'Admin', points: 'Points', payscale: 'Pay Scale',
   foodsafety: 'Food Safety', safecount: 'Safe Count', prepboard: 'Prep Board', knownumbers: 'Know the Numbers', cem: 'CEM Insights', calendar: 'Calendar', manage: 'Manage',
   directors: 'Directors', forecast: 'Forecast', uniforms: 'Uniforms', tx: 'TX', lx: 'LX', forms: 'Forms', headcount: 'Profiles',
   health: 'Manage → Health'};
@@ -202,7 +202,7 @@ function hhRender(){
     <div class="hh-sub">
       <h4>Day by day</h4>
       <table class="hh-days"><thead><tr><th>Day</th><th>Visits</th><th>Saves</th><th>Refused</th><th>Retried</th><th>Sent</th><th>Database</th></tr></thead><tbody>
-        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.out ? hhMB(d.out) : '—'}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
+        ${[...w.perDay].reverse().map(d => `<tr><td>${escapeHtml(new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))}</td><td>${d.visits}</td><td>${d.saves}</td><td class="${d.refused ? 'is-bad' : ''}">${d.refused}</td><td>${d.retried}</td><td>${d.out ? hhMB(d.out) : '—'}</td><td>${d.down ? hhMB(d.down) : '—'}</td></tr>`).join('')}
       </tbody></table>
     </div>
     <div class="hh-sub">
