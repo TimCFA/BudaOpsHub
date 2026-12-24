@@ -264,7 +264,8 @@ function ptResolve(tm, id, as){
 }
 
 // ----- Rendering -----
-const ptDay = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : '';
+const PT_BACK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+const ptDay = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
 const ptQLabel = q => q === 'TEST' ? 'Test run' : `${q.slice(5)} ${q.slice(0, 4)}`;
 function ptLevelChip(total){
   const lv = APS.ladderLevel(total);
@@ -272,9 +273,11 @@ function ptLevelChip(total){
   return `<span class="pt-chip ${cls}">${escapeHtml(!lv ? 'Clear' : lv.at >= 20 ? lv.short : 'Message')}</span>`;
 }
 
+// A report with no run date read out of it goes by the last day it covers, then the day it was added.
+const ptRunDay = u => u.runDate || u.coversTo || String(u.at || '').slice(0, 10);
 function ptHeadSub(){
-  const ups = pointsUploads.filter(u => u.quarter === ptQ());
-  return `${ptQ() === 'TEST' ? 'TEST RUN' : escapeHtml(ptQLabel(ptQ()))} · ${ups.length ? `last report ${escapeHtml(ptDay(ups[0].runDate))}` : 'no reports yet'}`;
+  const ups = pointsUploads.filter(u => u.quarter === ptQ()), last = ups.length ? ptDay(ptRunDay(ups[0])) : '';
+  return `${ptQ() === 'TEST' ? 'TEST RUN' : escapeHtml(ptQLabel(ptQ()))} · ${last ? `last report ${escapeHtml(last)}` : ups.length ? 'last report undated' : 'no reports yet'}`;
 }
 
 function ptUploadHtml(){
@@ -305,7 +308,7 @@ function ptUploadHtml(){
     ${typeof piCardHtml === 'function' ? piCardHtml() : ''}
     <section class="tr-card"><h3 class="tr-eyebrow">Recent reports${ups.length ? ` <span class="tr-count">${ups.length}</span>` : ''}</h3>
       ${ups.length ? ups.map(u => `<div class="tr-row acp-static"><span class="acp-day"><b>${u.runDate ? new Date(u.runDate + 'T12:00:00').getDate() : '–'}</b><span>${u.runDate ? new Date(u.runDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'short'}).toUpperCase() : ''}</span></span>
-        <span class="tr-grow"><b class="tr-name">${escapeHtml(ptDay(u.runDate) || 'Report')} report</b><span class="tr-meta">${u.coversTo ? `Through ${escapeHtml(ptDay(u.coversTo))} · ` : ''}${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></span></div>`).join('')
+        <span class="tr-grow"><b class="tr-name">${u.runDate ? `${escapeHtml(ptDay(u.runDate))} report` : 'Punch report'}</b><span class="tr-meta">${u.coversTo ? `Through ${escapeHtml(ptDay(u.coversTo))} · ` : ''}${u.added} added${u.by ? ` · ${escapeHtml(u.by)}` : ''}</span></span></div>`).join('')
         : '<p class="acp-empty">No reports added this quarter yet.</p>'}
     </section>`;
 }
@@ -418,7 +421,7 @@ function ptHeadHtml(){
   const ups = pointsUploads.filter(u => u.quarter === ptQ());
   const last = ups[0] && ups[0].runDate, since = last ? Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 864e5) : null;
   const due = ptLooksAdmin() && ptPane === 'todo' && !ptDetail && (since === null || since >= 7);
-  return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>‹ Admin</button>
+  return `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-admin>${PT_BACK}Admin</button>
       <h2 class="acp-h1">Points</h2><p class="acp-sub">${ptHeadSub()}</p></div>
     ${due ? `<button type="button" class="acp-strip" data-pt-pane="upload"><span class="acp-strip-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span class="tr-grow"><b>Add this week’s punch report</b><span class="tr-meta">${since === null ? 'None added this quarter yet' : `The last one was ${since} days ago`}</span></span><span class="acp-chev" aria-hidden="true">›</span></button>` : ''}
     ${ptIsAdmin() ? '' : `<p class="acp-ro">${ptViewingAdmin() ? 'View as the Admin Team: their page as they see it. A look only: nothing you tap here saves.' : typeof vaActive === 'function' && vaActive() ? 'View as: Points is read only.' : ptReadOnlyWhy()}</p>`}`;
@@ -470,7 +473,7 @@ function ptEveryoneHtml(sc){
     </section>
     ${left.length ? `<details class="tr-card acp-left"><summary><span class="tr-eyebrow">Left the team <span class="tr-count">${left.length}</span></span><span class="acp-intro">Not on the clock-in PIN list. Their records are kept; nothing of theirs waits in To do.</span></summary>
       ${left.map(r => `<button type="button" class="tr-row acp-row is-left" data-pt-open="${escapeHtml(r.tm)}"><span class="tr-ini">${escapeHtml(ptIni(r.name))}</span><span class="tr-grow"><b class="tr-name">${escapeHtml(r.name)}</b><span class="tr-meta">${r.s.score.events.length} event${r.s.score.events.length === 1 ? '' : 's'} this quarter</span></span><b class="acp-total is-clear">${r.total}</b></button>`).join('')}</details>` : ''}
-    <details class="tr-card acp-how"><summary><span class="tr-eyebrow">How points work</span></summary>${ptLadderHtml(null)}</details>`;
+    <details class="tr-card acp-how"><summary><span class="tr-grow"><b>How points work</b></span><span class="acp-chev" aria-hidden="true">›</span></summary>${ptLadderHtml(null)}</details>`;
 }
 
 // The ladder as a path: each step, and where this person stands on it.
@@ -560,7 +563,7 @@ function ptPersonHtml(tm, s){
         ${acts ? `<span class="acp-acts">${acts}</span>` : ''}</span>${pts}</li>`;
   };
   const counted = s ? s.score.events.length : 0;
-  return `<button type="button" class="tr-crumb" data-pt-back>‹ ${ptFrom === 'everyone' ? 'Everyone' : 'To do'}</button>
+  return `<button type="button" class="tr-crumb" data-pt-back>${PT_BACK}${ptFrom === 'everyone' ? 'Everyone' : 'To do'}</button>
     <div class="tr-banner ${tone} acp-banner">
       <span class="tr-banner-k">${escapeHtml(name)} · ${escapeHtml(ptQLabel(ptQ()))}</span>
       <span class="tr-banner-big acp-big">${total} <small>point${total === 1 ? '' : 's'}</small></span>
@@ -599,7 +602,11 @@ function ptBodyHtml(){
   else if(PT_SUB_TITLES[ptPane]){
     const inner = ptPane === 'upload' ? ptUploadHtml() : ptPane === 'memos' ? (ptMemoDraft ? ptMemoFormHtml() : ptMemosHtml())
       : ptPane === 'add' ? ptAddHtml() : ptSettingsHtml();
-    body = `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-pane="todo">‹ Points</button><h2 class="acp-h1">${PT_SUB_TITLES[ptPane]}</h2></div>${inner}`;
+    body = `<div class="acp-top"><button type="button" class="tr-crumb" data-pt-pane="todo">${PT_BACK}Points</button><h2 class="acp-h1">${PT_SUB_TITLES[ptPane]}</h2></div>${inner}`;
+  } else if(ptDetail){
+    // A person's page has its own way back: no Admin and Points title stacked over it.
+    const note = (ptHeadHtml().match(/<p class="acp-ro">[\s\S]*?<\/p>/) || [''])[0];
+    body = ptBoardHtml().replace('</button>', b => b + note);
   } else body = `${ptHeadHtml()}${ptBoardHtml()}`;
   return `<div class="acp-page">${banner}${body}</div>`;
 }
@@ -1075,7 +1082,7 @@ function ptMemoFormHtml(){
   const total = m ? m.total : s ? s.score.total : 0;
   const leaders = [...new Set([...ptLeaders(), ...(f.leader ? [f.leader] : [])])];
   const tone = d.at >= 50 ? 'is-bad' : 'is-warn';
-  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>‹ ${ptMemoBack ? 'Back' : 'Memos'}</button></div>
+  return `<div class="acp-head"><button type="button" class="tr-crumb" data-pt-memo-cancel>${PT_BACK}${ptMemoBack ? 'Back' : 'Memos'}</button></div>
   <div class="tr-banner ${tone} acp-banner"><span class="tr-banner-k">Step ${escapeHtml(d.at)} · ${d.existing ? 'Memo on file' : 'New memo'}</span>
     <span class="tr-banner-big acp-memo-title">${escapeHtml(t.title)}</span>
     <span class="tr-banner-sub">${escapeHtml(name)} · ${total} points this quarter · ${PT_STORE.name}</span></div>
@@ -1084,7 +1091,7 @@ function ptMemoFormHtml(){
     <div class="acp-dates">${ptDateHtml('data-pt-mf', 'date', f.date, 'Date of the conversation')}${ptDateHtml('data-pt-mf', 'followUp', f.followUp, 'Follow-up', {empty: 'None set', clear: true})}</div>
     ${d.at === 75 ? `<h3 class="tr-eyebrow acp-sub-eyebrow">The suspension</h3><div class="acp-dates">${ptDateHtml('data-pt-mf', 'susStart', f.susStart, 'Suspension start', {empty: 'Pick the first day'})}${ptDateHtml('data-pt-mf', 'susEnd', f.susEnd, 'Suspension end', {empty: 'Pick the last day', min: f.susStart})}</div>` : ''}
     <h3 class="tr-eyebrow acp-sub-eyebrow">Leader${f.leader ? '' : ' <span class="tr-count is-bad">needed</span>'}</h3>
-    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Settings).</p>'}
+    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Team and sign-in).</p>'}
   </section>
   <section class="tr-card acp-form">
     <label class="tr-field"><span class="tr-eyebrow">What was discussed</span><textarea class="tr-note-in" rows="5" data-pt-mf="notes" placeholder="What the leader said, what the team member said, anything they raised that is getting in the way.">${escapeHtml(f.notes)}</textarea></label>
@@ -1140,7 +1147,7 @@ function ptAddPoints(typed, date, type, note){
   if(!pointsRecords[q][tm]) pointsRecords[q][tm] = {tm, tmName: name, events: []};
   const at = new Date().toISOString();
   const e = {id: `${tm}_${date}_${type}_${Date.now().toString(36)}`, tm, tmName: pointsRecords[q][tm].tmName, date, type, status: 'confirmed',
-    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ' — send home immediately and message HR' : ''),
+    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ': send home immediately and message HR' : ''),
     note: String(note || '').trim(), source: 'manual', createdAt: at, by: typeof getInitials === 'function' ? getInitials() : ''};
   pointsRecords[q][tm].events.push(e);
   return '';

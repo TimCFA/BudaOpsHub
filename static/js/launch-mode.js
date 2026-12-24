@@ -52,10 +52,10 @@ const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
 // until Nov 23 2026: off the hub for now, it wasn't being used (Tim).
 const LAUNCH_LISTS = [
   {view: 'zonereset', label: 'Zone Resets', sub: 'Reinicios'},
-  // Huddle (huddle.js; Tim, Nov 18 2026): the pre- and post-huddle, Team Leads and up.
-  {view: 'huddle', label: 'Huddle', sub: 'Reunión', leaders: true},
   // Timers (timers.js; Tim, Oct 28 2026): the counter tablet's task timers.
   {view: 'timers', label: 'Timers', sub: 'Temporizadores'},
+  // Huddle (huddle.js; Tim, Nov 18 2026): the pre- and post-huddle, Team Leads and up.
+  {view: 'huddle', label: 'Huddle', sub: 'Reunión', leaders: true},
   {view: 'foodsafety', label: 'Food Safety', sub: 'Seguridad'},
   {view: 'safecount', label: 'Safe Count', sub: 'Caja Fuerte'},
   // The Prep Board: a list for everyone since Dec 9 2026 (it was the full
@@ -105,6 +105,15 @@ function launchSubnavRender(view){
     const on = l.view === view;
     return `<button type="button" class="launch-pill ${on ? 'active' : ''}" aria-current="${on ? 'page' : 'false'}" data-launch-go="${l.view}">${l.label}<span>${l.sub}</span></button>`;
   }).join('');
+  hubPillInView(nav);
+}
+// A row of tabs that scrolls sideways shows the open one whole, in the middle
+// (Safe Count's was cut in half and Prep Board's off the screen).
+function hubPillInView(row){
+  const on = row && row.querySelector('.active, .is-on, [aria-pressed="true"], [aria-selected="true"]');
+  if(!on || row.scrollWidth <= row.clientWidth) return;
+  const r = row.getBoundingClientRect(), a = on.getBoundingClientRect();
+  if(a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
 }
 document.addEventListener('click', e=>{
   if(e.target.closest('[data-launch-signin]')){
@@ -178,7 +187,7 @@ document.getElementById('launchModeToggle').addEventListener('change', async e=>
   launchMode = e.target.checked ? undefined : false;
   await saveState();
   launchApply();
-  showToast(e.target.checked ? 'Launch mode on — the team sees Home, Set Ups, Waste and Lists' : 'Launch mode off — everyone sees every tab');
+  showToast(e.target.checked ? 'Launch mode on: the team sees Home, Set Ups, Waste and Lists' : 'Launch mode off: everyone sees every tab');
 });
 
 // Before the saved data arrives, make sure team members start on a page

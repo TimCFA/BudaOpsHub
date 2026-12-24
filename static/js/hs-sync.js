@@ -92,7 +92,7 @@ function hsSyncBookmarklet(HUB){
   window.addEventListener('message', function(e){
     if(e.origin !== HUB || e.source !== hub || !e.data) return;
     if(e.data.type === 'opshub-hs-ready'){ ready = true; send(); }
-    if(e.data.type === 'opshub-hs-ack'){ say('Sent to Ops Hub. Finish in the Ops Hub tab: review the week, then Confirm & Save.'); box.appendChild(close); }
+    if(e.data.type === 'opshub-hs-ack'){ say('Sent to Ops Hub. Finish in the Ops Hub tab: review the week, then Confirm and save.'); box.appendChild(close); }
   });
 
   (async function(){
@@ -140,7 +140,7 @@ function hsSyncBookmarklet(HUB){
       go.onclick = function(){
         sent = true;
         window.open(HUB + '/#hs-sync=' + encodeURIComponent(JSON.stringify(payload)), '_blank');
-        say('Opened Ops Hub. Finish there: review the week, then Confirm & Save.');
+        say('Opened Ops Hub. Finish there: review the week, then Confirm and save.');
         box.appendChild(close);
       };
       box.appendChild(go);
@@ -171,7 +171,7 @@ function hsSyncBar(text){
     bar.id = 'hsSyncBar';
     bar.className = 'hs-sync-bar';
     bar.setAttribute('role', 'status');
-    bar.innerHTML = '<span></span><button type="button" aria-label="Dismiss">✕</button>';
+    bar.innerHTML = '<span></span><button type="button" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     bar.querySelector('button').addEventListener('click', ()=>{ bar.remove(); });
     document.body.appendChild(bar);
   }
@@ -241,7 +241,7 @@ function hsSyncInstallHtml(){
   return `<div class="du-sync hs-sync-install">
     <a class="du-sync-btn hs-sync-link" href="${escapeHtml(hsSyncBookmarkletHref())}" data-hs-sync-link draggable="true" title="Drag to your bookmarks bar">Ops Hub Sync</a>
     <button type="button" class="hs-sync-copy" data-hs-sync-copy>Copy bookmark code</button>
-    <span class="du-sync-note">On a computer, drag the red button to your bookmarks bar. Then open HotSchedules → Scheduling (week view) and click the bookmark: the week opens here to review. It reads names and shift times only — never phone numbers, hours or pay.</span>
+    <span class="du-sync-note">On a computer, drag the red button to your bookmarks bar. Then open HotSchedules → Scheduling (week view) and click the bookmark: the week opens here to review. It reads names and shift times only, never phone numbers, hours or pay.</span>
   </div>`;
 }
 
@@ -253,9 +253,9 @@ document.getElementById('dataUploadsRoot').addEventListener('click', async e=>{
   if(e.target.closest('[data-hs-sync-copy]')){
     try{
       await navigator.clipboard.writeText(hsSyncBookmarkletHref());
-      showToast('Copied — make a new bookmark and paste it as the address');
+      showToast('Copied. Make a new bookmark and paste it as the address.');
     }catch(err){
-      showToast('Couldn’t copy here — drag the red button to your bookmarks bar instead');
+      showToast('Couldn’t copy here. Drag the red button to your bookmarks bar instead.');
     }
   }
 });

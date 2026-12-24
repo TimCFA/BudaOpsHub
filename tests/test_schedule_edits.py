@@ -98,7 +98,7 @@ class AllTab(unittest.TestCase):
         self.assertEqual(tags['a1'], '')
         self.assertEqual(tags['a2'], 'Kitchen')
         self.assertEqual(tags['j2'], 'Front')
-        self.assertEqual(tags['l1'], 'Team Leader')
+        self.assertEqual(tags['l1'], 'Team Lead')
         self.assertEqual(tags['m1'], 'In training')
         self.assertEqual(tags['t1'], 'Truck')
         self.assertEqual(tags['o1'], 'Office')

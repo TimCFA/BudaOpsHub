@@ -407,9 +407,9 @@ function renderEventsManage(){
   const editing = evEditId === 'new' ? {id: 'new', kind: 'instore', date: evMonthOf(today) === evManageMonth ? today : first} : evEditId ? eventsList().find(ev => ev.id === evEditId) : null;
   root.innerHTML = `
     <div class="ev-m-bar">
-      <button type="button" class="btn btn-ghost ev-m-step" data-ev-month="-1" aria-label="Previous month">‹</button>
+      <button type="button" class="btn btn-ghost ev-m-step" data-ev-month="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <b>${escapeHtml(evMonthLabel(evManageMonth))}</b>
-      <button type="button" class="btn btn-ghost ev-m-step" data-ev-month="1" aria-label="Next month">›</button>
+      <button type="button" class="btn btn-ghost ev-m-step" data-ev-month="1" aria-label="Next month"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
       <button type="button" class="btn btn-primary ev-m-add" data-ev-edit="new">+ Add event</button>
       ${evMonthClearList(evManageMonth).length ? '<button type="button" class="btn btn-ghost ev-m-clear" data-ev-clear>Clear month</button>' : ''}
     </div>
@@ -435,12 +435,13 @@ function evFormHtml(ev){
         <div class="field"><label for="evEnd">Through (optional)</label><input type="date" id="evEnd" value="${escapeHtml(ev.end || '')}"></div>
       </div>
       <div class="ev-form-row">
-        <div class="field"><label for="evFrom">From (blank = all day)</label><input type="time" id="evFrom" value="${escapeHtml(ev.from || '')}"></div>
+        <div class="field"><label for="evFrom">From</label><input type="time" id="evFrom" value="${escapeHtml(ev.from || '')}"></div>
         <div class="field"><label for="evTo">To</label><input type="time" id="evTo" value="${escapeHtml(ev.to || '')}"></div>
       </div>
+      <small class="mg-field-help">Leave both times blank for all day.</small>
       <fieldset class="ev-days"><legend>Only on (for a date range; none = every day)</legend>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<label><input type="checkbox" data-ev-day="${i}" ${days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</fieldset>
-      <label class="ev-kn"><input type="checkbox" id="evKn" ${evCountsForNumbers(ev.id === 'new' ? {...ev, kn: undefined} : ev) ? 'checked' : ''} ${typeof ev.kn === 'boolean' ? 'data-touched="1"' : ''}><span><b>Special event in Know the Numbers</b> — shows on Set Ups' numbers line, counts toward Game Day and the forecast's unusual days. On by itself for In-Store, Drive Thru and App events of a week or less.</span></label>
-      <label class="ev-kn"><input type="checkbox" id="evAttn" ${ev.attn ? 'checked' : ''}><span><b>Needs a director</b> — shows under Needs attention on the Directors page (meetings always do).</span></label>
+      <label class="ev-kn"><input type="checkbox" id="evKn" ${evCountsForNumbers(ev.id === 'new' ? {...ev, kn: undefined} : ev) ? 'checked' : ''} ${typeof ev.kn === 'boolean' ? 'data-touched="1"' : ''}><span><b>Special event in Know the Numbers:</b> shows on Set Ups' numbers line, counts toward Game Day and the forecast's unusual days. On by itself for In-Store, Drive Thru and App events of a week or less.</span></label>
+      <label class="ev-kn"><input type="checkbox" id="evAttn" ${ev.attn ? 'checked' : ''}><span><b>Needs a director:</b> shows first under Events this week on the Directors page (meetings always do).</span></label>
       <div class="field"><label for="evNotes">Notes (one per line)</label><textarea id="evNotes" rows="4" maxlength="2000">${escapeHtml((ev.notes || []).join('\n'))}</textarea></div>
       <div class="field"><label for="evDetails">From the events page (one per line)</label><textarea id="evDetails" rows="4" maxlength="8000">${escapeHtml((ev.details || []).join('\n'))}</textarea></div>
       <div class="ev-form-actions">

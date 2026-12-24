@@ -38,7 +38,7 @@ const LD_GOAL_POSITIONS_SEED = ['Team Lead'];
 // carries them. Every leader is calibrated to the Team Leader card plus
 // their role card(s).
 const LD_CARDS = {
-  tl: {name: 'Team Leader (Foundational)', short: 'Team Leader',
+  tl: {name: 'Team Leader (Foundational)', short: 'Team Lead',
     desc: "Culture carriers and shift coaches. Drive execution through zone and house leadership, coach team members to PEC standards and 3H values, obsess over the guest, lead with clarity, execute the 6E's and foster a Team vs I mindset. They don't just manage, they LEAD.",
     pillars: [['zone', 'Lead the Zone', "Take ownership of your area, anticipate needs, and ensure excellence in execution (6E's)"],
       ['engage', 'Engage the Team', 'Motivate, support, and challenge team members to give their best. Lead through GLEC with high care + high challenge'],
@@ -303,15 +303,12 @@ const ldStatusText = {done: 'Hit the goal', pace: 'On pace', behind: 'Behind pac
 
 function ldStatusChip(status, text){ return `<span class="ld-status is-${status}">${status === 'done' ? LD_ICON_TROPHY : ''}${escapeHtml(text || ldStatusText[status])}</span>`; }
 
-// A ring with the count inside: count of goal.
+// The hub's ring (theme-cfa.css .hub-ring) with the count inside.
 function ldRing(count, goal, status, size){
-  const r = 26, c = 2 * Math.PI * r, pct = Math.min(1, goal ? count / goal : 0);
-  return `<svg class="ld-ring is-${status}" viewBox="0 0 64 64" width="${size || 72}" height="${size || 72}" role="img" aria-label="${count} of ${goal}">
-    <circle cx="32" cy="32" r="${r}" class="ld-ring-track"/>
-    <circle cx="32" cy="32" r="${r}" class="ld-ring-fill" stroke-dasharray="${(pct * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>
-    <text x="32" y="32" class="ld-ring-n">${count}</text><text x="32" y="44" class="ld-ring-of">of ${goal}</text></svg>`;
+  const pct = Math.min(100, goal ? Math.round(count / goal * 100) : 0);
+  return `<span class="hub-ring ${size > 80 ? 'is-lg' : ''} ${status === 'done' ? 'is-good' : status === 'behind' ? 'is-bad' : ''}" style="--p:${pct}" role="img" aria-label="${count} of ${goal}"><b>${count}<small>/${goal}</small></b></span>`;
 }
-// One pip per PEA toward the goal.
+// One pip per PEA toward the goal (Raters, team-pea.js).
 function ldPips(count, goal){ return `<div class="ld-pips" aria-hidden="true">${Array.from({length: goal}, (_, i) => `<i class="${i < count ? 'on' : ''}"></i>`).join('')}${count > goal ? `<b>+${count - goal}</b>` : ''}</div>`; }
 function ldPaceText(L, S){
   if(L.status === 'done') return `${L.count} of ${L.goal}${L.count > L.goal ? `, ${L.count - L.goal} over` : ''}. Goal met.`;
@@ -336,7 +333,7 @@ function ldTeamBar(S){
     <div class="ld-team-head"><b>${S.total}</b><span>of ${S.goals.team} PEAs · ${escapeHtml(S.quarter.label)}</span>${ldStatusChip(S.teamStatus)}</div>
     <div class="ld-bar"><i style="width:${pct.toFixed(1)}%"></i>${S.current ? `<u style="left:${mark.toFixed(1)}%" title="Today"></u>` : ''}</div>
     <p class="dir-note">${S.over ? `The quarter is closed.` : `${Math.floor(S.expected)} expected by today · ${ldPlural(S.weeksLeft, 'week')} left`}${S.leaders.length ? ` · ${S.done} of ${ldPlural(S.leaders.length, 'leader')} at ${S.goals.leader}` : ''}${Object.keys(S.byDirector).length ? ` · by director: ${escapeHtml(ldByDirectorText(S.byDirector))}` : ''}</p>
-    ${S.noDirectorMatch ? `<p class="dir-flag-text">${DIR_ICON_WARN} No rating this quarter has a director as its rater. Check the names in Manage → Team list match Levelset’s.</p>` : ''}
+    ${S.noDirectorMatch ? `<p class="dir-flag-text">${DIR_ICON_WARN} No rating this quarter has a director as its rater. Check the names in Manage → Team and sign-in match Levelset’s.</p>` : ''}
   </div>`;
 }
 
@@ -359,8 +356,7 @@ function ldBriefLines(){
 
 function ldLeaderCard(L, S){
   return `<button type="button" class="ld-card is-${L.status}" data-ld-open="${escapeHtml(L.name)}">
-    <div class="ld-card-top">${ldRing(L.count, L.goal, L.status, 64)}<div class="ld-card-name"><b>${escapeHtml(ldShort(L.name))}</b><span>${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Leader')}</span>${ldStatusChip(L.status)}</div></div>
-    ${ldPips(L.count, L.goal)}
+    <div class="ld-card-top">${ldRing(L.count, L.goal, L.status, 64)}<div class="ld-card-name"><b>${escapeHtml(ldShort(L.name))}</b><span>${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')}</span>${ldStatusChip(L.status)}</div></div>
     <div class="ld-card-meta"><span>${L.last ? `Last PEA ${escapeHtml(ldDate(L.last))}` : 'No director PEA this quarter'}</span>${L.streak > 1 ? `<span class="ld-streak">${LD_ICON_FLAME}${L.streak}-week streak</span>` : ''}${Object.keys(L.byDirector).length > 1 ? `<span>${escapeHtml(ldByDirectorText(L.byDirector))}</span>` : ''}${L.notes ? `<span>${ldPlural(L.notes, 'note')}</span>` : ''}</div>
     ${L.focus.length ? `<div class="ld-card-focus"><b>Focus</b> ${escapeHtml(L.focus[0])}${L.focus.length > 1 ? ` (+${L.focus.length - 1})` : ''}</div>` : ''}
   </button>`;
@@ -372,7 +368,7 @@ function ldOverviewHtml(){
     ${typeof ldiCardHtml === 'function' && ldiOpen ? ldiCardHtml() : ''}
     <section class="dir-card"><h3>PEA scoreboard</h3><p class="dir-note">The PEAs the directors have completed on each leader: one Levelset positional rating with a director as the rater, from Manage → Levelset. The goal is ${S.goals.team} a quarter across the leaders and ${S.goals.leader} on each; change either in Manage → Levelset.</p>${ldTeamBar(S)}</section>
     ${S.leaders.length ? `<div class="ld-grid">${S.leaders.map(L => ldLeaderCard(L, S)).join('')}</div>`
-      : '<p class="dir-empty">No leaders yet. Add them in Manage → Team list, or sync Levelset in Manage → Levelset and anyone who gives a PEA shows here.</p>'}`;
+      : '<p class="dir-empty">No leaders yet. Add them in Manage → Team and sign-in, or sync Levelset in Manage → Levelset and anyone who gives a PEA shows here.</p>'}`;
 }
 
 // The week-by-week bars of the quarter.
@@ -425,11 +421,11 @@ function ldProfileHtml(){
   if(curM) months += '</ul>';
 
   return `
-    <button type="button" class="ld-back" data-ld-back>← People</button>
+    <button type="button" class="ld-back" data-ld-back><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>People</button>
     <section class="dir-card ld-profile">
-      <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Leader')} · ${escapeHtml(S.quarter.label)}</p></div>${ldStatusChip(L.status)}</div>
+      <div class="ld-profile-head"><div><h3>${escapeHtml(name)}</h3><p class="dir-sub">${escapeHtml(L.roles.length ? L.roles.join(' · ') : 'Team Lead')} · ${escapeHtml(S.quarter.label)}</p></div>${ldStatusChip(L.status)}</div>
       <div class="ld-score">
-        <div class="ld-score-ring">${ldRing(L.count, L.goal, L.status, 108)}<p>${escapeHtml(ldPaceText(L, S))}${L.others ? ` <span class="dir-muted">Plus ${ldPlural(L.others, 'PEA')} from leaders, not counted.</span>` : ''}</p>${ldPips(L.count, L.goal)}</div>
+        <div class="ld-score-ring">${ldRing(L.count, L.goal, L.status, 108)}<p>${escapeHtml(ldPaceText(L, S))}${L.others ? ` <span class="dir-muted">Plus ${ldPlural(L.others, 'PEA')} from leaders, not counted.</span>` : ''}</p></div>
         <div class="ld-score-weeks">${ldWeekBars(L, S)}<div class="ld-stats">${stats.map(([v, l]) => `<div><b>${escapeHtml(String(v))}</b><span>${escapeHtml(l)}</span></div>`).join('')}</div></div>
       </div>
     </section>
@@ -462,7 +458,7 @@ function ldProfileHtml(){
       ${ldPillar && lsTagged.some(x => x.pillars.includes(ldPillar)) ? `<div class="ls-evidence"><h4>From Levelset · ${escapeHtml(ldPillarLabel(ldPillar))} <em class="ld-pill">Directors only</em></h4><ul class="ls-excerpts">${lsTagged.filter(x => x.pillars.includes(ldPillar)).sort((a, b) => b.date.localeCompare(a.date)).map(x => `<li class="ls-excerpt"><q>${escapeHtml(x.text)}</q><span class="ls-excerpt-meta"><small class="dir-muted">${escapeHtml(ldDateY(x.date))}${x.position ? ` · ${escapeHtml(x.position)}` : ''}${x.leader ? ` · ${escapeHtml(ldShort(x.leader))}` : ''}</small></span></li>`).join('')}</ul></div>` : ''}
       <div class="dir-two ld-wins"><div><h4>You are winning when</h4><ul>${card.win.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul></div><div><h4>Expected actions</h4><ul>${card.actions.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul></div></div>
       ${untagged ? `<p class="dir-note">${ldPlural(untagged, 'note')} not tagged to a pillar yet. Use “Tag” on a note.</p>` : ''}
-      ${!L.roles.length ? '<p class="dir-note">Set this leader’s PEC role in Manage → Team list and their role card shows here too.</p>' : ''}
+      ${!L.roles.length ? '<p class="dir-note">Set this leader’s PEC role in Manage → Team and sign-in and their role card shows here too.</p>' : ''}
     </section>
     <section class="dir-card"><h3>Quarter by quarter</h3>
       <table class="ld-history"><thead><tr><th>Quarter</th><th>Director PEAs</th><th>Notes</th><th>Focus</th></tr></thead><tbody>${history.map(h => `<tr class="${h.q === ldQuarterOn() ? 'is-on' : ''}"><td><button type="button" class="ld-link" data-ld-quarter="${h.q}">${escapeHtml(h.b.label)}</button></td><td>${h.peas}${h.peas >= S.goals.leader ? ` ${LD_ICON_TROPHY}` : ''}</td><td>${h.notes}</td><td>${h.focus ? ldPlural(h.focus, 'item') : '—'}</td></tr>`).join('')}</tbody></table>

@@ -560,7 +560,7 @@ function eviLoadTesseract(){
       const s = document.createElement('script');
       s.src = EVI_TESSERACT;
       s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('The reader didn’t load.'));
-      s.onerror = () => { eviTesseract = null; reject(new Error('Couldn’t load the reader — check the connection and try again.')); };
+      s.onerror = () => { eviTesseract = null; reject(new Error('Couldn’t load the reader. Check the connection and try again.')); };
       document.head.appendChild(s);
     });
   }
@@ -1034,7 +1034,7 @@ function eviPanelHtml(){
           ${Array.isArray(ev.notes) && ev.notes.length ? `<small class="evi-notes">${ev.notes.length} note${ev.notes.length === 1 ? '' : 's'}: ${escapeHtml(ev.notes.join(' · '))}</small>` : ''}
           ${Array.isArray(ev.details) && ev.details.length ? `<small class="evi-notes">${ev.details.length} detail${ev.details.length === 1 ? '' : 's'} from the events page: ${escapeHtml(ev.details.join(' · '))}</small>` : ''}
           ${x.dup ? '<small class="evi-dup">Already on the calendar</small>' : ''}
-          ${x.outside ? '<small class="evi-dup">On a day of the month next to it — tick it if that month’s calendar doesn’t have it</small>' : ''}
+          ${x.outside ? '<small class="evi-dup">On a day of the month next to it: tick it if that month’s calendar doesn’t have it</small>' : ''}
         </div>
       </li>`;
   }).join('');
@@ -1073,7 +1073,7 @@ function eviPanelHtml(){
         <b>Found ${found}</b>
         <label class="evi-month">for <input type="month" data-evi-month value="${escapeHtml(eviState.month || '')}"></label>
       </div>
-      ${eviState.month || !n ? '' : '<p class="evi-warn">Couldn’t read the month from the title — pick it above.</p>'}
+      ${eviState.month || !n ? '' : '<p class="evi-warn">Couldn’t read the month from the title. Pick it above.</p>'}
       <p class="evi-help">Check each one against the calendar: fix anything misread, untick what shouldn't go in. Nothing is added until you tap Add.</p>
       ${eviState.unmatchedNotes && eviState.unmatchedNotes.length ? `<p class="evi-help">Notes with no event on the grid (not added): ${escapeHtml(eviState.unmatchedNotes.join(', '))}</p>` : ''}
       ${eviState.unmatchedDetails && eviState.unmatchedDetails.length ? `<p class="evi-help">On the events page with no event that day (not added; add the event first): ${escapeHtml(eviState.unmatchedDetails.join(', '))}</p>` : ''}

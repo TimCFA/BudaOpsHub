@@ -383,7 +383,7 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
             elif trial.get('ready'):
                 week.append(row('trial', f'{lb} trial: ready to be watched', signed, 'Ready', 'warn', 'trial', trial['id'], 1))
             elif trial.get('behind'):
-                week.append(row('trial', f'{lb} trial: {_plural(len(trial["behind"]), "item")} behind', signed, 'Behind', 'warn', 'trial', trial['id'], 2))
+                week.append(row('trial', f'{lb} trial: {_plural(len(trial["behind"]), "item")} behind', signed, 'Behind', 'bad', 'trial', trial['id'], 2))
 
         # Ready for what's next.
         ready = ''

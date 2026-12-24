@@ -62,8 +62,11 @@
 <link rel="stylesheet" href="/static/css/growth.css">
 <link rel="stylesheet" href="/static/css/cert-watch.css">
 <link rel="stylesheet" href="/static/css/certification.css">
+<link rel="stylesheet" href="/static/css/dark-pages.gen.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
-<script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#121418';}}catch(e){}</script>
+<script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#142238';}}catch(e){}</script>
+<!-- Opened at another page's address: Home isn't shown first (page-links.js takes this off, and 3 s does whatever happens). -->
+<script>if(location.pathname!=='/'){document.documentElement.classList.add('pl-wait');setTimeout(function(){document.documentElement.classList.remove('pl-wait');},3000);}</script>
 </head>
 <body class="launch-mode">
 <!-- Sign in (sign-in.js; TIM-90): opens over the page from the badge top right, or when a change needs a sign-in. -->
@@ -86,7 +89,7 @@
       <button type="button" class="hdr-unsaved" id="hdrUnsaved" hidden aria-live="polite" title="Not saved yet. Tap to try again."><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M17.5 19H9a7 7 0 0 1-5.7-11"/><path d="M8.4 5.3A7 7 0 0 1 15.7 10h1.8a4.5 4.5 0 0 1 3 7.9"/></svg><span class="hu-txt">Not saved yet<span class="hu-es" lang="es"></span></span></button>
       <span id="initialsBadge" title="Tap to change who's using this device" style="cursor:pointer;font-family:var(--font-ui);font-size:13px;font-weight:600;color:var(--text-secondary);padding:4px 10px;border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);user-select:none;"></span>
       <!-- Today's waste against the daily limit, always in view (waste-log.js renderWasteMeters). Tap for the Waste tab. -->
-      <button type="button" class="hdr-waste" id="hdrWaste" title="Today's waste against the daily limit — tap for the Waste tab" aria-label="Today's waste">
+      <button type="button" class="hdr-waste" id="hdrWaste" title="Today's waste against the daily limit. Tap for Waste." aria-label="Today's waste">
         <span class="hw-tube" aria-hidden="true"><span class="hw-fill"></span><span class="hw-limit"></span></span>
         <span class="hw-txt"><b id="hdrWasteAmt">$0</b><span id="hdrWasteOf"> of $100</span></span>
       </button>
@@ -179,9 +182,9 @@
         <div class="standup-card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
             <h3 style="margin:0;" data-es="Roster">Roster</h3>
-            <button class="btn-add-tm" id="btnAddTeamMember" data-es="+ Add Team Member">+ Add Team Member</button>
+            <button class="btn-add-tm" id="btnAddTeamMember" data-es="+ Add a team member">+ Add a team member</button>
           </div>
-          <div id="rosterPanel" style="max-height:600px;overflow-y:auto;"></div>
+          <div id="rosterPanel"></div>
         </div>
       </div>
     </div>
@@ -208,20 +211,20 @@
   <!-- Find Coverage Modal -->
   <div class="overlay" id="vacancyModal">
     <div class="sheet">
-      <h2 id="vacancyModalTitle">Find Coverage</h2>
+      <h2 id="vacancyModalTitle">Find coverage</h2>
       <div class="field">
         <label data-es="Position" data-es-inline>Position</label>
         <div id="vacancyModalPos" style="font-weight:600;color:var(--cfa-red);margin-bottom:4px;"></div>
         <div id="vacancyModalCurrent" style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;"></div>
       </div>
       <div class="field">
-        <label data-es="Split With" data-es-inline>Split With</label>
+        <label data-es="Split with" data-es-inline>Split with</label>
         <input type="text" id="vacancyModalSearch" placeholder="Search team members..." data-es-placeholder="Search team members" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);margin-bottom:8px;">
         <div id="vacancyModalOptions" class="pos-option-list"></div>
       </div>
-      <button id="btnConfirmVacancy" class="btn btn-primary" data-es="Split Shift">Split Shift</button>
-      <button id="btnFlagOnly" class="btn btn-secondary">Flag Only — Find Coverage Later</button>
-      <button id="btnResolveNoSplit" class="btn btn-secondary" style="display:none;" data-es="Mark Resolved — No Split Needed">Mark Resolved — No Split Needed</button>
+      <button id="btnConfirmVacancy" class="btn btn-primary" data-es="Split the shift">Split the shift</button>
+      <button id="btnFlagOnly" class="btn btn-secondary">Mark it, find someone later</button>
+      <button id="btnResolveNoSplit" class="btn btn-secondary" style="display:none;" data-es="Resolved, no split needed">Resolved, no split needed</button>
       <button id="btnCancelVacancy" class="btn btn-ghost" data-es="Cancel">Cancel</button>
     </div>
   </div>
@@ -254,10 +257,12 @@
   </div>
 
   <!-- Add Team Member to Roster Modal -->
-  <div class="overlay" id="addTMModal">
-    <div class="sheet">
-      <h2 data-es="Add Team Member">Add Team Member</h2>
-      <div class="sub" id="addTMContext"></div>
+  <div class="overlay su-pick" id="addTMModal" role="dialog" aria-modal="true" aria-labelledby="addTMTitle">
+    <div class="sheet su-pick-sheet">
+      <div class="su-pick-head">
+        <div class="su-pick-titles"><span class="su-pick-kicker" id="addTMContext"></span><h2 id="addTMTitle" data-es="Add a team member">Add a team member</h2></div>
+        <button type="button" id="btnCloseAddTM" class="su-sheet-close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div class="field">
         <label data-es="Name" data-es-inline>Name</label>
         <input type="text" id="addTMName" placeholder="Start typing a name" data-es-placeholder="Start typing a name" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="addTMPicks" aria-expanded="false" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);">
@@ -267,16 +272,16 @@
       </div>
       <div style="display:flex;gap:12px;">
         <div class="field" style="flex:1;">
-          <label data-es="Start Time" data-es-inline>Start Time</label>
+          <label data-es="Start time" data-es-inline>Start time</label>
           <input type="text" id="addTMStart" placeholder="e.g. 5:30a" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);">
         </div>
         <div class="field" style="flex:1;">
-          <label data-es="End Time" data-es-inline>End Time</label>
+          <label data-es="End time" data-es-inline>End time</label>
           <input type="text" id="addTMEnd" placeholder="e.g. 1:30p" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);">
         </div>
       </div>
       <p class="shift-hint" id="addTMHint" aria-live="polite"></p>
-      <button id="btnConfirmAddTM" class="btn btn-primary" data-es="Add to Roster">Add to Roster</button>
+      <button id="btnConfirmAddTM" class="btn btn-primary" data-es="Add to roster">Add to roster</button>
       <button id="btnCancelAddTM" class="btn btn-ghost" data-es="Cancel">Cancel</button>
     </div>
   </div>
@@ -301,7 +306,7 @@
 
     <div class="standup-card content-hub-placeholder">
       <h3>More leadership content coming soon</h3>
-      <p>This is becoming a fuller reference library for leadership development, starting with the Leadership Playbook. Business Metrics now live under the Scoreboard tab.</p>
+      <p>This is becoming a fuller reference library for leadership development, starting with the Leadership Playbook. Business Metrics are on Scoreboards, under Quarter.</p>
     </div>
   </div>
 
@@ -324,7 +329,7 @@
 
     <div class="standup-card content-hub-placeholder">
       <h3>More guest experience content coming soon</h3>
-      <p>A home for guest-experience content, graphics, and resources. GX numbers and CEM Trends live under the Scoreboard tab.</p>
+      <p>A home for guest-experience content, graphics, and resources. The guest numbers are on Scoreboards, under Guest.</p>
     </div>
   </div>
 
@@ -336,7 +341,7 @@
     <!-- The Connecteam form links are gone (Tim, Dec 4 2026): those forms live in the hub's Forms. -->
 
     <div class="tx-section">
-      <div class="tx-section-title">REMARKable Opportunities — Interested in Your Next Role?</div>
+      <div class="tx-section-title">REMARKable Opportunities: interested in your next role?</div>
       <p style="font-size:12px;color:var(--text-secondary);margin:-8px 0 16px;">Tap a role below to see what it takes and submit your Expression of Interest (EOI)</p>
       <div class="growth-track" id="growthTrack"></div>
       <div id="eoiPanel" style="display:none;">
@@ -346,7 +351,7 @@
         <div id="eoiRequirements"></div>
         <form id="eoiForm">
           <div class="eoi-field">
-            <label>Full Name</label>
+            <label>Full name</label>
             <input type="text" id="eoiName" required>
           </div>
           <div class="eoi-field">
@@ -357,11 +362,11 @@
             </div>
           </div>
           <div class="eoi-field">
-            <label>Current Role / Position</label>
+            <label>Current role or position</label>
             <input type="text" id="eoiCurrentRole" placeholder="e.g. Team Member, Trainer" required>
           </div>
           <div class="eoi-field">
-            <label>Time in Current Role</label>
+            <label>Time in your current role</label>
             <select id="eoiTimeInRole">
               <option>Less than 3 months</option>
               <option>3–6 months</option>
@@ -383,15 +388,15 @@
             <textarea id="eoiGrowthArea"></textarea>
           </div>
           <div class="eoi-field">
-            <label>Schedule / Availability Notes</label>
+            <label>Schedule and availability notes</label>
             <textarea id="eoiAvailability" placeholder="Any scheduling constraints or flexibility to share"></textarea>
           </div>
           <div class="eoi-field">
-            <label>Leader You'd Like to Talk to About This (optional)</label>
+            <label>Leader you'd like to talk to about this (optional)</label>
             <input type="text" id="eoiLeader" placeholder="e.g. Casey, Ki, Tim, or your shift leader">
           </div>
           <div class="eoi-field">
-            <label>Additional Comments</label>
+            <label>Additional comments</label>
             <textarea id="eoiComments"></textarea>
           </div>
           <button type="submit" class="standup-btn">Submit Expression of Interest</button>
@@ -474,7 +479,7 @@
     <div class="sy-line" id="wasteDueLine" hidden></div>
     <div class="wt-tools">
       <div class="wt-chips" id="wasteChips"></div>
-      <input type="search" id="wasteSearch" class="wt-search" placeholder="Search items · Buscar" autocomplete="off" aria-label="Search items">
+      <input type="search" id="wasteSearch" class="wt-search" placeholder="Search items" data-es-placeholder="Search items" autocomplete="off" aria-label="Search items">
     </div>
     <!-- Whose counts these are: your own on your phone, everyone's on a shared device (waste-log.js). -->
     <div id="wasteScope" class="wt-scope" hidden></div>
@@ -569,14 +574,14 @@
          `hidden` attribute to bring it back. -->
     <div class="standup-card" id="oeWalkthroughCard" hidden>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-        <h3 style="margin:0;">🎯 Operational Excellence Walkthrough</h3>
+        <h3 style="margin:0;">Operational Excellence Walkthrough</h3>
         <span class="zone-overall-pct" id="oeWalkthroughOverallPct">0%</span>
       </div>
       <div class="sub" style="margin-bottom:10px;">Pick a daypart to see that walkthrough's categories</div>
       <div class="day-picker" id="oeDaypartPicker"></div>
       <div class="checklist-tile-grid" id="oeWalkthroughButtonRow"></div>
       <div style="display:flex;justify-content:flex-end;margin-top:14px;">
-        <button id="btnMarkFOHOEDone" class="standup-btn" style="width:auto;padding:10px 20px;">Mark Complete</button>
+        <button id="btnMarkFOHOEDone" class="standup-btn" style="width:auto;padding:10px 20px;">Mark complete</button>
       </div>
     </div>
 
@@ -686,7 +691,7 @@
       <div id="sbQuarterRoot"></div>
       <!-- LX's business metrics, by quarter (lx-quarters.js): this quarter live, the last four, the year to date. -->
       <div class="standup-card sbq-lx">
-        <h3>Business Metrics</h3>
+        <h3>Business metrics</h3>
         <p class="sbq-asof">Last updated: <span id="lxUpdateTime">Never</span></p>
         <div id="lxQuarterBar"></div>
         <div id="lxLiveRoot"><table class="metrics-table" id="metricsTable"></table></div>
@@ -710,23 +715,19 @@
 
       <!-- What the walkthroughs coached and corrected: repeat findings, by zone, time per zone (operational-intelligence.js). -->
       <div class="standup-card sb-not-waste">
-        <h3>Food Safety: Coached &amp; Corrected</h3>
+        <h3>Food Safety: coached &amp; corrected</h3>
         <div id="oiFsFindings"></div>
       </div>
 
-      <p class="sbq-label">Custom Scoreboards</p>
+      <p class="sbq-label">Custom scoreboards</p>
       <div id="customScoreboardContainer" class="sb-not-waste"></div>
     </div>
 
     <div class="sb-panel" id="sbPanelWaste">
-    <div style="margin-bottom:20px;">
-      <p style="font-size:13px;color:var(--text-secondary);margin:0;">Combined waste totals, streaks, and status across FOH and BOH.<span class="es es-line" lang="es">Totales de desperdicio, rachas y estado de FOH y BOH juntos.</span></p>
-    </div>
-
     <div class="standup-card waste-today-card">
       <div class="waste-today-header">
         <div>
-          <h3 style="margin:0;">Today's Waste</h3>
+          <h3 style="margin:0;">Today's waste</h3>
           <div class="sub" id="wasteTodayDate"></div>
         </div>
         <span class="waste-status-pill" id="wasteStatusPill">On Track</span>
@@ -744,7 +745,7 @@
           <div class="waste-hero-total" id="wasteTodayTotal">$0.00</div>
           <div class="waste-hero-target">wasted of the <span id="wasteTodayTarget">$100.00</span> daily limit</div>
           <div class="wt-left" id="wasteThermoLeft"></div>
-          <div class="wt-hint">Lower is better — keep it below the red line.</div>
+          <div class="wt-hint">Lower is better. Keep it below the red line.</div>
         </div>
       </div>
 
@@ -770,7 +771,7 @@
 
       <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:14px;">
         <div id="syncStatus" class="sync-status" style="font-size:10px;">Ready</div>
-        <button id="btnDownloadTodayCsv" class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:11px;">Download Today's Log (CSV)</button>
+        <button id="btnDownloadTodayCsv" class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:11px;">Download today's log (CSV)</button>
       </div>
     </div>
 
@@ -869,7 +870,7 @@
 
   <div class="view" id="forecastView">
     <div class="fc-head">
-      <h2 class="sb-h2">Sales &amp; Labor Forecast <span class="fc-sub">Pronóstico de ventas y labor</span></h2>
+      <h2 class="sb-h2">Forecast</h2>
       <p class="fc-lede">What to expect each day ahead, and the labor hours that fit, from this store's own history.</p>
     </div>
     <nav class="fc-tabs" role="tablist" aria-label="Forecast sections">
@@ -958,7 +959,7 @@
   <!-- Pay Scale (Admin, directors only): what each level pays, everyone filled from it (pay-scale.js, /api/team/pay-scale; Tim, Dec 23 2026). -->
   <div class="view" id="payscaleView"><div class="psl-page" id="payscaleRoot"></div></div>
   <div class="view" id="changefundView"><div class="chf-wrap">
-    <div class="hub-head"><h2 class="hub-title">Change Fund <span>Fondo de Cambio</span></h2></div>
+    <div class="hub-head"><h2 class="hub-title">Change Fund</h2></div>
     <p class="talent-sub">What to order from the bank, from the leaders’ safe counts.</p>
     <div id="chfAsksRoot"></div>
     <div id="safeOrderRoot"></div>
@@ -966,14 +967,15 @@
 
   <div class="view" id="manageView">
     <div id="pinGate" class="pin-gate">
-      <div style="font-size:14px;margin-bottom:20px;font-weight:600;">Enter PIN to manage <span style="display:block;font-size:12px;font-style:italic;color:var(--text-secondary);font-weight:400;">Ingrese PIN</span></div>
-      <input type="password" id="pinInput" placeholder="••••" maxlength="6" inputmode="numeric" autocomplete="off">
-      <button id="btnPinGo" class="btn btn-primary" style="width:auto;margin:12px auto;display:block;">Unlock <span class="sub"><i>Desbloquear</i></span></button>
+      <div style="font-size:14px;margin-bottom:20px;font-weight:600;">Enter PIN to manage</div>
+      <input type="password" id="pinInput" placeholder="••••" maxlength="6" inputmode="numeric" autocomplete="off" aria-describedby="pinErr">
+      <p id="pinErr" class="fm-err" role="alert"></p>
+      <button id="btnPinGo" class="btn btn-primary" style="width:auto;margin:12px auto;display:block;">Unlock</button>
     </div>
     <div id="manageContent" style="display:none;">
       <div class="mg-head">
-        <h2 class="hub-title">Manage <span>Gestionar</span></h2>
-        <button id="btnLock" class="btn btn-ghost mg-lock">Lock <span class="sub"><i>Bloquear</i></span></button>
+        <h2 class="hub-title">Manage</h2>
+        <button id="btnLock" class="btn btn-ghost mg-lock">Lock</button>
       </div>
 
       <!-- Manage in the Hub's language (Tim, Nov 24 2026: "ensure the manage tab
@@ -1027,12 +1029,12 @@
             <h3>Daily waste limit</h3>
             <p class="mg-intro">Dollars a day for the whole store. The Waste meter turns amber at 75% and red over it.</p>
             <div style="display:flex;gap:8px;">
-              <input type="number" id="targetInput" value="100" min="1" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:var(--radius);">
+              <input type="number" id="targetInput" class="mv-in mv-grow" value="100" min="1">
             </div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
 <div class="standup-card">
-            <h3>Waste Export</h3>
+            <h3>Waste export</h3>
             <p class="mg-intro">Today, last week, the month or any days, as a CSV or a PDF (the same as Export on the Waste page). Nothing is cleared: the log keeps the last 90 days on its own, and exporting a whole month saves its summary for month-over-month comparisons.</p>
             <div id="wasteExportManageRoot"></div>
             <div id="monthCloseStatus" style="font-size:11px;color:var(--text-secondary);margin-top:8px;"></div>
@@ -1049,28 +1051,28 @@
       <section class="manage-group" data-manage-tab="experience" aria-labelledby="manageTab-experience">
         <div class="manage-group-body">
 <div class="standup-card">
-            <h3>Guest Obsession Scoreboard</h3>
+            <h3>Guest Obsession scoreboard</h3>
             <p class="mg-intro">The tiles come from the CEM and Analytics Hub uploads in <b>Uploads</b>; Edit the figures for the rest.</p>
 
             <div id="gxManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
 <div class="standup-card">
-            <h3>TX Scoreboard</h3>
-            <p class="mg-intro">Monthly: events, trainers in trial, certification, celebrations.</p>
+            <h3>TX scoreboard</h3>
+            <p class="mg-intro">Monthly: events, trainers in trial, certification.</p>
             <div id="txManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
 <div class="standup-card">
-            <h3>EOI Submissions <span class="sub"><i>Expresiones de Interés</i></span></h3>
+            <h3>Expressions of Interest <span class="sub"><i>Expresiones de Interés</i></span></h3>
             <p class="mg-intro">Team members interested in their next role</p>
             <div id="eoiSubmissionsContainer"></div>
           </div>
 <div class="standup-card">
-            <h3>LX Scoreboard</h3>
+            <h3>LX scoreboard</h3>
             <p class="mg-intro">Weekly. Tap a pillar to edit it.</p>
             <div id="pillarsManageList" style="margin-bottom:20px;"></div>
-            <h4 class="mg-h4">Business Metrics</h4>
+            <h4 class="mg-h4">Business metrics</h4>
             <div id="metricsManageList" style="margin-bottom:16px;"></div>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
@@ -1081,10 +1083,10 @@
       <section class="manage-group" data-manage-tab="scoreboard" aria-labelledby="manageTab-scoreboard">
         <div class="manage-group-body">
 <div class="standup-card">
-            <h3>Custom Scoreboards & Trackers</h3>
-            <p class="mg-intro">Scoreboards, dashboards or trackers of your own, shown under Scoreboard.</p>
+            <h3>Scoreboards and trackers</h3>
+            <p class="mg-intro">Scoreboards, dashboards or trackers of your own, shown in Scoreboards → Quarter.</p>
             <div id="scoreboardManageList" style="margin-bottom:16px;"></div>
-            <button id="btnAddScoreboardItem" class="btn btn-secondary" style="margin-bottom:12px;">+ Add Scoreboard</button>
+            <button id="btnAddScoreboardItem" class="btn btn-secondary" style="margin-bottom:12px;">+ Add a scoreboard</button>
             <p class="mv-saved" data-mv-saved>Saves as you go</p>
           </div>
         </div>
@@ -1098,7 +1100,7 @@
             <p class="mg-intro">Tap a day to type its actual sales and productivity. Saves as you go.</p>
             <div class="kn-upload">
               <button type="button" id="knFromForecast" class="btn btn-ghost full-only">See the forecast split</button>
-              <p class="kn-help">Projected sales and productivity goals come from the Forecast or the numbers file in <b>Uploads</b>; special events from the Events calendar.</p>
+              <p class="kn-help">Projected sales and productivity goals come from the Forecast or the numbers file in <b>Uploads</b>; special events from the Calendar.</p>
             </div>
             <div id="numbersContent"></div>
           </div>
@@ -1151,7 +1153,7 @@
           </div>
           <div class="standup-card" id="signInCard" style="display:none;">
             <h3>Require sign-in</h3>
-            <p class="mg-intro">Who can change things: with this on, every change needs a clock-in PIN, a director's Google sign-in, or a shared store device, and the hub writes who did it (sign-in.js).</p>
+            <p class="mg-intro">Who can change things: with this on, every change needs a clock-in PIN, a director's Google sign-in, or a shared store device, and the hub writes who did it.</p>
             <div id="signInRoot"></div>
           </div>
         </div>
@@ -1170,37 +1172,37 @@
                ones (audit, Dec 3 2026; renderPeaManage toggles .pea-needs-data). -->
           <div class="standup-card" id="peaEmptyCard" hidden>
             <h3>No PEA ratings yet</h3>
-            <p class="mg-intro">The All-Green Tracker, Coverage Check, Position Strength Map and name matching fill in once Levelset&rsquo;s ratings are in. Sync pulls the last 90 days; a Levelset PDF dropped in Uploads works too.</p>
+            <p class="mg-intro">The All-Green tracker, coverage check, position strength map and name matching fill in once Levelset&rsquo;s ratings are in. Sync pulls the last 90 days; a Levelset PDF dropped in Uploads works too.</p>
             <button type="button" class="btn btn-primary" data-pea-empty-sync style="width:auto;">Sync from Levelset</button>
           </div>
 
           <div class="standup-card pea-needs-data">
-            <h3>Saved PEA Ratings</h3>
-            <p class="mg-intro">Upload Levelset PEA PDFs in <b>Uploads</b>. Overlapping date ranges are fine — ratings already saved are skipped.</p>
+            <h3>Saved PEA ratings</h3>
+            <p class="mg-intro">Upload Levelset PEA PDFs in <b>Uploads</b>. Overlapping date ranges are fine: ratings already saved are skipped.</p>
             <div id="peaUploadStatus" style="font-size:12px;color:var(--text-primary);margin-top:8px;"></div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;">
               <div id="peaDataStatus" style="font-size:11px;color:var(--text-secondary);"></div>
-              <button type="button" id="btnPeaClear" class="btn btn-ghost" style="width:auto;margin:0;padding:6px 12px;font-size:11px;display:none;">Remove all</button>
+              <button type="button" id="btnPeaClear" class="btn btn-ghost" style="width:auto;margin:0;padding:6px 14px;min-height:44px;font-size:12px;white-space:nowrap;flex:none;display:none;">Remove all</button>
             </div>
           </div>
 
           <div class="standup-card pea-needs-data">
-            <h3>All-Green Tracker</h3>
+            <h3>All-Green tracker</h3>
             <div id="allGreenRoot"></div>
           </div>
 
           <div class="standup-card pea-needs-data">
-            <h3>Coverage Check</h3>
+            <h3>Coverage check</h3>
             <div id="peaCoverageRoot"></div>
           </div>
 
           <div class="standup-card pea-needs-data">
-            <h3>Position Strength Map</h3>
+            <h3>Position strength map</h3>
             <div id="peaStrengthRoot"></div>
           </div>
 
           <div class="standup-card pea-needs-data">
-            <h3>Name Matching (HotSchedules ↔ Levelset)</h3>
+            <h3>Name matching (HotSchedules ↔ Levelset)</h3>
             <div id="peaNameMatchRoot"></div>
           </div>
         </div>
@@ -1234,16 +1236,16 @@
             <h3>Launch mode</h3>
             <label class="launch-setting">
               <input type="checkbox" id="launchModeToggle" checked>
-              <span><b>On</b> — team devices see the everyday pages; Know the Numbers, the Forecast and CEM Insights stay on directors&rsquo; devices.</span>
+              <span><b>On:</b> team devices see the everyday pages; Know the Numbers and the Forecast stay on directors&rsquo; devices.</span>
             </label>
-            <details class="mv-more"><summary>What this means</summary><p>A team device gets its role&rsquo;s bottom bar and Hub as usual, with the Prep Board under Lists. Know the Numbers, the Forecast and CEM Insights stay on devices signed in to Manage. Turn it off and those show on every device too (what each role may open still applies).</p></details>
+            <details class="mv-more"><summary>What this means</summary><p>A team device gets its role&rsquo;s bottom bar and Hub as usual, with the Prep Board under Lists. Know the Numbers and the Forecast stay on devices signed in to Manage. Turn it off and those show on every device too (what each role may open still applies).</p></details>
           </div>
 <div class="standup-card">
             <h3>This device</h3>
-            <p class="mg-intro">Settings that live on this iPad or phone only (timers.js). The counter iPad wants the beep; a phone in a pocket doesn’t.</p>
+            <p class="mg-intro">Settings that live on this iPad or phone only. The counter iPad wants the beep; a phone in a pocket doesn’t.</p>
             <label class="launch-setting">
               <input type="checkbox" id="timersBeepToggle" checked>
-              <span><b>Timers beep</b> — this device beeps when a timer goes overdue.</span>
+              <span><b>Timers beep:</b> this device beeps when a timer goes overdue.</span>
             </label>
           </div>
         </div>
@@ -1253,14 +1255,14 @@
       <section class="manage-group" data-manage-tab="health" aria-labelledby="manageTab-health">
         <div class="manage-group-body">
           <div class="standup-card hh-card">
-            <h3>Hub Health</h3>
+            <h3>Hub health</h3>
             <p class="mg-intro">Is the hub doing its job? Saves that landed or were refused, how fast it opens on the team’s phones, and which tabs get opened. Counted with no names, from the day this went live.</p>
             <div id="hubHealthRoot"><p class="dir-empty">Loading…</p></div>
           </div>
           <div class="standup-card">
-            <h3>Full Backup</h3>
+            <h3>Full backup</h3>
             <p class="mg-intro">Downloads everything the hub has saved, straight from the server, as one file you keep: rosters, set ups, breaks, numbers and actuals, checklists, waste, prep, PEA, safe counts, trainees, EOI and the forecast. Keep it somewhere private: it has team names and the store's numbers.</p>
-            <button id="btnExportBackup" class="btn btn-primary">Download Full Backup</button>
+            <button id="btnExportBackup" class="btn btn-primary">Download full backup</button>
             <div id="fullBackupStatus" style="font-size:11px;color:var(--text-secondary);margin-top:8px;"></div>
             <div id="setupHistoryStatus" style="font-size:11px;color:var(--text-secondary);margin-top:4px;"></div>
           </div>

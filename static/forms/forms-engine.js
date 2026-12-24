@@ -1265,7 +1265,7 @@
         root.append(h('div', { class: 'of-head' },
           h('div', { class: 'of-head-ic' }, icon(def.icon, 24)),
           h('div', null, h('h2', { class: 'of-h1' }, def.title),
-            h('p', { class: 'of-sub' }, [sub.anonymous ? 'Anonymous' : (sub.submittedBy || 'Unknown'), storeName(sub.store), fmtDate(new Date(sub.createdAt).toISOString().slice(0, 16))].filter(Boolean).join(' · ')))));
+            h('p', { class: 'of-sub' }, [sub.anonymous ? 'Anonymous' : (sub.submittedBy || 'Unknown'), storeName(sub.store), new Date(sub.createdAt).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(' · ')))));
         if (def.sensitive) root.append(h('div', { class: 'of-info warn' }, h('div', { class: 'of-info-t' }, 'Sensitive'), h('p', null, 'Keep the details of this submission between the people who need to act on it.')));
         if (def.stages) {
           def.stages.forEach(function (s, i) {
@@ -1579,7 +1579,7 @@
       '.of-att-confirm-bar{display:flex;gap:8px;justify-content:flex-end}.of-att-remove{border:0;border-radius:10px;background:var(--of-danger);color:#fff;font:inherit;font-weight:700;padding:10px 16px;cursor:pointer}.of-att-remove:disabled{opacity:.45;cursor:default}',
       '.of-att-add:hover{border-color:var(--of-accent)}.of-att-note{margin:8px 2px 0;color:var(--of-muted);font-size:.8rem}',
       '.of-hist-box{margin-top:12px;border-top:1px solid var(--of-line);padding-top:8px}.of-hist{font-size:.84rem;color:var(--of-muted);padding:4px 0}.of-hist strong{color:var(--of-text)}',
-      '.of-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:#2a2f3a;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;transition:.2s;pointer-events:none;z-index:9999;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
+      '.of-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:var(--text-primary,#14171C);color:var(--cfa-white,#fff);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:9999;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
       '.of-toast.show{opacity:1;transform:translateX(-50%)}',
       '@media (prefers-reduced-motion:reduce){.of-root *,.of-toast{transition:none!important}}'
     ].join('\n');

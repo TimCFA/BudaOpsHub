@@ -109,7 +109,7 @@ class Report(unittest.TestCase):
         self.assertIn('+5', got['detail'])
         self.assertIn('To do, in order', got['call'])
         self.assertIn('aria-label="No-call/no-show (+50)"', got['call'])
-        self.assertIn('‹ Admin', got['head'])
+        self.assertIn('</svg>Admin</button>', got['head'])
     def test_upload_preview(self):
         got = run("""c => { ptPending = Object.assign(ptPrepare(APS.parseReport(REPORT)), {file: 'Actual <x>.pdf'}); ptPane = 'upload'; return ptBodyHtml(); }""")
         self.assertIn('Add 4 events', got)
@@ -327,7 +327,7 @@ class AddPointsAndSettings(unittest.TestCase):
           acUser = {name: 'Paige Holloway', role: 'admin'}; ptPane = 'todo'; const foot = ptBoardHtml(); acUser = null;
           return {html, rows, picked: ptAddHtml(), foot}; }""")
         self.assertIn('What happened', got['html'])
-        self.assertIn('‹ Points', got['html'])
+        self.assertIn('</svg>Points</button>', got['html'])
         self.assertIn('data-pt-add-type="ncns"><span>No-call/no-show</span><b>+50</b>', got['html'])
         self.assertIn('data-pt-add-type="pickup"><span>Picked up a shift</span><b>−10</b>', got['html'])
         self.assertIn('Zed &lt;Q&gt;', got['rows'])      # the schedule's names are found by typing

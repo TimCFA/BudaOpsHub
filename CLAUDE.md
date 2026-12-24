@@ -912,6 +912,47 @@ and the initials badge sit on the band as they always did. The title
 (navigation.js), and a new-tab click opens the front page. Never put a tan or
 cream back: the ground is the cool grey, cards are white, tints are the cool `--inset` family.
 
+One look, page by page (Tim, Dec 23 2026: "check for a completely uniform
+UI, functionality, color scheme ... elite UI and uniformity"; an audit of
+every page, about 210 items). What came out as house rules: "selected" is
+ink everywhere, segmented tabs, day strips and chips included (never navy,
+red or a white tile); the toast is one ink strip above the bar, in sentence
+case with no tick; figures line up (`"lnum" 1` on everything, the slab's
+old-style numbers are off); a pill row on a phone scrolls its open pill into
+view (`hubPillInView`); marks are drawn icons, never a typed cross, tick or
+warning sign; people read "Team Lead", never "Team Leader" or "TL" alone,
+and American spelling. A page's own stylesheet needs no dark twin: its dark
+values are generated into `static/css/dark-pages.gen.css` by
+`python3 tools/dark_css.py` (run it after changing a page's colours; the
+tests check). Tests: `tests/test_dark_mode.py`.
+
+Shorter phone pages (Tim, Dec 23 2026: "I don't like how much scrolling we
+always have to do on the phone version of so many things"; he picked Waste A,
+Food Safety B and Prep Board B; project files, `uniform-look/`; "Shorter
+phone pages" at the foot of theme-cfa.css, up to 600px only). Waste is three
+tiles across with no price on a tile (a unit that isn't "pc" is still said).
+An answered Food Safety check folds to one line, both languages, a tap opens
+it to change. A Prep Board item is one row (name, count, +1 / +5, the number
+to make); a tap on the name opens the forecast, who counted and −1, and the
+arrow by the date how the numbers are worked out. Tests:
+`tests/test_short_phone_pages.py`.
+
+A way out of every sheet, always in sight (Tim, Dec 23 2026, stuck on a
+Trials sheet that filled his phone: "Can't navigate off this"): a sheet with
+no close button in its head gets a round one just above it from the shared
+rule in theme-cfa.css, drawn on the `.overlay` itself, so every overlay must
+close on a tap on itself (`e.target === el`). One with its own keeps its head
+in sight as it scrolls, and marks its overlay `has-close` if it isn't a
+`su-pick` or `si-sheet`. Tests: `tests/test_sheet_close.py`.
+
+A device's date is checked before anything old is cleared (the same audit:
+a leader's device set two weeks ahead would have cleared the store's Set
+Ups for everyone). `deviceDateTrusted()` in storage.js: the load's upkeep
+waits until the device agrees with the server's clock within 12 hours; any
+new clearing by age goes through it. A page that seeds starter data waits
+for the saved state first (`pbSavedHere()`, prep-board.js). Tests:
+`tests/test_upkeep_safe.py`.
+
 ## Tasks
 
 Off every tab for now (Tim, Dec 4 2026: "No one is using it right now so

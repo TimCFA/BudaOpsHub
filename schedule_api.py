@@ -215,7 +215,7 @@ RULES = (
      'vals': (_v('close', 'Close', 'time', 22 * 60), _v('lateClose', 'Friday and Saturday', 'time', 23 * 60),
               _v('cleanup', 'Cleanup', 'minutes', 30))},
     {'id': 'leader', 'group': 'The floor', 'label': 'Leader on the floor', 'level': 'look', 'on': True,
-     'about': 'A Team Leader on each side while anyone is on it, from the open through cleanup.',
+     'about': 'A Team Lead on each side while anyone is on it, from the open through cleanup.',
      'vals': (_v('open', 'From', 'time', 5 * 60 + 30), _v('close', 'Until', 'time', 22 * 60 + 30),
               _v('lateClose', 'Friday and Saturday', 'time', 23 * 60 + 30))},
     {'id': 'floor_foh', 'group': 'The floor', 'label': 'People on the floor: Front', 'level': 'look', 'on': True,
@@ -241,12 +241,12 @@ RULES = (
     # No rule reads the food handler permit (Tim, Dec 6 2026: "i dont want to see flags or notifications about
     # expired food handlers permits" on the builder). Permits are still kept and shown in Profiles.
     # What a week is built from (schedule_numbers.py; Tim, Dec 4 2026: "Build the numbers first"). The store's
-    # own builds hold every day to $92 of forecast sales a labour hour and aim the week at $98, counting the
+    # own builds hold every day to $92 of forecast sales a labor hour and aim the week at $98, counting the
     # hours set aside for senior leaders (Casey, Dec 2 2026: 160 to 180 a week, and it varies).
     {'id': 'prod', 'group': 'The numbers', 'label': 'Productivity', 'level': 'look', 'on': True,
-     'about': 'Forecast sales for each labour hour: the paid hours on the schedule plus the hours set aside for senior leaders, '
+     'about': 'Forecast sales for each labor hour: the paid hours on the schedule plus the hours set aside for senior leaders, '
               'a sixth of them a day. A day under the floor is flagged; the goal is what the week aims for.',
-     'vals': (_v('goal', 'Goal, a labour hour', 'money', 98), _v('floor', 'Floor, a labour hour', 'money', 92),
+     'vals': (_v('goal', 'Goal, a labor hour', 'money', 98), _v('floor', 'Floor, a labor hour', 'money', 92),
               _v('senior', 'Senior leaders, a week', 'hours', 160, top=400))},
     {'id': 'sales_need', 'group': 'The numbers', 'label': 'People for the sales', 'level': 'note', 'on': True,
      'about': 'Where the forecast calls for more people than the fewest the floor allows: one more person for each '
@@ -779,7 +779,7 @@ def check(shifts, monday, rules, team, asks=None, numbers=None):
                     gaps.append((at, hi))
                 if gaps:
                     text = ' and '.join(f'from {clock(a)} to {clock(b)}' for a, b in gaps)
-                    flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Leader on {text}.", side=side, tag='No leader',
+                    flag('leader', '', d, f"{day_name(d)} · {SIDE_LABEL[side]}", f"No Team Lead on {text}.", side=side, tag='No leader',
                          gaps=[list(g) for g in gaps])
     closing = dict({v['k']: v['v'] for v in RULE_OF['close_out']['vals']}, **every_rule.get('close_out', {}))
     for side in FLOOR:

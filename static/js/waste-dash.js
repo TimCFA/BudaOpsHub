@@ -110,7 +110,7 @@ function wastePruneOld(keepDays, now){
 // ---------- rendering ----------
 
 const wdMoney = n => '$' + (Number(n) || 0).toFixed(2);
-function wdShortDay(iso){ const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-US', {weekday: 'short'}) + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); }
+function wdShortDay(iso){ const d = new Date(iso + 'T00:00:00'); return d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}); }
 
 function renderWasteDashboard(){
   const root = document.getElementById('wasteDashRoot');
@@ -135,26 +135,26 @@ function renderWasteDashboard(){
   root.innerHTML = `
     <div class="wp-k wd-eyebrow">For directors</div>
     <div class="standup-card wd-card">
-      <h3>Waste Summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
+      <h3>Waste summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
       <div class="wd-period">${escapeHtml(wdPeriodText(range))}<span class="wd-spacer"></span><button type="button" class="wd-pill" data-wd-export>Export CSV</button></div>
       <div class="wd-sumtop">
         <input type="search" class="wd-search" data-wd-q placeholder="Search items or categories" value="${escapeHtml(wdQuery)}" autocomplete="off" aria-label="Search">
         <select data-wd-cat aria-label="Category">${sumCats.map(c => `<option value="${escapeHtml(c)}" ${wdCat === c ? 'selected' : ''}>${c === 'All' ? 'All categories' : escapeHtml(c)}</option>`).join('')}</select>
-        <select data-wd-sort aria-label="Sort"><option value="cost" ${wdSort === 'cost' ? 'selected' : ''}>$ high → low</option><option value="qty" ${wdSort === 'qty' ? 'selected' : ''}>Quantity</option><option value="name" ${wdSort === 'name' ? 'selected' : ''}>Name</option></select>
+        <select data-wd-sort aria-label="Sort"><option value="cost" ${wdSort === 'cost' ? 'selected' : ''}>Highest cost</option><option value="qty" ${wdSort === 'qty' ? 'selected' : ''}>Quantity</option><option value="name" ${wdSort === 'name' ? 'selected' : ''}>Name</option></select>
       </div>
       <div class="wd-list">${list.length ? list.map(b => {
         const open = wdOpen === b.id;
         const ent = !open ? '' : `<div class="wd-entries">${b.entries.slice().sort((x, y) => y.ts - x.ts).map(e => {
-          const when = new Date(e.ts).toLocaleString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+          const when = new Date(e.ts).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
           const key = String(e.id || e.ts);
           const fixed = e.fixed && e.fixed.from ? ` · corrected from ${escapeHtml(e.fixed.from.name)}${e.fixed.by ? ' by ' + escapeHtml(e.fixed.by) : ''}` : '';
           return `<div class="wd-entry"><span>${escapeHtml(when)} · ${escapeHtml(String(e.section || '').toUpperCase())}${e.who ? ' · ' + escapeHtml(e.who) : ''} · ${escapeHtml(e.qty)} ${escapeHtml(e.unit || b.it.unit)} · ${wdMoney(e.cost)}${fixed}</span>
-            <span class="wd-entry-go"><button type="button" class="wd-entry-fix" data-wd-fix="${escapeHtml(key)}">Change item</button><button type="button" data-wd-del="${escapeHtml(key)}" aria-label="Delete entry">×</button></span></div>${wdFix === key ? wdFixHtml(e) : ''}`;
+            <span class="wd-entry-go"><button type="button" class="wd-entry-fix" data-wd-fix="${escapeHtml(key)}">Change item</button><button type="button" data-wd-del="${escapeHtml(key)}" aria-label="Delete entry"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>${wdFix === key ? wdFixHtml(e) : ''}`;
         }).join('')}</div>`;
         return `<div class="wd-srow"><button type="button" class="wd-srow-btn" data-wd-open="${escapeHtml(b.id)}" aria-expanded="${open}">
           <span class="wd-dot" style="--c:${wasteItemColor(b.it)}"></span>
           <span class="wd-nm"><b>${escapeHtml(b.it.name)}</b><span>${escapeHtml(b.it.cat)}${b.it.legacy ? ' · old item' : ''}</span></span>
-          <span class="wd-q">${b.qty} ${escapeHtml(b.it.unit)}</span><span class="wd-m">${wdMoney(b.cost)}</span></button>${ent}</div>`;
+          <span class="wd-q">${b.qty} ${escapeHtml(b.it.unit === 'portion' && b.qty !== 1 ? 'portions' : b.it.unit)}</span><span class="wd-m">${wdMoney(b.cost)}</span></button>${ent}</div>`;
       }).join('') : '<div class="wd-empty">Nothing logged for this range.</div>'}</div>
     </div>`;
 }
@@ -211,7 +211,7 @@ function wdExport(){
       if(!p){ showToast('Pick the item it should have been'); return; }
       if(!(qty > 0)){ showToast('Enter the quantity'); return; }
       const cost = Math.round(qty * (Number(p.cost) || 0) * 100) / 100;
-      if(!(await hubConfirm({title: 'Correct this entry?', body: `${en.qty} ${en.unit || ''} ${en.name} (${wdMoney(en.cost)}) becomes ${qty} ${p.unit || ''} ${p.name} (${wdMoney(cost)}). It stays on ${new Date(en.ts).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'})}.`, ok: 'Correct it'}))) return;
+      if(!(await hubConfirm({title: 'Correct this entry?', body: `${en.qty} ${en.unit || ''} ${en.name} (${wdMoney(en.cost)}) becomes ${qty} ${p.unit || ''} ${p.name} (${wdMoney(cost)}). It stays on ${new Date(en.ts).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}.`, ok: 'Correct it'}))) return;
       const by = (typeof acUser !== 'undefined' && acUser && acUser.name) || (typeof getInitials === 'function' ? getInitials() : '') || 'Director';
       en.fixed = {from: {name: en.name, prodId: en.prodId, qty: en.qty, cost: en.cost}, by, at: Date.now()};
       Object.assign(en, {name: p.name, prodId: p.id, unit: p.unit, unitCost: Number(p.cost) || 0, qty, cost});

@@ -624,7 +624,7 @@ function ctRenderTrendsTab(){
     html += `<div class="ct-legend">${order.map((seg) => `<button class="ct-legend-item ${cemVisibleSegments.has(seg)?'':'off'}" data-ct-toggle-segment="${escapeHtml(seg)}"><span class="ct-legend-dot" style="background:${colors[seg]};"></span>${escapeHtml(seg)}</button>`).join('')}</div>`;
   }
   if(months.length < 1){
-    html += `<div class="ct-empty">Import at least one monthly report to see trends. (Multi-month rollups like a quarter aren't plotted here — check them in the Scoreboard tab instead.)</div>`;
+    html += `<div class="ct-empty">Import at least one monthly report to see trends. (Multi-month rollups like a quarter aren't plotted here: see Scoreboards → Guest.)</div>`;
   } else {
     html += `<div class="ct-chart-wrap">${ctTrendChartSvg()}</div>`;
   }
@@ -660,7 +660,7 @@ function ctRenderInsightsTab(){
   if(sotu){
     html += `
       <div class="ct-insight-block ct-sotu">
-        <h3>State of the Union — ${escapeHtml(sotu.focusLabel)}</h3>
+        <h3>State of the Union: ${escapeHtml(sotu.focusLabel)}</h3>
         ${cemInsightScope !== 'month' ? `<p class="ct-hint" style="margin-top:-4px;">Latest month in ${escapeHtml(scopeDesc)}. Concerns, strengths and drivers below are pooled across that range.</p>` : ''}
         <p class="ct-sotu-headline">
           OSAT is ${sotu.osatComparison ? sotu.osatComparison.value + '%' : '—'}

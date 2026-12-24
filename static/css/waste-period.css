@@ -7,12 +7,12 @@
 .wp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
 .wp-head h3{margin:0;}
 .wp-head h3 .es{display:block;font:500 12px var(--font-ui);color:var(--text-secondary);text-transform:none;letter-spacing:0;}
-.wp-now{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 13px/1 var(--font-ui);cursor:pointer;}
+.wp-now{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 13px/1 var(--font-ui);cursor:pointer;}
 .wp-now .es{font-weight:500;color:var(--text-secondary);}
 
-.wp-seg{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--cfa-soft);}
-.wp-seg button{flex:1;min-height:40px;padding:6px 6px;border:0;border-radius:10px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
-.wp-seg button.is-on{background:var(--cfa-white);color:var(--text-primary);box-shadow:var(--card-shadow);}
+.wp-seg{display:flex;gap:2px;padding:3px;margin:0 0 12px;border-radius:12px;background:var(--inset-strong);}
+.wp-seg button{flex:1;min-height:44px;padding:6px 6px;border:0;border-radius:9px;background:transparent;color:var(--text-secondary);font:700 14px/1.15 var(--font-ui);cursor:pointer;}
+.wp-seg button.is-on{background:var(--text-primary);color:var(--cfa-white);}
 .wp-seg .es{display:block;font-size:11px;font-weight:500;}
 
 /* ‹ the period › : the name opens the device's own date picker. */
@@ -78,10 +78,10 @@
 .wp-nm .es{font-size:12px;font-weight:500;color:var(--text-secondary);}
 .wp-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);transform:translateY(-1px);}
 .wp-m{flex:none;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);}
-.wp-row-bot{display:flex;align-items:center;gap:10px;margin-top:5px;}
+.wp-row-bot{display:flex;align-items:center;gap:10px;margin-top:4px;}
 .wp-track{flex:1;}
 .wp-sub{flex:none;min-width:64px;text-align:right;font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
-.wp-more{display:block;width:100%;min-height:42px;margin-top:8px;border:1px solid var(--inset-line);border-radius:12px;background:var(--cfa-white);color:var(--cfa-navy);font:700 14px var(--font-ui);cursor:pointer;}
+.wp-more{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid var(--inset-line);border-radius:12px;background:var(--cfa-white);color:var(--cfa-navy);font:700 14px var(--font-ui);cursor:pointer;}
 .wp-empty{padding:18px 4px;text-align:center;font-size:14px;color:var(--text-secondary);}
 .wp-empty .es{display:block;}
 .wp-note,.wp-foot{margin-top:8px;font-size:12px;color:var(--text-tertiary);}
@@ -95,7 +95,7 @@
 .wp-dash{flex:none;font:700 18px/1 var(--font-display);color:var(--text-tertiary);}
 .wp-ndays{flex:none;padding:6px 12px;border-radius:999px;background:var(--inset);color:var(--cfa-navy);font:700 13px/1 var(--font-ui);}
 .wp-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;}
-.wp-quick button{min-height:36px;padding:4px 6px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 12.5px/1.15 var(--font-ui);cursor:pointer;}
+.wp-quick button{min-height:44px;padding:4px 6px;border:1px solid var(--inset-line);border-radius:999px;background:var(--cfa-white);color:var(--cfa-navy);font:700 12.5px/1.15 var(--font-ui);cursor:pointer;}
 .wp-quick button.is-on{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
 .wp-quick button .es{display:block;font-size:10.5px;font-weight:500;}
 /* A bar a day for up to a month: no values, a date every third bar. */

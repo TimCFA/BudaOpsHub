@@ -39,7 +39,7 @@
 .trp-gap{margin-top:var(--sp-sm);}
 .trp-out{padding:0 var(--sp-lg);}
 .trp-out.is-sel{border-color:var(--text-primary);background:var(--text-primary);color:var(--cfa-white);}
-.trp-in{display:block;width:100%;margin-top:var(--sp-sm);padding:var(--sp-md);box-sizing:border-box;border:1.5px solid transparent;border-radius:10px;background:var(--inset);color:var(--text-primary);font-family:var(--font-ui);font-size:var(--fs-lead);line-height:1.4;resize:vertical;}
+.trp-in{display:block;width:100%;margin-top:var(--sp-sm);padding:var(--sp-md);box-sizing:border-box;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:var(--fs-lead);line-height:1.4;resize:vertical;}
 .trp-in:focus{outline:0;border-color:var(--cfa-navy);}
 
 /* what everyone saw, and the score */

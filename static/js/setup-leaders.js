@@ -11,7 +11,7 @@
 //   also reaches OMD and Drinks. Stretch goal: a leader in Drinks and OMD too.
 // - Rotation: leaders in a different spot each day.
 // Who is a leader: anyone the Directors → Leaders page lists (the leader list
-// in Manage → Team list, anyone giving PEAs or rated under a lead
+// in Manage → Team and sign-in, anyone giving PEAs or rated under a lead
 // role), a HotSchedules "Team Leader" shift (roster `leader`), or a Levelset
 // role of Team Lead; Trainers come from Levelset.
 
@@ -27,7 +27,7 @@ function suRosterEntryFor(section, date, name){
 }
 
 // The leaders the Directors → Leaders page shows (leaders.js, this quarter
-// and last): the leader list in Manage → Team list, anyone who gave
+// and last): the leader list in Manage → Team and sign-in, anyone who gave
 // a PEA or was rated under a lead role, anyone with leader notes. Without
 // leaders.js, the Manage list alone. Kept until the data behind it changes.
 let suLeaderNamesCache = {sig: null, names: []};
@@ -150,7 +150,7 @@ function suLeadCaptainSheetHtml(date, dp, dpIndex){
         <span>${escapeHtml(lastText(o))} · ${o.cell ? `Team Lead ${o.cell.avg.toFixed(2)} · ${escapeHtml(o.cell.tier.label)} ×${o.cell.total}` : 'No Team Lead PEA yet'}${captainOf(o.name) ? ` · captaining ${escapeHtml(captainOf(o.name))} (one hat only)` : ''}</span></span>
       ${o.name.toLowerCase() === current.toLowerCase()
         ? '<span class="su-current">Current</span>'
-        : `<button type="button" class="${i === 0 ? 'su-btn-dark' : 'su-btn-line'}" data-su-set-lead="${escapeHtml(o.name)}">Make Lead</button>`}
+        : `<button type="button" class="${i === 0 ? 'su-btn-dark' : 'su-btn-line'}" data-su-set-lead="${escapeHtml(o.name)}">Make lead</button>`}
     </div>`).join('');
   // Anyone else on the FOH roster for this daypart, for when the leader
   // running the shift isn't on the leader list yet: never blocked.
@@ -162,14 +162,14 @@ function suLeadCaptainSheetHtml(date, dp, dpIndex){
       <summary>Someone else on shift (${others.length})</summary>
       <div class="su-pb">${others.map(p => `
         <div class="su-pb-row">
-          <span class="su-pb-v"><b>${escapeHtml(p.name)}</b><span>Not on the leader list${p.name.toLowerCase() === current.toLowerCase() ? '' : ' · add them in Manage → Team list'}</span></span>
-          ${p.name.toLowerCase() === current.toLowerCase() ? '<span class="su-current">Current</span>' : `<button type="button" class="su-btn-line" data-su-set-lead="${escapeHtml(p.name)}">Make Lead</button>`}
+          <span class="su-pb-v"><b>${escapeHtml(p.name)}</b><span>Not on the leader list${p.name.toLowerCase() === current.toLowerCase() ? '' : ' · add them in Manage → Team and sign-in'}</span></span>
+          ${p.name.toLowerCase() === current.toLowerCase() ? '<span class="su-current">Current</span>' : `<button type="button" class="su-btn-line" data-su-set-lead="${escapeHtml(p.name)}">Make lead</button>`}
         </div>`).join('')}</div>
     </details>` : '';
   const body = `
     <p class="su-sheet-rule">${escapeHtml(rule)} Only Team Leads can be Lead Captain, and they don’t also captain a zone. They work Runner if staffing allows, otherwise Drinks 3 or FC Bagger${suIsAfternoon(dp) ? ' (Mid: DT Bagger 2)' : ''}.</p>
     ${current ? `<div class="su-note">${working ? `${escapeHtml(current)} is working ${escapeHtml(working)}.` : home ? `${escapeHtml(current)} has no working spot yet. <button type="button" class="su-btn-dark" data-su-lead-home="${escapeHtml(home.slot)}">Put on ${escapeHtml(home.slot)}</button>` : `${escapeHtml(current)} has no working spot, and Runner, Drinks 3 and FC Bagger are taken.`}</div>` : ''}
-    ${options.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">No Team Lead is on the FOH roster for this daypart. Add them to the leader list in Manage → Team list, or pick someone below.</div>'}
+    ${options.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">No Team Lead is on the FOH roster for this daypart. Add them to the leader list in Manage → Team and sign-in, or pick someone below.</div>'}
     ${othersHtml}
     ${current ? `<div class="su-person-actions" style="grid-template-columns:1fr"><button type="button" class="su-btn-line" data-su-clear-lead="1">Clear Lead Captain (${escapeHtml(current)})</button></div>` : ''}`;
   return suSheetFrame(`Lead Captain · ${suShortDaypart(dp.name)}`, body);
@@ -190,13 +190,13 @@ function leaderReview(section, date, dpName, entries){
     const dpIndex = dayparts.findIndex(d => d.name === dpName);
     const lead = posAssignments[key + '||' + SU_LEAD_CAPTAIN];
     const teamLeadsOnShift = dpIndex >= 0 ? availableForDaypart(date, dpIndex, dayparts, section).filter(p => roleOf(p.name) === 'Team Lead') : [];
-    if(lead && roleOf(lead) !== 'Team Lead') risks.push({name: lead, text: 'is Lead Captain but isn’t a Team Lead — only Team Leads can be Lead Captain'});
+    if(lead && roleOf(lead) !== 'Team Lead') risks.push({name: lead, text: 'is Lead Captain but isn’t a Team Lead; only Team Leads can be Lead Captain'});
     if(lead){
       const hat = entries.find(e => e.captain && e.name.toLowerCase() === lead.toLowerCase());
-      if(hat) risks.push({name: lead, text: `is Lead Captain and also in ${hat.slot} — one hat only; move a Team Lead or Trainer into ${hat.slot}`});
-      else if(!entries.some(e => e.name.toLowerCase() === lead.toLowerCase())) leadership.push({name: lead, text: 'is Lead Captain with no working spot — Runner if staffing allows, else Drinks 3 or FC Bagger'});
+      if(hat) risks.push({name: lead, text: `is Lead Captain and also in ${hat.slot}: one hat only; move a Team Lead or Trainer into ${hat.slot}`});
+      else if(!entries.some(e => e.name.toLowerCase() === lead.toLowerCase())) leadership.push({name: lead, text: 'is Lead Captain with no working spot: Runner if staffing allows, else Drinks 3 or FC Bagger'});
     }
-    if(!lead && teamLeadsOnShift.length) risks.push({name: 'Lead Captain', text: `not set — ${teamLeadsOnShift.length} Team Lead${teamLeadsOnShift.length === 1 ? '' : 's'} on shift`});
+    if(!lead && teamLeadsOnShift.length) risks.push({name: 'Lead Captain', text: `not set: ${teamLeadsOnShift.length} Team Lead${teamLeadsOnShift.length === 1 ? '' : 's'} on shift`});
 
     // Coverage: which zones have a Trainer or Team Lead in them.
     const leadersIn = {};
@@ -216,7 +216,7 @@ function leaderReview(section, date, dpName, entries){
       const n = (leadersIn[z] || []).length;
       if(n < 2) return;
       const bare = SU_LEADER_ZONE_PRIORITY.filter(o => o !== z && !leadersIn[o] && !(baggingCaptain && SU_BAGGING_CAPTAIN_REACH.includes(o)));
-      if(bare.length) leadership.push({name: suZoneName('foh', z), text: `has ${n} leaders (${leadersIn[z].join(', ')}) while ${bare.map(o => suZoneName('foh', o)).join(', ')} ${bare.length === 1 ? 'has' : 'have'} none — spread them out`});
+      if(bare.length) leadership.push({name: suZoneName('foh', z), text: `has ${n} leaders (${leadersIn[z].join(', ')}) while ${bare.map(o => suZoneName('foh', o)).join(', ')} ${bare.length === 1 ? 'has' : 'have'} none, spread them out`});
     });
     // Team Leads first: a Team Lead in a regular spot while a Trainer or
     // team member holds a captain slot.
@@ -224,14 +224,14 @@ function leaderReview(section, date, dpName, entries){
     const tlOff = entries.filter(e => !e.captain && roleOf(e.name) === 'Team Lead' && (!lead || lo(e.name) !== lo(lead)));
     const weakCaptains = entries.filter(e => e.captain && roleOf(e.name) !== 'Team Lead');
     if(tlOff.length && weakCaptains.length){
-      leadership.push({name: tlOff.map(e => e.name).join(', '), text: `${tlOff.length === 1 ? 'is a Team Lead' : 'are Team Leads'} in a regular spot while ${weakCaptains.map(e => `${e.name} (${roleOf(e.name) || 'team member'})`).join(', ')} ${weakCaptains.length === 1 ? 'holds' : 'hold'} ${weakCaptains.map(e => e.slot).join(', ')} — Team Leads captain first`});
+      leadership.push({name: tlOff.map(e => e.name).join(', '), text: `${tlOff.length === 1 ? 'is a Team Lead' : 'are Team Leads'} in a regular spot while ${weakCaptains.map(e => `${e.name} (${roleOf(e.name) || 'team member'})`).join(', ')} ${weakCaptains.length === 1 ? 'holds' : 'hold'} ${weakCaptains.map(e => e.slot).join(', ')}, Team Leads captain first`});
     }
     SU_STRETCH_LEADER_ZONES.forEach(z=>{
       if(leadersIn[z]) return;
       const reached = baggingCaptain && SU_BAGGING_CAPTAIN_REACH.includes(z);
       leadership.push({name: suZoneName('foh', z), text: reached
-        ? `has no leader of its own — reached by the Bagging captain (${baggingCaptain}); add one if you can`
-        : 'has no leader — add a Trainer or Team Lead if you can'});
+        ? `has no leader of its own, reached by the Bagging captain (${baggingCaptain}); add one if you can`
+        : 'has no leader; add a Trainer or Team Lead if you can'});
     });
   }
 
@@ -246,8 +246,8 @@ function leaderReview(section, date, dpName, entries){
       // Leaders who could move here: in a later zone, doubled up, or on Prep.
       const movable = leaders.filter(l => { const j = order.indexOf(l.z); return j === -1 || j > i || inZone(l.z).length > 1; });
       leadership.push({name: suZoneName('boh', z), text: movable.length
-        ? `has no leader while ${movable.map(l => `${l.name} is on ${l.slot}`).join(', ')} — leaders go Primary first, then Raw, then Secondary, Prep last`
-        : 'has no leader — add a Trainer or Team Lead if you can'});
+        ? `has no leader while ${movable.map(l => `${l.name} is on ${l.slot}`).join(', ')}; leaders go Primary first, then Raw, then Secondary, Prep last`
+        : 'has no leader; add a Trainer or Team Lead if you can'});
     });
   }
 
@@ -268,7 +268,7 @@ function leaderReview(section, date, dpName, entries){
     const now = suZoneKeyOf(section, p.slot);
     if(before.has(now)){
       const when = suDaysBetween(lastDay, date) === 1 ? 'yesterday' : `on ${peaFormatDate(lastDay)}`;
-      leadership.push({name: p.name, text: `was in ${suZoneName(section, now)} ${when} too — rotate leaders to a different spot each day`});
+      leadership.push({name: p.name, text: `was in ${suZoneName(section, now)} ${when} too. Rotate leaders to a different spot each day`});
     }
   });
   return {risks, leadership};
@@ -295,7 +295,7 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
     if(!posAssignments[slotKey] && posAssignments[key]) posAssignments[slotKey] = posAssignments[key];
     suSheet = null;
     renderAllDayparts();
-    showToast(`✓ ${posAssignments[key]} is working ${home.dataset.suLeadHome}`);
+    showToast(`${posAssignments[key]} is working ${home.dataset.suLeadHome}`);
     saveState();
     return;
   }
@@ -304,5 +304,5 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
   suSheet = null;
   renderAllDayparts();
   saveState();
-  showToast(set ? `✓ ${set.dataset.suSetLead} is Lead Captain` : 'Lead Captain cleared');
+  showToast(set ? `${set.dataset.suSetLead} is Lead Captain` : 'Lead Captain cleared');
 });

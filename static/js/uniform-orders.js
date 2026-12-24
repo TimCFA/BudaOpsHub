@@ -22,7 +22,8 @@
 // rewrites an old order.
 
 const UNIFORM_GROUPS = ['Outerwear for Women', 'Outerwear for Men', 'Pants, Shorts or Skirts', 'Accessories', 'Shoes'];
-const UNIFORM_ROLES = ['Team Member', 'Trainer', 'Team Leader'];
+const UNIFORM_ROLES = ['Team Member', 'Trainer', 'Team Leader'];   // as saved on every order
+const uoRoleName = r => r === 'Team Leader' ? 'Team Lead' : r;
 const UNIFORM_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'];
 const UNIFORM_SEED = [
   {id: 'uw-palomar', group: 'Outerwear for Women', name: 'Palomar Pullover', price: 35, colors: [], sizes: UNIFORM_SIZES},
@@ -151,7 +152,7 @@ function renderUniformsView(){
   const open = uoOpenCount();
   root.innerHTML = `
     <div class="uo-head">
-      <h2 class="uo-title">Uniform Orders</h2>
+      <h2 class="uo-title">Uniform orders</h2>
       <div class="uo-panes" role="tablist" aria-label="Uniform orders">
         <button type="button" class="uo-pane-btn ${uoPane === 'new' ? 'active' : ''}" role="tab" aria-selected="${uoPane === 'new'}" data-uo-pane="new">New order</button>
         <button type="button" class="uo-pane-btn ${uoPane === 'orders' ? 'active' : ''}" role="tab" aria-selected="${uoPane === 'orders'}" data-uo-pane="orders">Orders${open ? ` <span class="uo-count">${open}</span>` : ''}</button>
@@ -160,6 +161,7 @@ function renderUniformsView(){
     <div id="uoPaneRoot">${uoPane === 'new' ? uoFormHtml() : uoOrdersHtml()}</div>`;
 }
 
+// Orders are saved with the old word; people read Team Lead.
 function uoChoice(name, value, cur, label){
   return `<button type="button" class="uo-choice ${value === cur ? 'is-on' : ''}" aria-pressed="${value === cur}" data-uo-set="${escapeHtml(name)}" data-uo-val="${escapeHtml(value)}">${escapeHtml(label || value)}</button>`;
 }
@@ -193,7 +195,7 @@ function uoFormHtml(){
       <div class="field"><label for="uoName">Full name</label>
         <input type="text" id="uoName" list="uoNames" maxlength="80" value="${escapeHtml(uoDraft.name)}" placeholder="Type or pick from this week's schedule">
         <datalist id="uoNames">${names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist></div>
-      <div class="uo-q"><span class="uo-q-label">Role</span><div class="uo-choices">${UNIFORM_ROLES.map(r => uoChoice('role', r, uoDraft.role)).join('')}</div></div>
+      <div class="uo-q"><span class="uo-q-label">Role</span><div class="uo-choices">${UNIFORM_ROLES.map(r => uoChoice('role', r, uoDraft.role, uoRoleName(r))).join('')}</div></div>
       <div class="uo-q"><span class="uo-q-label">Split payment between two checks?</span><div class="uo-choices">${uoChoice('split', 'yes', uoDraft.split, 'Yes')}${uoChoice('split', 'no', uoDraft.split, 'No')}</div></div>
       ${groups.length ? groups.map(({g, list}) => `
         <details class="uo-group" ${uoDraft.lines.some(l => l.group === g) ? 'open' : ''}>
@@ -238,7 +240,7 @@ function uoOrderHtml(o){
         <b>${escapeHtml(o.name)}</b>
         <span class="uo-status">${escapeHtml(UNIFORM_STATUS[o.status] || o.status)}</span>
       </div>
-      <small class="uo-order-meta">${escapeHtml([o.role, uoWhen(o.at) + (o.by ? ' by ' + o.by : ''), o.orderedAt ? 'ordered ' + uoWhen(o.orderedAt) : '', o.doneAt ? 'handed out ' + uoWhen(o.doneAt) : ''].filter(Boolean).join(' · '))}</small>
+      <small class="uo-order-meta">${escapeHtml([uoRoleName(o.role), uoWhen(o.at) + (o.by ? ' by ' + o.by : ''), o.orderedAt ? 'ordered ' + uoWhen(o.orderedAt) : '', o.doneAt ? 'handed out ' + uoWhen(o.doneAt) : ''].filter(Boolean).join(' · '))}</small>
       <ul class="uo-lines">${(o.lines || []).map(l => `<li><span>${escapeHtml(uoLineText(l))}</span><b>${uoMoney(uoLineCents(l))}</b></li>`).join('')}</ul>
       <p class="uo-total">Total <b>${uoMoney(total)}</b> <small>${o.split ? `${uoMoney(a)} + ${uoMoney(b)} over two checks` : 'one check'}</small></p>
       <div class="uo-actions">
@@ -267,7 +269,7 @@ function uoCsv(orders){
   const rows = [['Submitted', 'Name', 'Role', 'Item', 'Group', 'Color', 'Size', 'Qty', 'Price', 'Line total', 'Order total', 'Split over two checks', 'Status']];
   orders.forEach(o => {
     const total = uoMoney(uoTotalCents(o.lines));
-    (o.lines || []).forEach(l => rows.push([String(o.at || '').slice(0, 10), o.name, o.role, l.item, l.group, l.color, l.size, l.qty,
+    (o.lines || []).forEach(l => rows.push([String(o.at || '').slice(0, 10), o.name, uoRoleName(o.role), l.item, l.group, l.color, l.size, l.qty,
       uoMoney(uoCents(l.price)), uoMoney(uoLineCents(l)), total, o.split ? 'Yes' : 'No', UNIFORM_STATUS[o.status] || o.status]));
   });
   return rows.map(r => r.map(cell).join(',')).join('\n') + '\n';
@@ -451,7 +453,7 @@ function uoCatalogFormHtml(it){
       <div class="field"><label for="uoItemSizes">Sizes (comma between; blank = one size)</label><input type="text" id="uoItemSizes" maxlength="200" value="${escapeHtml((it.sizes || []).join(', '))}"></div>
       <div class="field uo-pic-field"><label for="uoItemPic">Picture (what the team member sees on the order form)</label>
         ${it.img ? `<div class="uo-pic-now">${uoPicHtml(it, 'is-small')}<label class="uo-pic-remove"><input type="checkbox" id="uoItemPicRemove"> Remove this picture</label></div>` : ''}
-        <input type="file" id="uoItemPic" accept="image/*">
+        <span class="btn btn-ghost evi-pick-btn uo-pic-pick"><span>Choose a photo</span><input type="file" id="uoItemPic" accept="image/*" aria-label="Choose a photo"></span>
         <small>${it.img ? 'Pick a photo to replace it.' : 'A clear photo of the item on a plain background works best.'} It’s shrunk before it uploads.</small></div>
       <div class="ev-form-actions">
         <button type="submit" class="btn btn-primary">Save</button>
@@ -497,6 +499,9 @@ document.addEventListener('click', async e => {
   }
 });
 
+document.addEventListener('change', e => {
+  if(e.target.id === 'uoItemPic') e.target.parentElement.firstElementChild.textContent = e.target.files[0] ? e.target.files[0].name : 'Choose a photo';
+});
 document.addEventListener('submit', async e => {
   if(e.target.id !== 'uoCatalogForm') return;
   e.preventDefault();

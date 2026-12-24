@@ -183,7 +183,7 @@
   }
   function dueText(t, r){
     if(t.status === 'verified') return ['', V(`Closed ${fmtDay(t.closedAt)}`, 'Closed X', fmtDay(t.closedAt, true))];
-    if(t.status === 'cancelled') return ['', T('Cancelled')];
+    if(t.status === 'cancelled') return ['', T('Canceled')];
     if(t.status === 'submitted') return ['', V(`In ${fmtWhen(t.submittedAt)}`, 'Turned in X', fmtWhen(t.submittedAt, true))];
     if(r.late) return ['late', V(`${ago(now() - t.due)} late`, 'X late', ago(now() - t.due))];
     return [r.dueSoon ? 'soon' : '', V(`Due ${fmtWhen(t.due)}`, 'Due X', fmtWhen(t.due, true))];
@@ -428,7 +428,7 @@
       case 'return': return T('sent it back to redo');
       case 'edit': return T('changed the details');
       case 'reassign': return V(`handed it to ${who(d.owner)}`, 'handed it to X', who(d.owner));
-      case 'cancel': return T('cancelled it');
+      case 'cancel': return T('canceled it');
       case 'comment': return T('added a note');
     }
     return h(e.type);
@@ -581,7 +581,7 @@
     try { await navigator.clipboard.writeText(text); toast(msg); }
     catch(e){ openSheet('copy', text); }
   }
-  const DONE_MSG = { backbrief: 'Heard. It’s yours.', counter: 'New time requested', counter_accept: 'New time accepted', counter_reject: 'Original time kept', checkin: 'Check-in sent', submit: 'Turned in', verify: 'Verified', return: 'Sent back to redo', edit: 'Changes saved', reassign: 'Reassigned', cancel: 'Ticket cancelled', delete: 'Ticket deleted', comment: 'Note added' };
+  const DONE_MSG = { backbrief: 'Heard. It’s yours.', counter: 'New time requested', counter_accept: 'New time accepted', counter_reject: 'Original time kept', checkin: 'Check-in sent', submit: 'Turned in', verify: 'Verified', return: 'Sent back to redo', edit: 'Changes saved', reassign: 'Reassigned', cancel: 'Ticket canceled', delete: 'Ticket deleted', comment: 'Note added' };
 
   async function onClick(ev){
     const el = ev.target.closest('button, [data-scrim]');

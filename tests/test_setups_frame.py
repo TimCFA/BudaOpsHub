@@ -195,7 +195,7 @@ class DaypartCards(unittest.TestCase):
     def test_no_emoji_on_set_ups(self):
         """Line icons, never emoji (theme-cfa.css). The cup on a planned break,
         the split and flag buttons and the Develop PEA note were the last ones."""
-        # Pictographs and the dingbat emoji; the text glyphs the board styles itself (★ development, ✓ in toasts) are not these.
+        # Pictographs and the dingbat emoji; the text glyphs the board styles itself (★ development) are not these.
         emoji = re.compile('[\U0001F300-\U0001FAFF☔-☕⚠-⛿✀-✒✔-➿]')
         for name in ('setups-board.js', 'setups-sheet.js', 'daypicker-and-positions.js', 'setup-develop.js', 'setup-fill.js',
                      'setup-leaders.js', 'setup-planb.js', 'setup-evaluate.js', 'setup-rules.js'):

@@ -291,7 +291,7 @@ function sdTag(s, other, own){
   // On All someone is listed under the side most of their hours are on: a shift on the other side says so
   // (own: the shift is drawn under its own side already).
   if(sdSide === 'all' && !own){ const p = sdIdx.people.get(sdKey(s.name)); if(p && p.home !== s.side) return SD_SIDE_LABEL[s.side]; }
-  return s.leader ? 'Team Leader' : s.training ? 'In training' : '';
+  return s.leader ? 'Team Lead' : s.training ? 'In training' : '';
 }
 // People on by the hour: [{hour, n, low}]; low marks an hour with no Team Leader or under the
 // side's floor (the rules' own gaps). An hour under its floor shows the fewest it has on.
@@ -374,7 +374,7 @@ function sdPhoneWeekHtml(){
     if(label) h += `<div class="sd-pw-g"><span class="sd-small">${label} · ${rows.length}</span></div>`;
     rows.forEach(p => {
       const lead = p.role === 'lead' || p.role === 'director', tone = sdIdx.weekTone[p.key];
-      const sub = [p.shifts.some(s => s.training) ? 'In training' : lead ? 'TL' : '', `${sdHrs(p.minutes)} h`].filter(Boolean).join(' · ');
+      const sub = [p.shifts.some(s => s.training) ? 'New' : lead ? 'TL' : '', `${sdHrs(p.minutes)} h`].filter(Boolean).join(' · ');
       h += `<div class="sd-pw-r"><span class="sd-pw-n"><b title="${sdEsc(p.name)}">${sdEsc(sdShortName(p.name))}</b><small class="${tone === 'fix' ? 'is-bad' : tone === 'look' ? 'is-warn' : ''}">${sdEsc(sub)}</small></span>${d.days.map(day => {
         const mine = p.shifts.filter(x => x.date === day.iso).sort((a, b) => a.start - b.start);
         if(!mine.length) return `<button type="button" class="sd-pw-c is-none" data-sd-add data-sd-name="${sdEsc(p.name)}" data-sd-date="${day.iso}" aria-label="${sdEsc(`Add a shift for ${p.name} on ${sdWeekday(day.iso)}`)}"></button>`;
@@ -588,7 +588,7 @@ function sdStatusLine(){
 function sdStats(){
   const t = sdData.totals, sales = typeof snStats === 'function' ? snStats() : null;
   const out = [[`${sdHrs(t.minutes)} h`, 'scheduled', '']];
-  if(sales) out.push([sales.sales, 'forecast', ''], [sales.prod, 'a labour hour', sales.tone]);
+  if(sales) out.push([sales.sales, 'forecast', ''], [sales.prod, 'a labor hour', sales.tone]);
   else out.push([String(t.people), t.people === 1 ? 'person' : 'people', '']);
   return out;
 }
@@ -629,7 +629,7 @@ function sdWeekState(){
 function sdWeekStepHtml(){
   const off = sdWeekOff(sdWeek);
   return `<span class="sd-week"><button type="button" data-sd-step="-1" aria-label="The week before"${off <= -SD_WEEKS_BACK ? ' disabled' : ''}>${sdSvg('back', 18)}</button>
-        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc([sdWeekName(sdWeek), sdWeekState()].filter(Boolean).join(' · '))}</small></span>
+        <span>${sdEsc(sdWeekRange(sdWeek))}<small>${sdEsc(sdWeekName(sdWeek))}${sdWeekState() ? `<span class="sd-wk-state">${sdWeekName(sdWeek) ? ' · ' : ''}${sdEsc(sdWeekState())}</span>` : ''}</small></span>
         <button type="button" data-sd-step="1" aria-label="The week after"${off >= SD_WEEKS_AHEAD ? ' disabled' : ''}>${sdSvg('chev', 18)}</button></span>`;
 }
 // The head: on a computer the week, how it stands, Publish, and every tool one click away in a row under it;
@@ -650,7 +650,7 @@ function sdHeadHtml(){
   const n = d ? (d.changes || []).length : 0;
   const publish = !d ? '' : d.status === 'published'
     ? `<button type="button" class="sd-btn is-quiet sd-pub" disabled>${sdSvg('check', 16)} Published</button>`
-    : `<button type="button" class="sd-btn is-red sd-pub" data-sd-publish${d.shifts.length ? '' : ' disabled'}>${d.status === 'changed' ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}</button>`;
+    : `<button type="button" class="sd-btn is-red sd-pub" data-sd-publish${d.shifts.length ? '' : ' disabled'}>${d.status === 'changed' ? `Publish<span class="sd-wk-state"> ${sdPlural(n, 'change')}</span>` : 'Publish'}</button>`;
   const waiting = d && d.requests ? `<span class="sd-dot-n">${d.requests}</span>` : '';
   return `<div class="sd-top">
     <div class="sd-top-l"><button type="button" class="sd-crumb" data-sd-schedule>${sdSvg('back', 16)} Schedule</button>
@@ -778,7 +778,7 @@ function sdSheetHtml(){
       ${flags.map(f => `<p class="sd-note is-${f.level === 'fix' ? 'bad' : 'warn'}"><b>${sdEsc(f.label)}</b>${sdEsc(f.text)}</p>`).join('')}
       <p class="sd-note is-quiet" id="sdBreak"${brk ? '' : ' hidden'}>${sdEsc(brk)}</p>
       <div class="sd-sheet-gap">${sdSeg(SD_SIDES, s.side, 'data-sd-pick-side', true)}</div>
-      ${floor ? `<button type="button" class="sd-sw" role="switch" aria-checked="${s.leader}" data-sd-tog="leader"><span>Team Leader<small>Counts for leader coverage and Lead Captain</small></span><i class="sd-tog${s.leader ? ' is-on' : ''}"></i></button>
+      ${floor ? `<button type="button" class="sd-sw" role="switch" aria-checked="${s.leader}" data-sd-tog="leader"><span>Team Lead<small>Counts for leader coverage and Lead Captain</small></span><i class="sd-tog${s.leader ? ' is-on' : ''}"></i></button>
       <button type="button" class="sd-sw" role="switch" aria-checked="${s.training}" data-sd-tog="training"><span>In training<small>Tagged on Set Ups</small></span><i class="sd-tog${s.training ? ' is-on' : ''}"></i></button>` : ''}
       <div class="sd-sheet-gap"><span class="sd-small">${s.id ? 'Day' : 'On'}</span><div class="sd-chips" role="group" aria-label="${s.id ? 'Day' : 'Days'}">${d.days.map(x => `<button type="button" class="sd-chip${s.days.includes(x.iso) ? ' is-on' : ''}" aria-pressed="${s.days.includes(x.iso)}" data-sd-also="${x.iso}">${x.name}<small>${sdDate(x.iso).getDate()}</small></button>`).join('')}</div></div>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
@@ -799,19 +799,19 @@ function sdSheetHtml(){
       ${c.fix ? `<p class="sd-note is-bad"><b>${c.fix} still to fix</b>${sdEsc(first('fix'))}${c.fix > 3 ? ' …' : ''}</p>` : ''}
       ${c.look ? `<p class="sd-note is-warn"><b>${c.look} worth a look</b>${sdEsc(first('look'))}${c.look > 3 ? ' …' : ''}</p>` : ''}
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
-      <button type="button" class="sd-btn is-red is-wide" data-sd-do-publish${sdBusy === 'publish' ? ' disabled' : ''}>${sdBusy === 'publish' ? 'Publishing…' : `${again ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}${c.fix ? ` with ${c.fix} to fix` : ''}`}</button>
-      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Back to the week</button>`;
+      <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sd-close>Back to the week</button>
+        <button type="button" class="sd-btn is-red" data-sd-do-publish${sdBusy === 'publish' ? ' disabled' : ''}>${sdBusy === 'publish' ? 'Publishing…' : `${again ? `Publish ${sdPlural(n, 'change')}` : 'Publish'}${c.fix ? ` with ${c.fix} to fix` : ''}`}</button></div>`;
   }
   if(s.type === 'edit'){
     const sh = s.shift ? d.shifts.find(x => x.id === s.shift) : null, n = (d.changes || []).length;
     const flags = sh ? (d.flags || []).filter(f => f.level !== 'note' && f.shifts.includes(sh.id)) : [];
     return `<span class="sd-small">${sdEsc(sdWeekRange(d.week))} · published ${sdEsc(sdWhen(d.meta.publishedAt))}</span>
       <h2 class="sd-sheet-title" id="sdSheetTitle">${sh ? sdEsc(sh.name) : 'Edit the published week?'}</h2>
-      ${sh ? `<p class="sd-sheet-sub">${sdEsc(`${sdLong(sh.date)} · ${sdSpan(sh)} · ${SD_SIDE_LABEL[sh.side]}${sh.leader ? ' · Team Leader' : sh.training ? ' · In training' : ''}`)}</p>
+      ${sh ? `<p class="sd-sheet-sub">${sdEsc(`${sdLong(sh.date)} · ${sdSpan(sh)} · ${SD_SIDE_LABEL[sh.side]}${sh.leader ? ' · Team Lead' : sh.training ? ' · In training' : ''}`)}</p>
         ${flags.map(f => `<p class="sd-note is-${f.level === 'fix' ? 'bad' : 'warn'}"><b>${sdEsc(f.label)}</b>${sdEsc(f.text)}</p>`).join('')}` : ''}
       <p class="sd-note is-quiet"><b>${sh ? 'This week is published' : 'The team keeps the published week'}</b>What you change is kept as a draft. The team and Set Ups keep the published schedule until you publish a new version, and every change is listed before you do.${n ? ` ${sdPlural(n, 'change')} ${n === 1 ? 'is' : 'are'} in the draft already.` : ''}</p>
-      <button type="button" class="sd-btn is-red is-wide" data-sd-do-edit>${n ? 'Keep editing this week' : 'Edit this week'}</button>
-      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>${sh ? 'Close' : 'Cancel'}</button>`;
+      <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sd-close>${sh ? 'Close' : 'Cancel'}</button>
+        <button type="button" class="sd-btn is-ink" data-sd-do-edit>${n ? 'Keep editing this week' : 'Edit this week'}</button></div>`;
   }
   if(s.type === 'discard'){
     const n = (d.changes || []).length;
@@ -820,8 +820,8 @@ function sdSheetHtml(){
       <p class="sd-sheet-sub">The draft goes back to the week as it was published ${sdEsc(sdWhen(d.meta.publishedAt))}. The team’s schedule and Set Ups don’t change.</p>
       ${sdChangeListHtml()}
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
-      <button type="button" class="sd-btn is-red is-wide" data-sd-do-discard${sdBusy === 'discard' ? ' disabled' : ''}>${sdBusy === 'discard' ? 'Discarding…' : `Discard ${sdPlural(n, 'change')}`}</button>
-      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Keep them</button>`;
+      <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sd-close>Keep them</button>
+        <button type="button" class="sd-btn is-red" data-sd-do-discard${sdBusy === 'discard' ? ' disabled' : ''}>${sdBusy === 'discard' ? 'Discarding…' : `Discard ${sdPlural(n, 'change')}`}</button></div>`;
   }
   if(s.type === 'tools'){      // a phone's tools, one tap from the head
     const c = d.counts || {fix: 0, look: 0};
@@ -837,8 +837,8 @@ function sdSheetHtml(){
       <h2 class="sd-sheet-title" id="sdSheetTitle">Copy last week?</h2>
       <p class="sd-sheet-sub">Every shift from ${sdEsc(sdWeekRange(from))} lands on the same weekday here, as a draft.${d.shifts.length ? ` It replaces the ${sdPlural(d.shifts.length, 'shift')} in this week’s draft.` : ''}</p>
       ${s.error ? `<p class="sd-note is-bad" role="alert">${sdEsc(s.error)}</p>` : ''}
-      <button type="button" class="sd-btn is-red is-wide" data-sd-do-copy${sdBusy === 'copy' ? ' disabled' : ''}>${sdBusy === 'copy' ? 'Copying…' : `Copy ${sdEsc(sdWeekRange(from))}`}</button>
-      <button type="button" class="sd-btn is-ghost is-wide" data-sd-close>Cancel</button>`;
+      <div class="sd-foot"><button type="button" class="sd-btn is-quiet" data-sd-close>Cancel</button>
+        <button type="button" class="sd-btn is-red" data-sd-do-copy${sdBusy === 'copy' ? ' disabled' : ''}>${sdBusy === 'copy' ? 'Copying…' : `Copy ${sdEsc(sdWeekRange(from))}`}</button></div>`;
   }
   if(s.type === 'val'){
     const rule = (sdRules.rules || []).find(r => r.id === s.rule), v = rule && rule.vals.find(x => x.k === s.k);
@@ -1056,7 +1056,7 @@ function sdBringScreen(){
     ${other ? `<p class="sd-note is-warn"><b>The file says the week of ${sdEsc(sdShort(other))}</b>You have ${sdEsc(sdWeekRange(d.week))} open. <button type="button" class="sd-link" data-sd-other-week="${other}">Open the week of ${sdEsc(sdShort(other))} instead</button></p>` : ''}
     <section class="sd-card"><h2 class="sd-eyebrow">What the hub read<span class="sd-count">${sdPlural(people, 'person', 'people')} · ${sdPlural(shifts.length, 'shift')} · ${sdHrs(minutes)} h</span></h2>
       <div class="sd-days">${d.days.map((x, i) => `<div class="sd-dayn"><span>${x.name}</span><b>${perDay[i]}</b><span>${perDay[i] === 1 ? 'shift' : 'shifts'}</span></div>`).join('')}</div>
-      ${b.read.saysLeaders ? '' : '<p class="sd-pad sd-quiet">The sheet doesn’t mark Team Leaders, so every Team Lead’s shift counts as Team Leader. Change any shift on the grid.</p>'}</section>
+      ${b.read.saysLeaders ? '' : '<p class="sd-pad sd-quiet">The sheet doesn’t mark leaders’ shifts, so every Team Lead’s shift counts as one. Change any shift on the grid.</p>'}</section>
     ${toMatch.length ? `<section class="sd-card"><h2 class="sd-eyebrow">${sdPlural(toMatch.length, 'name')} to match<span class="sd-count">pick once, the hub remembers</span></h2>
       ${toMatch.map(([k, n]) => `<label class="sd-match"><b>${sdEsc(n.from)}<small>${sdPlural(n.n, 'shift')}${n.side ? ` · ${SD_SIDE_LABEL[n.side]}` : ''}</small></b><select class="sd-pick" data-sd-name-for="${sdEsc(k)}">${options(n.to)}</select></label>`).join('')}</section>` : ''}
     ${noSide.length ? `<section class="sd-card"><h2 class="sd-eyebrow">Front or Kitchen<span class="sd-count">${unplaced ? `${unplaced} to place` : 'check these'}</span></h2>

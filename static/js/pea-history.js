@@ -161,7 +161,7 @@ function phRowsHtml(key, d, list, es){
           </div>` : ''}
       </li>`;
   }).join('')}</ul>
-  ${list.length > shown.length ? `<div class="pf-foot"><button type="button" class="ld-link" data-ph-more data-ph-key="${phH(key)}">Show ${Math.min(PH_PAGE, list.length - shown.length)} more of ${list.length - shown.length}${es('Show more')}</button></div>` : ''}`;
+  ${list.length > shown.length ? `<div class="pf-foot"><button type="button" class="ld-link" data-ph-more data-ph-key="${phH(key)}">Show ${Math.min(PH_PAGE, list.length - shown.length)} more${es('Show more')}</button></div>` : ''}`;
 }
 function phBodyHtml(key, es){
   const c = phCache[key];

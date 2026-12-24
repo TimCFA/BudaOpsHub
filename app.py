@@ -1824,11 +1824,11 @@ def accounts_pins():
             skipped.append(f'{name}: the PIN isn’t 6 digits')
         elif role == 'director':
             directors += 1
-            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Our Team')
+            skipped.append(f'{name}: directors sign in with Google or the director PIN; a clock-in PIN signs in as a director only once the name is on the Directors list in Manage, with the PIN on file from Profiles')
         elif role not in TEAM_ROLES:
             skipped.append(f'{name}: role “{r.get("role")}” isn’t one of Team Member, Trainer, Team Lead, Admin Team')
         elif _turnover_key(name) in left:
-            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Our Team to bring them back')
+            skipped.append(f'{name}: logged as left ({left[_turnover_key(name)]["lastDay"]}); set their PIN in Profiles to bring them back')
         elif pin in seen:
             skipped.append(f'{name}: the same PIN as someone else in the list')
         elif _team_pin_key(pin, salt) not in before and is_manage_pin(pin):   # one already on the list was checked when added
@@ -3030,7 +3030,7 @@ def reports_parse():
     if not session.get('manager'):
         return jsonify({'error': 'Manager sign-in required'}), 403
     if request.content_length and request.content_length > REPORT_MAX_BYTES:
-        return jsonify({'error': 'That file is over 40 MB — upload the reports one at a time.'}), 413
+        return jsonify({'error': 'That file is over 40 MB. Upload the reports one at a time.'}), 413
     upload = request.files.get('file')
     if not upload or not upload.filename:
         return jsonify({'error': 'No file uploaded'}), 400

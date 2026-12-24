@@ -399,7 +399,8 @@ function zrHistoryHtml(){
 
 // ----- 2. A handoff: its zones -----
 function zrHandoffHtml(h, nowMin){
-  const {title, time} = zrHandoffParts(h.dp.name);
+  const {title} = zrHandoffParts(h.dp.name);
+  const time = h.end < 1440 ? `${zrClock(h.start)} to ${zrClock(h.end)} ${h.end < 720 ? 'AM' : 'PM'}` : '';
   const {lead, setUp} = zrHandoffFacts(h);
   const leader = zrLeaderView();
   const label = [zrStateLabel(h, nowMin), time].filter(Boolean).join(' · ');
@@ -615,7 +616,7 @@ function zrNoteZoneDone(daypart, zoneName){
   const {title} = zrHandoffParts(daypart);
   // The handoff's last zone thanks the team for what guests walk into (Tim,
   // Dec 8 2026: encouraging lines where someone just finished something).
-  showToast(left.length ? `${zoneName} reset ✓ · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset ✓ Guests walk into that. Thank you.`);
+  showToast(left.length ? `${zoneName} reset · ${left.length} zone${left.length === 1 ? '' : 's'} left` : `${title}: every zone reset. Guests walk into that. Thank you.`);
 }
 
 // ----- The owner sheet: hand a zone's reset to someone -----

@@ -71,7 +71,7 @@ function planBForDaypart(section, date, dp, dpIndex){
         if(trainers.length) coach = {name: trainers[0].x.name, kind: 'Trainer', notes: trainers[0].notes};
         else {
           const lead = others.filter(x => isRole(x, 'Team Lead')).sort((a, b) => (captaining(a) - captaining(b)) || a.name.localeCompare(b.name))[0];
-          if(lead) coach = {name: lead.name, kind: 'Team Lead', notes: [lead.slot ? `in ${lead.slot}` : 'not placed', 'pulls a zone captain — no Trainer on shift']};
+          if(lead) coach = {name: lead.name, kind: 'Team Lead', notes: [lead.slot ? `in ${lead.slot}` : 'not placed', 'pulls a zone captain, no Trainer on shift']};
         }
       }
 
@@ -91,7 +91,7 @@ function planBForDaypart(section, date, dp, dpIndex){
           const hold = theirPositions.length ? cellIn(me, theirPositions) : null;
           if(theirPositions.length && !(hold && (hold.tier.key === 'crushing' || hold.tier.key === 'rise'))) return;
           const holdText = theirPositions.length ? `${name} takes ${x.slot} (${hold.tier.label} ${hold.avg.toFixed(2)})` : `${name} takes ${x.slot}`;
-          swaps.push({name: x.name, kind: 'trade', role: x.role || 'Team Member', avg: c.avg, theirSlot: x.slot, hold: hold ? `${hold.tier.label} ${hold.avg.toFixed(2)}` : null, rank: 1 + roleRank(x) / 10, text: `trade (${x.role || 'team member'} · ${c.avg.toFixed(2)}) — ${holdText}`});
+          swaps.push({name: x.name, kind: 'trade', role: x.role || 'Team Member', avg: c.avg, theirSlot: x.slot, hold: hold ? `${hold.tier.label} ${hold.avg.toFixed(2)}` : null, rank: 1 + roleRank(x) / 10, text: `trade (${x.role || 'team member'} · ${c.avg.toFixed(2)}), ${holdText}`});
         });
         swaps.sort((a, b) => a.rank - b.rank || b.avg - a.avg || a.name.localeCompare(b.name));
       }
@@ -108,13 +108,13 @@ function planBForDaypart(section, date, dp, dpIndex){
 }
 
 function suPlanBRowHtml(r){
-  const tierLabel = r.tier === 'unrated' ? 'Unrated' : `${r.cell.tier.label} ${r.cell.avg.toFixed(2)}`;
+  const tierLabel = r.tier === 'unrated' ? 'Not rated' : `${r.cell.tier.label} ${r.cell.avg.toFixed(2)}`;
   const coach = r.coach
     ? `<b>${escapeHtml(r.coach.name)}</b> <span class="su-muted">(${escapeHtml([r.coach.kind, ...r.coach.notes].join(' · '))})</span>`
     : '<span class="su-muted">No Trainer or Team Lead on shift</span>';
   const swap = r.swaps.length
     ? r.swaps.map(s => `<b>${escapeHtml(s.name)}</b> <span class="su-muted">${escapeHtml(s.text)}</span>`).join('<br>')
-    : `<span class="su-muted">No one else on shift is Crushing It on ${escapeHtml(r.positions.join('/'))} — coach only</span>`;
+    : `<span class="su-muted">No one else on shift is Crushing It on ${escapeHtml(r.positions.join('/'))}, coach only</span>`;
   return `
     <li class="su-planb-row">
       <div class="su-planb-head"><span class="su-planb-slot">${escapeHtml(r.slot)}</span> <b>${escapeHtml(r.name)}</b> <span class="su-tile-tier su-${r.tier}">${escapeHtml(tierLabel)}</span></div>
@@ -144,17 +144,17 @@ function renderSetupPlanB(section, date, dp, dpIndex){
   return `
     <div class="su-eval has-result ${stale ? 'is-stale' : ''}">
       <div class="su-eval-head">
-        <span class="su-eval-title">Plan B <span class="su-eval-time">· ${time}</span></span>
+        <span class="su-eval-title"><span class="su-eval-time">${time}</span></span>
         <button type="button" class="su-eval-btn small" data-su-planb="${dpAttr}" data-su-dpindex="${dpIndex}">Refresh</button>
       </div>
-      ${stale ? '<div class="su-eval-stale">The roster or set up changed — press Refresh.</div>' : ''}
+      ${stale ? '<div class="su-eval-stale">The roster or set up changed. Press Refresh.</div>' : ''}
       ${r.watch.length ? `
         <div class="su-planb-group">Most likely to need it</div>
         <ul class="su-planb">${r.watch.slice(0, 3).map(suPlanBRowHtml).join('')}</ul>
         ${r.watch.length > 3 ? `<details class="su-planb-more"><summary>${r.watch.length - 3} more to watch</summary><ul class="su-planb">${r.watch.slice(3).map(suPlanBRowHtml).join('')}</ul></details>` : ''}` : ''}
       ${r.rest.length ? `
         <details class="su-planb-more" ${r.watch.length ? '' : 'open'}>
-          <summary>Everyone else placed (${r.rest.length}) — Crushing It</summary>
+          <summary>Everyone else placed (${r.rest.length}): Crushing It</summary>
           <ul class="su-planb">${r.rest.map(suPlanBRowHtml).join('')}</ul>
         </details>` : ''}
       ${!r.watch.length && !r.rest.length ? '<div class="su-eval-note">No placed slots are rated in Levelset (zones, Traffic Lane, etc.).</div>' : ''}

@@ -6,7 +6,7 @@ function renderLXScoreboard(){
     <div class="pillar-card" style="--pillar-color:${style.color};--pillar-tint:${style.tint};">
       <div class="pillar-header" onclick="togglePillar(${idx})">
         <div class="pillar-title"><span class="pillar-icon" aria-hidden="true">${idx + 1}</span>${escapeHtml(pillar.title)}</div>
-        <div class="pillar-toggle" id="toggle-${idx}">▼</div>
+        <div class="pillar-toggle" id="toggle-${idx}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
       </div>
       <div class="pillar-content" id="content-${idx}">
         <div class="pillar-section">
@@ -39,9 +39,9 @@ function renderLXScoreboard(){
   const headerHtml = `
     <thead>
       <tr>
-        <th>Business Metrics</th>
+        <th>Business metric</th>
         <th>Standard</th>
-        <th>Current Value</th>
+        <th>Current value</th>
         <th>Status</th>
       </tr>
     </thead>
@@ -53,7 +53,7 @@ function renderLXScoreboard(){
           <td class="metric-name">${escapeHtml(m.name)}</td>
           <td>${escapeHtml(m.standard)}</td>
           <td><span class="metric-value">${escapeHtml(m.value || '—')}</span></td>
-          <td><span class="rating-badge rating-${escapeHtml(m.rating)}">${ratingIcons[m.rating]} ${['Below', 'Meets', 'Exceeding'][m.rating - 1]}</span></td>
+          <td>${lxBadge(String(m.value || '').trim() ? m.rating : null)}</td>
         </tr>
       `).join('')}
     </tbody>
@@ -79,14 +79,14 @@ function renderLXManage(){
   const pillarsManageList = document.getElementById('pillarsManageList');
   const field = (id, label, val) => `<div class="lx-field"><label for="${id}">${label}</label><textarea id="${id}">${escapeHtml(val || '')}</textarea></div>`;
   pillarsManageList.innerHTML = `<div class="lx-pillars">
-    <h4 class="lx-h4">How We Build Momentum — pillars</h4>
+    <h4 class="lx-h4">How we build momentum: the pillars</h4>
     ${lxPillars.map((p, idx) => {
       const open = lxOpenPillar === idx;
       return `<div class="lx-pillar ${open ? 'is-open' : ''}">
         <button type="button" class="lx-pillar-head" data-lx-pillar="${idx}" aria-expanded="${open}">
           <span class="lx-pillar-n">${idx + 1}</span>
           <span class="lx-pillar-main"><b>${escapeHtml(p.title)}</b>${open ? '' : `<span>${escapeHtml(p.focus || 'No focus yet')}</span>`}</span>
-          <span class="lx-pillar-chev" aria-hidden="true">${open ? '▴' : '▾'}</span>
+          <span class="lx-pillar-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         ${open ? field(`pillar-focus-${idx}`, 'Focus', p.focus) + field(`pillar-goal-${idx}`, 'Goal', p.goal) + field(`pillar-initiatives-${idx}`, 'Initiatives', p.initiatives) : ''}
       </div>`;
@@ -95,14 +95,14 @@ function renderLXManage(){
 
   const metricsManageList = document.getElementById('metricsManageList');
   metricsManageList.innerHTML = lxMetrics.map((m, idx) => `
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:8px;">${escapeHtml(m.name)}</div>
+    <div class="mg-field">
+      <div class="mg-field-lb">${escapeHtml(m.name)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="metric-val-${idx}" value="${escapeHtml(m.value)}" placeholder="Current value" style="flex:1;min-width:100px;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
-        <select id="metric-rating-${idx}" style="padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
-          <option value="1" ${m.rating === 1 ? 'selected' : ''}>1 - Below Standard</option>
-          <option value="2" ${m.rating === 2 ? 'selected' : ''}>2 - Meets Standard</option>
-          <option value="3" ${m.rating === 3 ? 'selected' : ''}>3 - Exceeding Standard</option>
+        <input type="text" id="metric-val-${idx}" value="${escapeHtml(m.value)}" placeholder="Current value" class="mv-in mv-grow">
+        <select id="metric-rating-${idx}" class="mv-in">
+          <option value="1" ${m.rating === 1 ? 'selected' : ''}>1 - Below standard</option>
+          <option value="2" ${m.rating === 2 ? 'selected' : ''}>2 - Meets standard</option>
+          <option value="3" ${m.rating === 3 ? 'selected' : ''}>3 - Exceeding standard</option>
         </select>
       </div>
     </div>
@@ -116,10 +116,10 @@ function renderLXManage(){
     el.classList.add('gx-auto');
     el.title = title;
     const notes = {
-      dt: 'Automatic from the chain ranking upload — the status follows the Top 100 standard.',
-      fs: 'Follows the Food Safety score in Guest Obsession — type it there. The status follows the standard of 1: a 1 meets it, higher is Below.',
-      osat: `Automatic from the latest CEM month in Data Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
-      prod: `Automatic from the Productivity report in Data Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
+      dt: 'Automatic from the chain ranking upload. The status follows the Top 100 standard.',
+      fs: 'Follows the Food Safety score in Guest Obsession: type it there. The status follows the standard of 1: a 1 meets it, higher is Below.',
+      osat: `Automatic from the latest CEM month in Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
+      prod: `Automatic from the Productivity report in Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
     };
     el.parentElement.insertAdjacentHTML('afterend', `<div class="lx-link-note">${escapeHtml(notes[kind] || title)}</div>`);
   });
@@ -175,7 +175,7 @@ function gxMarkCemFields(){
   const summary = typeof rpGxSummaryHtml === 'function' ? rpGxSummaryHtml() : '';
   list.insertAdjacentHTML('afterbegin', gxTilesHtml());
   list.insertAdjacentHTML('afterbegin', `<div class="gx-source-note">
-    ${src ? `<b>Automatic from CEM — ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (the tiles below) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (the tiles below) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
+    ${src ? `<b>Automatic from CEM, ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (the tiles below) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (the tiles below) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
     ${summary}
     <br>Still typed in: ${typed.join(', ')}.
   </div>`);
@@ -190,113 +190,113 @@ function renderGXManage(){
   const gxManageList = document.getElementById('gxManageList');
   gxManageList.innerHTML = `<details class="gx-m-edit" data-gx-edit>
     <summary>Edit the figures</summary>
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">WIG: $12M Revenue</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+    <div class="mg-field">
+      <div class="mg-field-lb">WIG: $12M Revenue</div>
+      <div class="mv-grid">
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD Sales $</label>
-          <input type="text" id="gx-mtd-sales" value="${escapeHtml(gxData.wig.mtdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">MTD sales $</label>
+          <input type="text" id="gx-mtd-sales" value="${escapeHtml(gxData.wig.mtdSales.value)}" class="mv-in mv-wide">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD % Change</label>
-          <input type="text" id="gx-mtd-change" value="${escapeHtml(gxData.wig.mtdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">MTD % change</label>
+          <input type="text" id="gx-mtd-change" value="${escapeHtml(gxData.wig.mtdSalesChange.value)}" class="mv-in mv-wide">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD Sales $</label>
-          <input type="text" id="gx-ytd-sales" value="${escapeHtml(gxData.wig.ytdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">YTD sales $</label>
+          <input type="text" id="gx-ytd-sales" value="${escapeHtml(gxData.wig.ytdSales.value)}" class="mv-in mv-wide">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD % Change</label>
-          <input type="text" id="gx-ytd-change" value="${escapeHtml(gxData.wig.ytdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
-        </div>
-      </div>
-    </div>
-
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">DT Rankings</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-        <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Market</label>
-          <input type="text" id="gx-dt-market" value="${escapeHtml(gxData.dt.market.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
-        </div>
-        <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">State</label>
-          <input type="text" id="gx-dt-state" value="${escapeHtml(gxData.dt.state.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
-        </div>
-        <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Chain</label>
-          <input type="text" id="gx-dt-chain" value="${escapeHtml(gxData.dt.chain.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">YTD % change</label>
+          <input type="text" id="gx-ytd-change" value="${escapeHtml(gxData.wig.ytdSalesChange.value)}" class="mv-in mv-wide">
         </div>
       </div>
     </div>
 
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Guest Satisfaction</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <div class="mg-field">
+      <div class="mg-field-lb">DT Rankings</div>
+      <div class="mv-grid is-3">
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">% Highly Satisfied</label>
-          <input type="text" id="gx-satisfaction" value="${escapeHtml(gxData.satisfaction.highlySatisfied.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">Market</label>
+          <input type="text" id="gx-dt-market" value="${escapeHtml(gxData.dt.market.value)}" class="mv-in mv-wide">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Food Safety</label>
-          <input type="text" id="gx-food-safety" value="${escapeHtml(gxData.satisfaction.foodSafety.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
+          <label class="mv-lb">State</label>
+          <input type="text" id="gx-dt-state" value="${escapeHtml(gxData.dt.state.value)}" class="mv-in mv-wide">
+        </div>
+        <div>
+          <label class="mv-lb">Chain</label>
+          <input type="text" id="gx-dt-chain" value="${escapeHtml(gxData.dt.chain.value)}" class="mv-in mv-wide">
         </div>
       </div>
     </div>
 
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Operational Excellence - Craveable Food</div>
+    <div class="mg-field">
+      <div class="mg-field-lb">Guest Satisfaction</div>
+      <div class="mv-grid">
+        <div>
+          <label class="mv-lb">% highly satisfied</label>
+          <input type="text" id="gx-satisfaction" value="${escapeHtml(gxData.satisfaction.highlySatisfied.value)}" class="mv-in mv-wide">
+        </div>
+        <div>
+          <label class="mv-lb">Food Safety</label>
+          <input type="text" id="gx-food-safety" value="${escapeHtml(gxData.satisfaction.foodSafety.value)}" class="mv-in mv-wide">
+        </div>
+      </div>
+    </div>
+
+    <div class="mg-field">
+      <div class="mg-field-lb">Operational Excellence - Craveable Food</div>
       <div style="display:grid;gap:8px;">
         ${Object.entries(gxData.craveable).map(([key, metric]) => `
-          <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-craveable-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+          <div class="mv-box mv-pair">
+            <div>
+              <label class="mv-lb">${escapeHtml(metric.label)}</label>
+              <input type="text" id="gx-craveable-${key}" value="${escapeHtml(metric.value)}" class="mv-in mv-wide">
             </div>
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-craveable-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+            <div>
+              <label class="mv-lb">Top 5%</label>
+              <input type="text" id="gx-craveable-${key}-top5" value="${escapeHtml(metric.top5)}" class="mv-in mv-wide">
             </div>
           </div>
         `).join('')}
       </div>
       
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin:12px 0 10px;">Fast & Accurate Service</div>
+      <div class="mg-field-lb" style="margin-top:14px;">Fast & Accurate Service</div>
       <div style="display:grid;gap:8px;">
         ${Object.entries(gxData.service).map(([key, metric]) => `
-          <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-service-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+          <div class="mv-box mv-pair">
+            <div>
+              <label class="mv-lb">${escapeHtml(metric.label)}</label>
+              <input type="text" id="gx-service-${key}" value="${escapeHtml(metric.value)}" class="mv-in mv-wide">
             </div>
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-service-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+            <div>
+              <label class="mv-lb">Top 5%</label>
+              <input type="text" id="gx-service-${key}-top5" value="${escapeHtml(metric.top5)}" class="mv-in mv-wide">
             </div>
           </div>
         `).join('')}
       </div>
 
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin:12px 0 10px;">Welcoming Environment</div>
+      <div class="mg-field-lb" style="margin-top:14px;">Welcoming Environment</div>
       <div style="display:grid;gap:8px;">
         ${Object.entries(gxData.welcoming).map(([key, metric]) => `
-          <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;">
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(metric.label)}</label>
-              <input type="text" id="gx-welcoming-${key}" value="${escapeHtml(metric.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+          <div class="mv-box mv-pair">
+            <div>
+              <label class="mv-lb">${escapeHtml(metric.label)}</label>
+              <input type="text" id="gx-welcoming-${key}" value="${escapeHtml(metric.value)}" class="mv-in mv-wide">
             </div>
-            <div style="flex:1;">
-              <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">Top 5%</label>
-              <input type="text" id="gx-welcoming-${key}-top5" value="${escapeHtml(metric.top5)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+            <div>
+              <label class="mv-lb">Top 5%</label>
+              <input type="text" id="gx-welcoming-${key}-top5" value="${escapeHtml(metric.top5)}" class="mv-in mv-wide">
             </div>
           </div>
         `).join('')}
       </div>
 
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin:12px 0 10px;">Team Members</div>
-      <div style="background:white;padding:8px;border-radius:6px;border:1px solid var(--border);">
-        <label style="display:block;font-size:8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">${escapeHtml(gxData.teamMembers.attentiveCourteous.label)}</label>
-        <input type="text" id="gx-team-attentive" value="${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;">
+      <div class="mg-field-lb" style="margin-top:14px;">Team Members</div>
+      <div class="mv-box">
+        <label class="mv-lb">${escapeHtml(gxData.teamMembers.attentiveCourteous.label)}</label>
+        <input type="text" id="gx-team-attentive" value="${escapeHtml(gxData.teamMembers.attentiveCourteous.value)}" class="mv-in mv-wide">
       </div>
     </div>
   </details>`;
@@ -325,29 +325,25 @@ function gxTilesHtml(){
 function renderTXManage(){
   const txManageList = document.getElementById('txManageList');
   txManageList.innerHTML = `
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Upcoming Talent Events</div>
+    <div class="mg-field">
+      <div class="mg-field-lb">Upcoming Talent Events</div>
       <div id="txEventsManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXEvent" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Event</button>
+      <button id="btnAddTXEvent" class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:12px;min-height:44px;">+ Add event</button>
     </div>
 
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Trainers in Trial</div>
+    <div class="mg-field">
+      <div class="mg-field-lb">Trainers in Trial</div>
       <div id="txTrialManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXTrial" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Trainer</button>
+      <button id="btnAddTXTrial" class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:12px;min-height:44px;">+ Add a trainer</button>
     </div>
 
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Competitive for Certification</div>
+    <div class="mg-field">
+      <div class="mg-field-lb">Competitive for Certification</div>
       <div id="txCertManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXCert" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Person</button>
+      <button id="btnAddTXCert" class="btn btn-secondary" style="width:auto;padding:8px 14px;font-size:12px;min-height:44px;">+ Add a person</button>
     </div>
 
-    <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
-      <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Celebrations This Month</div>
-      <div id="txCelebManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXCeleb" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Celebration</button>
-    </div>
+    <p class="mg-field-help">Birthdays and anniversaries come from Profiles, on Celebrate.</p>
   `;
 
   const eventsListEl = document.getElementById('txEventsManageList');
@@ -374,23 +370,10 @@ function renderTXManage(){
       <input type="text" value="${escapeHtml(cert.name)}" placeholder="Name" class="mv-in" onchange="txData.certCompetitive[${i}].name=this.value;">
       <select class="mv-in" onchange="txData.certCompetitive[${i}].level=this.value;">
         <option ${cert.level==='Trainer'?'selected':''}>Trainer</option>
-        <option ${cert.level==='Team Leader'?'selected':''}>Team Leader</option>
+        <option value="Team Leader" ${cert.level==='Team Leader'?'selected':''}>Team Lead</option>
       </select>
       <input type="date" value="${escapeHtml(cert.targetDate)}" class="mv-in" onchange="txData.certCompetitive[${i}].targetDate=this.value;">
       <button type="button" class="dir-x" aria-label="Remove" onclick="txData.certCompetitive.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
-    </div>
-  `).join('');
-
-  const celebListEl = document.getElementById('txCelebManageList');
-  celebListEl.innerHTML = txData.celebrations.map((celeb, i) => `
-    <div class="mv-row">
-      <input type="text" value="${escapeHtml(celeb.name)}" placeholder="Name" class="mv-in mv-grow" onchange="txData.celebrations[${i}].name=this.value;">
-      <input type="text" value="${escapeHtml(celeb.date)}" placeholder="MM-DD" class="mv-in mv-mmdd" onchange="txData.celebrations[${i}].date=this.value;">
-      <select class="mv-in" onchange="txData.celebrations[${i}].type=this.value;">
-        <option value="birthday" ${String(celeb.type).toLowerCase()==='birthday'?'selected':''}>Birthday</option>
-        <option value="anniversary" ${String(celeb.type).toLowerCase()==='anniversary'?'selected':''}>Anniversary</option>
-      </select>
-      <button type="button" class="dir-x" aria-label="Remove" onclick="txData.celebrations.splice(${i},1);renderTXManage();txAutosave();">${UO_X_ICON}</button>
     </div>
   `).join('');
 }
@@ -426,7 +409,7 @@ async function saveTXScoreboard(quiet){
   txData.lastUpdated = new Date().toISOString();
   await saveState();
   renderTXScoreboard();
-  if(!quiet) showToast('✓ TX Scoreboard Updated');
+  if(!quiet) showToast('TX scoreboard updated');
 }
 
 // Manage → Home (Tim, Nov 24 2026): what Home shows comes first; the vision,
@@ -438,7 +421,7 @@ function renderHomeManage(){
   homeManageList.innerHTML = `
     <div class="mg-field">
       <div class="mg-field-lb">New hires: what to know before a shift</div>
-      <div class="mg-field-help">Shown on Home to anyone in their first 30 days, one line each: uniform, where to park, when to arrive. The Spanish shows to the kitchen's new hires.</div>
+      <div class="mg-field-help">Shown on Home to anyone in their first 60 days, one line each: uniform, where to park, when to arrive. The Spanish shows to the kitchen's new hires.</div>
       <textarea id="home-newhire-en" class="mg-area" rows="3" placeholder="One line each">${escapeHtml((homeData.newHire || {}).en || '')}</textarea>
       <textarea id="home-newhire-es" class="mg-area" rows="3" lang="es" placeholder="En español, una línea cada una">${escapeHtml((homeData.newHire || {}).es || '')}</textarea>
     </div>
@@ -479,7 +462,7 @@ async function saveHomeScoreboard(quiet){
   homeData.lastUpdated = new Date().toISOString();
   await saveState();
   renderHomeScoreboard();
-  if(!quiet) showToast('✓ Home Page Updated');
+  if(!quiet) showToast('Home page updated');
 }
 
 async function saveLXScoreboard(quiet){
@@ -490,7 +473,7 @@ async function saveLXScoreboard(quiet){
   lxLastUpdated = new Date().toISOString();
   await saveState();
   renderLXScoreboard();
-  if(!quiet) showToast('✓ LX Scoreboard Updated');
+  if(!quiet) showToast('LX scoreboard updated');
 }
 
 async function saveGXScoreboard(quiet){
@@ -517,7 +500,7 @@ async function saveGXScoreboard(quiet){
   if(typeof rpSyncLx === 'function' && rpSyncLx()) renderLXScoreboard();   // LX Food Safety Score follows this one
   await saveState();
   renderGXScoreboard();
-  if(!quiet) showToast('✓ Guest Obsession Scoreboard Updated');
+  if(!quiet) showToast('Guest Obsession scoreboard updated');
 }
 
 // Only the open pillar has fields; the others are untouched.
@@ -531,7 +514,7 @@ async function savePillars(quiet){
   if(!changed) return;
   await saveState();
   renderLXScoreboard();
-  if(!quiet) showToast('✓ Pillars Updated');
+  if(!quiet) showToast('Pillars updated');
 }
 
 // Generic CSV tokenizer (handles quoted fields with embedded commas). Reused
