@@ -19,6 +19,7 @@
 (function(){
   'use strict';
   const API = '/api/timers';
+  const NO_ANSWER = 'Timers couldn’t reach the server. Try again in a moment.', API_WAIT_MS = 15000;
   const POLL_MS = 15000, MIN = 60000, DAY = 86400000;
   const LEADS = ['director', 'manager', 'admin', 'lead'];
   const ICONS = {
@@ -57,7 +58,7 @@
     root: null, layer: null, mounted: false, status: 'loading', error: '',
     config: null, counts: {}, last: {}, pauses: {}, events: [], cursor: '', offset: 0, me: null, lead: '', daypart: '',
     tab: 'now', range: LS.get('range', '7'), stats: null, statsFor: '', poll: null, tick: null,
-    sheet: null, busy: false, prevCls: {}, sound: LS.get('sound', '1') === '1', draft: null,
+    sheet: null, ops: [], prevCls: {}, sound: LS.get('sound', '1') === '1', draft: null,
   };
 
   /* ---------- helpers ---------- */
@@ -78,6 +79,25 @@
   function toast(msg){ if(typeof showToast === 'function') showToast(msg); }
 
   /* ---------- the clock (the same rules as timers_api.py) ---------- */
+  // What was tapped shows at once (Tim, Dec 24 2026: "they both lag quite a
+  // bit"): each tap is a step in S.ops, laid over the server's last answer
+  // here, until an answer asked for after the server took it has come in.
+  // A step the server refuses is taken off, and the tile goes back.
+  function standing(id){
+    let last = S.last[id];
+    const pauses = (S.pauses[id] || []).map(p => [...p]);
+    const endPause = at => { const cur = pauses[pauses.length - 1]; if(cur && cur[1] > at) cur[1] = at; };
+    S.ops.forEach(o => {
+      if(o.data.timerId !== id) return;
+      if(o.type === 'reset'){ last = Math.max(last || 0, o.at); endPause(o.at); }
+      else if(o.type === 'resume') endPause(o.at);
+      else if(o.type === 'pause'){
+        const cur = pauses[pauses.length - 1];
+        if(cur && cur[1] > o.at) cur[1] = o.until; else pauses.push([o.at, o.until]);
+      }
+    });
+    return {last, pauses};
+  }
   function hoursOn(d){
     const hr = S.config.hours, py = (d.getDay() + 6) % 7;   // the server counts Monday as 0
     if(hr.closedDays.includes(py)) return null;
@@ -85,7 +105,7 @@
     return [at(hr.open), at(hr.lateDays.includes(py) ? hr.closeLate : hr.close)];
   }
   function cycle(t){
-    const lastReset = S.last[t.id], n = now();
+    const {last: lastReset, pauses} = standing(t.id), n = now();
     if(!lastReset) return {cls: 'new'};
     const today = hoursOn(new Date(n));
     if(!today || n < today[0] || n >= today[1]) return {cls: 'off'};
@@ -94,7 +114,7 @@
     // Time paused before the deadline moves the cycle later by as much.
     let due = base + t.interval * MIN, paused = null;
     const grace = t.grace * MIN;
-    for(const [s0, pe] of [...(S.pauses[t.id] || [])].sort((a, b) => a[0] - b[0])){
+    for(const [s0, pe] of [...pauses].sort((a, b) => a[0] - b[0])){
       const ps = Math.max(s0, base);
       if(pe <= ps) continue;
       if(ps >= due + grace) break;
@@ -117,6 +137,7 @@
       const d = e.data || {};
       if(e.type === 'handoff' && d.timerId === id && d.date === date && k(d.lead) === k(S.lead)) owner = d.to || S.lead;
     });
+    S.ops.forEach(o => { if(o.type === 'handoff' && o.data.timerId === id) owner = o.data.to || S.lead; });
     return owner;
   }
   // Everyone placed on the FOH set up for the daypart on the floor now.
@@ -134,11 +155,18 @@
 
   /* ---------- server ---------- */
   async function api(path, opts = {}){
-    const r = await fetch(API + path, {method: opts.method || 'GET', credentials: 'same-origin', cache: 'no-store',
-      headers: opts.body ? {'Content-Type': 'application/json'} : {}, body: opts.body ? JSON.stringify(opts.body) : undefined});
+    // A call that never answers gives up, so it can't hold up the taps behind it.
+    const stop = typeof AbortController === 'function' ? new AbortController() : null;
+    const late = stop && setTimeout(() => stop.abort(), API_WAIT_MS);
+    let r;
+    try {
+      r = await fetch(API + path, {method: opts.method || 'GET', credentials: 'same-origin', cache: 'no-store', signal: stop ? stop.signal : undefined,
+        headers: opts.body ? {'Content-Type': 'application/json'} : {}, body: opts.body ? JSON.stringify(opts.body) : undefined});
+    } catch (e) { throw new Error(NO_ANSWER); }
+    finally { clearTimeout(late); }
     let d = {};
     try { d = await r.json(); } catch (e) {}
-    if(!r.ok) throw new Error(d.error || 'Timers couldn’t reach the server. Try again in a moment.');
+    if(!r.ok) throw new Error(d.error || NO_ANSWER);
     return d;
   }
   function take(d){
@@ -156,28 +184,49 @@
     S.events = S.events.filter(e => e.at >= cut);
     S.cursor = d.cursor;
   }
+  // Answers can land out of order: one older than what's on screen is dropped.
+  let asked = 0, heard = 0;
   async function load(){
+    const n = ++asked, known = S.ops.filter(o => o.sent);   // the server had these before this was asked
     try {
-      take(await api('/state' + (S.cursor ? '?since=' + encodeURIComponent(S.cursor) : '')));
+      const d = await api('/state' + (S.cursor ? '?since=' + encodeURIComponent(S.cursor) : ''));
+      if(n < heard) return;
+      heard = n;
+      take(d);
+      S.ops = S.ops.filter(o => !known.includes(o));
       S.status = 'ready'; S.error = '';
     } catch (e) {
       if(S.status !== 'ready'){ S.status = 'error'; S.error = e.message; }
     }
     if(S.tab === 'now' && !S.sheet) render();
   }
-  async function send(type, data){
-    if(S.busy) return null;
-    S.busy = true;
-    try {
-      const d = await api('/events', {method: 'POST', body: {type, data}});
-      S.busy = false;
-      await load();
-      return d.event;
-    } catch (e) {
-      S.busy = false;
-      toast(e.message);
-      return null;
-    }
+  // One step on screen now, before the server has it.
+  function show(type, data, until){
+    const op = {type, data, at: now(), until, sent: false};
+    S.ops.push(op);
+    paintTiles();
+    return op;
+  }
+  function takeBack(op){ S.ops = S.ops.filter(o => o !== op); }
+  // Steps go out one at a time, in the order they were tapped, and none is
+  // dropped because another is still on its way.
+  let line = Promise.resolve();
+  function send(type, data, op){
+    const sent = line.then(async () => {
+      try {
+        const d = await api('/events', {method: 'POST', body: {type, data}});
+        if(op){ op.sent = true; op.at = d.event.at; if(type === 'pause') op.until = d.event.data.until; }
+        const heardIt = load();
+        if(!op) await heardIt;                              // nothing on screen for it yet (Setup)
+        return d.event;
+      } catch (e) {
+        if(op){ takeBack(op); paintTiles(); load(); }        // back as it was, then how it really stands
+        toast(e.message);
+        return null;
+      }
+    });
+    line = sent;
+    return sent;
   }
 
   // Counter taps go out once the tapping stops, so fast taps never get lost.
@@ -311,7 +360,7 @@
       const el = grid.querySelector(`[data-tm-timer="${CSS.escape(t.id)}"]`);
       if(!el) return;
       const st = cycle(t);
-      el.className = 'tm-tile is-' + st.cls;
+      el.className = 'tm-tile is-' + st.cls + ['is-tapped', 'is-holding'].filter(c => el.classList.contains(c)).map(c => ' ' + c).join('');   // a press or flash isn't cut short
       const time = el.querySelector('.tm-time'), ring = el.querySelector('.tm-ring');
       el.querySelector('.tm-status').textContent = STATUS[st.cls];
       if(st.cls === 'off' || st.cls === 'new'){
@@ -402,14 +451,14 @@
     S.layer.hidden = false;
   }
   function closeSheet(){ S.sheet = null; if(S.layer) S.layer.hidden = true; render(); }
-  async function resetTimer(id, name){
-    const ev = await send('reset', {timerId: id, name: name || ''});
-    if(!ev) return false;
+  async function resetTimer(id, name, op){
+    const data = op ? op.data : {timerId: id, name: name || ''};
+    const ev = await send('reset', data, op || show('reset', data));
+    if(!ev) return;
     const d = ev.data, thanks = ev.by ? ` Thanks, ${first(ev.by)}!` : '';
     toast(d.status === 'ontime' ? `${d.timerName}: on time.${thanks}`
       : d.status === 'late' ? `${d.timerName}: ${d.lateMin} min late, inside the grace`
       : d.status === 'missed' ? `${d.timerName}: picked up.${thanks} Counted as a miss.` : `${d.timerName} restarted`);
-    return true;
   }
   const PAUSE_FOR = [['15', '15 min'], ['30', '30 min'], ['60', '1 hour'], ['rest', 'Rest of today']];
   const PAUSE_ICON = {
@@ -421,29 +470,38 @@
     const el = document.getElementById('tmName');
     return el ? el.value.trim() : '';
   }
-  async function pauseTimer(id, how){
-    const ev = await send('pause', Object.assign({timerId: id, name: sheetName()}, how === 'rest' ? {rest: true} : {minutes: Number(how)}));
-    if(!ev) return;
-    toast(`${ev.data.timerName} paused${ev.data.rest ? '. Tap to resume.' : ` until ${fmtTime(ev.data.until)}`}`);
-    if(S.sheet) closeSheet(); else render();
+  // Set the moment the tile shows it; the server's own time replaces it.
+  function pauseData(id, how){ return Object.assign({timerId: id, name: sheetName()}, how === 'rest' ? {rest: true} : {minutes: Number(how)}); }
+  function pauseEnds(how){ const close = hoursOn(new Date(now()))[1]; return how === 'rest' ? close : Math.min(close, now() + Number(how) * MIN); }
+  async function pauseTimer(id, how, op){
+    const data = op ? op.data : pauseData(id, how);
+    const step = op || show('pause', data, pauseEnds(how));
+    if(S.sheet) closeSheet();
+    const ev = await send('pause', data, step);
+    if(ev) toast(`${ev.data.timerName} paused${ev.data.rest ? '. Tap to resume.' : ` until ${fmtTime(ev.data.until)}`}`);
   }
-  async function resumeTimer(id){
-    const ev = await send('resume', {timerId: id, name: sheetName()});
+  async function resumeTimer(id, op){
+    const data = op ? op.data : {timerId: id, name: sheetName()};
+    const step = op || show('resume', data);
+    if(S.sheet) closeSheet();
+    const ev = await send('resume', data, step);
     if(!ev) return;
     const t = S.config.timers.find(x => x.id === id), st = t ? cycle(t) : null;
     toast(`${ev.data.timerName} is back on${st && st.left > 0 ? `, ${fmtLeft(st.left)} left` : ''}`);
-    if(S.sheet) closeSheet();
   }
-  async function done(name){
+  function done(name){
     const id = S.sheet && S.sheet.id;
-    if(await resetTimer(id, name)) closeSheet();
+    closeSheet();
+    resetTimer(id, name);
   }
   // Tim, Oct 28 2026: one tap pauses (and a tap on a paused timer resumes
   // it), a quick double tap resets it when it's done, and press and hold
   // opens the sheet: who did it, the handoff, a pause for a set time. A tap
   // pause lasts until it's tapped again or the store closes. A timer that
   // hasn't started starts on a tap; one that's already a miss only resets.
-  // Whoever is signed in is named, otherwise nobody is.
+  // Whoever is signed in is named, otherwise nobody is. The tile answers the
+  // first tap at once (Dec 24 2026); only sending it waits to see whether a
+  // second tap makes it a reset, which takes the first one's step back.
   const HOLD_MS = 550, DOUBLE_MS = 320;
   let hold = null, tapWait = null;
   function flash(id){
@@ -454,16 +512,17 @@
   function singleTap(id){
     const t = S.config.timers.find(x => x.id === id);
     const st = t ? cycle(t) : {cls: 'off'};
-    if(st.cls === 'paused') resumeTimer(id);
-    else if(['ok', 'soon', 'late'].includes(st.cls)) pauseTimer(id, 'rest');
-    else if(st.cls === 'new') quickReset(id);
-    else toast(st.cls === 'missed' ? `${t.name} is already a miss. Double tap it when it’s done.` : 'The store is closed. Double tap to restart it.');
+    if(st.cls === 'paused'){ const op = show('resume', {timerId: id, name: sheetName()}); return {op, go: () => resumeTimer(id, op)}; }
+    if(['ok', 'soon', 'late'].includes(st.cls)){ const op = show('pause', pauseData(id, 'rest'), pauseEnds('rest')); return {op, go: () => pauseTimer(id, 'rest', op)}; }
+    if(st.cls === 'new'){ const op = show('reset', {timerId: id, name: S.me && S.me.name ? S.me.name : ''}); return {op, go: () => resetTimer(id, '', op)}; }
+    return {op: null, go: () => toast(st.cls === 'missed' ? `${t.name} is already a miss. Double tap it when it’s done.` : 'The store is closed. Double tap to restart it.')};
   }
   function tapTimer(id){
-    if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); tapWait = null; quickReset(id); return; }
-    if(tapWait){ clearTimeout(tapWait.timer); const other = tapWait.id; tapWait = null; singleTap(other); }
+    if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); if(tapWait.op) takeBack(tapWait.op); tapWait = null; quickReset(id); return; }
+    if(tapWait){ clearTimeout(tapWait.timer); const other = tapWait; tapWait = null; other.go(); }
+    const {op, go} = singleTap(id);
     flash(id);
-    tapWait = {id, timer: setTimeout(() => { tapWait = null; singleTap(id); }, DOUBLE_MS)};
+    tapWait = {id, op, go, timer: setTimeout(() => { tapWait = null; go(); }, DOUBLE_MS)};
   }
   // `hold` lives until the click that follows the press: a press that opened
   // the sheet (fired) or slid off (moved) isn't a tap.
@@ -622,7 +681,11 @@
     if(!S.root) return;
     if(S.status === 'loading'){ S.root.innerHTML = '<p class="tm-empty">Loading the timers…</p>'; return; }
     if(S.status === 'error'){ S.root.innerHTML = `<p class="tm-empty">${h(S.error)} <button type="button" class="tm-btn ghost" data-tm-retry>Try again</button></p>`; return; }
-    S.root.innerHTML = S.tab === 'stats' ? renderStats() : S.tab === 'setup' ? renderSetup() : renderNow();
+    const html = S.tab === 'stats' ? renderStats() : S.tab === 'setup' ? renderSetup() : renderNow();
+    // The same timers as on screen are repainted, not rebuilt: a tile swapped
+    // under a finger loses the tap.
+    if(S.tab !== 'now' || html !== S.drawn || !S.root.querySelector('#tmGrid')) S.root.innerHTML = html;
+    S.drawn = S.tab === 'now' ? html : '';
     if(S.tab === 'now'){ paintTiles(); fitTiles(); }
   }
 
@@ -657,7 +720,12 @@
     else if(d.tmResume !== undefined) resumeTimer(S.sheet.id);
     else if(d.tmHandoff !== undefined){
       const id = S.sheet.id, to = d.tmHandoff;
-      send('handoff', {timerId: id, to}).then(ev => { if(ev){ toast(to ? `${first(to)} owns it now` : 'It’s back with the Lead Captain'); openTimer(id); } });
+      const data = {timerId: id, to}, op = show('handoff', data);
+      openTimer(id);
+      send('handoff', data, op).then(ev => {
+        if(ev) toast(to ? `${first(to)} owns it now` : 'It’s back with the Lead Captain');
+        else if(S.sheet && S.sheet.kind === 'timer' && S.sheet.id === id) openTimer(id);
+      });
     }
     else if(d.tmAdd){
       const c = S.draft;

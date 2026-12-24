@@ -1365,7 +1365,11 @@ sheet (who did it, handoff, a pause for 15 / 30 / 60 min); Tim's call, Oct 28
 2026. A tap pause lasts until it's tapped again or the store closes. Paused
 time moves the cycle later by as much, and a cycle that's already a miss
 can't be paused (the rule lives in `cycle` in both
-timers_api.py and timers.js; tests/test_timers.py runs both). Events live under
+timers_api.py and timers.js; tests/test_timers.py runs both). A tap shows at
+once (Tim, Dec 24 2026: timers and breaks "both lag quite a bit"): steps are
+laid over the server's last answer (`S.ops`, `standing`) and sent one at a
+time in order; one the server refuses goes back. Breaks on the Set Ups
+roster do the same (`breakSave`): draw first, the save runs behind. Events live under
 `timers/events/<id>` in Firebase, one record each, never a saved-state
 section, so it never touches `/api/state/sync`. Who opens it (Tim, Dec 14
 2026: "restrict team members access to timers ... iPads that are
