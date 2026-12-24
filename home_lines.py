@@ -228,6 +228,9 @@ def register(app, me, sources):
         # Certification at the month's cutoff (Needs you; cert_watch.waiting).
         if role in LEADS and sources.get('certwatch'):
             part(out, 'certwatch', lambda: sources['certwatch'](p) or None)
+        # Someone else is leading, or nobody is on to (Needs you; daypart_leads.waiting).
+        if named and role == 'director' and sources.get('leads'):
+            part(out, 'leads', lambda: sources['leads'](p) or None)
         if role in LEADS:
             part(out, 'huddles', sources['huddles'])
         resp = jsonify(out)

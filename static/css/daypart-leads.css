@@ -1,0 +1,95 @@
+/* Who leads each part of the day (daypart-leads.js; Tim, Dec 24 2026).
+   Prefix dl. The sheets borrow Talent's pieces (talent-center.css, tc) and the
+   choices growth goals' pills (growth.css, gr). */
+.dl-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 var(--sp-sm);overflow:hidden;border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);font-family:var(--font-ui);}
+.dl-cell{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:60px;box-sizing:border-box;padding:6px var(--sp-md);border:0;background:none;color:var(--text-primary);font-family:var(--font-ui);text-align:left;}
+.dl-cell + .dl-cell{border-left:1px solid var(--inset-line);}
+button.dl-cell{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+button.dl-cell:active{background:var(--inset-faint);}
+button.dl-cell:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:-2px;}
+.dl-lb{display:flex;align-items:center;gap:var(--sp-xs);color:var(--eyebrow);font-size:var(--fs-meta);font-weight:600;line-height:1.2;}
+.dl-now{padding:1px 6px;border-radius:999px;background:var(--cfa-red);color:#fff;font-size:var(--fs-tiny);font-style:normal;font-weight:700;letter-spacing:.04em;}
+.dl-cell > b{overflow:hidden;font-family:var(--font-display);font-size:var(--fs-h4);font-weight:700;line-height:1.15;text-overflow:ellipsis;white-space:nowrap;}
+.dl-t{overflow:hidden;color:var(--text-secondary);font-size:var(--fs-meta);line-height:1.25;text-overflow:ellipsis;white-space:nowrap;}
+.dl-cell.is-gap > b,.dl-t.is-gap{color:var(--bad-ink);}
+.dl-cell.is-over > b{color:var(--text-secondary);}
+.dl-week-btn{display:none;}
+.dl-chip{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 var(--sp-sm);border-radius:6px;background:var(--inset-strong);color:var(--eyebrow);font-size:var(--fs-label);font-weight:700;white-space:nowrap;}
+
+/* the sheets */
+.dl-rows{margin:var(--sp-lg) 0 0;padding:0 var(--sp-md);border:1px solid var(--inset-line);border-radius:10px;list-style:none;}
+.dl-p{display:flex;align-items:center;gap:var(--sp-md);min-height:60px;}
+.dl-p + .dl-p{border-top:1px solid var(--inset-line);}
+.dl-p > span:not(.tc-av):not(.dl-tag){flex:1;min-width:0;}
+.dl-p b{display:block;font-size:var(--fs-row);line-height:1.25;}
+.dl-p small{display:block;color:var(--text-secondary);font-size:var(--fs-small);line-height:1.35;}
+.dl-tag{flex:none;padding:var(--sp-xs) 10px;border-radius:8px;background:var(--text-primary);color:var(--cfa-white);font-size:var(--fs-meta);font-weight:700;}
+.dl-do{flex:none;min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-size:var(--fs-body);font-weight:700;}
+.dl-gap{margin:var(--sp-md) 0 0;padding:var(--sp-md);border-radius:10px;background:var(--bad-fill);color:var(--bad-ink);font-size:var(--fs-body);font-weight:700;}
+.dl-note{margin:var(--sp-md) 0 0;color:var(--text-secondary);font-size:var(--fs-small);line-height:1.4;}
+.dl-home{display:flex;align-items:center;gap:var(--sp-md);margin-top:var(--sp-md);padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--inset);font-size:var(--fs-body);}
+.dl-home span{flex:1;}
+.dl-more{margin-top:var(--sp-sm);}
+.dl-more summary{display:flex;align-items:center;gap:var(--sp-sm);min-height:44px;color:var(--text-secondary);font-size:var(--fs-body);font-weight:700;cursor:pointer;}
+.dl-more .dl-rows{margin-top:0;}
+.dl-quiet{display:block;width:100%;text-align:center;}
+.dl-say{margin-top:var(--sp-sm);min-height:48px;}
+.dl-acts{display:grid;grid-template-columns:2fr 3fr;gap:var(--sp-sm);margin-top:var(--sp-lg);}
+.dl-btn{min-height:50px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-size:var(--fs-row);font-weight:700;}
+.dl-btn.is-go{border-color:var(--cfa-red);background:var(--cfa-red);color:#fff;}
+.dl-btn:disabled{opacity:.45;cursor:default;}
+
+/* the week: a phone reads it day by day, a computer as a board */
+.dl-nav{display:flex;align-items:center;gap:var(--sp-md);margin:var(--sp-sm) 0 var(--sp-lg);font-size:var(--fs-row);}
+.dl-nav .is-next svg{transform:rotate(180deg);}
+.dl-card{min-width:0;padding:var(--sp-lg);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.tc-sheet .dl-card h4.tc-eye{margin-top:0;}
+.dl-two{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-lg);align-items:start;}
+.dl-h{margin:var(--sp-xl) 0 var(--sp-md);font-family:var(--font-display);font-size:var(--fs-h3);}
+.dl-grid{display:grid;grid-template-columns:56px repeat(3,minmax(0,1fr));grid-template-rows:auto repeat(6,auto);grid-auto-flow:column;gap:6px;}
+.dl-gh{align-self:center;font-family:var(--font-display);font-size:var(--fs-row);}
+.dl-gh.is-today{color:var(--bad-ink);}
+.dl-gb b{display:block;font-family:var(--font-display);font-size:var(--fs-row);line-height:1.2;}
+.dl-gb small{display:block;color:var(--text-secondary);font-size:var(--fs-label);}
+.dl-c{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;min-height:56px;box-sizing:border-box;padding:var(--sp-sm);border:0;border-radius:10px;background:var(--cfa-white);box-shadow:var(--card-shadow);color:var(--text-primary);text-align:left;}
+.dl-c b{font-size:var(--fs-row);line-height:1.2;overflow-wrap:anywhere;}
+.dl-c small,.dl-c span{color:var(--text-secondary);font-size:var(--fs-meta);line-height:1.3;}
+.dl-c i{padding:1px 6px;border-radius:6px;background:var(--inset-strong);color:var(--eyebrow);font-size:var(--fs-label);font-style:normal;font-weight:700;}
+.dl-c.is-none{background:var(--inset-faint);box-shadow:none;}
+.dl-c.is-gap{box-shadow:0 0 0 2px var(--cfa-red);}
+.dl-c.is-gap:not(.is-part) b,.dl-c.is-part small{color:var(--bad-ink);}
+.dl-c em{color:var(--bad-ink);font-size:var(--fs-meta);font-style:normal;font-weight:700;}
+.dl-turn{margin-top:var(--sp-md);font-size:var(--fs-body);font-weight:600;}
+.dl-turn .hub-meter{margin-top:var(--sp-xs);}
+.dl-big{margin:0 0 var(--sp-sm);color:var(--text-secondary);font-size:var(--fs-body);}
+.dl-big b{display:block;color:var(--text-primary);font-family:var(--font-display);font-size:var(--fs-stat);line-height:1.1;}
+.dl-tb{width:100%;border-collapse:collapse;font-size:var(--fs-body);text-align:left;}
+.dl-tb th{padding:0 var(--sp-sm) var(--sp-sm) 0;color:var(--text-secondary);font-size:var(--fs-meta);font-weight:600;}
+.dl-tb td{padding:var(--sp-md) var(--sp-sm) var(--sp-md) 0;border-top:1px solid var(--inset-line);vertical-align:top;}
+.dl-tb.is-ppl :is(th,td):not(:first-child){padding-right:0;text-align:right;}
+.dl-tb.is-ppl td{padding-top:var(--sp-sm);padding-bottom:var(--sp-sm);}
+.dl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.sheet.dl-wide{max-width:1240px;background:var(--cfa-bg);}
+.dl-wide .tc-x{background:var(--cfa-white);}
+@media (max-width:699px){
+  .dl-c small{display:none;}
+  .dl-c.is-gap small{display:block;}
+  .dl-c.is-gap em{display:none;}
+  .dl-tb:not(.is-ppl) thead{display:none;}
+  .dl-tb:not(.is-ppl) tr{display:block;padding:var(--sp-md) 0;border-top:1px solid var(--inset-line);}
+  .dl-tb:not(.is-ppl) tr:first-child{padding-top:0;border-top:0;}
+  .dl-tb:not(.is-ppl) td{display:block;padding:1px 0;border:0;}
+  .dl-tb:not(.is-ppl) td:nth-child(-n+2){display:inline-block;margin-right:var(--sp-sm);font-weight:700;}
+  .dl-tb td[data-k]::before{content:attr(data-k) ": ";color:var(--text-secondary);}
+  .dl-tb td[data-k]:empty{display:none;}
+}
+@media (min-width:960px){
+  .dl-row.has-week{grid-template-columns:repeat(3,minmax(0,1fr)) auto;}
+  .dl-week-btn{display:flex;flex-direction:row;align-items:center;gap:var(--sp-xs);padding:0 var(--sp-xl);color:var(--eyebrow);font-size:var(--fs-body);font-weight:700;}
+  .dl-two{grid-template-columns:minmax(0,1fr) 264px;}
+  .dl-grid{grid-template-columns:104px repeat(6,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row;gap:var(--sp-sm);}
+  .dl-gb{align-self:center;}
+  .dl-gb small{font-size:var(--fs-small);}
+  .dl-c{justify-content:flex-start;min-height:92px;padding:var(--sp-md);}
+  .dl-c b{font-size:var(--fs-lead);}
+}
