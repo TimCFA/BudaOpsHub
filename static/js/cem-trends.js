@@ -624,7 +624,7 @@ function ctRenderTrendsTab(){
     html += `<div class="ct-legend">${order.map((seg) => `<button class="ct-legend-item ${cemVisibleSegments.has(seg)?'':'off'}" data-ct-toggle-segment="${escapeHtml(seg)}"><span class="ct-legend-dot" style="background:${colors[seg]};"></span>${escapeHtml(seg)}</button>`).join('')}</div>`;
   }
   if(months.length < 1){
-    html += `<div class="ct-empty">Import at least one monthly report to see trends. (Multi-month rollups like a quarter aren't plotted here — check them in the Scoreboard tab instead.)</div>`;
+    html += `<div class="ct-empty">Import at least one monthly report to see trends. (Multi-month rollups like a quarter aren't plotted here: see Scoreboards → Guest.)</div>`;
   } else {
     html += `<div class="ct-chart-wrap">${ctTrendChartSvg()}</div>`;
   }

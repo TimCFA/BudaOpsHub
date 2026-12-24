@@ -498,7 +498,7 @@ function generateWastePdf(list, label, fileName){
   const doc = new jsPDF();
 
   doc.setFontSize(16);
-  doc.text('CFA Buda — Waste Log', 14, 18);
+  doc.text('CFA Buda · Waste log', 14, 18);
   doc.setFontSize(10);
   doc.text(label, 14, 25);
 

@@ -451,7 +451,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .su-pick-kicker{display:block;font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-secondary);margin-top:8px;}
 .su-pick .sheet h2{font-family:var(--font-display);font-size:22px;font-weight:600;text-transform:none;letter-spacing:0;margin:2px 0 0;color:var(--text-primary);}
 .su-pick .su-sheet-close{background:var(--cfa-light);color:var(--text-primary);margin-top:4px;}
-.su-pick-note{font-family:var(--font-ui);font-size:13px;color:var(--good-ink);background:#E3F1E6;border-radius:12px;padding:8px 12px;margin-bottom:10px;}
+.su-pick-note{font-family:var(--font-ui);font-size:13px;color:var(--good-ink);background:var(--good-fill);border-radius:12px;padding:8px 12px;margin-bottom:10px;}
 .su-pick-search{width:100%;box-sizing:border-box;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--cfa-light);font-family:var(--font-ui);font-size:15px;color:var(--text-primary);margin-bottom:8px;-webkit-appearance:none;}
 .su-pick-search:focus{outline:none;border-color:var(--cfa-navy);background:var(--cfa-white);}
 .su-pick .pos-option-list{max-height:min(52vh,420px);border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);}
@@ -608,7 +608,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .safe-log-entry{background:var(--cfa-light);border-radius:14px;}
 .safe-log-shift{font-family:var(--font-ui);}
 .safe-log-total{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text-primary);}
-.safe-log-variance.balanced{background:#E3F1E6;color:var(--good-ink);}
+.safe-log-variance.balanced{background:var(--good-fill);color:var(--good-ink);}
 .safe-log-variance.over{background:var(--info-fill);color:var(--cfa-navy);}
 .safe-log-variance.short{background:var(--bad-fill);color:var(--cfa-dark-red);}
 .safe-log-private{border-radius:12px;font-family:var(--font-ui);}
@@ -801,7 +801,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .du-row-icon:empty{display:none;}
 .du-row-name{font-family:var(--font-ui);font-size:14px;}
 .du-status{font-family:var(--font-ui);}
-.du-status.is-fresh{background:#E3F1E6;color:var(--good-ink);}
+.du-status.is-fresh{background:var(--good-fill);color:var(--good-ink);}
 .du-status.is-due{background:var(--warn-fill);color:var(--warn-ink);}
 .du-status.is-overdue{background:var(--bad-fill);color:var(--cfa-dark-red);}
 .du-row-upload{border-radius:999px;font-family:var(--font-ui);font-weight:600;}
@@ -928,7 +928,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .fc-adj:focus{outline:none;border-color:var(--cfa-navy);}
 .fc-pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--cfa-soft);color:var(--text-secondary);}
 .fc-pill svg{width:12px;height:12px;}
-.fc-pill.is-good{background:#E3F1E6;color:var(--good-ink);} .fc-pill.is-warn{background:var(--warn-fill);color:var(--warn-ink);} .fc-pill.is-bad{background:var(--bad-fill);color:var(--cfa-dark-red);}
+.fc-pill.is-good{background:var(--good-fill);color:var(--good-ink);} .fc-pill.is-warn{background:var(--warn-fill);color:var(--warn-ink);} .fc-pill.is-bad{background:var(--bad-fill);color:var(--cfa-dark-red);}
 .fc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 16px;}
 .fc-actions .btn{width:auto;margin:0;}
 .fc-note-wide{flex-basis:100%;color:var(--warn-ink);}
@@ -1182,7 +1182,7 @@ body.es-off-waste :is(#wastelogView, #wasteCountModal, #wasteExportModal) .es{di
 .su-tray-when{font-size:12px;font-weight:600;color:var(--cfa-navy);}
 .su-tray-pill.active .su-tray-when{color:rgba(255,255,255,0.85);}
 .su-tray-done{margin:0;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--success);}
-.su-sheet-list .su-row.is-target{outline:2px dashed var(--cfa-red);outline-offset:-2px;background:#FCEBE9;}
+.su-sheet-list .su-row.is-target{outline:2px dashed var(--cfa-red);outline-offset:-2px;background:var(--bad-fill);}
 .su-row-put{font-family:var(--font-ui);font-size:14px;font-weight:700;color:var(--cfa-dark-red);}
 
 /* Store events calendar (events.js): the Calendar tab (managers only for

@@ -168,7 +168,7 @@ function renderAllGreenTracker(){
     </div>
     <p class="pea-muted pea-note">All green = Crushing It (2.75+) in every position they've been rated in on their side, the same rule as Levelset: ready for certification or already certified. A position never rated doesn't count against anyone; the count after each name is how many of the side's positions are rated. ${fromRoster ? 'Counts the team members on the current HotSchedules rosters' : `No rosters imported, so this counts everyone rated in the last ${AG_FALLBACK_DAYS} days`}; Trainers and Team Leads aren't counted.</p>
     ${agTrendHtml(trend, rows)}
-    ${unmatched.length ? `<p class="ag-warn">${unmatched.length} roster name${unmatched.length === 1 ? ' isn’t' : 's aren’t'} matched to Levelset, so ${unmatched.length === 1 ? 'isn’t' : 'aren’t'} counted: ${escapeHtml(unmatched.slice(0, 6).join(', '))}${unmatched.length > 6 ? '…' : ''}. See Name Matching below.</p>` : ''}
+    ${unmatched.length ? `<p class="ag-warn">${unmatched.length} roster name${unmatched.length === 1 ? ' isn’t' : 's aren’t'} matched to Levelset, so ${unmatched.length === 1 ? 'isn’t' : 'aren’t'} counted: ${escapeHtml(unmatched.slice(0, 6).join(', '))}${unmatched.length > 6 ? '…' : ''}. See Name matching below.</p>` : ''}
     <div class="week-toggle pea-view-toggle">
       <button type="button" class="week-toggle-btn ${agArea === 'foh' ? 'active' : ''}" data-ag-area="foh" aria-pressed="${agArea === 'foh'}">FOH · ${foh.green}/${foh.total}</button>
       <button type="button" class="week-toggle-btn ${agArea === 'boh' ? 'active' : ''}" data-ag-area="boh" aria-pressed="${agArea === 'boh'}">BOH · ${boh.green}/${boh.total}</button>

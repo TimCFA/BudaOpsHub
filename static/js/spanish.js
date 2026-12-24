@@ -346,7 +346,7 @@ const ES = {
   'History subline': (days, n, noun) => `${days ? `Los ${days}` : 'Todos los días'} · ${n} ${noun === 'waste day' ? (n === 1 ? 'día de desperdicio' : 'días de desperdicio') : (n === 1 ? 'día' : 'días')} · los más nuevos primero`,
   'Add sold counts': 'Agregar ventas',
   'Paste item name + sold count (tab-separated)': 'Pega el nombre del artículo y la cantidad vendida (separados por tabulador)',
-  'Sales Mix note': 'Los archivos del reporte Sales Mix van en Gestionar → Data Uploads (la fecha sale del nombre del archivo).',
+  'Sales Mix note': 'Los archivos del reporte Sales Mix van en Gestionar → Uploads (la fecha sale del nombre del archivo).',
   'Add this day': 'Agregar este día',
   'Prep waste note': 'El desperdicio viene de la pestaña Desperdicio. Lo del lado frío que se registra ahí (ensaladas, wraps, vasos de fruta, parfaits) aparece aquí por día y alimenta las cantidades a preparar, las sugerencias de margen y las Tendencias. Para corregir una entrada, usa el Resumen de Desperdicio en la pestaña Tableros.',
   'Buffers subline': 'Márgenes de preparación por día · se suman al promedio vendido',
