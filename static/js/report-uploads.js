@@ -505,7 +505,7 @@ function rpLxLinks(){
   const links = [];
   const chain = (reportData.dtRank || {}).chain;
   const dtIdx = lxMetrics.findIndex(m => /drive.?thru rank/i.test(m.name));
-  if(dtIdx !== -1 && chain) links.push({index: dtIdx, kind: 'dt', title: 'From the chain ranking upload in Data Uploads'});
+  if(dtIdx !== -1 && chain) links.push({index: dtIdx, kind: 'dt', title: 'From the chain ranking upload in Uploads'});
   const fsIdx = lxMetrics.findIndex(m => /food safety/i.test(m.name));
   const fs = String((gxData.satisfaction && gxData.satisfaction.foodSafety && gxData.satisfaction.foodSafety.value) || '').trim();
   if(fsIdx !== -1 && fs) links.push({index: fsIdx, kind: 'fs', title: 'Follows the Food Safety score in Guest Obsession (Manage → Guest Obsession, TX and LX)'});

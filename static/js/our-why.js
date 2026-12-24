@@ -117,7 +117,7 @@ function owRoleHtml(){
 function owRender(){
   const root = document.getElementById('ourWhyRoot');
   if(!root) return;
-  root.innerHTML = `<div class="tr-head"><span class="ow-kicker">Culture</span><h1 class="tr-h1">Our Why</h1><span class="tr-sub">Who we are and how we win</span></div>`
+  root.innerHTML = `<div class="tr-head"><h1 class="tr-h1">Our Why</h1><span class="tr-sub">Who we are and how we win</span></div>`
     + owVmvHtml() + owPillarsHtml() + owWaveHtml() + owRoleHtml();
 }
 

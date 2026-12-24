@@ -107,11 +107,14 @@ function activateView(view){
       const want = opened && /^\/scoreboards?\/?$/.test(location.pathname) && location.hash.slice(1);
       const on = document.querySelector('#scoreboardView .sb-panel.active');
       const cur = on ? on.id.replace(/^sbPanel/, '').toLowerCase() : '';
+      // Some boards wait for the sign-in to be known: sbwActivate opens it then.
+      if(want && typeof sbwWant === 'function') sbwWant(want);
       if(want && ok.includes(want)) sbShowPanel(want);
       else if(!ok.includes(cur)) sbShowPanel(ok.includes('waste') ? 'waste' : ok[0]);
     }
     renderScoreboardView(); renderOperationalIntelligence(); renderCustomScoreboards();
     renderGXScoreboard(); renderTXScoreboard(); renderLXScoreboard();
+    if(typeof sbRenderZones === 'function' && document.getElementById('sbPanelZones').classList.contains('active')) sbRenderZones();   // the saved Set Ups and ticks came in
     if(typeof sbwActivate === 'function') sbwActivate(opened);   // scoreboard-week.js: This week and Quarter
   }
   if(view === 'tx') renderTXScoreboard();
@@ -159,6 +162,7 @@ function sbShowPanel(key){
   document.querySelectorAll('.sb-panel').forEach(p => p.classList.remove('active'));
   const panel = document.getElementById('sbPanel' + key.charAt(0).toUpperCase() + key.slice(1));
   panel.classList.add('active');
+  if(typeof hubPillInView === 'function') hubPillInView(document.querySelector('.sb-subtabs'));   // a phone's row can be cut
   // The Levelset scoreboard (TX) loads when its panel opens, not with every page.
   panel.querySelectorAll('iframe[data-src]').forEach(f => { if(!f.src) f.src = f.dataset.src; });
   if(key === 'zones' && typeof sbRenderZones === 'function') sbRenderZones();   // zone-page.js: the leaders

@@ -9,10 +9,9 @@ let scoreboardItems = []; // persisted: [{icon, title, notes, metrics: [{label, 
 function renderCustomScoreboards(){
   const container = document.getElementById('customScoreboardContainer');
   if(!container) return;
-  if(scoreboardItems.length === 0){
-    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet — add one from Manage.</div>';
-    return;
-  }
+  // None yet: no heading over nothing (they are added in Manage).
+  const label = container.previousElementSibling;
+  if(label && label.classList.contains('sbq-label')) label.hidden = !scoreboardItems.length;
   container.innerHTML = scoreboardItems.map(item => `
     <div class="standup-card">
       <h3>${item.icon ? escapeHtml(item.icon) + ' ' : ''}${escapeHtml(item.title || 'Untitled')}</h3>

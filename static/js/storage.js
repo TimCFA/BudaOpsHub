@@ -1036,7 +1036,6 @@ const pillarStyles = {
   pillar5: {color: '#F5A623', tint: '#FFF6E6', icon: '📈'},
   pillar6: {color: '#B5838D', tint: '#F9EEF0', icon: '❤️'}
 };
-const ratingIcons = {1: '⚠️', 2: '✓', 3: '🌟'};
 
 // The page's own files kept on the device (Dec 18 2026; static/sw.js, app.py
 // `service_worker`): Render bills every byte, and the phones were fetching

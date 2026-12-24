@@ -6,7 +6,7 @@ function renderLXScoreboard(){
     <div class="pillar-card" style="--pillar-color:${style.color};--pillar-tint:${style.tint};">
       <div class="pillar-header" onclick="togglePillar(${idx})">
         <div class="pillar-title"><span class="pillar-icon" aria-hidden="true">${idx + 1}</span>${escapeHtml(pillar.title)}</div>
-        <div class="pillar-toggle" id="toggle-${idx}">▼</div>
+        <div class="pillar-toggle" id="toggle-${idx}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div>
       </div>
       <div class="pillar-content" id="content-${idx}">
         <div class="pillar-section">
@@ -53,7 +53,7 @@ function renderLXScoreboard(){
           <td class="metric-name">${escapeHtml(m.name)}</td>
           <td>${escapeHtml(m.standard)}</td>
           <td><span class="metric-value">${escapeHtml(m.value || '—')}</span></td>
-          <td><span class="rating-badge rating-${escapeHtml(m.rating)}">${ratingIcons[m.rating]} ${['Below', 'Meets', 'Exceeding'][m.rating - 1]}</span></td>
+          <td>${lxBadge(String(m.value || '').trim() ? m.rating : null)}</td>
         </tr>
       `).join('')}
     </tbody>
@@ -118,8 +118,8 @@ function renderLXManage(){
     const notes = {
       dt: 'Automatic from the chain ranking upload — the status follows the Top 100 standard.',
       fs: 'Follows the Food Safety score in Guest Obsession — type it there. The status follows the standard of 1: a 1 meets it, higher is Below.',
-      osat: `Automatic from the latest CEM month in Data Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
-      prod: `Automatic from the Productivity report in Data Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
+      osat: `Automatic from the latest CEM month in Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
+      prod: `Automatic from the Productivity report in Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
     };
     el.parentElement.insertAdjacentHTML('afterend', `<div class="lx-link-note">${escapeHtml(notes[kind] || title)}</div>`);
   });

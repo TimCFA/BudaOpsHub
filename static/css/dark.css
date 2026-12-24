@@ -37,11 +37,13 @@ html[data-theme="dark"]{
   --eyebrow:var(--ink-navy);
   --band:#142238;
   --inset:#18283F; --inset-strong:#203352; --inset-faint:#112038; --inset-track:#2A3F5E; --inset-line:#2E4468;
+  --zone-drinks:#289797; --zone-primary:#D9486A; --zone-secondary:#C96A2E;
   --zone-ipos:#4FA3C8; --zone-raw:#8A9AAB; --zone-extra:#7C8798;
   /* Set Ups */
   --su-bg:var(--cfa-bg); --su-card:var(--cfa-white); --su-ink:#EEF3F8; --su-muted:#B4C2D2; --su-line:#27395A; --su-soft:var(--cfa-soft); --su-unrated:#2F4467;
 }
 html[data-theme="dark"] body{background:var(--cfa-bg);color:var(--text-primary);}
+html[data-theme="dark"] .waste-today-card .bar-fill{background:rgba(244,247,250,0.85);}   /* pale on the navy card, dark too */
 html[data-theme="dark"] img{opacity:.92;}
 
 /* Inline colours in the page and its scripts (a style attribute beats a stylesheet). */

@@ -185,7 +185,7 @@ function syCount(key, v){
   if(!v || !v.d) return 'Nothing came due';
   if(key === 'waste') return `${v.n} of ${v.d} deadlines met`;
   if(key === 'timers') return `${v.n} of ${v.d} resets on time`;
-  return `${v.n} of ${v.d} zones done by their hand-off`;
+  return `${v.n} of ${v.d} zones done by their handoff`;
 }
 
 // The goal (Tim, Dec 15 2026: "Yes directors should be able to change the

@@ -367,7 +367,8 @@ function fcWeeklySeries(rows, pick){
     const e = byWeek[w] = byWeek[w] || {week: w, sales: 0, days: 0};
     e.sales += v; if(r.sales > 0) e.days++;
   });
-  return Object.values(byWeek).filter(w => w.days >= FC_FULL_WEEK_DAYS).sort((a, b) => a.week.localeCompare(b.week));
+  const running = typeof today !== 'undefined' ? fcWeekOf(today) : '';     // five or more days in, it still isn't a full week
+  return Object.values(byWeek).filter(w => w.days >= FC_FULL_WEEK_DAYS && w.week !== running).sort((a, b) => a.week.localeCompare(b.week));
 }
 
 function fcLinearTrend(series){
@@ -1435,7 +1436,7 @@ function fcNumbersPreviewHtml(){
       ? `Split by each weekday's own shape, learned from the weeks of sales by weekday and daypart on file${learnedDays < plan.length ? ` where a weekday has ${FC_MIX_MIN_WEEKS} or more` : ''}${weekdays.length ? `, by the hourly report for ${weekdays.join(', ')}` : ''}${rest}.`
       : weekdays.length
         ? `Split by each weekday's hourly sales shape from the productivity report (${weekdays.join(', ')})${rest}.`
-        : 'Split by Buda\'s typical mix (breakfast and the afternoon quiet, dinner the biggest) — upload the weekly sales by weekday and daypart export (Data Uploads) and each weekday takes its own shape.';
+        : 'Split by Buda\'s typical mix (breakfast and the afternoon quiet, dinner the biggest) — upload the weekly sales by weekday and daypart export (Manage → Uploads) and each weekday takes its own shape.';
   const goalNote = s.goalByDaypart === false
     ? 'The same productivity goal every daypart.'
     : 'Each daypart\'s goal follows its usual productivity: breakfast below the day\'s target, lunch above.';
@@ -1637,7 +1638,7 @@ function fcRenderData(){
     </div>
     <div class="standup-card">
       <h3>Add to the history</h3>
-      <p class="fc-muted">Two files keep it current, and Data Uploads in Manage takes both: the Analytics Hub <b>DayTrack Table</b> export (sales this year and last, labor hours, wage, labor %, check average) and the <b>sales by day</b> export (sales by destination). Days already saved are updated, never doubled. Nothing but the numbers is kept.</p>
+      <p class="fc-muted">Two files keep it current, and Uploads in Manage takes both: the Analytics Hub <b>DayTrack Table</b> export (sales this year and last, labor hours, wage, labor %, check average) and the <b>sales by day</b> export (sales by destination). Days already saved are updated, never doubled. Nothing but the numbers is kept.</p>
       <label class="du-drop fc-drop" data-fc-drop>
         <input type="file" id="fcFile" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
         <span class="du-drop-main">Drop a file here or tap to choose</span>
@@ -1648,8 +1649,8 @@ function fcRenderData(){
     <div class="standup-card">
       <h3>Most recent days</h3>
       ${recent.length ? `<div class="fc-table-wrap"><table class="fc-table fc-table-sm">
-        <thead><tr><th>Day</th><th class="fc-num">Sales</th>${hasLY ? '<th class="fc-num">vs last year</th>' : ''}<th class="fc-num">Trans.</th><th class="fc-num">Labor hrs</th><th class="fc-num">$ / labor hr</th><th class="fc-num">Labor %</th></tr></thead>
-        <tbody>${recent.map(r => { const splh = r.laborHours > 0 && r.sales ? r.sales / r.laborHours : null; const pct = r.laborPct != null ? r.laborPct : (r.laborCost != null && r.sales ? r.laborCost / r.sales * 100 : null); const ly = r.lastYearSales > 0 && r.sales > 0 ? (r.sales / r.lastYearSales - 1) * 100 : null; return `<tr class="${r.sales > 0 ? '' : 'is-closed'}"><td><b>${FC_DOW[r.dow]}</b> <span class="fc-muted">${fcShort(r.date)}</span></td><td class="fc-num">${r.sales > 0 ? fcMoney(r.sales) : '<span class="fc-muted">closed</span>'}</td>${hasLY ? `<td class="fc-num ${ly > 0 ? 'is-up' : ly < 0 ? 'is-down' : ''}">${ly != null ? fcPctFmt(ly) : '—'}</td>` : ''}<td class="fc-num">${r.transactions != null ? fcNumFmt(r.transactions) : '—'}</td><td class="fc-num">${r.laborHours != null ? fcNumFmt(r.laborHours, 1) : '—'}</td><td class="fc-num">${splh != null ? fcMoney(splh) : '—'}</td><td class="fc-num">${pct != null ? pct.toFixed(1) + '%' : '—'}</td></tr>`; }).join('')}</tbody>
+        <thead><tr><th>Day</th><th class="fc-num">Sales</th>${hasLY ? '<th class="fc-num">vs last year</th>' : ''}<th class="fc-num fc-hide-sm">Trans.</th><th class="fc-num">Labor hrs</th><th class="fc-num fc-hide-sm">$ / labor hr</th><th class="fc-num">Labor %</th></tr></thead>
+        <tbody>${recent.map(r => { const splh = r.laborHours > 0 && r.sales ? r.sales / r.laborHours : null; const pct = r.laborPct != null ? r.laborPct : (r.laborCost != null && r.sales ? r.laborCost / r.sales * 100 : null); const ly = r.lastYearSales > 0 && r.sales > 0 ? (r.sales / r.lastYearSales - 1) * 100 : null; return `<tr class="${r.sales > 0 ? '' : 'is-closed'}"><td><b>${FC_DOW[r.dow]}</b> <span class="fc-muted">${fcShort(r.date)}</span></td><td class="fc-num">${r.sales > 0 ? fcMoney(r.sales) : '<span class="fc-muted">closed</span>'}</td>${hasLY ? `<td class="fc-num ${ly > 0 ? 'is-up' : ly < 0 ? 'is-down' : ''}">${ly != null ? fcPctFmt(ly) : '—'}</td>` : ''}<td class="fc-num fc-hide-sm">${r.transactions != null ? fcNumFmt(r.transactions) : '—'}</td><td class="fc-num">${r.laborHours != null ? fcNumFmt(r.laborHours, 1) : '—'}</td><td class="fc-num fc-hide-sm">${splh != null ? fcMoney(splh) : '—'}</td><td class="fc-num">${pct != null ? pct.toFixed(1) + '%' : '—'}</td></tr>`; }).join('')}</tbody>
       </table></div>` : '<p class="fc-empty">Nothing saved yet.</p>'}
     </div>
     ${all.length ? `<div class="fc-actions"><button type="button" class="btn btn-ghost fc-danger" id="fcClear">Remove all sales history</button><span class="fc-muted">Every device loses it. The uploads can be dropped again.</span></div>` : ''}`;
@@ -1845,13 +1846,14 @@ function fcCompareChart(container, results){
     const t = fcSvg('text', {x: padL - 6, y: y + 4, class: 'fc-axis', 'text-anchor': 'end'}); t.textContent = fcMoney(minV + (maxV - minV) * (i / 3)); svg.appendChild(t);
   }
   const path = (arr, attrs) => { let d = ''; arr.forEach((v, i) => { d += (i ? 'L' : 'M') + xFor(i) + ',' + yFor(v) + ' '; }); svg.appendChild(fcSvg('path', {d, fill: 'none', ...attrs})); };
-  path(actuals, {stroke: 'var(--cfa-navy)', 'stroke-width': 2.5});
+  path(actuals, {stroke: 'var(--eyebrow)', 'stroke-width': 2.5});
   path(forecasts, {stroke: 'var(--cfa-red)', 'stroke-width': 2, 'stroke-dasharray': '4 4'});
   results.forEach((r, i) => {
-    const c = fcSvg('circle', {cx: xFor(i), cy: yFor(r.actual), r: 3.5, fill: 'var(--cfa-navy)', class: 'fc-bar'});
+    const c = fcSvg('circle', {cx: xFor(i), cy: yFor(r.actual), r: 3.5, fill: 'var(--eyebrow)', class: 'fc-bar'});
     fcTipOn(c, `${FC_DOW[r.dow]} ${fcShort(r.date)}: actual ${fcMoney(r.actual)}, forecast ${fcMoney(r.forecast)} (${r.accuracy.toFixed(0)}%)`);
     svg.appendChild(c);
-    if(i === 0 || i === results.length - 1 || i % Math.max(1, Math.ceil(results.length / 6)) === 0){
+    const step = Math.max(1, Math.ceil(results.length / 6));
+    if(i === results.length - 1 || (i % step === 0 && results.length - 1 - i >= step)){   // the last date never runs into the one before
       const t = fcSvg('text', {x: xFor(i), y: H - 8, class: 'fc-axis', 'text-anchor': 'middle'}); t.textContent = fcShort(r.date); svg.appendChild(t);
     }
   });
