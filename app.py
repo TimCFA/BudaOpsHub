@@ -3388,7 +3388,14 @@ def _onboarding_checklist():
     records = db.reference(CHECKLIST_PATH).get() or {}
     return onboarding.checklist_people(pins, _profiles_all(), records, _turnover_today(), _profile_key,
                                        outside=[v.get('name') for v in (_auth_lists().get('outside') or {}).values() if isinstance(v, dict)],
-                                       now=int(time.time()))
+                                       now=int(time.time()), goals=_goals_written())
+
+def _goals_written():
+    """{profile key: True} for everyone who has written career goals on
+    their profile (team_extras GOALS_PATH). Only that they have: the words
+    stay on the profile."""
+    goals = db.reference(team_extras.GOALS_PATH).get() or {}
+    return {k: True for k, v in goals.items() if isinstance(v, dict) and str(v.get('text') or '').strip()} if isinstance(goals, dict) else {}
 
 def _onboarding_check_post(body, by):
     """{name, tick, on} or {name, sizes}: one change to one person's checklist."""
@@ -3397,12 +3404,14 @@ def _onboarding_check_post(body, by):
     name = listed.get(_turnover_key(body.get('name')))
     if not name:
         raise ValueError(f'{body.get("name") or "Someone"} isn’t on the PIN list.')
-    ref = db.reference(f'{CHECKLIST_PATH}/{_profile_key(name)}')
+    key = _profile_key(name)
+    ref = db.reference(f'{CHECKLIST_PATH}/{key}')
     now = int(time.time())
+    goals = bool(_goals_written().get(key))
     if 'sizes' in body:
-        rec = onboarding.set_sizes(ref.get(), body.get('sizes'), by, now)
+        rec = onboarding.set_sizes(ref.get(), body.get('sizes'), by, now, goals)
     else:
-        rec = onboarding.tick(ref.get(), str(body.get('tick') or ''), bool(body.get('on')), by, now)
+        rec = onboarding.tick(ref.get(), str(body.get('tick') or ''), bool(body.get('on')), by, now, goals)
     ref.set(rec)
     print('[ONBOARDING] checklist: 1')
 

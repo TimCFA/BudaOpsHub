@@ -244,6 +244,11 @@ CHECKLIST = [
         {'id': 'photoid', 'label': 'Photo ID copied, front and back'},
         {'id': 'ssn', 'label': 'Social Security number', 'note': 'Seen only, never typed or kept here'},
         {'id': 'foodhandler', 'label': 'Food handler’s license'}]},
+    # Tim, Dec 3 2026 (an action item) and Dec 23 ("Yeah we can add that"):
+    # a question about their future career goals. Done once they have written
+    # them on their profile (secure/teamGoals, team_extras), or ticked by the
+    # leader who asked them in person. Never typed here.
+    {'id': 'goals', 'label': 'Career goals asked', 'goals': True},
 ]
 CHECK_DAYS = 30            # on the checklist: hired or set up this recently
 DONE_SHOWN_DAYS = 14       # an all-done person stays (folded) this long
@@ -263,9 +268,10 @@ def _tick_ids():
 TICKS = tuple(_tick_ids())
 
 
-def check_state(rec):
+def check_state(rec, goals=False):
     """{items: [{id, done, parts: [{id, done}]}], done, of, complete} from a
-    checklist record {ticks: {id: {by, at}}, sizes}."""
+    checklist record {ticks: {id: {by, at}}, sizes}. `goals`: they have
+    written their career goals on their profile."""
     rec = rec if isinstance(rec, dict) else {}
     ticks = rec.get('ticks') if isinstance(rec.get('ticks'), dict) else {}
     sizes = str(rec.get('sizes') or '').strip()
@@ -278,6 +284,9 @@ def check_state(rec):
             parts = [{'id': p['id'], 'done': bool(ticks.get(f"{it['id']}_{p['id']}"))} for p in it['parts']]
             ok = all(p['done'] for p in parts)
             items.append({'id': it['id'], 'done': ok, 'parts': parts})
+        elif it.get('goals'):
+            ok = bool(goals) or bool(ticks.get(it['id']))
+            items.append({'id': it['id'], 'done': ok, 'written': bool(goals)})
         else:
             ok = bool(ticks.get(it['id']))
             items.append({'id': it['id'], 'done': ok})
@@ -285,7 +294,7 @@ def check_state(rec):
     return {'items': items, 'done': done, 'of': len(CHECKLIST), 'complete': done == len(CHECKLIST)}
 
 
-def tick(rec, tick_id, on, by, now):
+def tick(rec, tick_id, on, by, now, goals=False):
     """The record with one tick set or taken off. Raises ValueError."""
     if tick_id not in TICKS:
         raise ValueError('That isn’t on the checklist.')
@@ -296,10 +305,10 @@ def tick(rec, tick_id, on, by, now):
     else:
         ticks.pop(tick_id, None)
     rec['ticks'] = ticks
-    return _stamp_complete(rec, now)
+    return _stamp_complete(rec, now, goals)
 
 
-def set_sizes(rec, sizes, by, now):
+def set_sizes(rec, sizes, by, now, goals=False):
     """The record with its uniform sizes. Never a long number (Tim: the
     Social Security number "will not be stored on the website")."""
     text = ' '.join(str(sizes or '').split())[:SIZES_MAX]
@@ -312,18 +321,18 @@ def set_sizes(rec, sizes, by, now):
     else:
         rec.pop('sizes', None)
         rec.pop('sizesBy', None)
-    return _stamp_complete(rec, now)
+    return _stamp_complete(rec, now, goals)
 
 
-def _stamp_complete(rec, now):
-    if check_state(rec)['complete']:
+def _stamp_complete(rec, now, goals=False):
+    if check_state(rec, goals)['complete']:
         rec.setdefault('completeAt', now)
     else:
         rec.pop('completeAt', None)
     return rec
 
 
-def checklist_people(pins, profiles, records, today, profile_key, outside=(), now=None):
+def checklist_people(pins, profiles, records, today, profile_key, outside=(), now=None, goals=None):
     """Who is on the checklist, newest hire first: on the PIN list as a Team
     Member, Trainer or Team Lead, not off-site, never marked "Not a new hire",
     and hired (or set up here) in the last CHECK_DAYS days or hired for a day
@@ -352,7 +361,7 @@ def checklist_people(pins, profiles, records, today, profile_key, outside=(), no
         if not ((hire and hire >= since) or (set_on and set_on >= since)):
             continue
         rec = (records or {}).get(key) if isinstance(records, dict) else None
-        state = check_state(rec)
+        state = check_state(rec, isinstance(goals, dict) and bool(goals.get(key)))
         done_at = (rec or {}).get('completeAt') if isinstance(rec, dict) else None
         if state['complete'] and isinstance(done_at, (int, float)) and now - done_at > DONE_SHOWN_DAYS * 86400:
             continue

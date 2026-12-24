@@ -541,8 +541,13 @@ One record a person under `secure/onboardingChecklist/<profile key>`
 (app.py `CHECKLIST_PATH`), never a saved-state section; POST
 `/api/team/onboarding` with `tick` or `sizes`. Directors, the manager PIN
 and the Admin Team (`_turnover_access`); a Talent Leader sees no checklist
-(paperwork is outside their area). Tests: Checklist and ChecklistEndpoint
-in `tests/test_onboarding.py`.
+(paperwork is outside their area). Tim, Dec 23 2026: "stick with ticks
+for now because I don't want sensitive info on the site". The last step is
+"Career goals asked" (Tim's Dec 3 action item; Dec 23: "Yeah we can add
+that"): done by itself once they have written their career goals on their
+profile (`secure/teamGoals`, app.py `_goals_written`, only that they have,
+never the words), or ticked by the leader who asked them. Tests: Checklist
+and ChecklistEndpoint in `tests/test_onboarding.py`.
 
 Every page reads one answer (`_training_now`, kept two minutes, dropped on
 a profile save): New Hires' own report, Day 1 their first shift, the first
