@@ -455,6 +455,15 @@ class Wiring(unittest.TestCase):
         # nothing on the pre-work takes a password: ticks and dates only
         self.assertTrue(all(i['how'] == 'tick' and i['who'] == 'admin' for i in PATH.PREP['lead'] if i['id'] in ('passwords', 'keys')))
 
+    def test_every_sheet_has_a_way_out(self):
+        # Pre-work lists filled Tim's phone with nothing to tap but Save (Dec 23 2026)
+        js, css = read('static', 'js', 'trials.js'), read('static', 'css', 'trials.css')
+        self.assertEqual(js.count('sheet.innerHTML ='), 1)
+        self.assertRegex(js, r'sheet\.innerHTML = `<button type="button" class="tr-x" data-tr-close aria-label="Close">')
+        self.assertRegex(css, r'\.tr-x\{position:sticky;top:0;[^}]*width:44px;height:44px')
+        self.assertIn('#trialsModal .tr-sheet{max-height:calc(100% - 64px);}', css)
+        self.assertIn("'overlay tr-overlay has-close'", js)
+
     def test_old_saved_keys_are_still_declared(self):
         self.assertIn('trainerTrainees', read('static', 'js', 'storage.js'))
         self.assertIn('teamLeadProgress', read('static', 'js', 'storage.js'))

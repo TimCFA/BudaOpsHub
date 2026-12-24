@@ -3416,6 +3416,49 @@ def pea_notes_latest():
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 
+# The PEA scores board (Tim, Dec 23 2026: "Build it as mocked up"; pea_scores.py):
+# People / Position / Leaders as Levelset's own board shows them, for whoever
+# opens the PEAs page (Trainers and up). Leaders for Team Leads and up, as
+# Raters; a director's PEAs given show to directors only (Raters' rule, Dec
+# 19 2026). No notes here: a tap reads /api/pea/history, My PEAs' rule. The
+# saved ratings and Levelset's live read (kept 90 s); nothing stored.
+import pea_scores
+
+@app.route('/api/pea/scores')
+def pea_scores_get():
+    if not _signed_in_by_name():
+        return jsonify({'error': 'Sign in with your clock-in PIN to see the PEA scores.'}), 403
+    if not _trainer_or_up():
+        return jsonify({'error': 'The store’s PEAs are for Trainers and up.'}), 403
+    me = _seen_me() or {}
+    live = []
+    token = levelset_sync.configured_token()
+    if token:
+        try:
+            got, _, _ = _pea_board_ratings(token)
+            live = got or []
+        except Exception as e:
+            print(f'[PEA SCORES] Levelset not read: {type(e).__name__}')
+    pea = (_read_sections() or {}).get('pea') or {}
+    aliases = pea.get('peaNameAliases') if isinstance(pea.get('peaNameAliases'), dict) else {}
+    rows = pea_scores.gather(pea, live)
+    team = _pea_on_team(rows, aliases)
+    # Under View as, the role viewed (a look only: never more than the viewer's own).
+    raters = me.get('role') in ('lead', 'admin', 'director') if me.get('seen') else _lead_or_up()
+    # A director by name; the shared manager PIN ('manager') is not (Raters' rule).
+    director = me.get('role') == 'director'
+    hidden = set()
+    if raters and not director:
+        leaders = sorted({r['leader'] for r in rows if r['leader']})
+        hidden = pea_mine.on_team(leaders, sorted(_director_names()), aliases) or set()
+    out = pea_scores.board(pea, live, today=datetime.now(levelset_sync.STORE_TZ).date(), team=team,
+                           raters=raters, hidden_raters=hidden)
+    if token:
+        out['levelsetUrl'] = f'https://app.levelset.io/public/positional-excellence/{token}'
+    resp = jsonify(out)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
 NEW_HIRE_DAYS = 30
 
 NEW_HIRE_HOME_DAYS = 60   # Home's "new hires on today" line; the New Hires page's window (trainee_hours.TRAINEE_DAYS)

@@ -1627,6 +1627,30 @@ can, today's Set Ups otherwise. `POSITION_GROUPS` must match
 `PEA_POSITION_GROUPS` in pea-ratings.js. The `pb` prefix is the Prep Board's;
 this page's is `psc`.
 
+The PEA scores board in place of Levelset's embed (Tim, Dec 19 2026: "more
+of a replica of the Levelset embedded resource where its a easily navigable
+platform for seeing PEA scores and notes"; Dec 23: "Build it as mocked up",
+the v3 mock-up, project files `pea-team/board3.html`; `pea_scores.py`,
+app.py `/api/pea/scores`, `static/js/pea-scores-board.js`, prefix `psb`,
+`static/css/pea-scores-board.css`): the first thing on Scores, one bordered
+board with "Open in Levelset ↗" (the embed is kept behind
+`PSC_LEVELSET_EMBED` in pea-board.js; `true` brings it back). People (a
+person a row, a position a column), Position (its people with the latest 4
+as ticks, the five steps, the score, the PEAs in the period, a Team average)
+and Leaders (Team Leads and up, as Raters: the average each leader gives at
+each position in 90 days, their last 10 given; a director's PEAs given show
+to directors only, never the manager PIN). Front / Kitchen; 90 days / This
+month changes only the counts, never a score; a score is the latest 4 at a
+position, a solid cell in its tier's colour, "No PEAs yet" grey, never a low
+score. A computer's row opens under itself (date, position, who rated, the
+five steps, the overall, the note); a phone has eight short columns (Team
+Lead and Trainer on the person's sheet) and a tap opens a sheet: their
+scores as tiles and their PEAs, or at a position the score on navy, the
+steps (the weakest marked) and the PEAs there. The PEAs and notes are
+`/api/pea/history`'s, My PEAs' rule. Trainers and up (`_trainer_or_up`),
+only the team today (`_pea_on_team`), View as reads as the person; nothing
+kept. English only. Tests: `tests/test_pea_scores.py`.
+
 Insights in place of the hub's own board (Tim, Dec 4 2026: "get rid of the
 pea viewer at the bottom of the PEAs page. Just keep the embedded
 functionality ... replace it with just a way to gain insights on PEA
@@ -1887,7 +1911,12 @@ logged as left, not Active off in Settings (`ptOnTeam`; a report's "Last,
 First (Nick)" is read with and without the nickname, matched by `rnSame`;
 nobody hidden until the PIN list is in). The rest fold under "Left the
 team" on the Board, every record kept; "Still on the team"
-(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair.
+(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair. Since
+Dec 23 2026 (Tim: McKenzie "is still in our points system") someone who left
+also folds away on Settings' roster, has their memos filed under Left the
+team on Memos ("filed in some hidden way"), carries nothing into the next quarter,
+leaves no note waiting and isn't offered on Add points; a PIN list that came
+back empty is asked for again a minute later (`peaTeamNames`).
 Tests: `tests/test_points.py`.
 
 ## View as

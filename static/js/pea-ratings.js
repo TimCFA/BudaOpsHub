@@ -692,13 +692,16 @@ function peaMatchName(rosterName, peaNames){
 // list is in, nobody is hidden. Nothing is deleted: the ratings stay, and
 // the server pairs the same way for the PEAs page's Insights
 // (pea_mine.on_team). peaListed(name) is the one test every list uses.
-let peaTeamAsked = false;
+// Asked again a minute later when the answer was empty (a device that asked
+// before anyone signed in, a lost signal), or leavers showed until a reload.
+let peaTeamAskedAt = 0;
+const PEA_TEAM_ASK_MS = 60000;
 const peaOnTeamCache = new Map();
 let peaOnTeamSig = '';
 function peaTeamNames(){
   if(typeof tmPinNames === 'undefined' || !Array.isArray(tmPinNames) || !tmPinNames.length){
-    if(!peaTeamAsked && typeof teamNamesLoad === 'function'){
-      peaTeamAsked = true;
+    if(Date.now() - peaTeamAskedAt > PEA_TEAM_ASK_MS && typeof teamNamesLoad === 'function'){
+      peaTeamAskedAt = Date.now();
       teamNamesLoad().then(n => { if(n && typeof stateRerender === 'function') stateRerender(); });
     }
     return null;

@@ -119,6 +119,9 @@
 /* the sheets */
 .tr-sheet{border-radius:22px 22px 0 0;padding:18px 20px calc(22px + env(safe-area-inset-bottom));max-width:540px;max-height:100%;overflow-y:auto;font-family:var(--font-ui);}
 @media (min-width:600px){ .tr-sheet{border-radius:22px;} }
+#trialsModal .tr-sheet{max-height:calc(100% - 64px);}   /* room above it to tap out */
+.tr-x{position:sticky;top:0;z-index:2;float:right;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-4px -8px 0 8px;border:0;border-radius:999px;background:var(--inset-strong);color:var(--text-primary);cursor:pointer;}
+.tr-x:focus-visible{outline:2px solid var(--cfa-navy);outline-offset:2px;}
 .tr-sheet .tr-sheet-title{margin:4px 0 0;font-family:var(--font-display);font-weight:700;font-size:26px;line-height:1.1;color:var(--text-primary);text-transform:none;letter-spacing:0;}
 .tr-what{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--inset);font-size:15px;line-height:1.45;}
 .tr-ref{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;color:var(--text-tertiary);}
