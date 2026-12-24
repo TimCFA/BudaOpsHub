@@ -238,6 +238,7 @@ const ES = {
   'over the limit': amt => `${amt} sobre el límite`,
   'Right at the limit': 'Justo en el límite',
   'of room left': amt => `quedan ${amt} · menos es mejor`,
+  'Search items': 'Buscar',
   'At ceiling': 'En el tope',
   'All': 'Todo',
   'Proteins': 'Proteínas',
@@ -347,9 +348,9 @@ const ES = {
   'History subline': (days, n, noun) => `${days ? `Los ${days}` : 'Todos los días'} · ${n} ${noun === 'waste day' ? (n === 1 ? 'día de desperdicio' : 'días de desperdicio') : (n === 1 ? 'día' : 'días')} · los más nuevos primero`,
   'Add sold counts': 'Agregar ventas',
   'Paste item name + sold count (tab-separated)': 'Pega el nombre del artículo y la cantidad vendida (separados por tabulador)',
-  'Sales Mix note': 'Los archivos del reporte Sales Mix van en Gestionar → Uploads (la fecha sale del nombre del archivo).',
+  'Sales Mix note': 'Los archivos del reporte Sales Mix van en Manage → Uploads (la fecha sale del nombre del archivo).',
   'Add this day': 'Agregar este día',
-  'Prep waste note': 'El desperdicio viene de la pestaña Desperdicio. Lo del lado frío que se registra ahí (ensaladas, wraps, vasos de fruta, parfaits) aparece aquí por día y alimenta las cantidades a preparar, las sugerencias de margen y las Tendencias. Para corregir una entrada, usa el Resumen de Desperdicio en la pestaña Tableros.',
+  'Prep waste note': 'El desperdicio viene de la pestaña Desperdicio. Lo del lado frío que se registra ahí (ensaladas, wraps, vasos de fruta, parfaits) aparece aquí por día y alimenta las cantidades a preparar, las sugerencias de margen y las Tendencias. Para corregir una entrada, usa el Resumen de Desperdicio en Tableros → Desperdicio.',
   'Buffers subline': 'Márgenes de preparación por día · se suman al promedio vendido',
   'Buffers intro': 'Cada día prepara con su propio margen encima del promedio vendido. El sábado empieza en 0% porque sus ventas son menos predecibles; los demás días empiezan en 10%. Cuando un día tiene por lo menos 3 entradas de desperdicio, aparece aquí y en la Hoja de preparación un ajuste sugerido; nada cambia solo hasta que toques Aplicar.',
   'suggest N%': (n, reason) => `sugerencia ${n}%: ${reason}`,
@@ -1290,8 +1291,8 @@ function esSyncSides(){
   document.body.classList.toggle('es-off-waste', !esSideIsBoh('waste'));
   document.querySelectorAll('[data-es-placeholder]').forEach(el => {
     if(el.dataset.esEn === undefined) el.dataset.esEn = el.placeholder;
-    const t = esText(el.dataset.esPlaceholder);
-    el.placeholder = t && esSideIsBoh('setups') ? `${el.dataset.esEn} / ${t}` : el.dataset.esEn;
+    const t = esText(el.dataset.esPlaceholder), side = el.closest('#wastelogView') ? 'waste' : 'setups';
+    el.placeholder = t && esSideIsBoh(side) ? `${el.dataset.esEn} / ${t}` : el.dataset.esEn;
   });
 }
 

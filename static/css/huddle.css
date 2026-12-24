@@ -17,6 +17,7 @@ body.lt-hidden .tab-dropdown-item[data-view="huddle"]{display:none !important;}
 .hd-week{border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-secondary);font-size:20px;line-height:1;cursor:pointer;}
 .hd-week:hover{border-color:var(--cfa-navy);}
 .hd-page [hidden]{display:none !important;}
+.hd-page > .knp-card,.hd-page > .hd-hero.is-banner{margin-bottom:12px;}   /* the week's cards stand alone */
 .hd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 /* Spanish beside the English on the kitchen's side: it takes the colour of what it sits on. */
 .hd-page :is(.hd-btn,.hd-done,.knp-now,.hd-result,.hd-pick.is-on,.hd-res[aria-pressed="true"],.hd-mode[aria-pressed="true"],.hd-error,.hd-strip-b,.hd-hero) .es{color:inherit;opacity:.82;}
@@ -24,8 +25,8 @@ body.lt-hidden .tab-dropdown-item[data-view="huddle"]{display:none !important;}
 
 /* FOH / Kitchen, and Day / Week (directors): ink is selected. */
 .hd-switches{display:flex;flex-wrap:wrap;gap:0 10px;}
-.hd-modes{display:inline-flex;gap:0;margin:0 0 10px;padding:3px;border-radius:999px;background:var(--cfa-soft);}
-.hd-mode{min-height:38px;padding:6px 18px;border:0;border-radius:999px;background:transparent;color:var(--text-primary);font-size:13px;font-weight:700;cursor:pointer;}
+.hd-modes{display:inline-flex;gap:0;margin:0 0 10px;padding:3px;border-radius:12px;background:var(--inset-strong);}
+.hd-mode{min-height:44px;padding:6px 18px;border:0;border-radius:10px;background:transparent;color:var(--text-primary);font-size:13px;font-weight:700;cursor:pointer;}
 .hd-mode[aria-pressed="true"]{background:var(--text-primary);color:var(--cfa-white);}
 html[data-theme="dark"] .hd-mode[aria-pressed="true"]{color:#121418;}
 
@@ -138,11 +139,13 @@ html[data-theme="dark"] .hd-page .knp-stat b{color:var(--ink-navy);}
 .hd-sheet-h{margin:0;font-family:var(--font-display);font-size:22px;font-weight:700;}
 .hd-sheet-s{margin:-6px 0 0;font-size:13px;color:var(--text-secondary);}
 .hd-q{margin:8px 0 0;font-size:15px;font-weight:700;}
-.hd-sheet input[type="text"],.hd-focus-form input[type="text"],.hd-focus-form select{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font-size:16px;}
+.hd-sheet input[type="text"],.hd-focus-form input[type="text"]{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font-size:16px;}
 .hd-sheet input[type="text"]:focus,.hd-focus-form input[type="text"]:focus{outline:2px solid var(--cfa-navy);outline-offset:1px;}
 .hd-picks{display:flex;flex-wrap:wrap;gap:7px;}
 .hd-pick{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:6px 13px;border:1.5px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font-size:13.5px;font-weight:600;cursor:pointer;}
 .hd-pick.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.hd-focus-form .hd-pick{min-height:44px;border-color:rgba(255,255,255,.4);background:transparent;color:#fff;}
+.hd-focus-form .hd-pick.is-on{border-color:#fff;background:#fff;color:var(--cfa-navy);}   /* on navy the picked one is white */
 .hd-pick.is-more{border-style:dashed;color:var(--text-secondary);}
 html[data-theme="dark"] .hd-pick.is-on{color:#121418;}
 .hd-goal-row{display:grid;gap:6px;}

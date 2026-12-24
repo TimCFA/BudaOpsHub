@@ -27,7 +27,7 @@ BASELINE = {
     'celebrate.css': (0, 2),
     'dark.css': (0, 0),
     'form-board.css': (10, 12),
-    'hospitality.css': (1, 4),
+    'hospitality.css': (1, 3),
     'huddle.css': (19, 23),
     'leaderboards.css': (7, 4),
     'main.css': (100, 120),
