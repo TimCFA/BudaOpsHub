@@ -108,6 +108,8 @@ function nyItems(){
   if(typeof grNeedsYou === 'function') grNeedsYou().forEach(add);
   // Certification at the month's cutoff: a talk, an evaluation, the steps after (cert-watch.js).
   if(typeof cwNeedsYou === 'function') cwNeedsYou().forEach(add);
+  // Directors: a Team Lead swapped who leads, or a part of a day has nobody (daypart-leads.js).
+  if(typeof dlNeedsYou === 'function') dlNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -149,7 +151,7 @@ function nyIcon(k, s){
 // Which Hub icon a row wears, by where it goes.
 function nyIconFor(go){
   const g = go || '';
-  if(/^(spot|setups)/.test(g)) return 'positions';
+  if(/^(spot|setups|lead:)/.test(g)) return 'positions';
   if(/^breaks/.test(g)) return 'schedule';
   if(/^(my)?zone/.test(g)) return 'zonereset';
   if(g === 'sqrequests') return 'builder';
@@ -161,6 +163,8 @@ function nyIconFor(go){
 }
 function nyRowHtml(it, i){
   const tag = it.tag || (it.now ? 'Now' : 'Waiting');
+  // A row with its own buttons (`acts`) is answered right here.
+  if(it.acts) return `<div class="ny-row is-acts${it.now ? ' is-now' : ''}"><span class="hub-ic">${nyIcon(nyIconFor(it.go), 18)}</span><span class="ny-tx"><span class="ny-lb">${nyEsc(it.label)}</span><span class="ny-what">${nyEsc(it.what)}</span><span class="ny-meta">${nyEsc(it.meta)}</span><span class="ny-acts">${it.acts.map((a, j) => `<button type="button" data-ny-act="${i}:${j}">${nyEsc(a.label)}</button>`).join('')}</span></span></div>`;
   return `<button type="button" class="ny-row${it.now ? ' is-now' : ''}" data-ny-go="${i}"><span class="hub-ic">${nyIcon(nyIconFor(it.go), 18)}</span><span class="ny-tx"><span class="ny-lb">${nyEsc(it.label)}</span><span class="ny-what">${nyEsc(it.what)}</span>${it.es ? `<span class="ny-es" lang="es">${nyEsc(it.es)}</span>` : ''}<span class="ny-meta"><span class="ny-tag${it.now ? ' is-now' : ''}">${nyEsc(tag)}</span>${nyEsc(it.meta)}</span></span><span class="hub-chev" aria-hidden="true">${nyIcon('chev', 16)}</span></button>`;
 }
 let nyShown = [];
@@ -184,6 +188,12 @@ window.renderNeedsYou = renderNeedsYou;
 
 document.addEventListener('click', e => {
   if(e.target.closest('[data-ny-open]')){ launchShowTab('needsyou'); window.scrollTo(0, 0); return; }
+  const act = e.target.closest('#needsyouRoot [data-ny-act]');
+  if(act){
+    const [i, j] = act.dataset.nyAct.split(':').map(Number), a = nyShown[i] && nyShown[i].acts && nyShown[i].acts[j];
+    if(a){ nyCache.at = 0; a.run(); }
+    return;
+  }
   const b = e.target.closest('#needsyouRoot [data-ny-go]');
   if(!b) return;
   const it = nyShown[Number(b.dataset.nyGo)];

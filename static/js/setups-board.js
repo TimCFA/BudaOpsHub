@@ -42,7 +42,7 @@ let suCardsTouched = {foh: false, boh: false};   // a card opened or closed by h
 let suAutoOpened = '';                           // the card that opened itself, for renderAllDayparts to scroll to once
 let suSelectedDate = '';
 let suExpandedZones = new Set();              // zones showing their optional slots
-let suSheet = null;                           // {kind: 'develop'|'fill'|'evaluate'|'planb'|'person'|'lead', slot}
+let suSheet = null;                           // {kind: 'develop'|'fill'|'evaluate'|'planb'|'person', slot}
 
 function suShortDaypart(name){
   return name.replace(/\s*\(.*\)\s*$/, '');
@@ -681,7 +681,6 @@ function suSheetHtml(section, date, dp, dpIndex, m){
   if(suSheet.kind === 'row') return suRowSheetHtml(section, date, dp, m, suSheet.slot);
   if(suSheet.kind === 'note') return suNoteSheetHtml(section, date, dp, m, suSheet.slot);
   if(suSheet.kind === 'fill') return suFillSheetHtml(section, date, dp, dpIndex);
-  if(suSheet.kind === 'lead') return section === 'foh' ? suLeadCaptainSheetHtml(date, dp, dpIndex) : '';
   const titles = {develop: 'Develop this shift', evaluate: 'Evaluate', planb: 'Plan B'};
   const body = suSheet.kind === 'develop' ? renderSetupDevelop(section, date, dp, dpIndex)
     : suSheet.kind === 'evaluate' ? renderSetupEvaluation(section, date, dp)
@@ -701,6 +700,7 @@ function renderSetupsBoard(date){
   // game plan, scores, breaks and PEAs to do to each open card.
   return `
     <div class="su-board is-sheet ${suMode === 'coach' ? 'is-coach' : ''}">
+      ${section === 'foh' && typeof dlRowHtml === 'function' ? dlRowHtml(date) : ''}
       ${suChipsRowHtml(section, date)}
       ${SU_LAYOUT === 'pills'
         ? suDaypartPillsHtml(section, date, dp.name) + suDaypartCardHtml(section, date, dp, dpIndex, true, suTrayHtml(section, date, dp, m) + suSheetViewHtml(section, date, dp, dpIndex, m), m, true) + (typeof suTierKeyHtml === 'function' ? suTierKeyHtml() : '')

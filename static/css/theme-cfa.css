@@ -1101,8 +1101,6 @@ html[data-theme="dark"]{--sheet-x:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .su-sheet-list .su-rowwrap + .su-rowwrap{border-top:1px solid #EDF0F4;}
 .su-sheet-list .su-rowwrap .su-row{border-top:0;}
 /* Lead Captain picker: everyone else on shift, folded away (setup-leaders.js). */
-.su-lead-others{margin-top:12px;}
-.su-lead-others summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--text-secondary);padding:8px 0;}
 /* Leaving as the daypart ends (setup-rules.js): a red clock before the time. */
 .su-out-clock{flex:none;color:var(--cfa-red,#DD0031);vertical-align:-1px;margin-right:3px;}
 .su-tile-time.is-out,.su-row-note.is-out,.su-tray-when.is-out,.pos-option-when.is-out{display:inline-flex;align-items:center;flex-wrap:wrap;}
@@ -4343,6 +4341,10 @@ body.cem-off .gx-cem-link[data-launch-go="cem"]{display:none !important;}
 .ny-what{font-size:15.5px;font-weight:700;line-height:1.25;}
 .ny-es{font-size:12.5px;font-style:italic;color:var(--text-tertiary);}
 .ny-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;line-height:1.3;color:var(--text-secondary);}
+.ny-row.is-acts{align-items:flex-start;cursor:default;}
+.ny-row.is-acts:active{background:transparent;}
+.ny-acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-sm);margin-top:var(--sp-sm);max-width:420px;}
+.ny-acts button{min-height:44px;padding:0 var(--sp-md);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:700 var(--fs-body) var(--font-ui);cursor:pointer;}
 .ny-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:6px;background:var(--warn-fill);color:var(--warn-ink);font-size:11.5px;font-weight:700;}
 .ny-tag.is-now{background:var(--bad-fill);color:var(--bad-ink);}
 .ny-clear{display:flex;align-items:center;gap:12px;margin:4px 0 18px;padding:14px 16px;border:1px solid var(--good-line);border-radius:14px;background:var(--good-fill);color:var(--good-ink);font-size:14px;line-height:1.35;}
