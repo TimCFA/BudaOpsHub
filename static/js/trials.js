@@ -64,6 +64,7 @@ function trWhen(ms){
 const trPlural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 const TR_ICON = {
   back: '<path d="M15 6l-6 6 6 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7"/>',
@@ -495,7 +496,7 @@ function trModal(){
   let el = document.getElementById('trialsModal');
   if(!el){
     el = document.createElement('div');
-    el.className = 'overlay tr-overlay';
+    el.className = 'overlay tr-overlay has-close';   // its own close button, so the hub's shared one stays off
     el.id = 'trialsModal';
     el.innerHTML = '<div class="sheet tr-sheet" role="dialog" aria-modal="true" aria-labelledby="trSheetTitle"></div>';
     el.addEventListener('click', e => { if(e.target === el) trCloseSheet(); });
@@ -567,7 +568,10 @@ function trDrawSheet(){
   if(!trSheet || !trData){ el.classList.remove('active'); return; }
   const sheet = el.querySelector('.sheet');
   const active = document.activeElement, field = active && sheet.contains(active) && active.matches('textarea, input') ? (active.dataset.trField || (active.matches('[data-tr-note]') ? 'note' : '')) : '';
-  sheet.innerHTML = trSheetHtml();
+  if(!el.classList.contains('active')) sheet.scrollTop = 0;
+  // Its own way out on every sheet, in sight however far it is scrolled (Tim,
+  // Dec 23 2026: a long one filled his phone with nothing to tap but Save).
+  sheet.innerHTML = `<button type="button" class="tr-x" data-tr-close aria-label="Close">${trSvg('x', 20)}</button>${trSheetHtml()}`;
   el.classList.add('active');
   if(field){
     const back = field === 'note' ? sheet.querySelector('[data-tr-note]') : sheet.querySelector(`[data-tr-field="${field}"]`);
