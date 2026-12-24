@@ -360,6 +360,9 @@ def register(app, me, seen, may, sources, today, ref, same):
     store.forget = lambda: kept.update(team=None)
     store.for_talent = lambda p: talent(items(), _day(today()), may(p)['paper'])
 
+    # The Calendar's Talent tab (calendar_api.py): the evaluations with a day.
+    store.booked = lambda: [(s['name'], s['book']['date']) for s in items() if s.get('book')]
+
     def waiting_on(p):
         m = may(p)
         return waiting(items(), _day(today()), m['decide'], m['paper']) if m['keep'] else []

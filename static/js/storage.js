@@ -469,6 +469,57 @@ async function exportBackup(){
 document.getElementById('btnExportBackup').addEventListener('click', exportBackup);
 renderFullBackupStatus();
 
+// ===== AN OLD COPY OF THE PAGE (Tim, Dec 24 2026) =====
+// An iPhone's Safari kept reopening Set Ups from a copy of the page six days
+// old, without asking the server for it. The old page asked for its scripts
+// by their old stamps, the server answered with today's, and they broke on
+// boxes that page doesn't have. The page is sent `no-store` now, so no new
+// copies are kept (app.py serve_html); this catches the ones already kept,
+// and any a browser keeps anyway. The page carries its own tag
+// (<meta name="hub-page">), the first load's answer carries the tag of the
+// page as it is now, and a page that isn't it reloads once, before any saved
+// data is put on it, so nothing old is ever saved.
+//  - It asks for the page first: offline, or an old server answering while a
+//    deploy overlaps, it stays as it is rather than reload for nothing.
+//  - Once in 3 minutes, shared with stuck-check.js's own reload; after that
+//    the page opens and says so, with a Reload.
+// Here and not in stuck-check.js: that file hadn't changed since the old
+// page, so the phone ran its kept copy of it and would never have seen this.
+let hubOldAsked = null;          // the first load only: a page in use is offered the update banner instead
+function hubOldCopy(reply){
+  if(!hubOldAsked) hubOldAsked = hubOldCheck(reply).catch(() => false);
+  return hubOldAsked;
+}
+async function hubOldCheck(reply){
+  const now = reply && reply.page;
+  const tagIn = html => (html.match(/<meta name="hub-page" content="([0-9a-f]+)">/) || [])[1] || '';
+  const mark = document.querySelector('meta[name="hub-page"]');
+  const mine = mark ? mark.content : '';      // a page from before Dec 24 2026 has none
+  if(!now || now === mine) return false;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 6000);
+  let fresh = '';
+  try{
+    const res = await fetch(location.pathname + location.search, {cache: 'reload', signal: stop.signal});
+    if(res.ok) fresh = tagIn(await res.text());
+  }finally{ clearTimeout(timer); }
+  if(!fresh || fresh === mine) return false;
+  const KEY = 'cfaBudaAutoReload';
+  let again = true;                           // no session store: never reload by itself, it couldn't tell it had
+  try{
+    again = Date.now() - (+sessionStorage.getItem(KEY) || 0) < 180000;
+    if(!again) sessionStorage.setItem(KEY, String(Date.now()));
+  }catch(e){ again = true; }
+  if(window.stuckCheck) stuckCheck.report('old', {n: again ? 2 : 1});
+  if(again){
+    if(window.stuckCheck) stuckCheck.rescue('This is an old copy of the hub.', 'Esta es una copia vieja del hub.');
+    return false;
+  }
+  setTimeout(() => location.reload(), 300);   // a moment for the note to go
+  return true;
+}
+if(window.stateEarlyLoad) window.stateEarlyLoad.then(got => { if(got && got.reply) hubOldCopy(got.reply); });
+
 async function loadState(){
   // Every script must have run first: the data goes into variables some of
   // them declare (a quick answer could otherwise arrive before they exist).
@@ -491,6 +542,7 @@ async function loadState(){
     loaded = got.reply;
     serverClockNote(loaded.now, got.sentAt, got.gotAt);
   } else loaded = await statePost('/api/state/load', {});
+  if(await hubOldCopy(loaded)) return new Promise(() => {});   // reloading: nothing more on this page
   // Locked out (sign-in required, nobody signed in): the phone's own copy
   // from before goes too, so nothing operational stays on it.
   if(loaded && !loaded.error){

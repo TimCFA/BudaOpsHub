@@ -1,7 +1,7 @@
 // ===== CHANGE ORDER (Admin → Change Fund; the Safe Count page until Dec 14 2026) =====
 // Tim, Dec 14 2026: "simplify the team lead facing one and move the ordering
 // piece to the admin tab". The card below is drawn on Admin → Change Fund
-// (#changefundView); the Safe Count page keeps one card at its top for
+// (#changefundView); the Safe Count page keeps one row under the counts for
 // everyone who counts: the order on its way, and a small ask for an
 // emergency order (change-fund.js), renderSafeOrderStatus below.
 // Aaliyah orders the change fund's bills and coin from the bank (Tim, Oct
@@ -302,8 +302,7 @@ function soLessOpen(m, open){
 }
 
 // The banner: on its way (or arrived lately). `canMark`: show "It arrived".
-// `compact`: what's coming as one line, not a row a bill (the Safe Count's card).
-function soStatusHtml(o, canMark, compact){
+function soStatusHtml(o, canMark){
   if(!o) return '';
   // Bills then coin, smallest first, whatever order they came back in.
   const rank = k => { const i = SO_ITEMS.findIndex(x => x.key === k); return i === -1 ? 99 : i; };
@@ -335,7 +334,7 @@ function soStatusHtml(o, canMark, compact){
       <small>${placed}</small>
       ${o.note ? `<small class="so-status-note">${escapeHtml(o.note)}</small>` : ''}
     </div>
-    ${!lines ? '' : compact && !(soArriving && soArriving.id === o.id) ? `<p class="so-status-items">${soOrderedLines(o).map(([, item, v]) => `${escapeHtml(item.label)} <b>${soMoney(v)}</b>`).join(' · ')}</p>` : `<ul class="so-lines">${lines}</ul>`}
+    ${lines ? `<ul class="so-lines">${lines}</ul>` : ''}
     ${canMark ? soArriveHtml(o) : ''}
   </div>`;
 }
@@ -492,7 +491,7 @@ document.getElementById('safeOrderRoot').addEventListener('input', e => {
   if(btn) btn.textContent = `Mark ${soMoney(soPlaceOrder(rows, soPlacing.amounts).total)} as ordered`;
 });
 
-// The change fund card at the top of the Safe Count page (Tim, Dec 14 2026):
+// The change fund's row on the Safe Count page, under the counts since Dec 24 2026 (Tim, Dec 14 2026):
 // "Team leads should still see a card notifying them on that page when
 // change fund has been ordered and is en route to the restaurant, and also
 // should have a small request button if we are short on change fund and
@@ -500,6 +499,29 @@ document.getElementById('safeOrderRoot').addEventListener('input', e => {
 // SO_LEAD_SHOW_DAYS), then the ask (change-fund.js chfLeadHtml). A Team
 // Lead's order comes with their counts' reply; a manager session has them all.
 const SO_LEAD_SHOW_DAYS = 2;
+// One row (Tim, Dec 24 2026: "I don't like how big the change fund ordered card
+// is ... That takes up most of the screen"): the day, what's coming, It arrived.
+// A tap on the words opens who ordered it and when.
+let soRowOpen = false;
+function soRowHtml(o){
+  if(!o) return '';
+  const got = o.status === 'received', late = !got && o.expected && o.expected < today;
+  const diff = got ? soReceivedDiff(o) : '';
+  const title = got ? `Change arrived ${soDayText(toLocalISODate(new Date(o.receivedAt)))}`
+    : late ? `Change was due ${soDayText(o.expected)}`
+    : `Change arriving ${o.expected === today ? 'today' : soDayText(o.expected)}`;
+  const items = soOrderedLines(got && o.receivedLines ? {lines: o.receivedLines} : o).map(([k, item, v]) => `${soMoney(v)} in ${/^\d/.test(k) ? item.label + 's' : item.label.toLowerCase()}`).join(', ');
+  const more = [
+    `${soMoney(o.total || 0)} ordered ${soDayText(o.placedAt)}${o.by ? ` by ${o.by}` : ''}`,
+    o.note || '',
+    got && o.receivedBy ? `Marked arrived by ${o.receivedBy}` : '',
+    got ? o.receivedNote || '' : ''
+  ].filter(Boolean).map(t => `<small>${escapeHtml(t)}</small>`).join('');
+  return `<section class="chf-row${late ? ' is-late' : ''}${got ? diff ? ' is-short' : ' is-in' : ''}">
+    <details data-so-row${soRowOpen ? ' open' : ''}><summary><b>${escapeHtml(title)}${diff ? ', not as ordered' : ''}</b><small>${escapeHtml(items || soMoney(o.total || 0))}</small></summary>${more}${diff ? `<ul class="so-lines">${diff}</ul>` : ''}</details>
+    ${got ? '' : `<button type="button" class="chf-got" data-so-arrived="${escapeHtml(o.id)}">It arrived</button>`}
+  </section>`;
+}
 function renderSafeOrderStatus(){
   const root = document.getElementById('safeOrderStatusRoot');
   if(!root) return;
@@ -508,13 +530,10 @@ function renderSafeOrderStatus(){
   if(!manager && !lead){ root.innerHTML = ''; return; }
   let o = manager ? soLatestOrder(safeOrders) : safeOrderLead;
   if(o && o.status === 'received' && (!o.receivedAt || Date.now() - o.receivedAt > SO_LEAD_SHOW_DAYS * SO_DAY_MS)) o = null;
-  const status = soStatusHtml(o, true, true);
+  // "It arrived" tapped opens the whole order to answer; otherwise it's one row.
+  const status = o && soArriving && soArriving.id === o.id ? `<section class="chf-card">${soStatusHtml(o, true)}</section>` : soRowHtml(o);
   const ask = typeof chfLeadHtml === 'function' ? chfLeadHtml({manager, coming: !!(o && o.status !== 'received')}) : '';
-  // Nothing on its way and nothing asked: only the small ask, at the page's foot
-  // (safe-count.css; Tim, Dec 23 2026, one screen on a phone).
-  const quiet = !status && /^<(button|div class="chf-form")/.test(ask);
-  root.className = quiet ? (ask.startsWith('<button') ? 'is-quiet is-bare' : 'is-quiet') : '';
-  root.innerHTML = status || ask ? `<section class="chf-card"><div class="chf-kicker">Change fund</div>${status}${ask}</section>` : '';
+  root.innerHTML = status + ask;
 }
 
 async function soMarkArrived(id, got){
@@ -560,4 +579,6 @@ function soArriveInput(e){
   if(!v) return;
   v.addEventListener('click', soArriveClick);
   v.addEventListener('input', soArriveInput);
+  // Kept as it was left when saved data draws the row again.
+  v.addEventListener('toggle', e => { if(e.target.matches && e.target.matches('[data-so-row]')) soRowOpen = e.target.open; }, true);
 });

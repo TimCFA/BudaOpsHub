@@ -189,7 +189,7 @@ if __name__ == '__main__':
 LESS_OPEN = r"""
 const fs = require('fs'), vm = require('vm');
 const el = {addEventListener(){}, innerHTML: ''};
-const ctx = {document: {getElementById: () => el}, console, today: '2026-10-23', escapeHtml: s => String(s)};
+const ctx = {document: {getElementById: () => el}, console, today: '2026-10-23', escapeHtml: s => String(s), toLocalISODate: d => d.toISOString().slice(0, 10)};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
 const c = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -227,6 +227,22 @@ class OnItsWay(unittest.TestCase):
         self.assertIn('data-so-arrived="b"', on)
         self.assertIn('not marked arrived yet', late)                 # past its expected day
         self.assertNotIn('data-so-arrived', late)
+
+
+    def test_the_safe_count_shows_it_as_one_row(self):
+        """Tim, Dec 24 2026: the card "takes up most of the screen"."""
+        got = js("""c => { const o = x => Object.assign({id: 'b', placedAt: '2026-10-21T15:00:00Z', by: 'Avery Example', lines: {'5': 105, '1': 200, Quarters: 50}, total: 355, expected: '2026-10-24', status: 'ordered'}, x);
+            return [soRowHtml(o()), soRowHtml(o({expected: '2026-10-20'})),
+                    soRowHtml(o({status: 'received', receivedAt: Date.parse('2026-10-22T15:00:00Z'), receivedLines: {'5': 105, '1': 100, Quarters: 50}})), soRowHtml(null)]; }""")
+        on, late, short, none = got
+        self.assertIn('<b>Change arriving Sat, Oct 24</b><small>$200 in $1s, $105 in $5s, $50 in quarters</small></summary><small>$355 ordered Wed, Oct 21 by Avery Example</small>', on)
+        self.assertIn('data-so-arrived="b"', on)
+        self.assertIn('is-late', late)
+        self.assertIn('Change was due Tue, Oct 20', late)
+        self.assertIn('is-short', short)
+        self.assertIn('not as ordered', short)
+        self.assertNotIn('data-so-arrived', short)
+        self.assertEqual(none, '')
 
 
 class OrdererAmounts(unittest.TestCase):

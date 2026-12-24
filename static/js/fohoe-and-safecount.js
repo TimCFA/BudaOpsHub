@@ -381,7 +381,7 @@ function renderSafeCountLog(){
   const container = document.getElementById('safeCountLogContainer');
   if(!container) return;
   if(typeof renderSafeOrder === 'function') renderSafeOrder();
-  if(typeof renderSafeOrderStatus === 'function') renderSafeOrderStatus();   // the change fund card at the top (safe-order.js)
+  if(typeof renderSafeOrderStatus === 'function') renderSafeOrderStatus();   // the change fund's row (safe-order.js)
   // Safe counts reach manager sessions only (TIM-48). Other devices see
   // today's counts (fetched) plus any logged here.
   const manager = typeof launchManager !== 'undefined' && launchManager;

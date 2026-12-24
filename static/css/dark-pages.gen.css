@@ -6,6 +6,8 @@
 :where(html[data-theme="dark"]) .hd-page .knp-stat b{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .hd-btn.is-quiet{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .hd-wk thead th.is-today{color:var(--ink-red);}
+/* calendar.css */
+:where(html[data-theme="dark"]) .cal-nav .cal-today{color:var(--ink-navy);}
 /* week.css */
 :where(html[data-theme="dark"]) .dw-urgent svg{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .dw-g-day.is-today small{color:var(--ink-red);}

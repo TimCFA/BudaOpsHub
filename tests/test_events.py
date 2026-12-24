@@ -76,7 +76,9 @@ class CalendarPage(unittest.TestCase):
 
     def test_multi_day_events_are_bars_shorter_on_top(self):
         got = run("c => evWeekLayout(evMonthWeeks('2026-10')[4]).bars.map(b => [b.ev.title.slice(0, 14), b.a, b.b, b.lane])")[0]
-        self.assertEqual(got, [['Halloween Week', 3, 6, 0], ['Sample: Chicke', 1, 6, 1]])
+        self.assertEqual(got, [['Halloween Week', 3, 6, 0]])
+        # One that runs for weeks is a line over the month, not a bar on every week (Dec 23 2026)
+        self.assertEqual(run("c => calLongIn('2026-10').map(e => e.title.slice(0, 14))")[0], ['Sample: Chicke'])
         # The bars aren't repeated inside the days
         days = run("c => evWeekLayout(evMonthWeeks('2026-10')[4]).days.map(d => d.map(e => e.title))")[0]
         self.assertEqual(days[2], ['Free Breakfast Tuesday'])
@@ -92,18 +94,13 @@ class CalendarPage(unittest.TestCase):
         got = run("c => [eventsForMonth('2026-10', 'checklist').map(e => e.notes.length), eventsForMonth('2026-10', 'goal').map(e => e.detail), eventsForMonth('2026-11', 'goal').length]")[0]
         self.assertEqual(got, [[5], ['Catering · CFA One App Usage · Drive Thru'], 0])
 
-    def test_notes_box_lists_each_event_once(self):
-        got = run("c => evNotesForMonth('2026-10').map(e => e.title)")[0]
-        self.assertEqual(got, ['Free Breakfast Tuesday', 'Pack the Drive Thru', 'Family Night: Pumpkins & Play', 'Halloween Week Promo'])
-
-    def test_events_page_details_fold_under_the_day_not_the_notes_box(self):
+    def test_events_page_details_fold_under_the_day(self):
         # The events page's lines (events-import.js) show on the day, folded,
-        # and stay out of the month's Notes box (Nov 5 2026).
+        # under its notes (Nov 5 2026).
         got = run("""c => { storeEvents = [{id: 'a', kind: 'instore', title: 'Cow Bingo', date: '2026-11-19', from: '18:00', to: '19:00',
             details: ['Where: Dining Room', 'Labor Needs: 2 Team Members']}];
-            calDay = '2026-11-19'; return [evDayPanelHtml(), evNotesForMonth('2026-11').length]; }""")[0]
+            calDay = '2026-11-19'; return [evDayPanelHtml()]; }""")[0]
         self.assertIn('<details class="cal-dayp-more"><summary>More from the events page</summary><ul><li>Where: Dining Room</li><li>Labor Needs: 2 Team Members</li></ul></details>', got[0])
-        self.assertEqual(got[1], 0)
 
     def test_the_event_form_keeps_the_details(self):
         with open(os.path.join(ROOT, 'static', 'js', 'events.js'), encoding='utf-8') as f:

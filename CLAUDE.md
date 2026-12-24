@@ -1467,6 +1467,73 @@ nothing on team members' Right Now cards; any Team Lead or director can
 close another's huddle; each side's card shows its own waste; the week is
 directors only. Tests: `tests/test_huddle.py`.
 
+## The Calendar
+
+The marketing calendar, `/calendar`, its tab named Marketing (Tim, Dec 24
+2026: "Call it marketing instead of store though"; Talent and Meetings
+become tabs beside it) (Tim, Dec 23 2026: "I want to it be really
+high quality and elite"; four rounds of mock-ups, project files,
+`uniform-look/calendar/`; `static/js/calendar-page.js`, prefix `cal`,
+`static/css/calendar.css`; the events and Manage → Calendar stay in
+events.js). It answers "What is happening next?". Bold color tiles by kind
+of event ("I liked the colors on the previous picture, more and engaging and
+stimulating. Perhaps we quiet it down in the future"): the calendar's own
+colors (`EVENT_KINDS`), as Directors' Week has its own; every event by its
+name on its day, never dots ("I'd like to one glance see what events take
+place on each day"). A phone opens on what's on now, this week day by day,
+then only the days with something; a round button swaps to the month, Monday
+to Saturday unless a Sunday has an event. A computer or an iPad on its side
+has the month with the picked day beside it as a poster. A run over 14 days
+is one line over the month.
+
+What shows is each person's own choice ("make a way for people to make
+persisting decisions on what shows up on their calendar"): the color key,
+small dots and words, is the switch. Team Members through Team Leads (and a
+device nobody signed in on) start with In-store and Drive-thru
+(`CAL_TEAM_KINDS`), directors and the Admin Team with everything; Heads-ups
+(No School, a holiday) always show (the build's pick). Only what differs from
+that start is kept, on the phone first, then `/api/me/calendar`, one record a
+person under `calendarPrefs/<Pass id>` in Firebase, never a saved-state
+section; under View as it is that person's, a look only. The Calendar page
+alone goes by it: Set Ups, Home and Know the Numbers read `eventsOn` as
+before. English only. Tests: `tests/test_calendar_page.py`,
+`tests/test_events.py`.
+
+## Talent and Meetings on the Calendar
+
+Two more tabs on the one Calendar page (Tim, Dec 23 2026: "we probably want
+to build a talent calendar and Meeting Calendar as well. These have been a
+long sought after resource"; of three mock-ups he picked A, "One Calendar, a
+tab for each"; project files, `talent-meeting-calendars/`): Marketing,
+Talent, Meetings, Directors' Week, each person only the tabs meant for them
+(`calendar_api.py`, app.py `/api/calendars` and `_calendar_known`,
+`static/js/calendar-tabs.js`, prefix `ct`, `static/css/calendar-tabs.css`;
+drawn with the Calendar's `cal-` and Talent's `tc-` pieces; addresses
+`/calendar#talent`, `/calendar#meetings`). It answers "What is happening
+next?". A phone opens on what's on now or next with what it needs, then the
+days, later months behind one button; a computer has the month with the
+picked day beside it. The color key is the switch, each person's own, kept
+beside the Marketing one's (`talent_…`, `meet_…` ids in `/api/me/calendar`).
+
+Talent is for whoever keeps talent (`_growth_keeper`). Its repeating dates
+are the store's own talent schedule (`RHYTHM`, from January 4 2027; Week 1 is
+the week of the month's first Monday), each saying who it is for by itself:
+the 30, 90 and 180 day sessions list who is nearest that day by first shift
+(`sessions_for`), and booked trial and certification evaluations and the
+month's PEA deadline come from Trials and `cert_watch`. Never your own.
+Meetings are sent only to the people in them (`mine`: a role, a name, or
+leading it), decided on the server, never hidden on the page; directors, the
+manager PIN and the Admin Team see and add them all. No tab with nothing on
+it for someone who can't add. A date changes for that one date or from it on
+(`one`, `change`, `end`), so what already happened stays as it was.
+
+Events under `secure/calendars/events/<id>`, never a saved-state section.
+View as is a look only. Not on Home or Needs you. English only. The build's
+picks until Tim changes them: trainers see the Trainer Meeting only once
+someone who keeps talent taps "It's right" on the schedule (`settled`); no
+other meeting is seeded, since the store's list of them hasn't been given.
+Tests: `tests/test_calendar_tabs.py`.
+
 ## Directors' Week
 
 Directors' Week sits on the Calendar tab beside the store's calendar
@@ -1738,7 +1805,7 @@ team lead facing one and move the ordering piece to the admin tab"):
 Admin → Change Fund (`/admin/change-fund`, a manager session: directors,
 the manager PIN, the Admin Team) holds the change order for the bank as it
 was (safe-order.js `renderSafeOrder`, its build-tos, Copy order, Mark as
-ordered). The Safe Count keeps one card at its top for Team Leads and up
+ordered). The Safe Count keeps one row for Team Leads and up
 (`renderSafeOrderStatus`): the order on its way as one line of what's
 coming with It arrived (one that arrived shows two days), and a small
 "Short on change? Ask for an emergency order" (change-fund.js, prefix
@@ -1759,8 +1826,11 @@ count, the last three counts (the rest a tap away) and the ask; while
 counting on a phone, the form alone down to Submit with no scrolling: the
 four counts as one slim row, coin four across, bills three across, the tills
 said beside the total, the note behind "+ Add a note". A bigger screen keeps
-the log under the form. The change fund card is on top only while an order
-is on its way or was asked for, else one quiet line at the foot. English
+the log under the form. The change fund is one row under the four counts, only while an
+order is on its way (or came in the last two days) or was asked for: the day,
+what's coming and It arrived, a tap on the words for who ordered it
+(`soRowHtml`, `.chf-row`; Tim, Dec 24 2026: the card "takes up most of the
+screen"; he picked the row under the counts over on top). The way to ask is always one quiet line at the foot. English
 only. Tests: `tests/test_change_fund.py`, `tests/test_safe_order.py`,
 `tests/test_safe_counted_by.py`, `tests/test_safe_count_one_screen.py`.
 
@@ -2943,8 +3013,20 @@ file's own), so a kept file is never stale; a new stamp puts out the old
 one. The page, every `/api/` call and unstamped files go to the network as
 before, and a failure falls back to it. Off: `HUB_SW=off` on Render sends a
 worker that empties its cache and unregisters; `?nosw` does it on one
-device. The page answers 304 to a phone holding this build's copy
-(`_page_etag`). Tests: `tests/test_files_kept.py`.
+device. Tests: `tests/test_files_kept.py`.
+
+The page itself is never kept (Dec 24 2026: an iPhone's Safari kept
+reopening Set Ups from a copy of the page six days old without asking, and
+the old page ran the day's scripts, which broke on boxes it doesn't have):
+it is sent `no-store`, with no 304 (about 25 KB a load). A copy already kept
+reloads itself once: the page carries its tag (`hub-page`, app.py
+`_page_tag`), `/api/state/load` answers with the tag of the page now
+(`page`), and `hubOldCopy` in storage.js compares them on the first load
+only, before any saved data is used, asks for the page first (offline or
+mid-deploy it stays put), at most once in 3 minutes, else a bar with Reload.
+Health lists it as "Opened an old copy of the page". A fix meant for an old
+page goes in a file that has changed since: it runs its kept copy of one
+that hasn't. Tests: `tests/test_old_copy.py`.
 
 ## Health download
 

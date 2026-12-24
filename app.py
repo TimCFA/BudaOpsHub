@@ -916,9 +916,21 @@ def _page_html():
         if GOOGLE_CLIENT_ID:
             meta = f'<meta name="google-client-id" content="{_html_escape(GOOGLE_CLIENT_ID)}">'
             html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n' + meta, 1)
+        # The page says which page it is, so one that a phone kept can tell it
+        # is old (storage.js hubOldCopy; see serve_html).
+        html = html.replace('<title>', f'<meta name="hub-page" content="{_page_tag(html)}">\n<title>', 1)
         _PAGE_HTML.clear()
         _PAGE_HTML[BUILD] = html
     return _PAGE_HTML[BUILD]
+
+def _page_tag(html):
+    return hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+
+_PAGE_TAG_RE = re.compile(r'<meta name="hub-page" content="([0-9a-f]+)">')
+
+def _page_now():
+    """The tag of the page as it is served now."""
+    return _PAGE_TAG_RE.search(_page_html()).group(1)
 
 # Each page's own address (static/js/page-links.js PL_PATHS; Tim, Nov 23
 # 2026): the same page answers every one, and the page opens the view the
@@ -941,21 +953,15 @@ def old_team_page():
 
 @app.route('/')
 def serve_html():
-    # A phone that already holds this build's page gets a 304 and nothing
-    # more (Render bandwidth, Dec 18 2026: the page is ~25 KB a load).
-    html = _page_html()
-    resp = Response(html, mimetype='text/html')
-    resp.headers['Cache-Control'] = 'no-cache'
-    resp.set_etag(_page_etag(html))
-    return resp.make_conditional(request)
-
-_PAGE_ETAGS = {}
-
-def _page_etag(html):
-    if html not in _PAGE_ETAGS:
-        _PAGE_ETAGS.clear()
-        _PAGE_ETAGS[html] = 'p-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
-    return _PAGE_ETAGS[html]
+    # Never kept on the device (Dec 24 2026): an iPhone's Safari, bringing a
+    # tab back, opened a copy of the page from days before without asking
+    # (`no-cache` only makes a normal load ask), and that old page then ran
+    # the day's scripts and broke. `no-store` leaves no copy to reopen. It
+    # gives up the 304 a phone got for the same page (~25 KB a load); a 304
+    # would also keep an old copy alive, so none is ever sent.
+    resp = Response(_page_html(), mimetype='text/html')
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 # The page's own files kept on the device (static/sw.js; Render bandwidth,
 # Dec 18 2026: 165 MB of scripts and styles a day, about 120 files every
@@ -4118,7 +4124,9 @@ def state_load():
         _refresh_if_due()
         _lists_upkeep_if_due()
         with _state_lock:
-            return jsonify(_state_reply(list(_cache)))
+            reply = _state_reply(list(_cache))
+        reply['page'] = _page_now()   # an old copy of the page reloads itself (storage.js hubOldCopy)
+        return jsonify(reply)
     except Exception as e:
         print(f"[STATE LOAD ERROR] {e}")
         return jsonify({'error': 'Load failed'}), 500
@@ -5097,7 +5105,7 @@ def health_visit():
 STUCK_PATH = 'healthStuck'
 STUCK_DAYS_KEPT = 30
 STUCK_PER_HOUR = 30
-STUCK_KINDS = ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial')
+STUCK_KINDS = ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial', 'old')
 _stuck_lock = threading.Lock()
 _stuck_seen = {}                     # {ip: [times]} this hour
 _stuck_cleaned = 0.0
@@ -6264,6 +6272,44 @@ cert_watch.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), may=lam
                     sources={'team': lambda: _certwatch_team(), 'set_level': lambda n, l: _cert_set_level(n, l), 'pay': lambda n, s: _certwatch_pay(n, s)},
                     today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
+# Talent and Meetings on the Calendar page (calendar_api.py; the tabs are
+# static/js/calendar-tabs.js; Tim, Dec 24 2026: one Calendar, a tab for each).
+# Events under secure/calendars/; who a session is for comes from Talent's own
+# read, never from the page.
+import calendar_api
+
+def _calendar_known(who):
+    """(everyone Talent follows with their Day 1 and check-ins, the booked
+    trials), without whoever is looking."""
+    store = app.extensions['talent_store']
+    store.ensure()
+    with store.lock:
+        checkins = talent_api.fold(list(store.events.values()))
+    got = dict(_talent_sources(who), growth=None, watch=None)
+    page = talent_api.build(_badges_today(), checkins=checkins, viewer=who['name'], **got)
+    day = calendar_api._day
+    team = [{'name': p['name'], 'start': day(p['start']), 'held': [d for d in (day(c['date']) for c in p['checkins']) if d]}
+            for p in page['people'] if p.get('start')]
+    trials = []
+    for t in got['trials']:
+        if trials_api.same_person(t['name'], who['name']):
+            continue
+        e = t.get('evaluation') if isinstance(t.get('evaluation'), dict) else {}
+        label = (trials_api.KINDS.get(t['kind']) or {}).get('label', '') + ' trial'
+        trials.append({'id': t['id'], 'name': t['name'], 'label': label, 'start': day(t.get('start')), 'evaluation': day(e.get('date')), 'time': e.get('time') or '',
+                       'note': label + (f', coach {t["coach"]}' if t.get('coach') else '')})
+    try:
+        booked = app.extensions['certwatch_store'].booked()
+    except Exception as e:                      # the rest of the month still draws
+        print(f'[CALENDARS] certification evaluations not read: {type(e).__name__}')
+        booked = []
+    trials += [{'id': '', 'name': n, 'label': '', 'start': None, 'evaluation': day(d), 'time': '', 'note': 'Certified Team Member'}
+               for n, d in booked if not trials_api.same_person(n, who['name'])]
+    return team, trials
+
+calendar_api.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), keeper=lambda p: _growth_keeper(p), people=lambda: _pass_people(),
+                      sources=lambda p: _calendar_known(p), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
+
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules
 # (schedule_api.py; the page is static/js/schedule-builder.js,
@@ -6423,6 +6469,49 @@ def my_home():
         print(f'[HOME] not saved: {type(e).__name__}')
         return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
     return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'banner': banner, 'at': rec['at']})
+
+# ===== CALENDAR: WHAT EACH PERSON SHOWS (Tim, Dec 23 2026) =====
+# The kinds of event someone turned on or off on the Calendar
+# (calendar-page.js): one record a person under calendarPrefs/<Pass id> in
+# Firebase, never a saved-state section. Only what differs from their role's
+# start is kept ({food: false}), so a promotion brings the new role's kinds.
+# The signed-in person's own, by name; the ids are the page's (EVENT_KINDS).
+CALENDAR_PREFS_PATH = 'calendarPrefs'
+CALENDAR_KIND_ID = re.compile(r'^[a-z][a-z_]{1,23}$')
+
+def _calendar_kinds(v):
+    if not isinstance(v, dict):
+        return None
+    return {k: x for k, x in list(v.items())[:40] if isinstance(k, str) and CALENDAR_KIND_ID.match(k) and isinstance(x, bool)}
+
+@app.route('/api/me/calendar', methods=['GET', 'POST'])
+def my_calendar():
+    p = _home_me()
+    if request.method == 'GET':
+        seen = _seen_me()                          # View as: that person's own choices, to look at only
+        if seen and seen.get('seen'):
+            p = seen
+    if not p:
+        return _badges_reply({'error': 'Sign in with your own PIN to keep your calendar.'}, 403)
+    ref = db.reference(f"{CALENDAR_PREFS_PATH}/{p['id']}")
+    if request.method == 'GET':
+        try:
+            got = ref.get()
+        except Exception as e:
+            print(f'[CALENDAR] choices not read: {type(e).__name__}')
+            return _badges_reply({'error': 'Couldn’t load your calendar.'}, 503)
+        got = got if isinstance(got, dict) else {}
+        return _badges_reply({'kinds': _calendar_kinds(got.get('kinds')) or {}, 'at': int(got.get('at') or 0)})
+    kinds = _calendar_kinds((request.get_json(silent=True) or {}).get('kinds'))
+    if kinds is None:
+        return _badges_reply({'error': 'That isn’t a calendar choice.'}, 400)
+    at = int(time.time() * 1000)
+    try:
+        ref.set({'kinds': kinds, 'at': at, 'name': p['name']})
+    except Exception as e:
+        print(f'[CALENDAR] choices not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'kinds': kinds, 'at': at})
 
 # ===== START SERVER =====
 

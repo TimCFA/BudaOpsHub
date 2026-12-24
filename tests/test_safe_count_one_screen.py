@@ -43,6 +43,11 @@ class OneScreen(unittest.TestCase):
         self.assertIn('.scf-bills{grid-template-columns:repeat(3,', CSS)
         self.assertIn('font:400 var(--fs-lead)', CSS)                 # 16px, so an iPhone never zooms in on a box
 
+    def test_the_change_order_sits_under_the_counts(self):
+        # Tim, Dec 24 2026: "One row under the counts"
+        order = [PAGE.index(f'id="{i}"') for i in ('safeCountCard', 'safeOrderStatusRoot', 'safeCountLogCard')]
+        self.assertEqual(order, sorted(order))
+
     def test_the_log_opens_on_three(self):
         self.assertIn('const SC_LOG_FIRST = 3;', JS)
         self.assertIn('scLogAll ? sorted : sorted.slice(0, SC_LOG_FIRST)', JS)
