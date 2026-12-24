@@ -358,7 +358,7 @@ function fsHistoryDayHtml(d){
   const coached = rounds.reduce((n, r) => n + fsTotals(r.rec).coached, 0);
   const open = fsOpenHistory.has(d);
   const head = `<button type="button" class="fs-history-row" data-fs-history="${d}" aria-expanded="${open}">
-      <span>${escapeHtml(formatVerboseDate(d))}${rounds.length > 1 ? ` · ${rounds.length} walkthroughs` : ''}</span>
+      <span>${escapeHtml(new Date(d + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: d.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'}))}${rounds.length > 1 ? ` · ${rounds.length} walkthroughs` : ''}</span>
       <span class="${best.complete ? 'fs-ok' : 'fs-partial'}">${best.complete ? `✓ Complete${esHtml('Complete')}` : `${best.done}/${best.total}`}</span>
       <span class="fs-history-coached">${coached} coached${esHtml('coached')}</span>
     </button>`;
@@ -401,7 +401,7 @@ function renderFoodSafety(){
     <div class="fs-head">
       <div>
         <h2 class="fs-title">Food Safety Walkthrough</h2>
-        <div class="fs-subtitle">Recorrido de Seguridad Alimentaria · ${escapeHtml(formatVerboseDate(today))}</div>
+        <div class="fs-subtitle">Recorrido de Seguridad Alimentaria · ${escapeHtml(new Date(today + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}))}</div>
       </div>
       <span class="hub-ring fs-count${t.complete ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${t.done} of ${t.total}"><b>${t.done}<small>/${t.total}</small></b></span>
     </div>
@@ -426,7 +426,7 @@ function renderFoodSafety(){
         <span class="fs-section-count">${idx + 1} of ${FS_SECTIONS.length} · ${sp.done}/${sp.total}${esLine('N of M', idx + 1, FS_SECTIONS.length)}</span>
       </div>
       ${section.temps.length ? `
-      <div class="fs-temps-head">🌡️ Temperatures here <span>Temperaturas aquí · °F</span></div>
+      <div class="fs-temps-head"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>Temperatures here <span>Temperaturas aquí · °F</span></div>
       <div class="fs-list fs-temps">
         ${section.temps.map(item => fsTempHtml(item, rec)).join('')}
       </div>

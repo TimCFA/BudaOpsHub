@@ -137,6 +137,8 @@ button,input,select,textarea{font-family:inherit;}
 .launch-subnav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:2px 0 14px;}
 .launch-pill{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:7px 14px;border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);font-size:13px;font-weight:700;line-height:1.2;cursor:pointer;}
 .launch-pill span{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:11px;color:var(--text-tertiary);}
+html:not(.bnav-has-es) .launch-pill span{display:none;}   /* the kitchen's, as on the bar */
+html:not(.bnav-has-es) .launch-subnav[aria-label="Lists"] .launch-pill{justify-content:center;}
 .launch-pill.active{background:var(--cfa-navy);border-color:var(--cfa-navy);color:#F4F7FA;}
 .launch-pill.active span{color:rgba(244,247,250,0.75);}
 .launch-pill:hover:not(.active){border-color:var(--cfa-navy);}
@@ -433,6 +435,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 :where(.overlay) > :where(.sheet), :where(.si-sheet) > :where(.si-card){max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 /* The person picker: a quick bottom sheet, names best fit first */
 .overlay{background:rgba(20,23,28,0.38);backdrop-filter:none;-webkit-backdrop-filter:none;}
+.overlay .sheet h2{font-family:var(--font-display);font-size:22px;text-transform:none;}
 .su-pick .sheet{border-radius:22px 22px 0 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));max-width:520px;animation:su-pick-in .18s ease-out;will-change:transform;}
 @keyframes su-pick-in{from{transform:translateY(24px);}to{transform:translateY(0);}}
 /* On a tablet the picker sits a fixed way down from the top, not centered: a
@@ -554,6 +557,7 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .standup-btn,.btn{font-family:var(--font-ui);font-size:14px;font-weight:700;text-transform:none;letter-spacing:0;border-radius:999px;min-height:44px;}
 .standup-btn:hover,.btn-primary:hover{background:var(--cfa-dark-red);box-shadow:none;}
 .btn-ghost{color:var(--text-primary);background:var(--cfa-white);}
+:is(.so-go,.fs-nav,.pb-banner-actions) .btn-ghost{margin-top:0;}   /* beside a button, not under it */
 .field label,.eoi-field label{font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.12em;color:var(--text-secondary);}
 .field select,.field input[type=text],.field input[type=number],.field input[type=password],.eoi-field input,.eoi-field select,.eoi-field textarea{font-family:var(--font-ui);border-radius:12px;background:var(--cfa-white);}
 .gx-section-subtitle{font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-secondary);}
@@ -573,7 +577,9 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .fs-chip{border:1px solid var(--border);border-radius:12px;background:var(--cfa-white);min-height:48px;}
 .fs-chip:hover{border-color:var(--cfa-navy);}
 .fs-chip-name{font-family:var(--font-ui);font-size:13px;font-weight:600;}
-.fs-chip.active{background:var(--cfa-navy);border-color:var(--cfa-navy);}
+.fs-chip.active{background:var(--text-primary);border-color:var(--text-primary);}
+.fs-chip.active :is(.fs-chip-name,.fs-chip-count,.fs-chip-count i){color:var(--cfa-white);}
+.fs-temps-head svg{align-self:center;flex:none;}
 .fs-section-head h3{font-family:var(--font-display);font-size:20px;font-weight:600;text-transform:none;letter-spacing:0;}
 .fs-section-es{font-family:var(--font-display);font-style:italic;font-weight:400;}
 .fs-temps-head{font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:0.12em;}
@@ -594,11 +600,12 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .fohoe-card h3{font-family:var(--font-display);font-size:19px;font-weight:600;text-transform:none;letter-spacing:0;}
 .sc-type-grid .day-pill{border-radius:14px;min-height:64px;font-family:var(--font-ui);}
 .sc-type-grid .day-pill .sc-ic{display:inline-flex;width:32px;height:32px;border-radius:10px;background:var(--cfa-soft);align-items:center;justify-content:center;font-size:0;color:var(--text-primary);}
-.sc-type-grid .day-pill.active .sc-ic{background:rgba(255,255,255,0.18);color:#fff;}
+.sc-type-grid .day-pill.active{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.sc-type-grid .day-pill.active .sc-ic{background:rgba(255,255,255,0.18);color:inherit;}
 .safe-count-entry-title{font-family:var(--font-display);font-size:18px;font-weight:600;text-transform:none;letter-spacing:0;}
 .denom-row{background:var(--cfa-light);border:1px solid var(--border);border-radius:12px;}
-.denom-row label{font-family:var(--font-ui);}
-.denom-row input{font-family:var(--font-ui);border:1px solid var(--border);border-radius:10px;}
+.denom-row label{font-family:var(--font-ui);min-width:64px;}
+.denom-row input{min-height:44px;font-family:var(--font-ui);border:1px solid var(--border);border-radius:10px;}
 .denom-row input:focus{border-color:var(--cfa-navy);}
 .denom-sub.is-warn{color:var(--cfa-red);}
 .safe-total-banner{background:var(--cfa-navy);border:0;border-radius:16px;color:#F4F7FA;}
@@ -1155,6 +1162,7 @@ body.launch-mode .su-row-notebtn{width:36px;height:36px;}
    side of Set Ups or Waste, or in the sheets they open. */
 body.es-off-setups :is(#positionsView, #posModal, #vacancyModal, #addTMModal) .es,
 body.es-off-waste :is(#wastelogView, #wasteCountModal, #wasteExportModal) .es{display:none;}
+body.es-off-waste #wastelogView :is(.wt-es, #wasteTodaySub i){display:none;}
 .su-row-slotname{display:flex;flex-direction:column;min-width:0;}
 .su-row-slotname .es-line{font-size:0.82em;font-weight:400;}
 .su-drag-tip > span{display:block;}
@@ -1338,9 +1346,9 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .wx-chips,.wx-loc{display:flex;flex-wrap:wrap;gap:8px;}
 .wx-chip,.wx-loc-btn{min-height:40px;padding:6px 14px;border:1px solid var(--border);border-radius:20px;background:var(--cfa-white);font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--text-primary);cursor:pointer;}
 .wx-loc-btn{min-height:34px;font-size:13px;}
-.wx-chip.active,.wx-loc-btn.active{background:var(--cfa-navy);border-color:var(--cfa-navy);color:#fff;}
+.wx-chip.active,.wx-loc-btn.active{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
 .wx-chip .es{color:inherit;opacity:0.8;}
-.wx-chip.active .es{color:#fff;}
+.wx-chip.active .es{color:inherit;}
 .wx-dates{display:flex;flex-wrap:wrap;gap:10px;}
 .wx-dates label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px;font-size:12px;font-weight:600;color:var(--text-secondary);}
 .wx-dates input{padding:10px;border:1px solid var(--border);border-radius:12px;font:inherit;font-size:14px;color:var(--text-primary);}
@@ -2184,6 +2192,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .rn-hero.is-ok{background:#2E7D45;box-shadow:0 8px 22px rgba(46,125,69,.26);}
 .rn-hero-b{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .rn-hero small{align-self:flex-start;margin-bottom:4px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-family:var(--font-ui);font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.3;color:#FFFFFF;}
+.zr-hero small{white-space:nowrap;}
 .rn-hero small .es{letter-spacing:0;text-transform:none;font-family:var(--font-display);font-style:italic;font-weight:400;}
 .rn-hero-big{font-family:var(--font-display);font-size:31px;font-weight:700;line-height:1.08;letter-spacing:-.01em;color:#FFFFFF;overflow-wrap:anywhere;}
 .rn-hero.is-text .rn-hero-big{font-size:23px;line-height:1.18;letter-spacing:0;}
@@ -2554,6 +2563,7 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 /* 3. A zone: its list on a sheet, big rows to tick */
 /* The dim layer behind a picker sheet had a green line down its left edge: main.css has another .su-pick (a suggestion card) whose border it picked up. */
 .overlay.su-pick{border:0;border-radius:0;}
+@media (max-width:719px){ .overlay.su-pick{padding:0;} }   /* and its padding, which floated the sheet */
 .zr-sheet-prog{display:flex;align-items:center;gap:10px;margin:0 0 10px;}
 .zr-sheet-prog b{flex:none;font-family:var(--font-ui);font-size:13px;font-weight:800;color:var(--text-primary);}
 .zr-sheet .zr-owners{padding:0 0 10px;font-size:13.5px;}
@@ -3497,8 +3507,8 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .knp-day span{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary);}
 .knp-day b{font-family:var(--font-display);font-size:19px;font-weight:600;}
 .knp-day.is-today span{color:var(--cfa-red);}
-.knp-day.is-on{background:var(--cfa-navy);border-color:var(--cfa-navy);color:#F4F7FA;}
-.knp-day.is-on span{color:rgba(244,247,250,.8);}
+.knp-day.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.knp-day.is-on span{color:inherit;opacity:.8;}
 .knp-day-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:12px 14px;border-radius:var(--radius);background:var(--cfa-navy);color:#F4F7FA;}
 .knp-day-sum span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(244,247,250,.75);}
 .knp-day-sum b{font-family:var(--font-display);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;}
@@ -3575,6 +3585,12 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .so-place-in input{width:132px;min-height:44px;padding:6px 12px 6px 26px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff);color:var(--text-primary);font-family:var(--font-ui);font-size:18px;text-align:right;font-variant-numeric:tabular-nums;}
 .so-place-row.is-changed .so-place-in input{border-color:var(--cfa-navy);box-shadow:inset 0 0 0 1px var(--cfa-navy);}
 .so-place-sum{margin:4px 0 0;font-weight:700;font-size:15px;color:var(--cfa-navy);}
+/* The day in words over the device's own picker, as Points does (.acp-date). */
+.so-date{position:relative;display:grid;gap:2px;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);}
+.so-date span{font-size:12px;font-weight:600;color:var(--text-secondary);}
+.so-date b{font-size:16px;font-weight:600;color:var(--text-primary);}
+.so-date:focus-within{border-color:var(--cfa-navy);}
+.so-date input,.so-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;}
 .so-place .so-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
 .so-place .so-go .btn{width:auto;min-height:44px;}
 
@@ -4789,7 +4805,8 @@ body.locked-out #hdrWaste{display:none !important;}
   .zr-h .zr-h-ring{position:absolute;top:12px;right:12px;}
   /* The ring has the sky's right corner, so the time sits by the sun (Tim, Dec 15 2026: they were drawn over each other) */
   .zr-h:has(.zr-h-ring) .zr-h-sky{justify-content:flex-start;gap:10px;padding-right:60px;}
-  .zr-b-cell .zr-b-ring{--sz:22px;--w:4px;}
+  .zr-b-cell .zr-b-ring{--sz:22px;--w:4px;flex:none;overflow:visible;}
+  .zr-lb-link{margin-bottom:14px;}
   .zr-recent-row{grid-template-columns:minmax(0,1fr) 110px;}
 }
 @media (max-width:600px){

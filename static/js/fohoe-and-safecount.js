@@ -269,6 +269,9 @@ function scBillRow(inp){
   return {amount, val, bills: whole ? Math.round(bills) : null, whole};
 }
 
+// $1,962.00: a comma, never a minus beside "short".
+function scMoney(n){ return '$' + Math.abs(Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+
 function calcSafeCountTotal(){
   let total = 0;
   total += SC_TILLS;
@@ -285,19 +288,19 @@ function calcSafeCountTotal(){
     const sub = qty * val;
     total += sub;
     const subEl = inp.parentElement.querySelector('.denom-sub');
-    subEl.textContent = qty > 0 ? '$' + sub.toFixed(2) : '';
+    subEl.textContent = qty > 0 ? scMoney(sub) : '';
   });
   const coin = parseFloat(document.getElementById('safeCountCoin').value) || 0;
   total += coin;
-  document.getElementById('safeCountTotal').textContent = '$' + total.toFixed(2);
+  document.getElementById('safeCountTotal').textContent = scMoney(total);
   const variance = total - safeTarget;
   const varEl = document.getElementById('safeCountVarianceDisplay');
   if(Math.abs(variance) < 0.01){
-    varEl.textContent = `✓ Matches target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `Matches target (${scMoney(safeTarget)})`;
   } else if(variance > 0){
-    varEl.textContent = `$${variance.toFixed(2)} over target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `${scMoney(variance)} over target (${scMoney(safeTarget)})`;
   } else {
-    varEl.textContent = `$${Math.abs(variance).toFixed(2)} short of target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `${scMoney(variance)} short of target (${scMoney(safeTarget)})`;
   }
   return total;
 }
@@ -382,7 +385,7 @@ function renderSafeCountLog(){
   container.innerHTML = note + sorted.map(entry => {
     const variance = Number(entry.variance) || 0;
     const varClass = Math.abs(variance) < 0.01 ? 'balanced' : (variance > 0 ? 'over' : 'short');
-    const varText = Math.abs(variance) < 0.01 ? 'Balanced' : (variance > 0 ? `+$${variance.toFixed(2)} over` : `-$${Math.abs(variance).toFixed(2)} short`);
+    const varText = Math.abs(variance) < 0.01 ? 'Balanced' : `${scMoney(variance)} ${variance > 0 ? 'over' : 'short'}`;
     // One row a count, a tap for what it held (Tim, Dec 14 2026: "simplify the
     // team lead facing one"; the log was a long column of full cards).
     const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
@@ -390,11 +393,11 @@ function renderSafeCountLog(){
       <details class="safe-log-entry safe-log-row">
         <summary class="safe-log-top">
           <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml(day)}</span></span>
-          <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toFixed(2)}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
+          <span class="safe-log-sum"><span class="safe-log-total">${scMoney(entry.total)}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
         </summary>
         <div class="safe-log-meta">Counted by ${escapeHtml(entry.countedBy)}${entry.witness ? ' · Witnessed by ' + escapeHtml(entry.witness) : ''}</div>
-        ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> $${(Number(entry.tills) || 0).toFixed(2)}</div>` : ''}
-        ${entry.bills && Object.keys(entry.bills).length ? `<div class="safe-log-meta"><b>Bills:</b> ${Object.entries(entry.bills).sort((a, b) => a[0] - b[0]).map(([k,v])=>`$${escapeHtml(String(v))} in $${escapeHtml(k)}s`).join(', ')}</div>` : ''}
+        ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> ${scMoney(entry.tills)}</div>` : ''}
+        ${entry.bills && Object.keys(entry.bills).length ? `<div class="safe-log-meta"><b>Bills:</b> ${Object.entries(entry.bills).sort((a, b) => a[0] - b[0]).map(([k,v])=>`$${(Number(v) || 0).toLocaleString('en-US')} in $${escapeHtml(k)}s`).join(', ')}</div>` : ''}
         ${entry.coinRolls && Object.keys(entry.coinRolls).length ? `<div class="safe-log-meta"><b>Coin rolls:</b> ${Object.entries(entry.coinRolls).sort((a, b) => SC_ROLL_ORDER.indexOf(a[0]) - SC_ROLL_ORDER.indexOf(b[0])).map(([k,v])=>`${escapeHtml(v)} ${escapeHtml(k)}`).join(', ')}</div>` : ''}
         ${entry.notes ? `<div class="safe-log-meta"><b>Notes:</b> ${escapeHtml(entry.notes)}</div>` : ''}
       </details>

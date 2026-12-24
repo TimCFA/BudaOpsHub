@@ -52,10 +52,10 @@ const LAUNCH_FULL_ONLY_VIEWS = ['knownumbers', 'forecast', 'cem'];
 // until Nov 23 2026: off the hub for now, it wasn't being used (Tim).
 const LAUNCH_LISTS = [
   {view: 'zonereset', label: 'Zone Resets', sub: 'Reinicios'},
-  // Huddle (huddle.js; Tim, Nov 18 2026): the pre- and post-huddle, Team Leads and up.
-  {view: 'huddle', label: 'Huddle', sub: 'Reunión', leaders: true},
   // Timers (timers.js; Tim, Oct 28 2026): the counter tablet's task timers.
   {view: 'timers', label: 'Timers', sub: 'Temporizadores'},
+  // Huddle (huddle.js; Tim, Nov 18 2026): the pre- and post-huddle, Team Leads and up.
+  {view: 'huddle', label: 'Huddle', sub: 'Reunión', leaders: true},
   {view: 'foodsafety', label: 'Food Safety', sub: 'Seguridad'},
   {view: 'safecount', label: 'Safe Count', sub: 'Caja Fuerte'},
   // The Prep Board: a list for everyone since Dec 9 2026 (it was the full

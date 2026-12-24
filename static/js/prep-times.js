@@ -173,7 +173,7 @@ function ptRenderPage(){
   const overall = ptOverallBoard();
   const avg = ptItemAverages();
   const itemBoard = ptItemBoard(ptBoardItem);
-  const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  const medal = i => `${i + 1}.`;
   const overallHtml = overall.length
     ? `<ol class="pt-board">${overall.slice(0, 10).map((p, i) => `<li><span class="pt-rank">${medal(i)}</span><b>${escapeHtml(p.name)}</b><span class="pt-val">${p.speed >= 1 ? `${Math.round((p.speed - 1) * 100)}% faster${esHtml('N% faster', Math.round((p.speed - 1) * 100))}` : `${Math.round((1 - p.speed) * 100)}% slower${esHtml('N% slower', Math.round((1 - p.speed) * 100))}`}</span><span class="pt-n">${p.n} times${esHtml('N times', p.n)}</span></li>`).join('')}</ol>`
     : `<p class="pt-empty">Anyone with ${PT_MIN_FOR_OVERALL}+ times ${ptScope === 'week' ? 'this week' : ptScope === 'month' ? 'this month' : ''} shows up here.${esLine('Overall empty', PT_MIN_FOR_OVERALL, ptScope)}</p>`;
@@ -198,7 +198,7 @@ function ptRenderPage(){
         </details>` : ''}
     </section>`;
 
-  return `<p class="pb-subline">Time a batch of prep — the leaderboard compares time per item.${esLine('Prep times subline')}</p>${timers}${start}${boards}`;
+  return `<p class="pb-subline">Time a batch of prep: the leaderboard compares time per item.${esLine('Prep times subline')}</p>${timers}${start}${boards}`;
 }
 
 // Tick running clocks once a second (text only — no re-render).

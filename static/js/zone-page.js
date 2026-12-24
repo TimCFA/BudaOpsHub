@@ -399,7 +399,8 @@ function zrHistoryHtml(){
 
 // ----- 2. A handoff: its zones -----
 function zrHandoffHtml(h, nowMin){
-  const {title, time} = zrHandoffParts(h.dp.name);
+  const {title} = zrHandoffParts(h.dp.name);
+  const time = h.end < 1440 ? `${zrClock(h.start)} to ${zrClock(h.end)} ${h.end < 720 ? 'AM' : 'PM'}` : '';
   const {lead, setUp} = zrHandoffFacts(h);
   const leader = zrLeaderView();
   const label = [zrStateLabel(h, nowMin), time].filter(Boolean).join(' · ');
