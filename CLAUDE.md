@@ -1634,8 +1634,18 @@ way" takes a line the leader sees. Events under `changeFund/events/<id>`
 in Firebase, never a saved-state section. The log is a row a count, a tap
 for its bills and coin. Counted by starts as whoever is signed in by name, free
 to change (`scSuggestCountedBy`; Tim, Dec 23 2026); Witnessed by stays
-blank. English only. Tests: `tests/test_change_fund.py`,
-`tests/test_safe_order.py`, `tests/test_safe_counted_by.py`.
+blank. One screen on a phone (Tim, Dec 23 2026: "Can we condense the info on
+this screen? I don't like how much scrolling we always have to do"; of three
+mock-ups he picked A; project files, `safe-count-short/`;
+`static/css/safe-count.css`, prefix `scf`): before a count is picked, which
+count, the last three counts (the rest a tap away) and the ask; while
+counting on a phone, the form alone down to Submit with no scrolling: the
+four counts as one slim row, coin four across, bills three across, the tills
+said beside the total, the note behind "+ Add a note". A bigger screen keeps
+the log under the form. The change fund card is on top only while an order
+is on its way or was asked for, else one quiet line at the foot. English
+only. Tests: `tests/test_change_fund.py`, `tests/test_safe_order.py`,
+`tests/test_safe_counted_by.py`, `tests/test_safe_count_one_screen.py`.
 
 ## Accountability Points
 

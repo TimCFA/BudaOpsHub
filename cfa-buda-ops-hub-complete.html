@@ -40,6 +40,7 @@
 <link rel="stylesheet" href="/static/css/turnover-trend.css">
 <link rel="stylesheet" href="/static/css/tenure.css">
 <link rel="stylesheet" href="/static/css/pay-rate.css">
+<link rel="stylesheet" href="/static/css/safe-count.css">
 <link rel="stylesheet" href="/static/css/pea-history.css">
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/trial-path.css">
@@ -592,82 +593,55 @@
          ask for an emergency order (safe-order.js renderSafeOrderStatus, change-fund.js). The
          ordering itself is Admin → Change Fund. -->
     <div id="safeOrderStatusRoot"></div>
-    <div class="standup-card fohoe-card fohoe-green">
-      <h3>Daily Safe Count <span class="sub"><i>Conteo Diario de Caja Fuerte</i></span></h3>
-      <p style="font-size:12px;color:var(--text-secondary);margin:0 0 16px;">Pick which count you're doing</p>
-      <div class="day-picker sc-type-grid" id="safeCountEntryPicker"></div>
+    <!-- One screen on a phone (Tim, Dec 23 2026: "Can we condense the info on this screen? I don't
+         like how much scrolling we always have to do"; of three mock-ups he picked A). Before a count
+         is picked: which count, the last counts, the change fund ask. While counting: the form alone,
+         down to Submit, with no scrolling (safe-count.css, prefix scf). -->
+    <section class="scf-card" id="safeCountCard">
+      <div class="scf-head"><h3 id="safeCountEntryTitle">Which count?</h3><span id="safeCountDate"></span></div>
+      <div class="scf-types" id="safeCountEntryPicker" role="group" aria-label="Which count"></div>
 
-      <div id="safeCountFormWrap" style="display:none;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div class="safe-count-entry-title" id="safeCountEntryTitle"></div>
-          <button type="button" id="btnSafeCountChangeEntry" class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:11px;margin:0;">Change</button>
-        </div>
+      <div id="safeCountFormWrap" hidden>
         <form id="safeCountForm">
-        <input type="hidden" id="safeCountShift">
-        <div class="eoi-field">
-          <label>Date</label>
-          <input type="text" id="safeCountDate" readonly style="background:var(--cfa-light);color:var(--text-secondary);cursor:not-allowed;">
-        </div>
-        <div class="eoi-field">
-          <label>Counted By</label>
-          <input type="text" id="safeCountBy" required>
-        </div>
-        <div class="eoi-field">
-          <label>Witnessed By (optional)</label>
-          <input type="text" id="safeCountWitness">
-        </div>
-
-        <div class="eoi-field">
-          <label>Cashier Tills Total ($)</label>
-          <input type="text" id="safeCountTills" value="2,400.00" readonly aria-describedby="safeCountTillsNote" style="background:var(--cfa-light);color:var(--text-secondary);cursor:not-allowed;">
-          <p id="safeCountTillsNote" style="font-size:var(--fs-meta);color:var(--text-secondary);margin:4px 0 0;">The tills are always set to $2,400.</p>
-        </div>
-
-        <div class="gx-section-subtitle" style="margin:4px 0 10px;">Coin Rolls</div>
-        <div class="denom-grid" id="coinGrid">
-          <div class="denom-row"><label>Nickels</label><input type="number" min="0" class="coin-input" data-value="2"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>Dimes</label><input type="number" min="0" class="coin-input" data-value="5"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>Quarters</label><input type="number" min="0" class="coin-input" data-value="10"><span class="denom-sub"></span></div>
-        </div>
-        <p style="font-size:10px;color:var(--text-secondary);margin:-8px 0 12px;">Enter number of rolls — Nickels = $2/roll, Dimes = $5/roll, Quarters = $10/roll</p>
-
-        <div class="eoi-field">
-          <label>Other Loose Coin Total ($)</label>
-          <input type="number" min="0" step="0.01" id="safeCountCoin" value="0">
-        </div>
-
-        <div class="gx-section-subtitle" style="margin:16px 0 10px;">Bills</div>
-        <!-- Smallest bill first (Tim, Oct 21 2026). -->
-        <div class="denom-grid" id="denomGrid">
-          <div class="denom-row"><label>$1</label><input type="number" min="0" step="1" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="1" aria-label="Dollar total in $1 bills"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>$5</label><input type="number" min="0" step="5" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="5" aria-label="Dollar total in $5 bills"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>$10</label><input type="number" min="0" step="10" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="10" aria-label="Dollar total in $10 bills"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>$20</label><input type="number" min="0" step="20" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="20" aria-label="Dollar total in $20 bills"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>$50</label><input type="number" min="0" step="50" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="50" aria-label="Dollar total in $50 bills"><span class="denom-sub"></span></div>
-          <div class="denom-row"><label>$100</label><input type="number" min="0" step="100" inputmode="numeric" placeholder="$ total" class="denom-input" data-value="100" aria-label="Dollar total in $100 bills"><span class="denom-sub"></span></div>
-        </div>
-        <p style="font-size:10px;color:var(--text-secondary);margin:-8px 0 12px;">Enter the dollar amount in each bill, not the number of bills — seventeen $20s is 340.</p>
-
-        <div class="safe-total-banner">
-          <div class="safe-total-label">Total Counted</div>
-          <div class="safe-total-value" id="safeCountTotal">$0.00</div>
-          <div class="safe-total-target" id="safeCountVarianceDisplay"></div>
-        </div>
-
-        <div class="eoi-field">
-          <label>Notes / Discrepancy Explanation (optional)</label>
-          <textarea id="safeCountNotes"></textarea>
-        </div>
-
-        <button type="submit" class="standup-btn">Submit Safe Count</button>
+          <input type="hidden" id="safeCountShift">
+          <div class="scf-grid scf-who">
+            <div class="scf-cell"><label for="safeCountBy">Counted by</label><input type="text" id="safeCountBy" required></div>
+            <div class="scf-cell"><label for="safeCountWitness">Witnessed by</label><input type="text" id="safeCountWitness" placeholder="Optional"></div>
+          </div>
+          <div class="scf-label"><b>Coin</b><span>number of rolls</span></div>
+          <div class="scf-grid scf-coins" id="coinGrid">
+            <div class="scf-cell"><label for="scRollNickels">Nickels</label><span class="denom-sub"></span><input type="number" min="0" id="scRollNickels" step="1" inputmode="numeric" placeholder="0" class="coin-input" data-value="2" aria-label="Rolls of nickels"></div>
+            <div class="scf-cell"><label for="scRollDimes">Dimes</label><span class="denom-sub"></span><input type="number" min="0" id="scRollDimes" step="1" inputmode="numeric" placeholder="0" class="coin-input" data-value="5" aria-label="Rolls of dimes"></div>
+            <div class="scf-cell"><label for="scRollQuarters">Quarters</label><span class="denom-sub"></span><input type="number" min="0" id="scRollQuarters" step="1" inputmode="numeric" placeholder="0" class="coin-input" data-value="10" aria-label="Rolls of quarters"></div>
+            <div class="scf-cell"><label for="safeCountCoin">Loose $</label><input type="number" min="0" step="0.01" inputmode="decimal" id="safeCountCoin" placeholder="0.00" aria-label="Other loose coin, in dollars"></div>
+          </div>
+          <!-- Smallest bill first (Tim, Oct 21 2026). -->
+          <div class="scf-label"><b>Bills</b><span>dollars, not number of bills</span></div>
+          <div class="scf-grid scf-bills" id="denomGrid">
+            <div class="scf-cell"><label for="scBill1">$1</label><span class="denom-sub"></span><input type="number" min="0" id="scBill1" step="1" inputmode="numeric" placeholder="0" class="denom-input" data-value="1" aria-label="Dollar total in $1 bills"></div>
+            <div class="scf-cell"><label for="scBill5">$5</label><span class="denom-sub"></span><input type="number" min="0" id="scBill5" step="5" inputmode="numeric" placeholder="0" class="denom-input" data-value="5" aria-label="Dollar total in $5 bills"></div>
+            <div class="scf-cell"><label for="scBill10">$10</label><span class="denom-sub"></span><input type="number" min="0" id="scBill10" step="10" inputmode="numeric" placeholder="0" class="denom-input" data-value="10" aria-label="Dollar total in $10 bills"></div>
+            <div class="scf-cell"><label for="scBill20">$20</label><span class="denom-sub"></span><input type="number" min="0" id="scBill20" step="20" inputmode="numeric" placeholder="0" class="denom-input" data-value="20" aria-label="Dollar total in $20 bills"></div>
+            <div class="scf-cell"><label for="scBill50">$50</label><span class="denom-sub"></span><input type="number" min="0" id="scBill50" step="50" inputmode="numeric" placeholder="0" class="denom-input" data-value="50" aria-label="Dollar total in $50 bills"></div>
+            <div class="scf-cell"><label for="scBill100">$100</label><span class="denom-sub"></span><input type="number" min="0" id="scBill100" step="100" inputmode="numeric" placeholder="0" class="denom-input" data-value="100" aria-label="Dollar total in $100 bills"></div>
+          </div>
+          <div class="scf-total">
+            <div role="status"><b id="safeCountTotal">$0.00</b><span id="safeCountVarianceDisplay"></span><span id="safeCountTillsNote">$2,400 in tills included</span></div>
+            <button type="submit" class="scf-submit">Submit</button>
+          </div>
+          <div class="scf-note" id="safeCountNoteWrap" hidden><label for="safeCountNotes">Note, or what explains the difference</label><textarea id="safeCountNotes" rows="2"></textarea></div>
+          <div class="scf-foot">
+            <button type="button" class="scf-link" id="btnSafeCountNote" aria-controls="safeCountNoteWrap">+ Add a note</button>
+            <button type="button" class="scf-link" id="btnSafeCountChangeEntry">Back to last counts</button>
+          </div>
         </form>
       </div>
-    </div>
+    </section>
 
-    <div class="standup-card fohoe-card fohoe-red">
-      <h3>Safe Count Log <span class="sub"><i>Registro de Conteos</i></span></h3>
+    <section class="scf-card" id="safeCountLogCard">
+      <div class="scf-head"><h3>Last counts</h3></div>
       <div id="safeCountLogContainer"></div>
-    </div>
+    </section>
   </div>
 
   <!-- Prep Board View -->
