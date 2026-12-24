@@ -588,7 +588,7 @@ function sdStatusLine(){
 function sdStats(){
   const t = sdData.totals, sales = typeof snStats === 'function' ? snStats() : null;
   const out = [[`${sdHrs(t.minutes)} h`, 'scheduled', '']];
-  if(sales) out.push([sales.sales, 'forecast', ''], [sales.prod, 'a labour hour', sales.tone]);
+  if(sales) out.push([sales.sales, 'forecast', ''], [sales.prod, 'a labor hour', sales.tone]);
   else out.push([String(t.people), t.people === 1 ? 'person' : 'people', '']);
   return out;
 }

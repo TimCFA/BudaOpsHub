@@ -1084,7 +1084,7 @@ function ptMemoFormHtml(){
     <div class="acp-dates">${ptDateHtml('data-pt-mf', 'date', f.date, 'Date of the conversation')}${ptDateHtml('data-pt-mf', 'followUp', f.followUp, 'Follow-up', {empty: 'None set', clear: true})}</div>
     ${d.at === 75 ? `<h3 class="tr-eyebrow acp-sub-eyebrow">The suspension</h3><div class="acp-dates">${ptDateHtml('data-pt-mf', 'susStart', f.susStart, 'Suspension start', {empty: 'Pick the first day'})}${ptDateHtml('data-pt-mf', 'susEnd', f.susEnd, 'Suspension end', {empty: 'Pick the last day', min: f.susStart})}</div>` : ''}
     <h3 class="tr-eyebrow acp-sub-eyebrow">Leader${f.leader ? '' : ' <span class="tr-count is-bad">needed</span>'}</h3>
-    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Settings).</p>'}
+    ${leaders.length ? ptOptsHtml('data-pt-mf-pick', 'leader', leaders, f.leader) : '<p class="acp-empty">No leaders on the list yet (Manage → Team and sign-in).</p>'}
   </section>
   <section class="tr-card acp-form">
     <label class="tr-field"><span class="tr-eyebrow">What was discussed</span><textarea class="tr-note-in" rows="5" data-pt-mf="notes" placeholder="What the leader said, what the team member said, anything they raised that is getting in the way.">${escapeHtml(f.notes)}</textarea></label>
@@ -1140,7 +1140,7 @@ function ptAddPoints(typed, date, type, note){
   if(!pointsRecords[q][tm]) pointsRecords[q][tm] = {tm, tmName: name, events: []};
   const at = new Date().toISOString();
   const e = {id: `${tm}_${date}_${type}_${Date.now().toString(36)}`, tm, tmName: pointsRecords[q][tm].tmName, date, type, status: 'confirmed',
-    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ' — send home immediately and message HR' : ''),
+    detail: APS.TYPES[type].label + (['violence', 'harassment', 'theft'].includes(type) ? ': send home immediately and message HR' : ''),
     note: String(note || '').trim(), source: 'manual', createdAt: at, by: typeof getInitials === 'function' ? getInitials() : ''};
   pointsRecords[q][tm].events.push(e);
   return '';

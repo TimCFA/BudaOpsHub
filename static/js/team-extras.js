@@ -74,7 +74,7 @@ function apPerson(name){ return ((apData && apData.people) || []).find(p => hcKe
 // Team only: the button is on Our Team and /api/team/extras refuses anyone
 // else. Nothing private beyond what Our Team shows: no birthday, PIN, PTO,
 // points or notes.
-const AP_EXPORT_HEAD = ['Name', 'Job level', 'Level set in Our Team', 'Hub role', 'Hire date', 'Time with us'];
+const AP_EXPORT_HEAD = ['Name', 'Job level', 'Level set in Profiles', 'Hub role', 'Hire date', 'Time with us'];
 function apExportRows(people, profiles, hasLeft, since){
   const hire = {};
   (profiles || []).forEach(p => { if(p && p.name) hire[hcKey(p.name)] = p.hireDate || ''; });
@@ -159,7 +159,7 @@ function apPtoHtml(p){
       </div>
       ${t.allowance === 0 && !t.used ? `<small class="ap-sub">No PTO yet: it starts at Certified Team Member.</small>` : ''}
       ${t.basis ? `<small class="ap-sub">PTO goes with the highest certified level reached: ${escapeHtml(t.basis)}.</small>` : ''}
-      ${t.allowance === null ? `<small class="ap-sub">${p.level ? 'No hours set for their certified level yet: set them under PTO hours by level, at the top of Our Team.' : 'Set their level to give them PTO hours.'}</small>` : ''}
+      ${t.allowance === null ? `<small class="ap-sub">${p.level ? 'No hours set for their certified level yet: set them under PTO hours by level, at the top of Profiles → Team.' : 'Set their level to give them PTO hours.'}</small>` : ''}
       ${t.entries.length ? `<ul class="ap-list">${t.entries.map(e => `<li><span>${escapeHtml(apDay(e.date))}</span>${escapeHtml(e.note || 'PTO')}<b>${apHours(e.hours)}</b><button type="button" class="ap-x" data-ap-pto-del="${escapeHtml(e.id)}" aria-label="Remove this PTO">${AP_ICON_X}</button></li>`).join('')}</ul>` : ''}
       ${apPtoFormHtml(p.name)}
       <small class="ap-sub">Resets January 1; unused hours don’t carry over.</small></div>`;

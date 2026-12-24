@@ -277,7 +277,7 @@ async function peaHandleUpload(file){
     const res = await fetch(`${API_BASE}/api/pea/parse`, {method: 'POST', body: form});
     data = await res.json().catch(() => ({}));
     if(res.status === 403){
-      status.textContent = 'Manager sign-in expired — lock Manage, sign in again, and re-upload.';
+      status.textContent = 'Manager sign-in expired. Lock Manage, sign in again and re-upload.';
       return;
     }
     if(!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -288,7 +288,7 @@ async function peaHandleUpload(file){
 
   const result = peaApplyRatings(data, file.name);
   status.textContent = result.text;
-  showToast(result.added ? `${result.added} new PEA ratings saved` : 'No new ratings — all were already saved');
+  showToast(result.added ? `${result.added} new PEA ratings saved` : 'No new ratings: all were already saved');
   await saveState();
   renderPeaManage();
   renderDataUploads();
@@ -336,7 +336,7 @@ function peaApplyRatings(data, source){
 
   const range = covStart && covEnd ? ` (${peaFormatDate(covStart)} – ${peaFormatDate(covEnd, true)})` : '';
   const missing = PEA_AREAS.filter(a => !areas.includes(a));
-  const areaNote = missing.length && !(data.warnings || []).length ? ` This only covers ${areas.join(', ') || 'no known area'} — upload the ${missing.join(', ')} report for the same dates too.` : '';
+  const areaNote = missing.length && !(data.warnings || []).length ? ` This only covers ${areas.join(', ') || 'no known area'}. Upload the ${missing.join(', ')} report for the same dates too.` : '';
   const warnList = [...(data.warnings || []), areaNote.trim()].filter(Boolean);
   const warnings = warnList.length ? ` ⚠ ${warnList.join(' ')}` : '';
   return {read: incoming.length, added, text: `✓ ${incoming.length} ratings read${range} · ${added} new · ${incoming.length - added} already saved.${warnings}`};
@@ -366,11 +366,11 @@ async function peaLevelsetSync(auto){
     const res = await fetch(`${API_BASE}/api/pea/levelset-sync`, {method: 'POST'});
     const data = await res.json().catch(() => ({}));
     if(res.status === 403){
-      if(!auto) showToast('Manager sign-in expired — sign in again to sync');
+      if(!auto) showToast('Manager sign-in expired. Sign in again to sync.');
       return;
     }
     if(data.error === 'not_configured'){
-      peaSyncUnavailable = 'Levelset sync isn’t set up on the server yet — upload the PDF for now.';
+      peaSyncUnavailable = 'Levelset sync isn’t set up on the server yet. Upload the PDF for now.';
       if(!auto && status) status.textContent = peaSyncUnavailable;
       return;
     }
@@ -381,7 +381,7 @@ async function peaLevelsetSync(auto){
     if(!auto || result.added) showToast(result.added ? `${result.added} new PEA ratings from Levelset` : 'Levelset: no new ratings');
   }catch(err){
     if(status) status.textContent = `Levelset sync didn’t work: ${err.message}. The PDF upload still works.`;
-    if(!auto) showToast('Levelset sync didn’t work — see Data Uploads');
+    if(!auto) showToast('Levelset sync didn’t work. See Manage → Uploads.');
   }finally{
     peaSyncing = false;
     renderPeaManage();
@@ -790,7 +790,7 @@ function renderPeaNameMatching(){
     teamNamesLoad().then(n => { if(n) renderPeaNameMatching(); });
   }
   const roster = peaRosterNamesSeen().sort((a, b) => a.name.localeCompare(b.name));
-  if(!roster.length){ root.innerHTML = '<p class="pea-muted">No HotSchedules names yet — import a roster in Team & Scheduling.</p>'; return; }
+  if(!roster.length){ root.innerHTML = '<p class="pea-muted">No HotSchedules names yet. Import a roster in Manage → Uploads.</p>'; return; }
 
   const rows = roster.map(r => ({...r, info: peaMatchInfo(r.name, peaNames)}));
   const unmatched = rows.filter(r => !r.info.match && r.info.how !== 'none');
@@ -827,7 +827,7 @@ function renderPeaNameMatching(){
         ${noProfile.map(r => `<div class="pea-match-row"><div>${escapeHtml(r.name)} → <span class="pea-muted">not in Levelset yet</span></div><button type="button" class="btn btn-ghost pea-unlink" data-pea-unlink="${escapeHtml(r.name)}">Undo</button></div>`).join('')}
       </details>` : ''}
     ${auto.length ? `
-      <details class="pea-match-details"><summary>Matched automatically with a different spelling (${auto.length}) — check these</summary>
+      <details class="pea-match-details"><summary>Matched automatically with a different spelling (${auto.length}): check these</summary>
         ${auto.map(r => `<div class="pea-match-row"><div>${escapeHtml(r.name)} → <b>${escapeHtml(r.info.match)}</b></div></div>`).join('')}
       </details>` : ''}
     ${notOnRoster.length ? `
@@ -958,10 +958,10 @@ function renderPeaCoverage(){
   // The Levelset sync covers its last 90 days on its own; older gaps can
   // only be filled with a PDF for those dates.
   const sync = typeof peaLastSync === 'function' ? peaLastSync() : null;
-  const syncNote = sync && sync.rangeStart ? `<div class="pea-cov-note">Synced from Levelset ${new Date(sync.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})} — covers ${peaFormatDate(sync.rangeStart)} – ${peaFormatDate(sync.rangeEnd, true)} without uploads.${(sync.warnings || []).length ? ` <span class="pea-muted">⚠ ${escapeHtml(sync.warnings.join(' '))}</span>` : ''}</div>` : '';
+  const syncNote = sync && sync.rangeStart ? `<div class="pea-cov-note">Synced from Levelset ${new Date(sync.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}, covers ${peaFormatDate(sync.rangeStart)} – ${peaFormatDate(sync.rangeEnd, true)} without uploads.${(sync.warnings || []).length ? ` <span class="pea-muted">⚠ ${escapeHtml(sync.warnings.join(' '))}</span>` : ''}</div>` : '';
   const headline = inner.length
-    ? `<div class="pea-cov-head is-bad">⚠ ${inner.length} gap${inner.length === 1 ? '' : 's'} in your uploads — some dates have never been uploaded.</div>`
-    : `<div class="pea-cov-head is-good">✓ No gaps — uploads cover every day from ${peaFormatDate(firstCovered, true)} to ${lastCovered ? peaFormatDate(lastCovered, true) : 'today'}.</div>`;
+    ? `<div class="pea-cov-head is-bad">⚠ ${inner.length} gap${inner.length === 1 ? '' : 's'} in your uploads: some dates have never been uploaded.</div>`
+    : `<div class="pea-cov-head is-good">✓ No gaps: uploads cover every day from ${peaFormatDate(firstCovered, true)} to ${lastCovered ? peaFormatDate(lastCovered, true) : 'today'}.</div>`;
 
   root.innerHTML = `
     ${headline}
@@ -977,14 +977,14 @@ function renderPeaCoverage(){
     ${inner.length ? `
       <div class="pea-cov-list is-bad">
         <b>Missing uploads</b>
-        <ul>${inner.map(g => `<li>${peaRangeText(g.start, g.end)}${g.areas.length < PEA_AREAS.length ? ` — ${g.areas.join(', ')} missing (${PEA_AREAS.filter(a => !g.areas.includes(a)).join(', ')} uploaded)` : ''}</li>`).join('')}</ul>
+        <ul>${inner.map(g => `<li>${peaRangeText(g.start, g.end)}${g.areas.length < PEA_AREAS.length ? `: ${g.areas.join(', ')} missing (${PEA_AREAS.filter(a => !g.areas.includes(a)).join(', ')} uploaded)` : ''}</li>`).join('')}</ul>
         <span class="pea-muted">${sync ? 'These are older than the Levelset sync reaches (90 days). ' : ''}In Levelset, run the Positional Excellence Ratings report for these dates (FOH and BOH) and upload it. Ratings already saved are skipped.</span>
       </div>` : ''}
     ${quiet.length ? `
       <div class="pea-cov-list is-warn">
         <b>Uploaded, but few ratings</b>
-        <ul>${quiet.map(w => `<li>Week of ${peaFormatDate(w.start, true)} — ${w.count} rating${w.count === 1 ? '' : 's'}</li>`).join('')}</ul>
-        <span class="pea-muted">These weeks were uploaded — leaders just completed few PEAs then. Nothing to re-upload.</span>
+        <ul>${quiet.map(w => `<li>Week of ${peaFormatDate(w.start, true)}: ${w.count} rating${w.count === 1 ? '' : 's'}</li>`).join('')}</ul>
+        <span class="pea-muted">These weeks were uploaded: leaders just completed few PEAs then. Nothing to re-upload.</span>
       </div>` : ''}
     ${trailing && sinceDays !== null ? `<div class="pea-cov-note ${sinceDays > 45 ? 'is-warn' : ''}">Latest upload or sync covers through ${peaFormatDate(lastCovered, true)}${sinceDays > 0 ? ` (${sinceDays} day${sinceDays === 1 ? '' : 's'} ago)` : ''}.${sinceDays > 45 ? ' Upload a new report soon so this stretch doesn’t become a gap.' : ''}</div>` : ''}
   `;

@@ -106,7 +106,7 @@ function renderWasteMeters(){
     hdr.className = 'hdr-waste is-' + state.key;
     document.getElementById('hdrWasteAmt').textContent = short(total);
     document.getElementById('hdrWasteOf').textContent = ` of ${short(limit)}`;
-    hdr.title = `${money(total)} wasted today of the ${money(limit)} daily limit — tap for the Waste tab`;
+    hdr.title = `${money(total)} wasted today of the ${money(limit)} daily limit. Tap for Waste.`;
     fill(hdr.querySelector('.hw-tube'), '');
   }
 

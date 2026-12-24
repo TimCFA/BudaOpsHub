@@ -152,7 +152,7 @@ function renderUniformsView(){
   const open = uoOpenCount();
   root.innerHTML = `
     <div class="uo-head">
-      <h2 class="uo-title">Uniform Orders</h2>
+      <h2 class="uo-title">Uniform orders</h2>
       <div class="uo-panes" role="tablist" aria-label="Uniform orders">
         <button type="button" class="uo-pane-btn ${uoPane === 'new' ? 'active' : ''}" role="tab" aria-selected="${uoPane === 'new'}" data-uo-pane="new">New order</button>
         <button type="button" class="uo-pane-btn ${uoPane === 'orders' ? 'active' : ''}" role="tab" aria-selected="${uoPane === 'orders'}" data-uo-pane="orders">Orders${open ? ` <span class="uo-count">${open}</span>` : ''}</button>

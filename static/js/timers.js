@@ -575,9 +575,9 @@
           <input class="tm-input" type="number" min="5" data-tm-f="interval" data-i="${i}" value="${t.interval}">
           <input class="tm-input" type="number" min="0" data-tm-f="grace" data-i="${i}" value="${t.grace}">
           <button type="button" class="tm-x" data-tm-del="timers" data-i="${i}" aria-label="Remove ${h(t.name)}">×</button>
-          <div class="tm-swatches" role="radiogroup" aria-label="Colour for ${h(t.name)}">${COLOR_NAMES.map(k => `<button type="button" class="tm-sw${k === colorKey(t, i) ? ' on' : ''}" style="--sw:${COLORS[k]}" data-tm-color="${k}" data-i="${i}" role="radio" aria-checked="${k === colorKey(t, i)}" aria-label="${k}"></button>`).join('')}</div></div>`).join('')}
+          <div class="tm-swatches" role="radiogroup" aria-label="Color for ${h(t.name)}">${COLOR_NAMES.map(k => `<button type="button" class="tm-sw${k === colorKey(t, i) ? ' on' : ''}" style="--sw:${COLORS[k]}" data-tm-color="${k}" data-i="${i}" role="radio" aria-checked="${k === colorKey(t, i)}" aria-label="${k}"></button>`).join('')}</div></div>`).join('')}
         <button type="button" class="tm-btn ghost" data-tm-add="timers">Add a timer</button>
-        <p class="tm-note"><b>Colour</b> is the timer's ring on the tablet. <b>Every</b> is how often it has to be done. <b>Grace</b> is how long it can sit overdue before it's a miss.</p>
+        <p class="tm-note"><b>Color</b> is the timer's ring on the tablet. <b>Every</b> is how often it has to be done. <b>Grace</b> is how long it can sit overdue before it's a miss.</p>
       </section>
       <section class="tm-card"><h3>Counters</h3>
         ${c.counters.map((x, i) => `<div class="tm-set tm-set-c"><input class="tm-input" data-tm-c="name" data-i="${i}" value="${h(x.name)}" maxlength="30">

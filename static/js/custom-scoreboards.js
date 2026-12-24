@@ -10,7 +10,7 @@ function renderCustomScoreboards(){
   const container = document.getElementById('customScoreboardContainer');
   if(!container) return;
   if(scoreboardItems.length === 0){
-    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet — add one from Manage.</div>';
+    container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No custom scoreboards yet. Add one in Manage → Scoreboards.</div>';
     return;
   }
   container.innerHTML = scoreboardItems.map(item => `
@@ -55,7 +55,7 @@ function renderScoreboardManage(opening){
   if(!opening && list.contains(document.activeElement)) return;
   if(opening || !sbDraftDirty){ sbDraft = JSON.parse(JSON.stringify(scoreboardItems)); sbDraftDirty = false; }
   if(sbDraft.length === 0){
-    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet — add one below</div>';
+    list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);padding:16px;font-size:12px;">No scoreboards yet. Add one below.</div>';
     return;
   }
   list.innerHTML = sbDraft.map((item, i) => `
@@ -76,7 +76,7 @@ function renderScoreboardManage(opening){
           </div>
         `).join('')}
       </div>
-      <button data-sb-add-metric="${i}" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:10px;margin-top:4px;">+ Add Metric</button>
+      <button data-sb-add-metric="${i}" class="btn btn-secondary" style="width:auto;padding:6px 10px;font-size:10px;margin-top:4px;">+ Add a metric</button>
     </div>
   `).join('');
 }
@@ -132,7 +132,7 @@ document.getElementById('scoreboardManageList').addEventListener('click', async 
 });
 
 document.getElementById('btnAddScoreboardItem').addEventListener('click', ()=>{
-  sbDraft.push({icon: '', title: 'New Scoreboard', notes: '', metrics: []});
+  sbDraft.push({icon: '', title: 'New scoreboard', notes: '', metrics: []});
   sbDraftDirty = true;
   renderScoreboardManage();
   sbCommit();

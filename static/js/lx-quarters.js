@@ -116,7 +116,7 @@ function lxPastTableHtml(q){
     : rec ? 'Filled in from the uploads that cover it, and anything typed.' : 'Nothing saved for this quarter yet.';
   return `<p class="lxq-note">${escapeHtml(b.label)} (${escapeHtml(new Date(b.start + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'}))} – ${escapeHtml(new Date(b.end + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'}))}). ${head}${edit ? ' Type a value or pick a status to correct it.' : ''}</p>
     <div class="lxq-scroll"><table class="metrics-table lxq-past">
-      <thead><tr><th>Business Metrics</th><th>Standard</th><th>${escapeHtml(b.short)} Value</th><th>Status</th></tr></thead>
+      <thead><tr><th>Business metric</th><th>Standard</th><th>${escapeHtml(b.short)} value</th><th>Status</th></tr></thead>
       <tbody>${rows.map((m, i) => `
         <tr>
           <td class="metric-name">${escapeHtml(m.name)}${m.source && !m.typed ? `<small class="lxq-src">${escapeHtml(m.source)}</small>` : ''}${m.typed ? '<small class="lxq-src">Typed by a manager</small>' : ''}</td>
@@ -149,7 +149,7 @@ function lxYtdHtml(){
   }).join('');
   return `<p class="lxq-note">${escapeHtml(y)} so far, quarter by quarter. ${escapeHtml(lxQuarterBounds(now).short)} is live and still moving.</p>
     <div class="lxq-scroll"><table class="metrics-table lxq-ytd">
-      <thead><tr><th>Business Metrics</th>${qs.map(q => `<th>${escapeHtml(lxQuarterBounds(q).short)}${q === now ? ' <small>live</small>' : ''}</th>`).join('')}<th>Met</th></tr></thead>
+      <thead><tr><th>Business metric</th>${qs.map(q => `<th>${escapeHtml(lxQuarterBounds(q).short)}${q === now ? ' <small>live</small>' : ''}</th>`).join('')}<th>Met</th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
 }

@@ -115,7 +115,7 @@ function duOpenRoster(job){
   duRosterOpen = {i: job.i, file: job.file.name};
   duImportRoster(job.file, job.text);
   const r = duResults[job.i];
-  if(r && r.file === job.file.name) duResults[job.i] = {...r, state: 'waiting', action: null, text: 'Open for review: Confirm & Save to apply this week, or Skip to leave it out.'};
+  if(r && r.file === job.file.name) duResults[job.i] = {...r, state: 'waiting', action: null, text: 'Open for review: Confirm and save to apply this week, or Skip to leave it out.'};
 }
 function duRosterRow(i, file, state, text){
   if(duResults[i] && duResults[i].file === file) duResults[i] = {...duResults[i], state, text, action: null};

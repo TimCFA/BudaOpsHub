@@ -241,12 +241,12 @@ RULES = (
     # No rule reads the food handler permit (Tim, Dec 6 2026: "i dont want to see flags or notifications about
     # expired food handlers permits" on the builder). Permits are still kept and shown in Profiles.
     # What a week is built from (schedule_numbers.py; Tim, Dec 4 2026: "Build the numbers first"). The store's
-    # own builds hold every day to $92 of forecast sales a labour hour and aim the week at $98, counting the
+    # own builds hold every day to $92 of forecast sales a labor hour and aim the week at $98, counting the
     # hours set aside for senior leaders (Casey, Dec 2 2026: 160 to 180 a week, and it varies).
     {'id': 'prod', 'group': 'The numbers', 'label': 'Productivity', 'level': 'look', 'on': True,
-     'about': 'Forecast sales for each labour hour: the paid hours on the schedule plus the hours set aside for senior leaders, '
+     'about': 'Forecast sales for each labor hour: the paid hours on the schedule plus the hours set aside for senior leaders, '
               'a sixth of them a day. A day under the floor is flagged; the goal is what the week aims for.',
-     'vals': (_v('goal', 'Goal, a labour hour', 'money', 98), _v('floor', 'Floor, a labour hour', 'money', 92),
+     'vals': (_v('goal', 'Goal, a labor hour', 'money', 98), _v('floor', 'Floor, a labor hour', 'money', 92),
               _v('senior', 'Senior leaders, a week', 'hours', 160, top=400))},
     {'id': 'sales_need', 'group': 'The numbers', 'label': 'People for the sales', 'level': 'note', 'on': True,
      'about': 'Where the forecast calls for more people than the fewest the floor allows: one more person for each '

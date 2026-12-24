@@ -485,7 +485,7 @@ function createWeeklyImportPreviewModal(){
         <div class="rv-days" id="weeklyImportDayTabs" role="tablist"></div>
         <div id="weeklyImportUnrecognizedWarning" class="rv-note" style="display:none;"></div>
         <div id="weeklyImportDayContent" class="rv-day-body"></div>
-        <button id="btnConfirmWeeklyImport" class="btn btn-primary">Confirm & Save Whole Week</button>
+        <button id="btnConfirmWeeklyImport" class="btn btn-primary">Confirm and save the week</button>
         <button id="btnCancelWeeklyImport" class="btn btn-ghost">Skip this week (don’t apply)</button>
         <button id="btnSkipAllWeeklyImport" class="btn btn-ghost" hidden></button>
       </div>
@@ -625,7 +625,7 @@ function showWeeklyImportPreview(){
   const rangeLabel = weekDays.length ? `${weekDays[0].label} – ${weekDays[weekDays.length-1].label}` : '';
   document.getElementById('weeklyImportWeekLabel').textContent = weeklyImportFileStart
     ? `Applying to: ${rangeLabel} (dates from ${/^HotSchedules_Sync_/.test(weeklyImportPendingFile || '') ? 'HotSchedules' : weeklyRosterStartFromFileName(weeklyImportPendingFile) ? 'the file name' : 'the file'})`
-    : `Applying to: ${weeklyImportOffset === 0 ? 'This Week' : 'Next Week'} (${rangeLabel}) — the file name has no dates`;
+    : `Applying to: ${weeklyImportOffset === 0 ? 'This Week' : 'Next Week'} (${rangeLabel}): the file name has no dates`;
   // No dates in the file name: let the leader pick the week here.
   let weekPick = document.getElementById('weeklyImportWeekPick');
   if(!weekPick){

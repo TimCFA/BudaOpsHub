@@ -44,7 +44,7 @@ function renderSafeCountVarianceCard(){
       <div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg this week vs $${lastWeekAvg.toFixed(2)} last week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced this week</div>
     `;
   } else if(thisWeekAvg !== null){
-    html += `<div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg variance this week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced — not enough history yet for a week-over-week comparison</div>`;
+    html += `<div class="oi-stat-sub">$${thisWeekAvg.toFixed(2)} avg variance this week · ${balancedCount(thisWeekCounts)}/${thisWeekCounts.length} balanced. Not enough history yet for a week-over-week comparison</div>`;
   } else {
     html += `<div class="oi-stat-sub">No safe counts logged this week yet.</div>`;
   }
@@ -82,7 +82,7 @@ function renderZoneResetTrendCard(){
       <div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg this week vs ${Math.round(lastWeekAvg)}% last week</div>
     `;
   } else if(thisWeekAvg !== null){
-    html += `<div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg completion this week — not enough history yet for a week-over-week comparison</div>`;
+    html += `<div class="oi-stat-sub">${Math.round(thisWeekAvg)}% avg completion this week. Not enough history yet for a week-over-week comparison</div>`;
   } else {
     html += `<div class="oi-stat-sub">No Zone Reset checklists completed yet this week.</div>`;
   }

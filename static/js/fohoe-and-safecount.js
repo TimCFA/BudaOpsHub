@@ -67,7 +67,7 @@ function renderOEWalkthroughCard(){
     oeBtn.textContent = '✓ Completed Today';
     oeBtn.disabled = true;
   } else {
-    oeBtn.textContent = 'Mark Complete';
+    oeBtn.textContent = 'Mark complete';
     oeBtn.disabled = overall < 100;
   }
 }
@@ -145,12 +145,13 @@ document.getElementById('btnMarkFOHOEDone').addEventListener('click', async ()=>
 
 // ===== DAILY SAFE COUNT =====
 const SAFE_COUNT_ENTRY_TYPES = ['Opening Count', 'Transition Count', 'Closing Count', 'Additional Count'];
+const scTypeName = t => String(t || '').replace(/ Count$/, ' count');   // saved with a capital C
 const SAFE_COUNT_TYPE_ICONS = {'Opening Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M4.2 4.2l2.1 2.1"/><path d="M17.7 17.7l2.1 2.1"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.2 19.8l2.1-2.1"/><path d="M17.7 6.3l2.1-2.1"/></svg>', 'Transition Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>', 'Closing Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>', 'Additional Count': '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'};
 let currentSafeCountEntryType = '';
 
 function renderSafeCountEntryPicker(){
   const picker = document.getElementById('safeCountEntryPicker');
-  picker.innerHTML = SAFE_COUNT_ENTRY_TYPES.map(type => `<div class="day-pill ${type === currentSafeCountEntryType ? 'active' : ''}" data-type="${type}"><span class="sc-ic" aria-hidden="true">${SAFE_COUNT_TYPE_ICONS[type] || ''}</span><span>${type}</span></div>`).join('');
+  picker.innerHTML = SAFE_COUNT_ENTRY_TYPES.map(type => `<div class="day-pill ${type === currentSafeCountEntryType ? 'active' : ''}" data-type="${type}"><span class="sc-ic" aria-hidden="true">${SAFE_COUNT_TYPE_ICONS[type] || ''}</span><span>${scTypeName(type)}</span></div>`).join('');
   picker.querySelectorAll('.day-pill').forEach(pill=>{
     pill.addEventListener('click', ()=>{
       currentSafeCountEntryType = pill.dataset.type;
@@ -389,7 +390,7 @@ function renderSafeCountLog(){
     return `
       <details class="safe-log-entry safe-log-row">
         <summary class="safe-log-top">
-          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml(day)}</span></span>
+          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(scTypeName(entry.shift))}</span><span class="safe-log-date">${escapeHtml(day)}</span></span>
           <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toFixed(2)}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
         </summary>
         <div class="safe-log-meta">Counted by ${escapeHtml(entry.countedBy)}${entry.witness ? ' · Witnessed by ' + escapeHtml(entry.witness) : ''}</div>

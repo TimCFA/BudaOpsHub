@@ -187,7 +187,7 @@ function developShift(section, date, dp, dpIndex){
     let score = 0;
     const stalled = suStalledPositions(p.peaName, section);
     if(stalled.length){ score += 3; reasons.push(`stalled on ${stalled.map(s => `${s.pos} (${s.n} ratings)`).join(', ')}`); }
-    if(cert.missing.length && cert.missing.length <= 2){ score += 2; reasons.push(`${cert.green} of ${cert.rated} rated green — close to all green`); }
+    if(cert.missing.length && cert.missing.length <= 2){ score += 2; reasons.push(`${cert.green} of ${cert.rated} rated green, close to all green`); }
     const last = suLastPositionalRating(p.person, section);
     if(!last){ score += 2; reasons.push('no position ratings yet'); }
     else {
@@ -238,7 +238,7 @@ function developShift(section, date, dp, dpIndex){
     }
     const tm = people.find(x => x.name !== pick.name && crushingIn(x) && !SU_LEADER_ROLES.includes(x.role));
     if(tm) return {name: tm.name, kind: `Crushing It on ${t.pos} · no Trainer on shift`};
-    if(teamLeads[0]) return {name: teamLeads[0].name, kind: 'Team Lead — only if their zone can spare them'};
+    if(teamLeads[0]) return {name: teamLeads[0].name, kind: 'Team Lead, only if their zone can spare them'};
     return null;
   };
 
@@ -298,9 +298,9 @@ function renderSetupDevelop(section, date, dp, dpIndex){
   const time = new Date(res.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
   const notes = [];
   if(!r.hasPea) notes.push('Upload PEA ratings (Manage → Levelset) to get development picks.');
-  if(!r.trainers.length) notes.push('No Trainer on shift this daypart — pair with a Crushing It team member, or keep development light.');
-  if(r.unmatched.length) notes.push(`No PEA match for ${r.unmatched.map(escapeHtml).join(', ')} — link names in Manage → Levelset → Name Matching.`);
-  notes.push('Tenure isn’t factored in yet — it needs hire dates from the employee list upload.');
+  if(!r.trainers.length) notes.push('No Trainer on shift this daypart. Pair with a Crushing It team member, or keep development light.');
+  if(r.unmatched.length) notes.push(`No PEA match for ${r.unmatched.map(escapeHtml).join(', ')}. Link names in Manage → Levelset → Name matching.`);
+  notes.push('Tenure isn’t factored in yet: it needs hire dates.');
   return `
     <div class="su-develop">
       <div class="su-develop-bar">${toggle}</div>
@@ -309,7 +309,7 @@ function renderSetupDevelop(section, date, dp, dpIndex){
           <span class="su-eval-title">Develop this shift <span class="su-eval-time">· ${time} · ${r.dayType.type === 'game' ? 'Game' : 'Practice'} Day · ${r.onShift} on shift · room for ${r.room}</span></span>
           <button type="button" class="su-eval-btn small" data-su-develop="${dpAttr}" data-su-dpindex="${dpIndex}">Refresh</button>
         </div>
-        ${stale ? '<div class="su-eval-stale">The roster, set up or day type changed — press Refresh.</div>' : ''}
+        ${stale ? '<div class="su-eval-stale">The roster, set up or day type changed. Press Refresh.</div>' : ''}
         ${r.picks.length ? `<ol class="su-picks">${r.picks.map(suPickHtml).join('')}</ol>`
           : `<div class="su-eval-note">${r.room ? 'Nobody on shift needs a development focus right now.' : `No room to develop this daypart (${r.dayType.type === 'game' ? 'Game Day' : 'Practice Day'}, ${r.onShift} on shift${r.trainers.length ? '' : ', no Trainer'}).`}</div>`}
         ${r.more.length ? `<div class="su-more"><span class="su-muted">${r.room ? 'Next up if there’s room' : 'Top candidates if a moment opens up'}:</span> ${r.more.map(m => `<b>${escapeHtml(m.name)}</b>${m.target ? ` (${escapeHtml(m.target.pos)})` : ''}`).join(', ')}</div>` : ''}

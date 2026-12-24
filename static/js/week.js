@@ -178,7 +178,7 @@
     if(r.day) return `${dayShort(r.day)}, ${String(r.daypart).replace(/\s*\(.*\)$/, '')}`;
     return '';
   }
-  const STATUS = {pending: 'Waiting', accepted: 'Accepted', declined: 'Declined', cancelled: 'Cancelled', lost: 'Slot was taken'};
+  const STATUS = {pending: 'Waiting', accepted: 'Accepted', declined: 'Declined', cancelled: 'Canceled', lost: 'Slot was taken'};
   function reqLine(r, forDirector){
     const t = typeOf(r.type), when = whenOf(r);
     return `<div class="dw-req is-${h(r.status)}">
@@ -372,7 +372,7 @@
     const answer = t.closest('[data-dw-answer]');
     if(answer){ S.sheet = {answer: {id: answer.dataset.id, action: answer.dataset.dwAnswer}, note: '', when: '', error: ''}; drawSheet(true); return; }
     const cancel = t.closest('[data-dw-cancel]');
-    if(cancel){ if((await hubConfirm({title: 'Cancel this request?', ok: 'Cancel request', cancel: 'Keep it', danger: true}))) act(() => api('POST', `/api/week/requests/${encodeURIComponent(cancel.dataset.dwCancel)}/cancel`, {}), 'Request cancelled.'); return; }
+    if(cancel){ if((await hubConfirm({title: 'Cancel this request?', ok: 'Cancel request', cancel: 'Keep it', danger: true}))) act(() => api('POST', `/api/week/requests/${encodeURIComponent(cancel.dataset.dwCancel)}/cancel`, {}), 'Request canceled.'); return; }
     if(t.closest('[data-dw-connect]')){
       const id = (document.getElementById('dwCalId') || {}).value || '';
       act(() => api('PUT', '/api/week/calendar', {calendarId: id.trim()}), 'Calendar connected.');

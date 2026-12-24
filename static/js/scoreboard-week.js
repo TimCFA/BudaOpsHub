@@ -185,7 +185,7 @@ function sbwMeasuresHtml(){
   const weeks = sbwData.weeks.slice(-6);
   return `<section class="tr-card"><h3 class="tr-eyebrow">Lead measures <span class="tr-count">the hub keeps these itself</span></h3>
     <div class="sbw-tiles">${sbwData.measures.map(k => sbwTile(k, weeks)).join('')}</div>
-    <p class="sbw-foot">The big number is this week so far. The bars are the last six weeks, this one coloured.</p>
+    <p class="sbw-foot">The big number is this week so far. The bars are the last six weeks, this one colored.</p>
   </section>`;
 }
 

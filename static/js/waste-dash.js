@@ -135,7 +135,7 @@ function renderWasteDashboard(){
   root.innerHTML = `
     <div class="wp-k wd-eyebrow">For directors</div>
     <div class="standup-card wd-card">
-      <h3>Waste Summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
+      <h3>Waste summary <span class="wd-h-total">${wdMoney(shown)}</span></h3>
       <div class="wd-period">${escapeHtml(wdPeriodText(range))}<span class="wd-spacer"></span><button type="button" class="wd-pill" data-wd-export>Export CSV</button></div>
       <div class="wd-sumtop">
         <input type="search" class="wd-search" data-wd-q placeholder="Search items or categories" value="${escapeHtml(wdQuery)}" autocomplete="off" aria-label="Search">

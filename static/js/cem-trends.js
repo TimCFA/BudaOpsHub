@@ -660,7 +660,7 @@ function ctRenderInsightsTab(){
   if(sotu){
     html += `
       <div class="ct-insight-block ct-sotu">
-        <h3>State of the Union — ${escapeHtml(sotu.focusLabel)}</h3>
+        <h3>State of the Union: ${escapeHtml(sotu.focusLabel)}</h3>
         ${cemInsightScope !== 'month' ? `<p class="ct-hint" style="margin-top:-4px;">Latest month in ${escapeHtml(scopeDesc)}. Concerns, strengths and drivers below are pooled across that range.</p>` : ''}
         <p class="ct-sotu-headline">
           OSAT is ${sotu.osatComparison ? sotu.osatComparison.value + '%' : '—'}

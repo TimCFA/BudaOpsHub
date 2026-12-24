@@ -249,7 +249,7 @@ async function saveOnce(){
     stateNoteBuild(result.build);
     outboxWrite(outboxPending());
   }
-  setSyncStatus(result ? 'Synced' : 'Saved locally — sync failed', result ? 'ok' : 'error');
+  setSyncStatus(result ? 'Synced' : 'Saved on this device, sync failed', result ? 'ok' : 'error');
   // The server saved everything except manager-only fields (products, team,
   // targets, hub content) because there's no manager session. Harmless for
   // team members; if Manage is open, the manager's sign-in has expired and
@@ -257,7 +257,7 @@ async function saveOnce(){
   if(result && result.managerFieldsIgnored && document.getElementById('manageContent').style.display === 'block'){
     document.getElementById('manageContent').style.display = 'none';
     document.getElementById('pinGate').style.display = 'block';
-    showToast('Manager sign-in expired — sign in again and redo your Manage changes');
+    showToast('Manager sign-in expired. Sign in again and redo your Manage changes.');
   }
   return !!result;
 }
@@ -977,7 +977,7 @@ async function stateReloadNow(){
     try{ await saveState(); }catch(e){ /* saveState retries on its own */ }
   }
   if(!stateEverythingSaved()){
-    showToast('Still saving — try again in a moment');
+    showToast('Still saving. Try again in a moment.');
     return;
   }
   location.reload();

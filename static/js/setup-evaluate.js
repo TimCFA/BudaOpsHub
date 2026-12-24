@@ -84,7 +84,7 @@ function evaluateSetup(section, date, dpName){
     risks.push({name: e.name, text: `in Captain slot ${e.slot} — ${e.tier === 'notyet' ? `Not Yet on ${e.position} (${e.cell.avg.toFixed(2)})` : `no ${e.positions.join('/')} rating`}`});
   });
   entries.filter(e => e.captain && e.peaName && !SU_LEADER_ROLES.includes(strength[e.peaName].role)).forEach(e=>{
-    risks.push({name: e.name, text: `in Captain slot ${e.slot} is a ${strength[e.peaName].role || 'team member'} — Captain slots are for Team Leads and Trainers`});
+    risks.push({name: e.name, text: `in Captain slot ${e.slot} is a ${strength[e.peaName].role || 'team member'}. Captain slots are for Team Leads and Trainers`});
   });
   entries.filter(e => e.tier === 'notyet').forEach(e=>{
     const support = entries.some(o => o !== e && o.position === e.position && o.tier === 'crushing');
@@ -105,7 +105,7 @@ function evaluateSetup(section, date, dpName){
   }));
   slipping.filter(x => !x.e.captain).forEach(({e, tr})=>{
     const coach = peaCoachText(e.peaName, e.position);
-    development.push({name: e.name, tier: e.tier, text: `slipping on ${e.position} (${tr.from.toFixed(2)} → ${tr.to.toFixed(2)})${coach ? ` — coach on ${coach}` : ''}`});
+    development.push({name: e.name, tier: e.tier, text: `slipping on ${e.position} (${tr.from.toFixed(2)} → ${tr.to.toFixed(2)})${coach ? `, coach on ${coach}` : ''}`});
   });
 
   // Rating due
@@ -147,7 +147,7 @@ function evaluateSetup(section, date, dpName){
       }
       return historyDays >= SU_ROTATION_DAYS ? {pos, days: Infinity, text: pos} : null;
     }).filter(Boolean).sort((a, b) => b.days - a.days || a.pos.localeCompare(b.pos));
-    if(overdue.length) rotation.push({name: e.name, text: `— not on ${overdue.map(o => o.text).join(', ')} in 2+ weeks`});
+    if(overdue.length) rotation.push({name: e.name, text: `hasn’t been on ${overdue.map(o => o.text).join(', ')} in 2+ weeks`});
 
     // Same position for most recent shifts (a shift = one date + daypart).
     const shifts = {};
@@ -160,7 +160,7 @@ function evaluateSetup(section, date, dpName){
     if(recent.length >= SU_STREAK_SAME){
       placedNow.forEach(pos=>{
         const same = recent.filter(s => s.has(pos)).length;
-        if(same >= SU_STREAK_SAME) rotation.push({name: e.name, text: `on ${pos} again — ${same} of the last ${recent.length} recorded shifts`});
+        if(same >= SU_STREAK_SAME) rotation.push({name: e.name, text: `on ${pos} again, ${same} of the last ${recent.length} recorded shifts`});
       });
     }
   });
@@ -184,11 +184,11 @@ function evaluateSetup(section, date, dpName){
       const first = suTimingFor(timing, names[0]);
       if(last && last.leaves !== null){
         const pr = suPairFor(timing, last.name);
-        const cover = pr && !placedLo.has(pr.in.toLowerCase()) ? ` — hand it to ${pr.in} (arrives ${suClock(pr.arrives)})` : ' — nobody is arriving to take it; plan who covers';
+        const cover = pr && !placedLo.has(pr.in.toLowerCase()) ? `. Hand it to ${pr.in} (arrives ${suClock(pr.arrives)})` : '. Nobody is arriving to take it; plan who covers';
         risks.push({name: slot, text: `goes vacant at ${suClock(last.leaves)} when ${last.name} leaves${cover}`});
       }
       if(names.length > 1 && first && last && first !== last && first.leaves !== null && last.arrives !== null && last.arrives > first.leaves + 5){
-        coverage.push({name: slot, text: `is open ${suClock(first.leaves)}–${suClock(last.arrives)} between ${first.name} and ${last.name} — someone nearby covers`});
+        coverage.push({name: slot, text: `is open ${suClock(first.leaves)}–${suClock(last.arrives)} between ${first.name} and ${last.name}: someone nearby covers`});
       }
       if(first && first.arrives !== null){
         const text = `is empty until ${suClock(first.arrives)} (${first.name} arrives then)`;
@@ -196,9 +196,9 @@ function evaluateSetup(section, date, dpName){
       }
     });
     timing.pairs.forEach(pr=>{
-      if(!placedLo.has(pr.out.toLowerCase()) && !placedLo.has(pr.in.toLowerCase())) coverage.push({name: `${pr.out} → ${pr.in}`, text: `can share one spot — switch @ ${suClock(pr.at)}`});
+      if(!placedLo.has(pr.out.toLowerCase()) && !placedLo.has(pr.in.toLowerCase())) coverage.push({name: `${pr.out} → ${pr.in}`, text: `can share one spot, switch at ${suClock(pr.at)}`});
     });
-    timing.arrivals.filter(p => !placedLo.has(p.name.toLowerCase())).forEach(p => coverage.push({name: p.name, text: `arrives ${suClock(p.arrives)} — not placed yet`}));
+    timing.arrivals.filter(p => !placedLo.has(p.name.toLowerCase())).forEach(p => coverage.push({name: p.name, text: `arrives ${suClock(p.arrives)}, not placed yet`}));
 
     // Outside time: once per person per outside slot, their part of it.
     entries.forEach(e=>{
@@ -213,8 +213,8 @@ function evaluateSetup(section, date, dpName){
       }
       const run = suOutsideRun(section, date, e.name, dpName, from, to);
       const where = run.touching.length ? ` (with ${run.touching.map(suShortDaypart).join(', ')})` : '';
-      if(run.minutes > SU_OUTSIDE_LIMIT_MIN) risks.push({name: e.name, text: `is outside ${(run.minutes / 60).toFixed(1)} hours in a row${where} — keep iPOS/OMD under 3.5 hours; rotate inside`});
-      else if(run.touching.length) rotation.push({name: e.name, text: `is outside again after ${run.touching.map(suShortDaypart).join(', ')} — rotate inside if you can`});
+      if(run.minutes > SU_OUTSIDE_LIMIT_MIN) risks.push({name: e.name, text: `is outside ${(run.minutes / 60).toFixed(1)} hours in a row${where}: keep iPOS/OMD under 3.5 hours; rotate inside`});
+      else if(run.touching.length) rotation.push({name: e.name, text: `is outside again after ${run.touching.map(suShortDaypart).join(', ')}. Rotate inside if you can`});
     });
   }
 
@@ -278,7 +278,7 @@ function renderSetupEvaluation(section, date, dp){
         <span class="su-eval-title">Evaluation <span class="su-eval-time">· ${time}</span></span>
         <button type="button" class="su-eval-btn small" data-su-evaluate="${dpAttr}">Re-evaluate</button>
       </div>
-      ${stale ? '<div class="su-eval-stale">Set up changed since this evaluation — press Re-evaluate.</div>' : ''}
+      ${stale ? '<div class="su-eval-stale">Set up changed since this evaluation. Press Re-evaluate.</div>' : ''}
       ${chips ? `<div class="su-eval-chips">${chips}</div>` : ''}
       ${suEvalListHtml('Risk', SU_EVAL_ICONS.risk, 'is-risk', r.risks)}
       ${suEvalListHtml('Shift changes', SU_EVAL_ICONS.clock, 'is-due', r.coverage || [])}

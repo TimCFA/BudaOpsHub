@@ -406,7 +406,7 @@ function renderPosOptionList(eligible, filterText){
   if(!filtered.length && !others.length){
     const empty = q ? 'No one by that name on today’s roster' : 'Nobody on the roster is free for this daypart';
     html += `<div class="pos-option-empty">${empty}${esLine(empty)}</div>`;
-    if(q) html += `<div class="pos-option-empty pos-option-hint">Add them with Add Team Member under the roster.${esLine('Add them with Add Team Member under the roster.')}</div>`;
+    if(q) html += `<div class="pos-option-empty pos-option-hint">Add them with Add a team member, under the roster.${esLine('Add them with Add a team member, under the roster.')}</div>`;
   } else if(!filtered.length){
     const empty = q ? 'No one by that name free for this daypart' : 'Nobody on the roster is free for this daypart';
     html += `<div class="pos-option-empty">${empty}${esLine(empty)}</div>`;
@@ -639,7 +639,7 @@ window.openVacancyModal = function(key, pos, daypart){
 
   const isFlagged = !!posVacancyFlags[key];
   document.getElementById('btnResolveNoSplit').style.display = isFlagged ? 'block' : 'none';
-  const flagLabel = isFlagged ? 'Keep Flagged (Still Looking)' : 'Flag Only — Find Coverage Later';
+  const flagLabel = isFlagged ? 'Keep flagged (still looking)' : 'Flag only, find coverage later';
   document.getElementById('btnFlagOnly').innerHTML = `${flagLabel}${esLine(flagLabel)}`;
 
   const dayName = document.getElementById('daySelect').value;

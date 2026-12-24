@@ -357,7 +357,7 @@ function tpRatersHtml(){
         <p class="dir-note">${R.over ? 'The quarter is closed.' : `${ldPlural(R.weeksLeft, 'week')} left`} · ${R.people} ${R.people === 1 ? 'person' : 'people'} and ${ldPlural(R.positions, 'position')} rated this quarter · ${R.done} of ${R.raters.length} at the goal${R.leader ? ` · leading: ${escapeHtml(ldShort(R.leader.name))} with ${R.leader.points} pts` : ''}</p>
       </div>
       ${R.raters.length || (dirs && R.directors.length) ? tpRaterChipsHtml(R) : ''}
-      ${on ? tpRaterRoleHtml(R, on) : `${R.raters.length ? `<div class="tp-board">${R.raters.map(r => tpRaterRow(r, R)).join('')}</div>` : '<p class="dir-empty">No raters yet. Sync Levelset in Manage → Levelset, or list the leaders in Manage → Team list.</p>'}
+      ${on ? tpRaterRoleHtml(R, on) : `${R.raters.length ? `<div class="tp-board">${R.raters.map(r => tpRaterRow(r, R)).join('')}</div>` : '<p class="dir-empty">No raters yet. Sync Levelset in Manage → Levelset, or list the leaders in Manage → Team and sign-in.</p>'}
       ${dirs && R.directors.length ? `<h4 class="ld-month">Directors</h4><div class="tp-board is-dir">${R.directors.map(r => tpRaterRow(r, R)).join('')}</div>` : ''}`}
     </section>`;
 }
@@ -604,7 +604,7 @@ function tpLsCardInner(peaName, cards){
   if(!tpDirector){
     return head + `<p class="dir-empty">${tpDirectorPinSet
       ? 'The notes leaders write on a PEA in Levelset show here for directors. Sign in with the director PIN to see them.'
-      : 'The notes leaders write on a PEA in Levelset can show here for directors. Set a director PIN in Manage → Team list first.'}</p>`;
+      : 'The notes leaders write on a PEA in Levelset can show here for directors. Set a director PIN in Manage → Team and sign-in first.'}</p>`;
   }
   const got = tpLs[dirKey(peaName)];
   if(!got) setTimeout(() => tpLoadLevelsetNotes(peaName));

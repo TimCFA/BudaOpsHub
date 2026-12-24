@@ -177,7 +177,7 @@ function renderTXScoreboard(){
 
   const celebContainer = document.getElementById('txCelebrationContainer');
   if(txData.celebrations.length === 0){
-    celebContainer.innerHTML = '<div class="celeb-empty">No celebrations this month — check back soon!</div>';
+    celebContainer.innerHTML = '<div class="celeb-empty">No celebrations this month.</div>';
   } else {
     celebContainer.innerHTML = txData.celebrations.map(celeb => {
       const isBirthday = String(celeb.type).toLowerCase() === 'birthday';   // older saves have 'Birthday'

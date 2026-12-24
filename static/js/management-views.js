@@ -39,9 +39,9 @@ function renderLXScoreboard(){
   const headerHtml = `
     <thead>
       <tr>
-        <th>Business Metrics</th>
+        <th>Business metric</th>
         <th>Standard</th>
-        <th>Current Value</th>
+        <th>Current value</th>
         <th>Status</th>
       </tr>
     </thead>
@@ -79,7 +79,7 @@ function renderLXManage(){
   const pillarsManageList = document.getElementById('pillarsManageList');
   const field = (id, label, val) => `<div class="lx-field"><label for="${id}">${label}</label><textarea id="${id}">${escapeHtml(val || '')}</textarea></div>`;
   pillarsManageList.innerHTML = `<div class="lx-pillars">
-    <h4 class="lx-h4">How We Build Momentum — pillars</h4>
+    <h4 class="lx-h4">How we build momentum: the pillars</h4>
     ${lxPillars.map((p, idx) => {
       const open = lxOpenPillar === idx;
       return `<div class="lx-pillar ${open ? 'is-open' : ''}">
@@ -100,9 +100,9 @@ function renderLXManage(){
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <input type="text" id="metric-val-${idx}" value="${escapeHtml(m.value)}" placeholder="Current value" style="flex:1;min-width:100px;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
         <select id="metric-rating-${idx}" style="padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;">
-          <option value="1" ${m.rating === 1 ? 'selected' : ''}>1 - Below Standard</option>
-          <option value="2" ${m.rating === 2 ? 'selected' : ''}>2 - Meets Standard</option>
-          <option value="3" ${m.rating === 3 ? 'selected' : ''}>3 - Exceeding Standard</option>
+          <option value="1" ${m.rating === 1 ? 'selected' : ''}>1 - Below standard</option>
+          <option value="2" ${m.rating === 2 ? 'selected' : ''}>2 - Meets standard</option>
+          <option value="3" ${m.rating === 3 ? 'selected' : ''}>3 - Exceeding standard</option>
         </select>
       </div>
     </div>
@@ -116,10 +116,10 @@ function renderLXManage(){
     el.classList.add('gx-auto');
     el.title = title;
     const notes = {
-      dt: 'Automatic from the chain ranking upload — the status follows the Top 100 standard.',
-      fs: 'Follows the Food Safety score in Guest Obsession — type it there. The status follows the standard of 1: a 1 meets it, higher is Below.',
-      osat: `Automatic from the latest CEM month in Data Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
-      prod: `Automatic from the Productivity report in Data Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
+      dt: 'Automatic from the chain ranking upload. The status follows the Top 100 standard.',
+      fs: 'Follows the Food Safety score in Guest Obsession: type it there. The status follows the standard of 1: a 1 meets it, higher is Below.',
+      osat: `Automatic from the latest CEM month in Uploads, ${title.replace(/^From the CEM upload: /, '')}: OSAT against the top 5% in the same export. At or above the top 5% meets it.`,
+      prod: `Automatic from the Productivity report in Uploads: sales per labor hour, every weekday together${title.match(/\((.*)\)$/) ? ', ' + title.match(/\((.*)\)$/)[1] : ''}. At or over the standard meets it.`
     };
     el.parentElement.insertAdjacentHTML('afterend', `<div class="lx-link-note">${escapeHtml(notes[kind] || title)}</div>`);
   });
@@ -175,7 +175,7 @@ function gxMarkCemFields(){
   const summary = typeof rpGxSummaryHtml === 'function' ? rpGxSummaryHtml() : '';
   list.insertAdjacentHTML('afterbegin', gxTilesHtml());
   list.insertAdjacentHTML('afterbegin', `<div class="gx-source-note">
-    ${src ? `<b>Automatic from CEM — ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (the tiles below) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (the tiles below) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
+    ${src ? `<b>Automatic from CEM, ${escapeHtml(src.label)}</b> and the Analytics Hub uploads: ${n} fields (the tiles below) update with each upload in Uploads.` : n ? `<b>Automatic from uploads:</b> ${n} fields (the tiles below) update with each upload in Uploads. Upload a CEM report too and satisfaction, taste, temperature, service and cleanliness fill in on their own.` : '<b>Upload a CEM report in Uploads</b> and satisfaction, taste, temperature, service and cleanliness fill in on their own.'}
     ${summary}
     <br>Still typed in: ${typed.join(', ')}.
   </div>`);
@@ -194,19 +194,19 @@ function renderGXManage(){
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">WIG: $12M Revenue</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD Sales $</label>
+          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD sales $</label>
           <input type="text" id="gx-mtd-sales" value="${escapeHtml(gxData.wig.mtdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD % Change</label>
+          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">MTD % change</label>
           <input type="text" id="gx-mtd-change" value="${escapeHtml(gxData.wig.mtdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD Sales $</label>
+          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD sales $</label>
           <input type="text" id="gx-ytd-sales" value="${escapeHtml(gxData.wig.ytdSales.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD % Change</label>
+          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">YTD % change</label>
           <input type="text" id="gx-ytd-change" value="${escapeHtml(gxData.wig.ytdSalesChange.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
       </div>
@@ -234,7 +234,7 @@ function renderGXManage(){
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Guest Satisfaction</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div>
-          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">% Highly Satisfied</label>
+          <label style="display:block;font-size:9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:2px;font-weight:600;">% highly satisfied</label>
           <input type="text" id="gx-satisfaction" value="${escapeHtml(gxData.satisfaction.highlySatisfied.value)}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:11px;">
         </div>
         <div>
@@ -328,25 +328,25 @@ function renderTXManage(){
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Upcoming Talent Events</div>
       <div id="txEventsManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXEvent" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Event</button>
+      <button id="btnAddTXEvent" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add event</button>
     </div>
 
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Trainers in Trial</div>
       <div id="txTrialManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXTrial" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Trainer</button>
+      <button id="btnAddTXTrial" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add a trainer</button>
     </div>
 
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Competitive for Certification</div>
       <div id="txCertManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXCert" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Person</button>
+      <button id="btnAddTXCert" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add a person</button>
     </div>
 
     <div style="background:var(--cfa-light);border:1px solid var(--border);border-radius:var(--radius);padding:14px;">
       <div style="font-weight:600;font-size:12px;color:var(--text-primary);margin-bottom:10px;">Celebrations This Month</div>
       <div id="txCelebManageList" style="display:grid;gap:8px;margin-bottom:12px;"></div>
-      <button id="btnAddTXCeleb" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add Celebration</button>
+      <button id="btnAddTXCeleb" class="btn btn-secondary" style="width:auto;padding:8px 12px;font-size:11px;">+ Add a celebration</button>
     </div>
   `;
 

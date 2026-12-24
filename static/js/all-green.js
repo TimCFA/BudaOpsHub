@@ -93,7 +93,7 @@ function agTrendHtml(trend, rows){
   if(!trend.some(t => t.green)){
     // Nothing to chart yet: say so, and how close people are.
     const oneAway = rows.filter(r => !r.cert.allGreen && r.cert.missing.length === 1).length;
-    return `<p class="ag-trend-none">No one on today's team has been all green in the last ${AG_WEEKS} weeks${oneAway ? ` — <b>${oneAway} ${oneAway === 1 ? 'is' : 'are'} one position away</b>` : ''}. A week-by-week chart appears here once someone gets there.</p>`;
+    return `<p class="ag-trend-none">No one on today's team has been all green in the last ${AG_WEEKS} weeks${oneAway ? `, <b>${oneAway} ${oneAway === 1 ? 'is' : 'are'} one position away</b>` : ''}. A week-by-week chart appears here once someone gets there.</p>`;
   }
   const max = Math.max(1, ...trend.map(t => t.green));
   const H = 96;
@@ -129,7 +129,7 @@ function renderAllGreenTracker(){
   const root = document.getElementById('allGreenRoot');
   if(!root) return;
   if(!peaRatings.rows.length){
-    root.innerHTML = '<p class="pea-muted">Upload PEA ratings in Data Uploads to track who is all green.</p>';
+    root.innerHTML = '<p class="pea-muted">Upload PEA ratings in Manage → Uploads to track who is all green.</p>';
     return;
   }
   const snap = agSnapshot();
@@ -166,7 +166,7 @@ function renderAllGreenTracker(){
       <div><div class="ag-hero-num">${green}<span> of ${rows.length}</span></div><div class="pea-muted">team members all green</div></div>
       <div class="ag-hero-split"><span><b>FOH</b> ${foh.green} of ${foh.total}</span><span><b>BOH</b> ${boh.green} of ${boh.total}</span></div>
     </div>
-    <p class="pea-muted pea-note">All green = Crushing It (2.75+) in every position they've been rated in on their side, the same rule as Levelset — ready for certification or already certified. A position never rated doesn't count against anyone; the count after each name is how many of the side's positions are rated. ${fromRoster ? 'Counts the team members on the current HotSchedules rosters' : `No rosters imported, so this counts everyone rated in the last ${AG_FALLBACK_DAYS} days`}; Trainers and Team Leads aren't counted.</p>
+    <p class="pea-muted pea-note">All green = Crushing It (2.75+) in every position they've been rated in on their side, the same rule as Levelset: ready for certification or already certified. A position never rated doesn't count against anyone; the count after each name is how many of the side's positions are rated. ${fromRoster ? 'Counts the team members on the current HotSchedules rosters' : `No rosters imported, so this counts everyone rated in the last ${AG_FALLBACK_DAYS} days`}; Trainers and Team Leads aren't counted.</p>
     ${agTrendHtml(trend, rows)}
     ${unmatched.length ? `<p class="ag-warn">${unmatched.length} roster name${unmatched.length === 1 ? ' isn’t' : 's aren’t'} matched to Levelset, so ${unmatched.length === 1 ? 'isn’t' : 'aren’t'} counted: ${escapeHtml(unmatched.slice(0, 6).join(', '))}${unmatched.length > 6 ? '…' : ''}. See Name Matching below.</p>` : ''}
     <div class="week-toggle pea-view-toggle">

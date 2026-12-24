@@ -42,7 +42,7 @@ class TeamExportTest(unittest.TestCase):
             {'name': 'Gone Person', 'role': 'member', 'level': 'member', 'levelSet': False},
         ], profiles=[{'name': 'Riley  Sample', 'hireDate': '2024-05-01'}], left=['Gone Person'])
         self.assertEqual(got['rows'], [
-            ['Name', 'Job level', 'Level set in Our Team', 'Hub role', 'Hire date', 'Time with us'],
+            ['Name', 'Job level', 'Level set in Profiles', 'Hub role', 'Hire date', 'Time with us'],
             ['avery Example', 'Team Member', 'No', 'Team Member', '', ''],
             ['Casey Director', 'Certified Director', 'Yes', 'Director', '', ''],
             ['Riley Sample', 'Certified Trainer', 'Yes', 'Trainer', '2024-05-01', 'since 2024-05-01'],

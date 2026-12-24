@@ -104,7 +104,7 @@ function suPeaTodo(section, date, dp){
       if(!cell){ score += 3; reasons.push('never rated here'); }
       else if(age < PEA_TODO_RECENT_DAYS) return;
       else if(age >= PEA_TODO_STALE_DAYS){ score += 1.5 + Math.min(age / 60, 1); reasons.push(`last rated ${age} days ago`); }
-      else if(cell.tier.key !== 'crushing' && age >= 14){ score += 1; reasons.push(`${cell.tier.label} ${cell.avg.toFixed(2)} — re-rate to see progress`); }
+      else if(cell.tier.key !== 'crushing' && age >= 14){ score += 1; reasons.push(`${cell.tier.label} ${cell.avg.toFixed(2)}, re-rate to see progress`); }
       else return;
       if(!cert.allGreen && cert.missing.includes(pos)){
         const left = cert.missing.length;

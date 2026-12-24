@@ -534,14 +534,14 @@ function suGamePlanHtml(section, date, dp, dpIndex, m){
 
   const needed = m.tiles.filter(x => x.needed);
   const openText = needed.length
-    ? `${needed.slice(0, 3).map(x => `${x.slot} (#${x.rank})`).join(', ')}${needed.length > 3 ? ` +${needed.length - 3}` : ''}${m.unplaced.length ? ` — ${m.unplaced.slice(0, 3).map(suDisplayName).join(', ')} ${m.unplaced.length === 1 ? 'is' : 'are'} on shift, not placed` : ''}`
+    ? `${needed.slice(0, 3).map(x => `${x.slot} (#${x.rank})`).join(', ')}${needed.length > 3 ? ` +${needed.length - 3}` : ''}${m.unplaced.length ? `: ${m.unplaced.slice(0, 3).map(suDisplayName).join(', ')} ${m.unplaced.length === 1 ? 'is' : 'are'} on shift, not placed` : ''}`
     : m.unplaced.length ? `All priority spots filled · not placed: ${m.unplaced.slice(0, 4).map(suDisplayName).join(', ')}` : m.headcount ? 'Every priority spot is filled.' : 'No roster for this daypart yet.';
 
   return `
     <section class="su-plan" aria-label="Game plan">
       <div class="su-plan-head">
         <h2>Game plan${esHtml('Game plan')}</h2>
-        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader — tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + ' — tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}${esLine(t.type === 'game' ? 'Game Day' : 'Practice Day')}</button>
+        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader. Tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + '. Tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}${esLine(t.type === 'game' ? 'Game Day' : 'Practice Day')}</button>
       </div>
       <div class="su-plan-facts">${facts.map(escapeHtml).join(' · ')}</div>
       ${suStrengthHtml(m)}
@@ -630,7 +630,7 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
   // What to coach in the position they're working now.
   const coachOn = peaName ? t.positions.map(pos => ({pos, w: peaWeakest(peaName, pos)})).filter(x => x.w) : [];
   const coachNote = coachOn.map(x => `<p class="su-coach-on">Coach on <b>${escapeHtml(x.w.label)}</b> at ${escapeHtml(x.pos)} <span>· ${x.w.avg.toFixed(1)} over the last ${x.w.n} rating${x.w.n === 1 ? '' : 's'}</span></p>`).join('');
-  const devNote = pick ? `<div class="su-note is-dev"><b>★ Develop today.</b> ${escapeHtml(pick.reasons.join('; '))}${pick.pair ? ` — pair with ${escapeHtml(pick.pair.name)}` : ''}${pick.peaDue && pick.target ? `, then complete a ${escapeHtml(pick.target.pos)} PEA` : ''}.</div>` : '';
+  const devNote = pick ? `<div class="su-note is-dev"><b>★ Develop today.</b> ${escapeHtml(pick.reasons.join('; '))}${pick.pair ? `. Pair with ${escapeHtml(pick.pair.name)}` : ''}${pick.peaDue && pick.target ? `, then complete a ${escapeHtml(pick.target.pos)} PEA` : ''}.</div>` : '';
 
   let fallBehind = '';
   if(row){
@@ -646,7 +646,7 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
         <button type="button" class="${stepIn ? 'su-btn-dark' : 'su-btn-line'}" data-su-swap="${escapeHtml(s.name)}" data-su-swap-kind="${stepIn ? 'in' : 'trade'}" data-su-swap-slot="${escapeHtml(slot)}" data-su-swap-out="${escapeHtml(name)}">${stepIn ? 'Swap in' : 'Trade'}${esLine(stepIn ? 'Swap in' : 'Trade')}</button></div>`;
     }).join('');
     fallBehind = `<h3 class="su-sheet-sub">If ${escapeHtml(first)} falls behind${esHtml('If NAME falls behind', first)}</h3>
-      ${suSheet && suSheet.confirm ? suSwapConfirmHtml(suSheet.confirm) : `<div class="su-pb">${coach}${swaps || `<div class="su-pb-row"><span class="su-pb-k">Swap</span><span class="su-pb-v"><span>No one else on shift is Crushing It on ${escapeHtml(posLabel)} — coach only</span></span></div>`}</div>`}`;
+      ${suSheet && suSheet.confirm ? suSwapConfirmHtml(suSheet.confirm) : `<div class="su-pb">${coach}${swaps || `<div class="su-pb-row"><span class="su-pb-k">Swap</span><span class="su-pb-v"><span>No one else on shift is Crushing It on ${escapeHtml(posLabel)}: coach only</span></span></div>`}</div>`}`;
   } else if(!t.positions.length){
     fallBehind = '<div class="su-note">This spot isn’t a Levelset position, so there’s no coach or swap suggestion.</div>';
   }

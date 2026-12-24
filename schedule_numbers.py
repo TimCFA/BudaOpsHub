@@ -240,7 +240,7 @@ def work(shifts, monday, rules, saved, days15):
         room = round(sales / floor * 60 - paid - senior_day) if sales is not None and floor > 0 else None
         if prod is not None and prod < floor:
             flags.append({'rule': 'prod', 'name': '', 'date': d, 'side': '', 'title': f"{sa.day_name(d)} · the day",
-                          'text': f"{money(prod)} a labour hour with the senior leaders’ hours. "
+                          'text': f"{money(prod)} a labor hour with the senior leaders’ hours. "
                                   f"{-room / 60:.1f} h more than the ${floor:g} floor allows.",
                           'tag': f'Under ${floor:g}'})
         out_days[d] = {'sales': sales, 'forecast': forecast, 'hand': hand, 'lastYear': last_year, 'paid': paid,

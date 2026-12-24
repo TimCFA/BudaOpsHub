@@ -491,8 +491,8 @@ def parse_report_file(data, name):
         if not pdfs:
             raise ReportParseError(f'{name}: no PDF inside.')
         if len(pdfs) > MAX_PDFS_PER_ZIP:
-            raise ReportParseError(f'{name}: more than {MAX_PDFS_PER_ZIP} PDFs inside — upload fewer at a time.')
+            raise ReportParseError(f'{name}: more than {MAX_PDFS_PER_ZIP} PDFs inside. Upload fewer at a time.')
         if sum(i.file_size for i in pdfs) > MAX_UNZIPPED_BYTES:
-            raise ReportParseError(f'{name}: too large once unzipped — upload the reports one at a time.')
+            raise ReportParseError(f'{name}: too large once unzipped. Upload the reports one at a time.')
         return [_parse_pdf(zf.read(i), i.filename.rsplit('/', 1)[-1]) for i in pdfs]
     return [_parse_pdf(data, name)]

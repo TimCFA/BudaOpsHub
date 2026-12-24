@@ -351,11 +351,11 @@ function pbComputeSuggestion(day){
   let suggested = null, reason = '', reasonEs = '';
   if(ratio >= PB_WASTE_RATIO_HIGH){
     suggested = Math.max(0, current - 5);
-    reason = 'Waste is running about ' + Math.round(ratio*100) + '% of what you sold — consider trimming the buffer.';
+    reason = 'Waste is running about ' + Math.round(ratio*100) + '% of what you sold. Consider trimming the buffer.';
     reasonEs = esText('Waste high reason', Math.round(ratio*100));
   } else if(ratio <= PB_WASTE_RATIO_LOW && current < 15){
     suggested = Math.min(100, current + 5);
-    reason = 'Waste is very low (about ' + Math.round(ratio*100) + '%) — if you’re running short, a slightly higher buffer may help.';
+    reason = 'Waste is very low (about ' + Math.round(ratio*100) + '%). If you’re running short, a slightly higher buffer may help.';
     reasonEs = esText('Waste low reason', Math.round(ratio*100));
   }
   if(suggested === null || suggested === current) return null;
@@ -807,7 +807,7 @@ function pbRenderBuildTo(){
   const basisEs = f.n === 0 ? esText('no data yet') : esText('N weekdays on record', f.n, esWeekday(f.weekday, f.n !== 1));
   let html = `<p class="pb-subline">${pbFormatDate(pbCurrentDate, {year: true})} · ${basisText} · ${f.bufferPct}% buffer${esLine('Build-to subline', esDate(pbCurrentDate), basisEs, f.bufferPct)}</p>`;
   if(f.stats.length === 0){
-    return html + `<div class="pb-empty-day">No sold counts on file for ${plural} yet — switch to Sold Counts to add some.${esLine('No sold counts for', esWeekday(f.weekday, true))}</div>`;
+    return html + `<div class="pb-empty-day">No sold counts on file for ${plural} yet. Switch to Sold Counts to add some.${esLine('No sold counts for', esWeekday(f.weekday, true))}</div>`;
   }
   let note;
   if(f.seasonal){
@@ -815,7 +815,7 @@ function pbRenderBuildTo(){
   } else if(f.usingDated){
     note = `Based on the last ${f.n} ${f.n === 1 ? f.weekday : plural}, newest weighted most. <b>Seasonal adjustment</b> starts once there are sold counts from around ${pbFormatDate(f.lyTarget, {year: true})} (same time last year).`;
   } else {
-    note = `Based on a plain average of ${plural} on file — these entries have no dates yet. Give them dates on Sold Counts to weight recent weeks.`;
+    note = `Based on a plain average of ${plural} on file: these entries have no dates yet. Give them dates on Sold Counts to weight recent weeks.`;
   }
   const noteEs = f.seasonal ? esText('Seasonal note', esWeekday(f.weekday, true), esDate(f.lyTarget))
     : f.usingDated ? esText('Dated note', f.n, esWeekday(f.weekday, f.n !== 1), esDate(f.lyTarget))
@@ -886,7 +886,7 @@ function pbRenderEntryCards(list, removeAttr, kind){
     const isNew = pbJustAdded.has(entry.id);
     const title = entry.date
       ? escapeHtml(pbFormatDate(entry.date, {year: true}))
-      : `<span class="pb-undated">Undated${esHtml('Undated')}${entry.label ? ' — ' + escapeHtml(entry.label) : ''}</span>`;
+      : `<span class="pb-undated">Undated${esHtml('Undated')}${entry.label ? ' · ' + escapeHtml(entry.label) : ''}</span>`;
     const dateFix = entry.date || !removeAttr ? '' : `
       <div class="pb-date-fix">
         <label>Set the date for this entry${esHtml('Set the date for this entry')}</label>
@@ -926,7 +926,7 @@ function pbDateFieldHtml(attr, question, kind){
         <button type="button" class="pb-step-btn" data-pb-step-date="${kind}" data-delta="1" aria-label="Next day" ${iso >= today ? 'disabled' : ''}>Next day →${esLine('Next day →')}</button>
         <span class="pb-date-weekday" data-pb-weekday-for="${attr}">${pbWeekdayOf(iso)}</span>
       </div>
-      <div class="pb-field-hint">Stays on this date after each upload — tap Next day to move on. Files with a date column use each row's own date.${esLine('Date field hint')}</div>
+      <div class="pb-field-hint">Stays on this date after each upload. Tap Next day to move on. Files with a date column use each row's own date.${esLine('Date field hint')}</div>
     </div>`;
 }
 
@@ -964,7 +964,7 @@ function pbRenderWaste(){
   const list = pbWasteEntries();
   let html = pbHistorySubline(list, 'waste day');
   html += `<div class="pb-panel"><div class="pb-panel-body pb-waste-note">
-    <b>Waste comes from the Waste tab.</b> Cold-side items logged there (salads, wraps, fruit cups, parfaits) show here by day and feed the build-to numbers, buffer suggestions and Insights. To fix an entry, use the Waste Summary on the Scoreboard tab.
+    <b>Waste comes from the Waste tab.</b> Cold-side items logged there (salads, wraps, fruit cups, parfaits) show here by day and feed the build-to numbers, buffer suggestions and Insights. To fix an entry, use the Waste summary in Scoreboards → Waste.
     ${esLine('Prep waste note')}
   </div></div>`;
   html += pbRenderEntryCards(list, null, 'waste');
@@ -973,7 +973,7 @@ function pbRenderWaste(){
 
 function pbRenderBuffers(){
   let html = `<p class="pb-subline">Per-day prep buffers · applied on top of the average sold${esLine('Buffers subline')}</p>`;
-  html += `<p class="pb-buffers-intro">Each day builds to its own buffer on top of the average sold count. Saturday defaults to 0% since sales are less predictable to over-build for; every other day defaults to 10%. Once a day has at least 3 waste-log entries, a suggested adjustment shows up here and on the Build-To Sheet — nothing changes automatically until you tap Apply.${esLine('Buffers intro')}</p>`;
+  html += `<p class="pb-buffers-intro">Each day builds to its own buffer on top of the average sold count. Saturday defaults to 0% since sales are less predictable to over-build for; every other day defaults to 10%. Once a day has at least 3 waste-log entries, a suggested adjustment shows up here and on the Build-To Sheet. Nothing changes automatically until you tap Apply.${esLine('Buffers intro')}</p>`;
   html += '<div class="pb-buffer-table">';
   PB_DAYS.forEach(day => {
     const current = prepBuffers[day] != null ? prepBuffers[day] : 10;
@@ -990,7 +990,7 @@ function pbRenderBuffers(){
         <div class="pb-preset-chips">
           ${[0,5,10,15,20].map(val => `<button class="pb-preset-chip ${current===val?'active':''}" data-pb-buffer-set="${day}" data-value="${val}">${val}%</button>`).join('')}
         </div>
-        ${showSuggest ? `<div class="pb-bd-suggest"><span>suggest ${s.suggested}% — ${s.reason}${esLine('suggest N%', s.suggested, s.reasonEs)}</span><button data-pb-apply-suggestion="${day}" data-suggested="${s.suggested}">Apply${esLine('Apply')}</button></div>` : ''}
+        ${showSuggest ? `<div class="pb-bd-suggest"><span>suggest ${s.suggested}%. ${s.reason}${esLine('suggest N%', s.suggested, s.reasonEs)}</span><button data-pb-apply-suggestion="${day}" data-suggested="${s.suggested}">Apply${esLine('Apply')}</button></div>` : ''}
       </div>
     `;
   });
@@ -1071,7 +1071,7 @@ function pbRenderInsights(){
     </div>
   `;
   if(stockoutEventsIsEmpty()){
-    html += `<div class="pb-empty-day">No stockouts logged yet — add one above when an item runs out mid-shift.${esLine('No stockouts logged yet')}</div>`;
+    html += `<div class="pb-empty-day">No stockouts logged yet. Add one above when an item runs out mid-shift.${esLine('No stockouts logged yet')}</div>`;
   } else {
     const byItem = {};
     prepStockoutEvents.forEach(ev => { (byItem[ev.item] = byItem[ev.item] || []).push(ev); });
@@ -1129,7 +1129,7 @@ function renderPrepBoard(){
 
   let html = `
     <div class="pb-header-row"><h2 class="pb-title">🥗 Prep Board${esLine('Prep Board')}</h2></div>
-    <p class="pb-subtitle">Cold-side build-to numbers — salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
+    <p class="pb-subtitle">Cold-side build-to numbers: salads, wraps, fruit cups, parfaits${esLine('Prep subtitle')}</p>
     <nav class="pb-pages">
       ${pages.map(p => `<button class="pb-page-btn ${pbCurrentPage===p.id?'active':''}" data-pb-set-page="${p.id}">${p.label}${esLine(p.label)}</button>`).join('')}
     </nav>
@@ -1204,9 +1204,9 @@ async function pbFinishAdd(kind, result, skipped){
 function pbAddPasted(kind){
   const iso = pbPanelDate(kind);
   if(!iso){ pbFeedback(kind, 'Pick the date this data is from.'); return; }
-  if(pbWeekdayOf(iso) === 'Sunday'){ pbFeedback(kind, 'That date is a Sunday — the store is closed. Double-check the date.'); return; }
+  if(pbWeekdayOf(iso) === 'Sunday'){ pbFeedback(kind, 'That date is a Sunday, and the store is closed. Double-check the date.'); return; }
   const { counts, skipped } = pbParsePaste(document.querySelector(PB_KIND[kind].paste).value);
-  if(Object.keys(counts).length === 0){ pbFeedback(kind, 'Nothing added — check that the pasted text has item names and counts separated by tabs.'); return; }
+  if(Object.keys(counts).length === 0){ pbFeedback(kind, 'Nothing added. Check that the pasted text has item names and counts separated by tabs.'); return; }
   const result = pbAddDatedEntries(PB_KIND[kind].list(), { [iso]: counts }, 'manual');
   pbFinishAdd(kind, result, skipped);
 }
@@ -1222,11 +1222,11 @@ function pbDateFromFileName(name){
 function pbImportFile(kind, input){
   const file = input.files[0];
   const iso = pbPanelDate(kind);
-  if(!iso){ pbFeedback(kind, 'Pick a date first — it’s used for any rows without their own date.'); input.value = ''; return; }
+  if(!iso){ pbFeedback(kind, 'Pick a date first. It’s used for any rows without their own date.'); input.value = ''; return; }
   pbReadWorkbookRows(file, async (err, rows) => {
-    if(err || !rows || rows.length === 0){ pbFeedback(kind, 'Couldn’t read that file — make sure it’s a CSV or Excel export.'); input.value = ''; return; }
+    if(err || !rows || rows.length === 0){ pbFeedback(kind, 'Couldn’t read that file. Make sure it’s a CSV or Excel export.'); input.value = ''; return; }
     const parsed = pbRowsToDateEntries(rows, iso);
-    if(Object.keys(parsed.byDate).length === 0){ pbFeedback(kind, 'Nothing usable in that file — check it has an item-name column and a count column.'); input.value = ''; return; }
+    if(Object.keys(parsed.byDate).length === 0){ pbFeedback(kind, 'Nothing usable in that file. Check it has an item-name column and a count column.'); input.value = ''; return; }
     // Report exports often carry the business date in the file name
     // (…_2026-09-19.csv). If it disagrees with the picked date, ask.
     const nameDate = pbDateFromFileName(file.name);
@@ -1353,7 +1353,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
   if(e.target.matches('[data-pb-prep-date]')){
     if(!e.target.value) return;
     let iso = e.target.value;
-    if(pbWeekdayOf(iso) === 'Sunday'){ iso = pbAddDays(iso, 1); showToast('Closed Sundays — showing Monday'); }
+    if(pbWeekdayOf(iso) === 'Sunday'){ iso = pbAddDays(iso, 1); showToast('Closed Sundays, showing Monday'); }
     pbCurrentDate = iso;
     renderPrepBoard();
     return;
@@ -1370,7 +1370,7 @@ document.getElementById('prepBoardRoot').addEventListener('change', async functi
   if(e.target.matches('[data-pb-set-date]')){
     const iso = e.target.value;
     if(!iso) return;
-    if(pbWeekdayOf(iso) === 'Sunday'){ showToast('That’s a Sunday — the store is closed'); e.target.value = ''; return; }
+    if(pbWeekdayOf(iso) === 'Sunday'){ showToast('That’s a Sunday, and the store is closed'); e.target.value = ''; return; }
     const list = e.target.dataset.kind === 'waste' ? prepWasteEntries : prepSoldEntries;
     const entry = list.find(x => x.id === e.target.dataset.pbSetDate);
     if(!entry) return;

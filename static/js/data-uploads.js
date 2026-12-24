@@ -20,18 +20,18 @@ const DU_FREQUENCIES = {
 const DU_SOURCES = [
   {
     key: 'cem', short: 'CEM reports', icon: '', name: 'CEM guest scores', freq: 'weekly', accept: '.csv,.xlsx,.xls', multiple: true,
-    how: 'CEM → Comparison Report for this month to date (the 1st through yesterday). Export it twice — Time of Day, and Day of Visit — as CSV or Excel.',
+    how: 'CEM → Comparison Report for this month to date (the 1st through yesterday). Export it twice, Time of Day and Day of Visit, as CSV or Excel.',
     feeds: 'Guest Obsession scoreboard · CEM Trends · CEM insights'
   },
   {
     key: 'roster', short: 'roster CSV', icon: '', name: 'HotSchedules weekly roster', freq: 'weekly', fixedFreq: true, accept: '.csv',
-    how: 'Easiest: the Ops Hub Sync bookmark above — click it on HotSchedules → Scheduling (week view). Or HotSchedules → Weekly Roster CSV for next week; keep the file name — it carries the dates. A week published in the Schedule Builder fills these rosters on its own, with no upload here.',
+    how: 'Easiest: the Ops Hub Sync bookmark above: click it on HotSchedules → Scheduling (week view). Or HotSchedules → Weekly Roster CSV for next week; keep the file name, it carries the dates. A week published in the Schedule Builder fills these rosters on its own, with no upload here.',
     feeds: 'Set Ups · Fill · Evaluate · Lead Captain · shift changes'
   },
   {
     key: 'pea', short: 'PEA PDFs', icon: '', name: 'PEA ratings (Levelset)', freq: 'weekly', accept: '.pdf', multiple: true,
-    how: 'Sync from Levelset pulls the last 90 days on its own. Backup: Levelset → Positional Excellence Ratings PDF, FOH and BOH. Overlapping dates are fine — ratings already saved are skipped.',
-    feeds: 'Strength map · Coverage Check · Set Ups Fill, Evaluate, Plan B, Develop'
+    how: 'Sync from Levelset pulls the last 90 days on its own. Backup: Levelset → Positional Excellence Ratings PDF, FOH and BOH. Overlapping dates are fine: ratings already saved are skipped.',
+    feeds: 'Strength map · Coverage check · Set Ups Fill, Evaluate, Plan B, Develop'
   },
   {
     key: 'numbers', short: 'numbers file', icon: '', name: 'Projected sales & productivity goals', freq: 'weekly', accept: '.csv,.xlsx,.xls,.txt',
@@ -45,7 +45,7 @@ const DU_SOURCES = [
   },
   {
     key: 'productivity', short: 'productivity reports', icon: '', name: 'Productivity, labor cost & sales curve', freq: 'monthly', accept: '.pdf,.csv,.txt', multiple: true,
-    how: 'Easiest: the Productivity, Labor Cost and Sales Curve PDFs in the Schedule Builder’s zip — drop the whole zip. Or from Analytics Hub, month to date: Productivity (Display Hours, and Display Daypart), Labor Cost (Display Hours) and Sales Curve, each saved as PDF. The older CSV export (Total | Daypart | Productivity, one per weekday) still works.',
+    how: 'Easiest: the Productivity, Labor Cost and Sales Curve PDFs in the Schedule Builder’s zip: drop the whole zip. Or from Analytics Hub, month to date: Productivity (Display Hours, and Display Daypart), Labor Cost (Display Hours) and Sales Curve, each saved as PDF. The older CSV export (Total | Daypart | Productivity, one per weekday) still works.',
     feeds: 'Break planner (breaks stay out of each day’s busiest hours) · Forecast daypart productivity goals · labor % by hour'
   },
   {
@@ -55,7 +55,7 @@ const DU_SOURCES = [
   },
   {
     key: 'sales', short: 'sales export', icon: '', name: 'Sales by destination (Analytics Hub)', freq: 'monthly', accept: '.csv,.txt',
-    how: 'Analytics Hub → sales by day by destination, export as CSV (CSV_DOWNLOAD). With a weekly DayTrack upload the WIG stays current on its own, and this export only feeds the channel mix — monthly is enough. Without DayTrack it carries the WIG: month to date for MTD, the same report from Jan 1 for YTD.',
+    how: 'Analytics Hub → sales by day by destination, export as CSV (CSV_DOWNLOAD). With a weekly DayTrack upload the WIG stays current on its own, and this export only feeds the channel mix, so monthly is enough. Without DayTrack it carries the WIG: month to date for MTD, the same report from Jan 1 for YTD.',
     feeds: 'Forecast channel mix (sales by destination) and last year’s sales for every day it covers · Guest Obsession WIG when it reaches a later day than DayTrack'
   },
   {
@@ -66,11 +66,11 @@ const DU_SOURCES = [
   {
     key: 'labor', short: 'DayTrack export', icon: '', name: 'DayTrack Table (sales & labor by day)', freq: 'weekly', accept: '.csv,.txt,.xlsx,.xls',
     how: 'Analytics Hub → DayTrack → Table, export as CSV, with a row per business date. Carries this year’s and last year’s sales, timekeeping and benchmark hours, effective wage, labor cost % and check average. Export a range that reaches back a year once, so the forecast has last year’s figure for every day ahead; after that a few weeks at a time keeps it current. Any other export with a date column and labor columns works too; the Forecast page’s Data tab shows which column was taken for what.',
-    feeds: 'Forecast — sales history, last year’s sales, labor hours, $ per labor hour and labor % targets · Guest Obsession WIG (sales MTD / YTD and % vs last year)'
+    feeds: 'Forecast: sales history, last year’s sales, labor hours, $ per labor hour and labor % targets · Guest Obsession WIG (sales MTD / YTD and % vs last year)'
   },
   {
     key: 'dtRank', short: 'rankings', icon: '', name: 'Drive-thru rankings (Analytics Hub)', freq: 'monthly', accept: '.csv,.txt', multiple: true,
-    how: 'Analytics Hub → DT rankings → Detailed Rankings (or Composite Rank), export as CSV — once per comparison group. A chain-wide ranking is recognized on its own; for the others the upload asks Region, Market or State.',
+    how: 'Analytics Hub → DT rankings → Detailed Rankings (or Composite Rank), export as CSV, once per comparison group. A chain-wide ranking is recognized on its own; for the others the upload asks Region, Market or State.',
     feeds: 'Guest Obsession DT ranking'
   },
   {
@@ -81,12 +81,12 @@ const DU_SOURCES = [
   {
     key: 'smartShop', short: 'Smart Shop PDFs', icon: '', name: 'Smart Shop visits (Ops Hub)', freq: 'monthly', accept: '.pdf,.zip', multiple: true,
     how: 'Ops Hub → Assessments → Smart Shop → download the report (a PDF, or the zip Ops Hub gives you). Upload every visit for the month.',
-    feeds: 'Guest Obsession Manage — Smart Shop results and the standards missed most'
+    feeds: 'Guest Obsession: Smart Shop results and the standards missed most'
   },
   {
     key: 'foodSafety', short: 'food safety PDF', icon: '', name: 'Food safety assessment (Ops Hub)', freq: 'monthly', fixedFreq: true, accept: '.pdf',
     how: 'After each assessment, the visit’s SAFE report PDF from Ops Hub (the one headed SAFE with the performance levels; "Show only Noncompliant Responses" is fine), or Food Safety → All Findings saved as PDF. Either files the quarter’s findings; the SAFE report also carries the visit date and the quarterly performance levels.',
-    feeds: 'Food Safety Walkthrough — the findings to check first'
+    feeds: 'Food Safety walkthrough: the findings to check first'
   },
   {
     key: 'qiv', short: 'QIV PDF', icon: '', name: 'QIV visit (Ops Hub)', freq: 'quarterly', fixedFreq: true, accept: '.pdf',
@@ -233,7 +233,7 @@ function duAutoState(src, now){
     // A week published in the Schedule Builder fills the rosters itself (schedule-builder.js
     // sdSendToSetUps), so this row never asks its builders for a second upload (Tim, Dec 4 2026).
     const built = duBuilds() ? ', or publish it in the Schedule Builder' : '';
-    const note = status === 'due' ? `Upload next week’s roster before Monday${built}.` : status === 'overdue' ? `This week has no roster — Set Ups can’t see who’s on.${built ? ' Upload it, or publish the week in the Schedule Builder.' : ''}` : '';
+    const note = status === 'due' ? `Upload next week’s roster before Monday${built}.` : status === 'overdue' ? `This week has no roster, so Set Ups can’t see who’s on.${built ? ' Upload it, or publish the week in the Schedule Builder.' : ''}` : '';
     return {status, freq, cover, note, last: logAt};
   }
 
@@ -251,7 +251,7 @@ function duAutoState(src, now){
     const end = new Date(latest.periodEnd + 'T00:00:00');
     let status = end >= duAddDays(start, -2) ? 'fresh' : end >= duAddDays(prev, -2) ? 'due' : 'overdue';
     const cover = `${latest.periodLabel}${total && total.n ? ` · ${total.n} surveys` : ''} · by daypart ${has('daypart') ? '✓' : '—'} · by day ${has('dow') ? '✓' : '—'}`;
-    let note = status === 'fresh' ? '' : `Latest is ${latest.periodLabel} — upload ${now.toLocaleDateString('en-US', {month: 'long'})} month to date.`;
+    let note = status === 'fresh' ? '' : `Latest is ${latest.periodLabel}. Upload ${now.toLocaleDateString('en-US', {month: 'long'})} month to date.`;
     if(missing.length){
       note = (note ? note + ' ' : '') + `Also upload the ${missing.join(' and ')} export for ${latest.periodLabel}.`;
       if(status === 'fresh') status = 'due';
@@ -264,7 +264,7 @@ function duAutoState(src, now){
     const last = [logAt, up ? new Date(up.at) : null].filter(Boolean).sort((a, b) => a - b).pop() || null;
     const rows = peaRatings.rows || [];
     const cover = rows.length ? `Ratings through ${duShort(rows[rows.length - 1][0].slice(0, 10))} · ${rows.length} saved` : 'No PEA ratings yet';
-    const areas = up && up.areas && up.areas.length < PEA_AREAS.length ? `Last upload only covered ${up.areas.join(', ')} — upload ${PEA_AREAS.filter(a => !up.areas.includes(a)).join(', ')} too.` : '';
+    const areas = up && up.areas && up.areas.length < PEA_AREAS.length ? `Last upload only covered ${up.areas.join(', ')}. Upload ${PEA_AREAS.filter(a => !up.areas.includes(a)).join(', ')} too.` : '';
     return {status: duStatusFromTime(last, freq, now), freq, cover, note: areas, last};
   }
 
@@ -275,7 +275,7 @@ function duAutoState(src, now){
     const last = days.map(d => new Date(productivityProfiles[d].at)).sort((a, b) => a - b).pop() || logAt;
     const status = duStatusFromTime(last, freq, now);
     const missing = order.slice(0, 6).filter(d => !productivityProfiles[d]);
-    return {status, freq, cover: days.length ? `Profiles: ${days.join(', ')}` : 'No productivity report yet — breaks use default rush hours', note: days.length && missing.length ? `Days without their own profile borrow the closest one (${missing.join(', ')}).` : '', last};
+    return {status, freq, cover: days.length ? `Profiles: ${days.join(', ')}` : 'No productivity report yet, so breaks use the default rush hours', note: days.length && missing.length ? `Days without their own profile borrow the closest one (${missing.join(', ')}).` : '', last};
   }
 
   if(src.key === 'numbers'){
@@ -502,7 +502,7 @@ function duImportRoster(file, text){
   wriOnlyChanges = false;
   weeklyImportPendingFile = file.name;
   showWeeklyImportPreview();
-  return 'Review the week in the window that opened, then Confirm & Save.';
+  return 'Review the week in the window that opened, then Confirm and save.';
 }
 
 async function duImportPea(file){
@@ -776,7 +776,7 @@ async function duHandleFiles(fileList, hint){
         if(report === null){
           if(/\.zip$/i.test(job.file.name)) throw new Error('No Smart Shop, food safety or QIV report in this zip.');
           const asked = ['smartShop', 'foodSafety', 'qiv'].includes(hint) ? DU_SOURCES.find(s => s.key === hint) : null;
-          if(asked) throw new Error(`Couldn’t read this as ${asked.name.replace(/ \(Ops Hub\)$/, '')} — it isn’t the report Ops Hub gives for it. ${asked.how}`);
+          if(asked) throw new Error(`Couldn’t read this as ${asked.name.replace(/ \(Ops Hub\)$/, '')}: it isn’t the report Ops Hub gives for it. ${asked.how}`);
           job.kind = 'pea';
           // The last try: a PDF that's none of the others is read as Levelset's.
           // When it isn't one either, say what it could have been, not why
@@ -816,8 +816,8 @@ async function duHandleFiles(fileList, hint){
   }
   const twins = duResults.filter(r => r.state === 'waiting' && /^Not saved yet — identical/.test(r.text)).length;
   const waiting = duResults.filter(r => r.state === 'waiting').length - twins;
-  if(twins) showToast(`⚠ ${twins} file${twins === 1 ? ' matches' : 's match'} another day’s counts — not saved. Check Data Uploads.`);
-  else showToast(waiting ? `${waiting} file${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} a day — pick it in Data Uploads` : ok === files.length ? `${ok} file${ok === 1 ? '' : 's'} filed` : `${ok} of ${files.length} files filed — see Data Uploads`);
+  if(twins) showToast(`${twins} file${twins === 1 ? ' matches' : 's match'} another day’s counts, so not saved yet. Check Manage → Uploads.`);
+  else showToast(waiting ? `${waiting} file${waiting === 1 ? '' : 's'} need${waiting === 1 ? 's' : ''} a day: pick it in Manage → Uploads` : ok === files.length ? `${ok} file${ok === 1 ? '' : 's'} filed` : `${ok} of ${files.length} files filed. See Manage → Uploads.`);
 }
 
 // A PDF read as a punch report (Actual vs. Scheduled), or null if it isn't one.
@@ -833,7 +833,7 @@ async function duTryPunch(file){
 // leader says save it anyway or skip it.
 function duWaitTwin(resultIndex, file, iso, twin){
   duPending.push({id: ++duPendingSeq, kind: 'salesMix', need: 'twin', file, iso, twin: {date: twin.date, file: twin.file || ''}});
-  const r = {file: file.name, state: 'waiting', kind: 'Sales Mix (items sold)', text: `Not saved yet — identical to ${duLongDay(twin.date)}. Check it below.`};
+  const r = {file: file.name, state: 'waiting', kind: 'Sales Mix (items sold)', text: `Not saved yet: identical to ${duLongDay(twin.date)}. Check it below.`};
   if(resultIndex !== null && resultIndex !== undefined) duResults[resultIndex] = r;
   else {
     const i = duResults.findIndex(x => x.file === file.name);
@@ -990,7 +990,7 @@ function duSalesMixFlags(){
     const k = JSON.stringify(Object.keys(e.items || {}).sort().map(n => [n, e.items[n]]));
     (byCounts[k] = byCounts[k] || []).push(e.date);
   });
-  Object.values(byCounts).filter(ds => ds.length > 1).forEach(ds => ds.forEach(iso => add(iso, `Same counts as ${ds.filter(d => d !== iso).map(duLongDay).join(', ')} — the same file may have been saved to both days.`)));
+  Object.values(byCounts).filter(ds => ds.length > 1).forEach(ds => ds.forEach(iso => add(iso, `Same counts as ${ds.filter(d => d !== iso).map(duLongDay).join(', ')}. The same file may have been saved to both days.`)));
   dated.forEach(e=>{
     const named = e.file ? pbDateFromFileName(e.file) : null;
     if(named && named !== e.date) add(e.date, `Saved to ${duLongDay(e.date)}, but the file name says ${duLongDay(named)}.`);
@@ -1000,7 +1000,7 @@ function duSalesMixFlags(){
       const med = peers[Math.floor(peers.length / 2)];
       const tot = duSmTotal(e);
       if(med > 0 && (tot < med * 0.5 || tot > med * 1.8)){
-        add(e.date, `${tot} items sold vs about ${med} on a usual ${new Date(e.date + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'long'})} — check it’s the right day’s report.`);
+        add(e.date, `${tot} items sold vs about ${med} on a usual ${new Date(e.date + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'long'})}. Check it’s the right day’s report.`);
       }
     }
   });
@@ -1026,7 +1026,7 @@ function duSalesMixCalendarHtml(){
       const flag = has && flags[iso];
       if(past){ expected++; if(has) saved++; else missing.push(iso); }
       const state = has ? (flag ? 'is-flag' : 'is-has') : past ? 'is-missing' : 'is-future';
-      const label = `${duLongDay(iso)}: ${has ? (flag ? 'saved — check it' : 'saved') : past ? 'missing — tap to upload' : 'not yet'}`;
+      const label = `${duLongDay(iso)}: ${has ? (flag ? 'saved, check it' : 'saved') : past ? 'missing, tap to upload' : 'not yet'}`;
       cells.push(`<button type="button" class="du-cal-day ${state} ${duSmOpen === iso ? 'is-open' : ''}" ${past || has ? `data-du-sm-day="${iso}"` : 'disabled'} aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span>${d.getDate()}</span><i aria-hidden="true">${has ? (flag ? '!' : '✓') : past ? '+' : ''}</i></button>`);
     }
     // Month label on the first row and on the row where a new month starts.
@@ -1041,7 +1041,7 @@ function duSalesMixCalendarHtml(){
       <div class="du-cal-sum">${saved} of ${expected} days saved in the last ${DU_SM_WEEKS} weeks${missing.length ? ` · <b>${missing.length} missing</b>` : ''}${flagged.length ? ` · <b class="is-flag">${flagged.length} to check</b>` : ''}</div>
       <div class="du-cal-head"><span></span>${['M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div>
       ${weeks.join('')}
-      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved</span><span><i class="is-flag">!</i>check</span><span><i class="is-missing">+</i>missing — tap to upload</span></div>
+      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved</span><span><i class="is-flag">!</i>check</span><span><i class="is-missing">+</i>missing, tap to upload</span></div>
       <input type="file" accept=".csv,.xlsx,.xls,.txt" data-du-sm-file hidden>
       ${detail}
     </div>`;
@@ -1067,7 +1067,7 @@ async function duSalesMixUploadFor(iso, file){
   const named = pbDateFromFileName(file.name);
   if(named && named !== iso){
     duPending.push({id: ++duPendingSeq, kind: 'salesMix', need: 'date', file, choices: [iso, named]});
-    duResults = [{file: file.name, state: 'waiting', kind: 'Sales Mix (items sold)', text: `You tapped ${duLongDay(iso)}, but the file name says ${duLongDay(named)} — pick one below.`}];
+    duResults = [{file: file.name, state: 'waiting', kind: 'Sales Mix (items sold)', text: `You tapped ${duLongDay(iso)}, but the file name says ${duLongDay(named)}. Pick one below.`}];
     renderDataUploads();
     return;
   }
@@ -1115,7 +1115,7 @@ function duCemGridHtml(){
       const has = entries.some(e => e.dimension === dim.key);
       const id = `${m.key}::${dim.key}`;
       const sub = has ? (dim.key === 'total' && total && total.n ? `${total.n} surveys` : '✓') : '+';
-      return `<button type="button" class="du-cal-day du-grid-cell ${has ? 'is-has' : 'is-missing'} ${duCemOpen === id ? 'is-open' : ''}" data-du-cem-cell="${id}" aria-label="${escapeHtml(`${m.label} ${dim.label}: ${has ? 'saved' : 'missing — tap to upload'}`)}"><i>${escapeHtml(sub)}</i></button>`;
+      return `<button type="button" class="du-cal-day du-grid-cell ${has ? 'is-has' : 'is-missing'} ${duCemOpen === id ? 'is-open' : ''}" data-du-cem-cell="${id}" aria-label="${escapeHtml(`${m.label} ${dim.label}: ${has ? 'saved' : 'missing, tap to upload'}`)}"><i>${escapeHtml(sub)}</i></button>`;
     }).join('');
     return `<div class="du-grid-row"><span class="du-grid-label">${escapeHtml(m.label)}${through ? `<small>${through}</small>` : ''}</span>${cells}</div>`;
   }).join('');
@@ -1131,7 +1131,7 @@ function duCemGridHtml(){
       <div class="du-grid-head"><span></span>${DU_CEM_DIMS.map(d => `<span>${d.label}</span>`).join('')}</div>
       ${rows}
       ${others.length ? `<div class="du-cal-sum" style="margin:8px 0 0">Other periods: ${others.map(p => escapeHtml(p.periodLabel)).join(' · ')}</div>` : ''}
-      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved (tap to check)</span><span><i class="is-missing">+</i>missing — tap to upload</span></div>
+      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved (tap to check)</span><span><i class="is-missing">+</i>missing, tap to upload</span></div>
       <input type="file" accept=".csv,.xlsx,.xls" multiple data-du-cem-file hidden>
       ${detail}
     </div>`;
@@ -1165,7 +1165,7 @@ function duProdGridHtml(){
   const cells = DU_WEEKDAYS.map(day=>{
     const has = !!profiles[day];
     const at = has ? new Date(profiles[day].at).toLocaleDateString('en-US', {month: 'numeric', day: 'numeric'}) : '';
-    return `<button type="button" class="du-cal-day ${has ? 'is-has' : 'is-missing'} ${duProdOpen === day ? 'is-open' : ''}" data-du-prod-day="${day}" aria-label="${escapeHtml(`${day}: ${has ? `report saved ${at}` : 'missing — tap to upload'}`)}"><span>${day.slice(0, 3)}</span><i>${has ? escapeHtml(at) : '+'}</i></button>`;
+    return `<button type="button" class="du-cal-day ${has ? 'is-has' : 'is-missing'} ${duProdOpen === day ? 'is-open' : ''}" data-du-prod-day="${day}" aria-label="${escapeHtml(`${day}: ${has ? `report saved ${at}` : 'missing, tap to upload'}`)}"><span>${day.slice(0, 3)}</span><i>${has ? escapeHtml(at) : '+'}</i></button>`;
   }).join('');
   const all = profiles.All ? `<div class="du-cal-sum" style="margin:8px 0 0">Also saved: an all-days report (used for any day without its own).</div>` : '';
   const detail = duProdOpen && profiles[duProdOpen] ? duProdDetailHtml(duProdOpen, profiles[duProdOpen]) : '';
@@ -1173,7 +1173,7 @@ function duProdGridHtml(){
     <div class="du-cal">
       <div class="du-prod-row">${cells}</div>
       ${all}
-      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved (date uploaded)</span><span><i class="is-missing">+</i>missing — borrows the closest day; tap to upload</span></div>
+      <div class="du-cal-legend"><span><i class="is-has">✓</i>saved (date uploaded)</span><span><i class="is-missing">+</i>missing, borrows the closest day; tap to upload</span></div>
       <input type="file" accept=".csv,.txt" data-du-prod-file hidden>
       ${detail}
     </div>`;
@@ -1186,7 +1186,7 @@ function duProdDetailHtml(day, prof){
   return `
     <div class="du-day">
       <div class="du-day-head"><b>${escapeHtml(day)}</b><span>${escapeHtml(prof.file || '')}</span></div>
-      <div class="du-day-sum">Sales per labor hour, by hour. The darker the bar, the busier — breaks stay out of those hours.</div>
+      <div class="du-day-sum">Sales per labor hour, by hour. The darker the bar, the busier: breaks stay out of those hours.</div>
       <ul class="du-bars">${bars}</ul>
     </div>`;
 }
@@ -1200,7 +1200,7 @@ async function duProdUploadForDay(file, day){
   const named = duProductivityDay(text);
   if(named && named !== day){
     duPending.push({id: ++duPendingSeq, kind: 'productivity', need: 'weekday', file, text, choices: [day, named]});
-    duResults = [{file: file.name, state: 'waiting', kind: 'Productivity, labor cost & sales curve', text: `You tapped ${day}, but the report says ${named} — pick one below.`}];
+    duResults = [{file: file.name, state: 'waiting', kind: 'Productivity, labor cost & sales curve', text: `You tapped ${day}, but the report says ${named}. Pick one below.`}];
   } else {
     try{
       const out = await duImportProductivity(file, text, day);
@@ -1283,7 +1283,7 @@ function duRestoreHtml(){
   return `<div class="du-restore" role="status">
     <b>Found in the backup, missing now</b>
     <ul>${duBackupSummary(duBackup).map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
-    <p>The server kept a full copy of the data when saving changed in late September. These uploads are in it but not in the saved data now — restoring adds them back and changes nothing else.</p>
+    <p>The server kept a full copy of the data when saving changed in late September. These uploads are in it but not in the saved data now. Restoring adds them back and changes nothing else.</p>
     <button type="button" class="du-sync-btn" data-du-restore>Restore these</button>
   </div>`;
 }

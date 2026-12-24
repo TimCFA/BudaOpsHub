@@ -278,7 +278,7 @@ function thPeaShiftsHtml(p){
     : `<ol class="th-peas-list is-missing" aria-label="Shifts without a PEA">${missing.slice(0, TH_MISS_SHOWN).map(missRow).join('')}</ol>
       ${missing.length > TH_MISS_SHOWN ? `<details class="th-fold is-bad"><summary>${missing.length - TH_MISS_SHOWN} more without a PEA</summary><ol class="th-peas-list is-missing">${missing.slice(TH_MISS_SHOWN).map(missRow).join('')}</ol></details>` : ''}`;
   return `<section class="th-sec th-peas">${head}
-    ${p.peaName ? '' : `<p class="th-peas-note">No PEA in Levelset under “${thEsc(p.name)}” yet. If they’ve had one, Levelset spells their name differently: link it in Manage → Levelset → Name Matching.</p>`}
+    ${p.peaName ? '' : `<p class="th-peas-note">No PEA in Levelset under “${thEsc(p.name)}” yet. If they’ve had one, Levelset spells their name differently: link it in Manage → Levelset → Name matching.</p>`}
     ${body}
     ${had.length ? `<details class="th-fold"><summary>${thPlural(had.length, 'shift')} with a PEA</summary><ol class="th-peas-list">${had.map(x => `<li>
         <span class="th-day-k">${thEsc(thDate(x.date, true))}<small>Day ${x.day}</small></span>
@@ -630,9 +630,9 @@ async function thSavePlan(body){
 
 function thPersonHtml(p){
   const notes = [];
-  if(p.noHireDate) notes.push('No hire date in Our Team, so Day 1 is their first shift on the schedule');
-  if(p.unseen) notes.push('Not found on the schedule under this name. Check that their name in Our Team matches HotSchedules');
-  if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Our Team`);
+  if(p.noHireDate) notes.push('No hire date in Profiles, so Day 1 is their first shift on the schedule');
+  if(p.unseen) notes.push('Not found on the schedule under this name. Check that their name in Profiles matches HotSchedules');
+  if(p.beforeHire) notes.push(`Day 1 is their first shift on the schedule, ${thPlural(p.beforeHire, 'day')} before the hire date in Profiles`);
   if(p.afterHire) notes.push(`Day 1 is their first shift in the restaurant, ${thPlural(p.afterHire, 'day')} after the hire date`);
   if(p.notPlaced) notes.push(`${thHours(p.notPlaced)} on the schedule but not on a spot in Set Ups`);
   if(p.estMinutes) notes.push(`${thHours(p.estMinutes)} estimated from older set ups (the full daypart; their shift times weren’t kept then)`);
@@ -732,7 +732,7 @@ function thRender(){
       <span>${people.length ? (behindAll ? `${thPlural(behindAll, 'new hire')} with a missed week on their training plan · ` : 'Everyone on track with their training plan · ') + `${thHours(total)} at their positions so far` + (noPea ? ` · ${thPlural(noPea, 'shift')} without a PEA` : '') : 'Nobody is in their first 60 days in the restaurant.'}</span>
     </div>`;
   const untracked = (thData.untracked || []).length
-    ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Our Team and their hours show here.</p>` : '';
+    ? `<p class="th-untracked"><b>No hire date to count from:</b> ${thEsc(thData.untracked.join(', '))}. They’re “In training” on the schedule; add a hire date in Profiles and their hours show here.</p>` : '';
   // Hired, not in the restaurant yet (Tim, Dec 17 2026: Day 1 is the first
   // shift, not the hire date): their first shift if the schedule has it.
   const starting = thData.starting || [];

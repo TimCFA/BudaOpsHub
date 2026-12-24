@@ -187,7 +187,7 @@ document.getElementById('launchModeToggle').addEventListener('change', async e=>
   launchMode = e.target.checked ? undefined : false;
   await saveState();
   launchApply();
-  showToast(e.target.checked ? 'Launch mode on — the team sees Home, Set Ups, Waste and Lists' : 'Launch mode off — everyone sees every tab');
+  showToast(e.target.checked ? 'Launch mode on: the team sees Home, Set Ups, Waste and Lists' : 'Launch mode off: everyone sees every tab');
 });
 
 // Before the saved data arrives, make sure team members start on a page
