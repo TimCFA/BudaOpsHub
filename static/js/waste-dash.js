@@ -116,7 +116,7 @@ function renderWasteDashboard(){
   const root = document.getElementById('wasteDashRoot');
   if(!root) return;
   if(typeof launchManager === 'undefined' || !launchManager){ root.innerHTML = ''; return; }
-  if(wastePruneOld()) saveState();
+  if((typeof deviceDateTrusted !== 'function' || deviceDateTrusted()) && wastePruneOld()) saveState();
 
   // The period and side picked on Waste by period (waste-period.js), so
   // there's one date picker for waste; its card draws the totals, trend,

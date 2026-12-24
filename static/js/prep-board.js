@@ -84,8 +84,16 @@ function pbUid(){
   return 'pb' + Date.now() + Math.random().toString(36).slice(2, 8);
 }
 
+// The store's own Prep section is here, so what is missing from it is really
+// missing. The page opened at its own address draws once before the saved data
+// is in, and each time that added the starter counts again (Dec 23 2026 audit:
+// four copies of each on the live board, pulling the build-to numbers).
+function pbSavedHere(){
+  return typeof stateVersions !== 'undefined' && !!stateVersions.prep && stateVersions.prep !== '?';
+}
+
 async function pbSeedHistoryIfNeeded(){
-  if(prepHistorySeeded) return;
+  if(prepHistorySeeded || !pbSavedHere()) return;
   PB_DAYS.forEach(day => {
     (PB_SEED_HISTORY[day] || []).forEach(entry => {
       prepSoldEntries.push({ id: pbUid(), day, label: entry.label, items: entry.items, source: 'manual' });
@@ -1099,11 +1107,11 @@ function stockoutEventsIsEmpty(){ return prepStockoutEvents.length === 0; }
 function renderPrepBoard(){
   const root = document.getElementById('prepBoardRoot');
   if(!root) return;
-  if(!prepHistorySeeded){
+  if(!prepHistorySeeded && pbSavedHere()){
     pbSeedHistoryIfNeeded().then(renderPrepBoard);
     return;
   }
-  if(!pbDatesMigrated){
+  if(!pbDatesMigrated && pbSavedHere()){
     pbDatesMigrated = true;
     if(pbMigrateEntryDates()) saveState();
   }
