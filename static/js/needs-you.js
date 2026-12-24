@@ -104,6 +104,8 @@ function nyItems(){
   if(typeof crtNeedsYou === 'function') crtNeedsYou().forEach(add);
   // A trial's pre-work, evaluation or decision waiting on them (trial-path.js).
   if(typeof trNeedsYou === 'function') trNeedsYou().forEach(add);
+  // A growth goal they coach coming due, or newly theirs (growth.js).
+  if(typeof grNeedsYou === 'function') grNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -150,6 +152,7 @@ function nyIconFor(go){
   if(/^(my)?zone/.test(g)) return 'zonereset';
   if(g === 'sqrequests') return 'builder';
   if(/^trial/.test(g)) return 'trials';
+  if(/^growth/.test(g)) return 'talent';
   if(/^admin:/.test(g)) return g.slice(6);
   const k = g.split(':')[0];
   return k === 'week' ? 'calendar' : k === 'tickets' || k === 'ticket' ? 'tasks' : k;
@@ -188,4 +191,10 @@ document.addEventListener('click', e => {
 });
 // The count on the Hub tab keeps up with the floor: once a minute, the same
 // minute Home redraws on.
-setInterval(() => { nyCache.at = 0; if(typeof bnavSync === 'function') bnavSync(); const v = document.getElementById('needsyouView'); if(v && v.classList.contains('active')) renderNeedsYou(); }, 60 * 1000);
+function nyRedraw(){
+  nyCache.at = 0;
+  if(typeof bnavSync === 'function') bnavSync();
+  const v = document.getElementById('needsyouView');
+  if(v && v.classList.contains('active')) renderNeedsYou();
+}
+setInterval(nyRedraw, 60 * 1000);

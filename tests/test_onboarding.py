@@ -336,7 +336,7 @@ class Checklist(unittest.TestCase):
     def test_the_steps_are_tims(self):
         self.assertEqual([i['label'] for i in onboarding.CHECKLIST],
                          ['Availability confirmed', 'Uniform sizes', 'Uniform given', 'Apps downloaded',
-                          'First week on the schedule', 'Paperwork in'])
+                          'First week on the schedule', 'Paperwork in', 'Career goals asked'])
         apps = next(i for i in onboarding.CHECKLIST if i['id'] == 'apps')
         self.assertEqual([p['label'] for p in apps['parts']], ['HotSchedules', 'Pathway', 'Ops Hub', 'Connecteam'])
         paper = next(i for i in onboarding.CHECKLIST if i['id'] == 'paperwork')
@@ -351,7 +351,7 @@ class Checklist(unittest.TestCase):
         self.assertNotIn('completeAt', rec)
         rec = onboarding.set_sizes(rec, 'Shirt M, pants 32x30', 'Tim', 200)
         st = onboarding.check_state(rec)
-        self.assertEqual((st['done'], st['of'], st['complete']), (6, 6, True))
+        self.assertEqual((st['done'], st['of'], st['complete']), (7, 7, True))
         self.assertEqual(rec['completeAt'], 200)
         rec = onboarding.tick(rec, 'apps_pathway', False, 'Tim', 300)
         apps = next(i for i in onboarding.check_state(rec)['items'] if i['id'] == 'apps')
@@ -360,6 +360,24 @@ class Checklist(unittest.TestCase):
         self.assertEqual(rec['ticks']['availability'], {'by': 'Tim', 'at': 100})
         with self.assertRaises(ValueError):
             onboarding.tick(rec, 'ssn_number', True, 'Tim', 1)
+
+    def test_career_goals(self):
+        # Tim, Dec 23 2026: done once they wrote them on their profile, or
+        # ticked by the leader who asked them.
+        item = lambda st: next(i for i in st['items'] if i['id'] == 'goals')
+        self.assertFalse(item(onboarding.check_state({}))['done'])
+        st = item(onboarding.check_state({}, goals=True))
+        self.assertEqual((st['done'], st['written']), (True, True))
+        rec = onboarding.tick({}, 'goals', True, 'Tim', 1)
+        self.assertEqual(item(onboarding.check_state(rec))['done'], True)
+        # Everything ticked but goals: complete only once their words are in.
+        rec = onboarding.set_sizes({}, 'M', 'Tim', 1)
+        for t in onboarding.TICKS:
+            if t != 'goals':
+                rec = onboarding.tick(rec, t, True, 'Tim', 2)
+        self.assertNotIn('completeAt', rec)
+        rec = onboarding.tick(rec, 'uniform', True, 'Tim', 3, goals=True)
+        self.assertEqual(rec['completeAt'], 3)
 
     def test_no_numbers_kept(self):
         for bad in ('123-45-6789', 'M 123456789', '123 45 6789'):
@@ -421,6 +439,11 @@ class ChecklistEndpoint(unittest.TestCase):
         self.assertNotIn('paperwork_i9', store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['ticks'])
         self.assertEqual(self.go(name='Samuel Ortiz', sizes='Shirt L').status_code, 200)
         self.assertEqual(store['secure/onboardingChecklist'][KEY('Samuel Ortiz')]['sizes'], 'Shirt L')
+        # Their career goals on their profile tick the step by themselves.
+        store['secure/teamGoals'] = {KEY('Samuel Ortiz'): {'name': 'Samuel Ortiz', 'text': 'Team Lead by summer', 'at': 1}}
+        goals = next(i for i in self.go().get_json()['checklist'][0]['state']['items'] if i['id'] == 'goals')
+        self.assertEqual((goals['done'], goals['written']), (True, True))
+        self.assertNotIn('Team Lead by summer', str(self.go().get_json()))      # only that, never the words
 
     def test_refused(self):
         self.set_up_samuel()

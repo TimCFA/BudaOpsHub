@@ -127,6 +127,7 @@ async function pfLoadPerson(name){
   pfRender();
   if(!pfData) return;
   const who = pfData.name;
+  if(typeof grCardLoad === 'function') grCardLoad(who);      // their growth goal (growth.js)
   pfGet(mine ? '/api/me/badges' : `/api/team/badges?name=${encodeURIComponent(who)}`)
     .then(b => { if(pfDataFor === name){ pfBadges = b && Array.isArray(b.badges) ? b : false; pfRender(); }
       if(mine && b && Array.isArray(b.badges)){ try{ localStorage.setItem(typeof MP_BADGES_SEEN !== 'undefined' ? MP_BADGES_SEEN : 'hubBadgesSeen', String(Date.now())); }catch(e){ /* private mode */ } } })
@@ -610,7 +611,7 @@ function pfLeadingHtml(d){
   return html ? `<section class="pf-card pf-mp">${html}</section>` : '';
 }
 function pfGrowthHtml(d){
-  return `${pfNextHtml(d)}${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
+  return `${pfNextHtml(d)}${typeof grCardHtml === 'function' ? grCardHtml(d.name, pfEs) : ''}${pfPeaHtml(d)}${typeof phCardHtml === 'function' ? phCardHtml(d.name, pfIsMine(d.name), pfEs) : ''}${pfTrialHtml()}${pfNewHireHtml(d)}${pfBadgesHtml()}${pfLeadingHtml(d)}`;
 }
 
 // HR file: directors and the Admin Team. Our Team's own forms, in place.

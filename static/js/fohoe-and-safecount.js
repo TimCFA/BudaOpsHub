@@ -159,8 +159,22 @@ function renderSafeCountEntryPicker(){
   });
 }
 
+// Counted by starts as whoever is signed in by name (Tim, Dec 23 2026: "a
+// suggested auto assign for whoever signed in"), free to change. A name
+// somebody typed is never replaced; the suggestion follows a new sign-in. The
+// shared manager PIN has no name, so there it stays blank.
+let scCountedBySuggested = '';
+function scSuggestCountedBy(){
+  const box = document.getElementById('safeCountBy');
+  if(!box || document.activeElement === box) return;
+  if(box.value.trim() && box.value !== scCountedBySuggested) return;
+  scCountedBySuggested = (typeof acUser !== 'undefined' && acUser && acUser.name) || '';
+  box.value = scCountedBySuggested;
+}
+
 function openSafeCountEntry(){
   renderSafeCountEntryPicker();
+  scSuggestCountedBy();
   document.getElementById('safeCountEntryTitle').textContent = currentSafeCountEntryType;
   document.getElementById('safeCountShift').value = currentSafeCountEntryType;
   document.getElementById('safeCountFormWrap').style.display = currentSafeCountEntryType ? 'block' : 'none';
@@ -204,6 +218,7 @@ function scSyncVisibility(){
   if(typeof fmSync === 'function') fmSync();   // Forms: leader forms, Submissions
   if(typeof hcSyncTab === 'function') hcSyncTab();   // Our Team: directors and the Admin Team
   const hide = scHidden();
+  scSuggestCountedBy();
   document.body.classList.toggle('sc-hidden', hide);
   document.body.classList.toggle('sc-signed-out', scSignedOut());
   document.body.classList.toggle('pea-off', !(typeof siTrainerOrUp === 'function' && siTrainerOrUp()));   // PEAs' tab: Trainers and up

@@ -733,6 +733,13 @@ const ES = {
   'Show more': 'Ver más',
   'Tap a rating for its five steps.': 'Toca una calificación para ver sus cinco pasos.',
   'Next level': 'Siguiente nivel',
+  // A person's own growth goal (growth.js)
+  'What you are working on': 'En qué estás trabajando',
+  'You will know when': 'Lo sabrás cuando',
+  'Your coach': 'Tu coach',
+  'You talk again': 'Vuelven a hablar',
+  'Goals reached': 'Metas logradas',
+  'Open the guide': 'Abrir la guía',
   'My stuff': 'Mis cosas',
   'Tasks': 'Tareas',
   'Food handler permit': 'Permiso de manipulador de alimentos',

@@ -129,7 +129,7 @@ class Page(unittest.TestCase):
         self.assertIn('pfPermitTile(d)', tiles)
         self.assertNotIn('pfPeaAvg', tiles)
         self.assertNotIn('pfTrial', tiles)
-        self.assertIn('return `${pfNextHtml(d)}${pfPeaHtml(d)}', js)
+        self.assertIn('return `${pfNextHtml(d)}${typeof grCardHtml', js)      # the Next level steps head the tab, then the growth goal
         self.assertNotIn('${pfTilesHtml(d)}${pfNextHtml(d)}', js)
         self.assertIn('Still to get there:', js)
         # Points in place of Off the roster (Tim, Dec 18 2026).

@@ -541,8 +541,13 @@ One record a person under `secure/onboardingChecklist/<profile key>`
 (app.py `CHECKLIST_PATH`), never a saved-state section; POST
 `/api/team/onboarding` with `tick` or `sizes`. Directors, the manager PIN
 and the Admin Team (`_turnover_access`); a Talent Leader sees no checklist
-(paperwork is outside their area). Tests: Checklist and ChecklistEndpoint
-in `tests/test_onboarding.py`.
+(paperwork is outside their area). Tim, Dec 23 2026: "stick with ticks
+for now because I don't want sensitive info on the site". The last step is
+"Career goals asked" (Tim's Dec 3 action item; Dec 23: "Yeah we can add
+that"): done by itself once they have written their career goals on their
+profile (`secure/teamGoals`, app.py `_goals_written`, only that they have,
+never the words), or ticked by the leader who asked them. Tests: Checklist
+and ChecklistEndpoint in `tests/test_onboarding.py`.
 
 Every page reads one answer (`_training_now`, kept two minutes, dropped on
 a profile save): New Hires' own report, Day 1 their first shift, the first
@@ -1632,8 +1637,10 @@ is red on Needs you (`chfNeedsYou`, never Home) and on top of Change Fund,
 where Mark as ordered answers it (`chfAnswerOpen`) or "Handled another
 way" takes a line the leader sees. Events under `changeFund/events/<id>`
 in Firebase, never a saved-state section. The log is a row a count, a tap
-for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
-`tests/test_safe_order.py`.
+for its bills and coin. Counted by starts as whoever is signed in by name, free
+to change (`scSuggestCountedBy`; Tim, Dec 23 2026); Witnessed by stays
+blank. English only. Tests: `tests/test_change_fund.py`,
+`tests/test_safe_order.py`, `tests/test_safe_counted_by.py`.
 
 ## Accountability Points
 
@@ -1931,6 +1938,38 @@ Turnover's own rule and never shows to a Talent Leader. Trials are read from
 and `trStartOpen` on the page are used once Trials has them. Not on Home.
 Assigning a check-in to someone isn't built. English only. Tests:
 `tests/test_talent_center.py`.
+
+## Growth plans
+
+What someone works on next, followed up (Tim, Dec 23 2026: "love that, lets
+do it"; the Certification Review asks for areas to focus on and nothing
+brought them back up; of two mock-ups he picked A, "Inside Talent and Needs
+you"; project files, `growth-plans/`): `growth_api.py`,
+`static/js/growth.js` (prefix `gr`, drawn with Talent's `tc-` pieces),
+`static/css/growth.css`. It answers "Who needs help?". No page of its own and
+never on Home. A goal is what they are working on, "We will know when", a
+coach and the day to check back; two open at once at most. That day it is on
+the coach's Needs you (`grNeedsYou`, `growth` on `/api/home/lines`, amber from
+three days before, red from the day; a goal someone gave them is a New row
+until opened) until they say Got there (closes it), Getting there or Stuck
+(says what is in the way), with the next day to check back. The sheet shows
+what the hub knows of a position the goal names: the latest PEA and the one
+before the goal, shifts on it since.
+
+On Talent (`growth_api.talent`, joined to `talent_api.build`'s lists): your
+own follow-ups, anyone Stuck, another coach's a week late; This week also has
+"No growth goal yet" for 30 days after a trial's decision or a Certification
+Review, its next steps one tap from being the goal (a review's words only for
+those who read reviews, never a Talent Leader); a Growth plans card opens the
+whole list. On a profile's PEAs and training, under Next level, the person
+sees the goal, their coach, the day they talk next, the position's guide and
+goals reached, never how a follow-up went or a note (kitchen's Spanish).
+
+The build's picks until Tim changes them: whoever keeps talent
+(`_talent_access`) sets goals, changes the coach and sees them all, never
+their own; Trainers and up coach and follow up on theirs. Events under
+`secure/growth/events/<id>`, never a saved-state section. View as is a look
+only. Tests: `tests/test_growth.py`.
 
 ## Role areas
 
