@@ -886,7 +886,7 @@ function duPendingHtml(item, underFile){
   const name = underFile ? '' : `<div class="du-pending-file">${escapeHtml(item.file.name)}</div>`;
   if(item.need === 'twin'){
     return `<div class="du-pending is-twin">${name}
-      <div class="du-pending-q">⚠ Identical to ${escapeHtml(duLongDay(item.twin.date))}${item.twin.file ? ` (${escapeHtml(item.twin.file)})` : ''}</div>
+      <div class="du-pending-q"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 4 2.8 20h18.4L12 4zM12 10v4.5M12 17.4v.1"/></svg> Identical to ${escapeHtml(duLongDay(item.twin.date))}${item.twin.file ? ` (${escapeHtml(item.twin.file)})` : ''}</div>
       <p class="du-pending-note">Every count matches that day, so this is probably the same report uploaded twice. Nothing has been saved for ${escapeHtml(duLongDay(item.iso))} yet.</p>
       <div class="du-pending-row">
         <button type="button" class="du-chip is-wide" data-du-pending="${item.id}" data-du-value="force">Save to ${escapeHtml(duLongDay(item.iso))} anyway</button>
@@ -1054,7 +1054,7 @@ function duSalesMixDayHtml(e, flags){
     <div class="du-day">
       <div class="du-day-head"><b>${escapeHtml(duLongDay(e.date))}</b><span>${escapeHtml(src)}</span></div>
       <div class="du-day-sum">${items.length} prep items · ${duSmTotal(e)} sold</div>
-      ${flags.map(f => `<div class="du-day-flag">⚠ ${escapeHtml(f)}</div>`).join('')}
+      ${flags.map(f => `<div class="du-day-flag"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 4 2.8 20h18.4L12 4zM12 10v4.5M12 17.4v.1"/></svg> ${escapeHtml(f)}</div>`).join('')}
       <ul class="du-day-items">${items.map(([n, c]) => `<li><span>${escapeHtml(n)}</span><b>${c}</b></li>`).join('')}</ul>
       <div class="du-day-actions">
         <button type="button" class="du-chip is-wide" data-du-sm-replace="${escapeHtml(e.date)}">Replace this day’s file</button>

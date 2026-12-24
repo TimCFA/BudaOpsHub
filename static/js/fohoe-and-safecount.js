@@ -64,7 +64,7 @@ function renderOEWalkthroughCard(){
   const oeBtn = document.getElementById('btnMarkFOHOEDone');
   const oeCompletedToday = fohOEDays.includes(today);
   if(oeCompletedToday){
-    oeBtn.textContent = '✓ Completed Today';
+    oeBtn.textContent = 'Completed today';
     oeBtn.disabled = true;
   } else {
     oeBtn.textContent = 'Mark complete';

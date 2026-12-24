@@ -249,7 +249,7 @@ function renderEOISubmissions(){
       <div class="eoi-submission" data-id="${escapeHtml(sub.id)}">
         <div class="eoi-sub-top">
           <span class="eoi-sub-name">${escapeHtml(sub.name)} <span style="font-weight:400;color:var(--text-secondary);">(${escapeHtml(String(sub.section || '').toUpperCase())})</span></span>
-          <span class="eoi-sub-date">${date} <button class="eoi-delete-btn" data-id="${escapeHtml(sub.id)}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:700;margin-left:8px;">✕</button></span>
+          <span class="eoi-sub-date">${date} <button class="eoi-delete-btn" aria-label="Delete this form" data-id="${escapeHtml(sub.id)}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:700;margin-left:8px;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
         </div>
         <div class="eoi-sub-role">${escapeHtml(sub.currentRole)} → ${escapeHtml(sub.targetRole)}</div>
         <div class="eoi-sub-detail"><b>Why:</b> ${escapeHtml(sub.why)}</div>

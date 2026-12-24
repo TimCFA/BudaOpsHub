@@ -63,7 +63,7 @@ function renderScoreboardManage(opening){
       <div style="display:flex;gap:8px;margin-bottom:8px;">
         <input type="text" value="${escapeHtml(item.icon || '')}" placeholder="Icon" style="width:50px;padding:8px;border:1px solid var(--border);border-radius:6px;text-align:center;font-family:var(--font-ui);" data-sb-field="icon" data-idx="${i}">
         <input type="text" value="${escapeHtml(item.title || '')}" placeholder="Title" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;" data-sb-field="title" data-idx="${i}">
-        <button data-sb-delete-item="${i}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+        <button data-sb-delete-item="${i}" aria-label="Remove this scoreboard" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <textarea placeholder="Notes / description (optional)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;resize:vertical;min-height:50px;margin-bottom:10px;" data-sb-field="notes" data-idx="${i}">${escapeHtml(item.notes || '')}</textarea>
       <div style="font-size:10px;text-transform:uppercase;color:var(--text-secondary);font-weight:600;margin-bottom:6px;letter-spacing:0.04em;">Metrics</div>
@@ -72,7 +72,7 @@ function renderScoreboardManage(opening){
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             <input type="text" value="${escapeHtml(m.label || '')}" placeholder="Label" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;" data-sb-metric-field="label" data-idx="${i}" data-midx="${mi}">
             <input type="text" value="${escapeHtml(m.value || '')}" placeholder="Value" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-ui);font-size:11px;" data-sb-metric-field="value" data-idx="${i}" data-midx="${mi}">
-            <button data-sb-delete-metric="${i}" data-midx="${mi}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;">✕</button>
+            <button data-sb-delete-metric="${i}" aria-label="Remove this metric" data-midx="${mi}" style="background:none;border:none;color:var(--cfa-red);cursor:pointer;font-weight:bold;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
           </div>
         `).join('')}
       </div>

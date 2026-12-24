@@ -308,7 +308,7 @@ function fsQuestionHtml(item, rec){
       </div>
       <div class="fs-q-actions">
         <button type="button" class="fs-btn yes ${v === 'yes' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="yes" aria-pressed="${v === 'yes'}">✓ Yes <span>Sí</span></button>
-        <button type="button" class="fs-btn coached ${v === 'coached' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="coached" aria-pressed="${v === 'coached'}">↺ Coached &amp; Corrected <span>Entrenado y Corregido</span></button>
+        <button type="button" class="fs-btn coached ${v === 'coached' ? 'on' : ''}" data-fs-answer="${item.id}" data-value="coached" aria-pressed="${v === 'coached'}">Coached &amp; corrected <span>Entrenado y corregido</span></button>
         ${fsStampHtml(a)}
       </div>
     </div>`;
@@ -406,14 +406,14 @@ function renderFoodSafety(){
       <span class="hub-ring fs-count${t.complete ? ' is-good' : ''}" style="--p:${pct}" role="img" aria-label="${t.done} of ${t.total}"><b>${t.done}<small>/${t.total}</small></b></span>
     </div>
     ${fsRoundsHtml(round)}
-    <div class="fs-meta">${status}${t.coached ? `<span class="fs-coached-total">↺ ${t.coached} coached &amp; corrected${esHtml('N coached & corrected', t.coached)}</span>` : ''}</div>
+    <div class="fs-meta">${status}${t.coached ? `<span class="fs-coached-total"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4"/></svg> ${t.coached} coached &amp; corrected${esHtml('N coached & corrected', t.coached)}</span>` : ''}</div>
 
     <nav class="fs-chips">${FS_SECTIONS.map(s => {
       const p = fsSectionProgress(rec, s);
       const done = p.done === p.total;
       return `<button type="button" class="fs-chip ${s.id === section.id ? 'active' : ''} ${done ? 'done' : ''}" data-fs-section="${s.id}">
         <span class="fs-chip-name">${done ? '✓ ' : ''}${escapeHtml(s.name)}${esSpan(s.es, true)}</span>
-        <span class="fs-chip-count">${p.done}/${p.total}${p.coached ? ` · <i>↺${p.coached}</i>` : ''}${done && fsZoneMinutes(rec, s) !== null ? ` · ${fsMinutesText(fsZoneMinutes(rec, s))}` : ''}</span>
+        <span class="fs-chip-count">${p.done}/${p.total}${p.coached ? ` · <i><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 5v5h5M4.6 10a8 8 0 1 1-.4 4"/></svg> ${p.coached}</i>` : ''}${done && fsZoneMinutes(rec, s) !== null ? ` · ${fsMinutesText(fsZoneMinutes(rec, s))}` : ''}</span>
       </button>`;
     }).join('')}</nav>
 

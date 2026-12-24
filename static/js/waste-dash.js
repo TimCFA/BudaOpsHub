@@ -149,7 +149,7 @@ function renderWasteDashboard(){
           const key = String(e.id || e.ts);
           const fixed = e.fixed && e.fixed.from ? ` · corrected from ${escapeHtml(e.fixed.from.name)}${e.fixed.by ? ' by ' + escapeHtml(e.fixed.by) : ''}` : '';
           return `<div class="wd-entry"><span>${escapeHtml(when)} · ${escapeHtml(String(e.section || '').toUpperCase())}${e.who ? ' · ' + escapeHtml(e.who) : ''} · ${escapeHtml(e.qty)} ${escapeHtml(e.unit || b.it.unit)} · ${wdMoney(e.cost)}${fixed}</span>
-            <span class="wd-entry-go"><button type="button" class="wd-entry-fix" data-wd-fix="${escapeHtml(key)}">Change item</button><button type="button" data-wd-del="${escapeHtml(key)}" aria-label="Delete entry">×</button></span></div>${wdFix === key ? wdFixHtml(e) : ''}`;
+            <span class="wd-entry-go"><button type="button" class="wd-entry-fix" data-wd-fix="${escapeHtml(key)}">Change item</button><button type="button" data-wd-del="${escapeHtml(key)}" aria-label="Delete entry"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>${wdFix === key ? wdFixHtml(e) : ''}`;
         }).join('')}</div>`;
         return `<div class="wd-srow"><button type="button" class="wd-srow-btn" data-wd-open="${escapeHtml(b.id)}" aria-expanded="${open}">
           <span class="wd-dot" style="--c:${wasteItemColor(b.it)}"></span>

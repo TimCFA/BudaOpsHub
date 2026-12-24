@@ -338,8 +338,8 @@ function peaApplyRatings(data, source){
   const missing = PEA_AREAS.filter(a => !areas.includes(a));
   const areaNote = missing.length && !(data.warnings || []).length ? ` This only covers ${areas.join(', ') || 'no known area'}. Upload the ${missing.join(', ')} report for the same dates too.` : '';
   const warnList = [...(data.warnings || []), areaNote.trim()].filter(Boolean);
-  const warnings = warnList.length ? ` ⚠ ${warnList.join(' ')}` : '';
-  return {read: incoming.length, added, text: `✓ ${incoming.length} ratings read${range} · ${added} new · ${incoming.length - added} already saved.${warnings}`};
+  const warnings = warnList.length ? ` ${warnList.join(' ')}` : '';
+  return {read: incoming.length, added, text: `${incoming.length} ratings read${range} · ${added} new · ${incoming.length - added} already saved.${warnings}`};
 }
 
 // ----- Levelset sync -----
@@ -820,7 +820,7 @@ function renderPeaNameMatching(){
             <div><b>${escapeHtml(r.name)}</b><span class="pea-muted">${r.info.candidates.length > 1 ? ` · could be ${r.info.candidates.length} people` : ''}${seenLabel(r.date)}</span></div>
             <select data-pea-alias="${escapeHtml(r.name)}">${options(r.name)}</select>
           </div>`).join('')}
-      </div>` : '<p class="pea-all-matched">✓ All names are matched.</p>'}
+      </div>` : '<p class="pea-all-matched">All names are matched.</p>'}
     ${linked.length || noProfile.length ? `
       <details class="pea-match-details"><summary>Linked by hand (${linked.length + noProfile.length})</summary>
         ${linked.map(r => `<div class="pea-match-row"><div>${escapeHtml(r.name)} → <b>${escapeHtml(r.info.match)}</b></div><button type="button" class="btn btn-ghost pea-unlink" data-pea-unlink="${escapeHtml(r.name)}">Unlink</button></div>`).join('')}
@@ -958,10 +958,10 @@ function renderPeaCoverage(){
   // The Levelset sync covers its last 90 days on its own; older gaps can
   // only be filled with a PDF for those dates.
   const sync = typeof peaLastSync === 'function' ? peaLastSync() : null;
-  const syncNote = sync && sync.rangeStart ? `<div class="pea-cov-note">Synced from Levelset ${new Date(sync.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}, covers ${peaFormatDate(sync.rangeStart)} – ${peaFormatDate(sync.rangeEnd, true)} without uploads.${(sync.warnings || []).length ? ` <span class="pea-muted">⚠ ${escapeHtml(sync.warnings.join(' '))}</span>` : ''}</div>` : '';
+  const syncNote = sync && sync.rangeStart ? `<div class="pea-cov-note">Synced from Levelset ${new Date(sync.at).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}, covers ${peaFormatDate(sync.rangeStart)} – ${peaFormatDate(sync.rangeEnd, true)} without uploads.${(sync.warnings || []).length ? ` <span class="pea-muted">${escapeHtml(sync.warnings.join(' '))}</span>` : ''}</div>` : '';
   const headline = inner.length
-    ? `<div class="pea-cov-head is-bad">⚠ ${inner.length} gap${inner.length === 1 ? '' : 's'} in your uploads: some dates have never been uploaded.</div>`
-    : `<div class="pea-cov-head is-good">✓ No gaps: uploads cover every day from ${peaFormatDate(firstCovered, true)} to ${lastCovered ? peaFormatDate(lastCovered, true) : 'today'}.</div>`;
+    ? `<div class="pea-cov-head is-bad"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M12 4 2.8 20h18.4L12 4zM12 10v4.5M12 17.4v.1"/></svg> ${inner.length} gap${inner.length === 1 ? '' : 's'} in your uploads: some dates have never been uploaded.</div>`
+    : `<div class="pea-cov-head is-good">No gaps: uploads cover every day from ${peaFormatDate(firstCovered, true)} to ${lastCovered ? peaFormatDate(lastCovered, true) : 'today'}.</div>`;
 
   root.innerHTML = `
     ${headline}

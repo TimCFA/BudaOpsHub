@@ -194,7 +194,7 @@ function ptRenderPage(){
       ${itemHtml}
       ${recent.length ? `
         <details class="pt-recent"><summary>Recent times (${prepTimes.length} logged)${esHtml('Recent times', prepTimes.length)}</summary>
-          <ul>${recent.map(t => `<li><span>${escapeHtml(t.name)} · ${escapeHtml(ptShortItem(t.item))} × ${t.qty}</span><b>${ptClock(t.secs)}</b><button type="button" class="pt-remove" data-pt-remove="${t.id}" aria-label="Remove this time">✕</button></li>`).join('')}</ul>
+          <ul>${recent.map(t => `<li><span>${escapeHtml(t.name)} · ${escapeHtml(ptShortItem(t.item))} × ${t.qty}</span><b>${ptClock(t.secs)}</b><button type="button" class="pt-remove" data-pt-remove="${t.id}" aria-label="Remove this time"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>
         </details>` : ''}
     </section>`;
 
