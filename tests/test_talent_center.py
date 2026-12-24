@@ -122,10 +122,15 @@ class ThePage(unittest.TestCase):
     def test_ready_to_certify_then_for_a_trial(self):
         peas = {'L L': greens(4), 'C C': greens(4), 'P P': greens(4, 2.5), 'N N': greens(2)}
         who = [(n, 'member') for n in peas]
+        ready = lambda out: {p['name']: p['ready'] for p in out['people'] if p['ready']}
+        # All green is ready to certify only once the month's cutoffs say so (cert_watch.py).
         out = page(who, levels={'c c': {'level': 'cert_member'}}, peas=peas)
-        self.assertEqual([(r['name'], r['do']) for r in out['week']], [('L L', 'certify'), ('C C', 'start')])
-        out = page(who, levels={'c c': {'level': 'cert_member'}}, peas=peas, certs=['L L'], may={})
-        self.assertEqual(out['week'], [])                   # with the Admin Team already; this person starts no trials
+        self.assertEqual([(r['name'], r['do']) for r in out['week']], [('C C', 'start')])
+        self.assertEqual(ready(out), {'C C': 'trainer'})
+        due = lambda: {'needs': [], 'week': [], 'due': ['L L', 'P P'], 'card': {}}
+        self.assertEqual(ready(page(who, peas=peas, watch=due)), {'L L': 'certify'})
+        out = page(who, levels={'c c': {'level': 'cert_member'}}, peas=peas, certs=['L L'], may={}, watch=due)
+        self.assertEqual((out['week'], ready(out)), ([], {}))       # with the Admin Team already; this person starts no trials
 
     def test_a_schedule_name_and_a_pin_name_are_one_person(self):
         out = page([('Samuel Ortiz', 'member')], profiles={'samuel ortiz': {'name': 'Samuel Ortiz', 'scheduleName': 'Sam Ortiz'}},
@@ -286,7 +291,7 @@ class Wired(unittest.TestCase):
         self.assertIn("const own = g.key === 'talent' && typeof tcShown === 'function' && tcShown() ? ['talent'] : [];", nav)
 
     def test_every_row_has_its_button(self):
-        does = set(re.findall(r"'(checkin|plan|decide|trial|ready|certify|start|follow|stuck|goal)'", read('talent_api.py') + ' '.join(re.findall(r"'(?:bad|warn)', '\w+'", read('growth_api.py')))))
+        does = set(re.findall(r"'(checkin|plan|decide|trial|ready|start|follow|stuck|goal|cert|certbook)'", read('talent_api.py') + read('cert_watch.py') + ' '.join(re.findall(r"'(?:bad|warn)', '\w+'", read('growth_api.py')))))
         labels = set(re.findall(r"(\w+): '", re.search(r'const TC_DO = \{(.*?)\};', self.js).group(1)))
         self.assertEqual(does, labels)
 

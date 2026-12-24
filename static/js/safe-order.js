@@ -510,6 +510,10 @@ function renderSafeOrderStatus(){
   if(o && o.status === 'received' && (!o.receivedAt || Date.now() - o.receivedAt > SO_LEAD_SHOW_DAYS * SO_DAY_MS)) o = null;
   const status = soStatusHtml(o, true, true);
   const ask = typeof chfLeadHtml === 'function' ? chfLeadHtml({manager, coming: !!(o && o.status !== 'received')}) : '';
+  // Nothing on its way and nothing asked: only the small ask, at the page's foot
+  // (safe-count.css; Tim, Dec 23 2026, one screen on a phone).
+  const quiet = !status && /^<(button|div class="chf-form")/.test(ask);
+  root.className = quiet ? (ask.startsWith('<button') ? 'is-quiet is-bare' : 'is-quiet') : '';
   root.innerHTML = status || ask ? `<section class="chf-card"><div class="chf-kicker">Change fund</div>${status}${ask}</section>` : '';
 }
 

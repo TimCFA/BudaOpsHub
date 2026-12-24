@@ -44,8 +44,6 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .tape-row .r{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) #zoneresetView{--su-ink:#D9DBE0;--su-muted:#9099A8;--su-line:#2E3136;}
 :where(html[data-theme="dark"]) .checklist-item input[type="checkbox"]{accent-color:var(--ink-navy);}
-:where(html[data-theme="dark"]) .sc-type-grid .day-pill.active .sc-ic{background:rgba(29,29,29,0.18);}
-:where(html[data-theme="dark"]) .denom-sub.is-warn{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .safe-log-variance.over{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .safe-log-variance.short{color:var(--ink-dark-red);}
 :where(html[data-theme="dark"]) .waste-today-card .stat-card{background:rgba(34,37,39,0.08);border-color:rgba(40,44,48,0.14);}

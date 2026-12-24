@@ -45,6 +45,8 @@ function activateView(view){
   if(view === 'admin' && typeof window.bnavCan === 'function' && !window.bnavCan('admin')) view = 'home';
   // Change Fund (Admin; Tim, Dec 14 2026): those who order it, a manager session (safe-order.js).
   if(view === 'changefund' && !(typeof launchManager !== 'undefined' && launchManager)) view = 'home';
+  // Pay Scale: a director signed in or the owner (pay-rate.js payShown), never under View as.
+  if(view === 'payscale' && !(typeof payShown === 'function' && payShown())) view = 'home';
   // Roles: Team Leads and up (roles.js).
   if(view === 'roles' && typeof rlShown === 'function' && !rlShown()) view = 'home';
   // Know the Numbers: Team Leads and up (kn-page.js).
@@ -131,6 +133,7 @@ function activateView(view){
   if(view === 'pea' && typeof pscActivate === 'function') pscActivate();   // pea-board.js
   if(view === 'newhires' && typeof thActivate === 'function') thActivate();
   if(view === 'onboarding' && typeof renderOnboarding === 'function') renderOnboarding();   // onboarding.js   // trainee-hours.js
+  if(view === 'payscale' && typeof renderPayScale === 'function') renderPayScale();   // pay-scale.js
   if(view === 'trials' && typeof trActivate === 'function') trActivate();   // trials.js
   if(view === 'guides' && typeof pgActivate === 'function') pgActivate(opened);   // position-guides.js: a redraw keeps the steps open and the search
   if(view === 'celebrate' && typeof celActivate === 'function') celActivate();   // celebrate.js

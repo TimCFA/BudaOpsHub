@@ -1,6 +1,7 @@
 // ===== WASTE TRACKER (Track tab) =====
 // Tim's tile tracker, on Ops Hub's shared data. One tile per item with
-// today's count at the side being logged (FOH or BOH): tap adds 1, the −
+// today's count at the side being logged (FOH or BOH), your own on your phone
+// and everyone's on a shared device (wasteMineOnly): tap adds 1, the −
 // corner takes 1 away, press and hold types an exact count. Items and prices
 // come from the catalog (waste-catalog.js) as saved in Manage.
 //
@@ -18,10 +19,35 @@ const wasteMoney = n => '$' + (Number(n) || 0).toFixed(2);
 function wasteEntryDay(e){ return e.day || toLocalISODate(new Date(e.ts)); }
 function wasteItemId(e){ return WASTE_LEGACY_MAP[e.prodId] || e.prodId; }
 
-// Today's entries at this side, as {itemId: qty}.
+// Whose counts the tiles show (Tim, Dec 23 2026: a new hire saw what others
+// had logged, thought the taps were their own and took it all off; "yours only
+// shows yours personally, but if it's a shared iPad ... then it shows
+// everybody's"). Someone signed in by name on their own phone sees and takes
+// off only what they logged; a shared store device, the manager PIN and a
+// device nobody signed in on see everyone's. Team Leads and up can switch to
+// everyone's to fix a count. The total, the header chip and every report stay
+// the whole store's. Reads siIdentity, so View as shows the person's own.
+let wasteEveryone = false;     // a leader's switch, this visit only
+function wastePerson(){
+  if(siIdentity.device || !siIdentity.name || !siIdentity.role || siIdentity.role === 'manager') return '';
+  return siIdentity.name;
+}
+function wasteMineOnly(){ return !!wastePerson() && !(wasteEveryone && siLeadOrUp()); }
+const wasteNameKey = n => String(n || '').replace(/\s+/g, ' ').trim().toLowerCase();
+function wasteCounts(e){ return !wasteMineOnly() || wasteNameKey(e.who) === wasteNameKey(wastePerson()); }
+let wasteSeenPerson = null;
+function wasteSyncPerson(){
+  const now = [wastePerson(), siLeadOrUp()].join('|');
+  if(now === wasteSeenPerson) return;
+  wasteSeenPerson = now; wasteEveryone = false;
+  document.getElementById('wasteCountModal')?.classList.remove('active');   // a sheet open on someone else's count
+  if(document.getElementById('wastelogView').classList.contains('active')){ renderGrid(); renderTape(); }
+}
+
+// Today's entries at this side that the tiles count, as {itemId: qty}.
 function wasteTodayCounts(section){
   const out = {};
-  entries.forEach(e => { if(e.section === section && wasteEntryDay(e) === today) out[wasteItemId(e)] = (out[wasteItemId(e)] || 0) + (Number(e.qty) || 0); });
+  entries.forEach(e => { if(e.section === section && wasteEntryDay(e) === today && wasteCounts(e)) out[wasteItemId(e)] = (out[wasteItemId(e)] || 0) + (Number(e.qty) || 0); });
   return out;
 }
 function wasteTodayTotal(section){
@@ -43,11 +69,41 @@ function wasteAdd(item, qty, who){
   entries.push({id: 'w' + now.toString(36) + Math.random().toString(36).slice(2, 6), ts: now, day: today, prodId: item.id, name: item.name,
     qty, unit: item.unit, unitCost: item.cost, cost: Math.round(qty * item.cost * 100) / 100, who, section: currentSection});
 }
-function wasteRemove(item, qty){
+// What was taken off is kept through the next day, with who logged it and who
+// took it off, so a Team Lead can put it back (it used to be gone for good).
+// Fixing your own tap within ten minutes is a correction, not kept. The entry
+// itself is described here (`from`, never `who`: the server signs `by` and
+// `who` as whoever is saving).
+function wasteNoteOff(e, qty, by){
+  const now = Date.now(), from = e.who || '';
+  if(wasteNameKey(from) === wasteNameKey(by) && now - e.ts <= WASTE_MERGE_MS) return;
+  const since = isoAddDays(today, -1);
+  wasteRemoved = wasteRemoved.filter(r => r && r.offDay >= since);
+  const last = wasteRemoved.find(r => r.eid === e.id && r.by === by && now - r.ts <= WASTE_MERGE_MS);
+  if(last){ last.qty = wasteRound(last.qty + qty); return; }
+  wasteRemoved.push({id: 'o' + now.toString(36) + Math.random().toString(36).slice(2, 6), ts: now, offDay: today, by, from, qty,
+    eid: e.id, ets: e.ts, day: wasteEntryDay(e), section: e.section, prodId: e.prodId, name: e.name, unit: e.unit, unitCost: e.unitCost});
+}
+function wastePutBack(id){
+  const r = wasteRemoved.find(x => x.id === id);
+  if(!r) return null;
+  const cost = q => Math.round(q * (Number(r.unitCost) || 0) * 100) / 100;
+  const e = entries.find(x => x.id === r.eid);
+  if(e){ e.qty = wasteRound(e.qty + r.qty); e.cost = cost(e.qty); }
+  else {
+    const at = entries.findIndex(x => x.ts > r.ets);     // back where it was: the log runs in time order
+    entries.splice(at < 0 ? entries.length : at, 0, {id: r.eid, ts: r.ets, day: r.day, prodId: r.prodId, name: r.name,
+      qty: r.qty, unit: r.unit, unitCost: r.unitCost, cost: cost(r.qty), who: r.from, section: r.section});
+  }
+  wasteRemoved = wasteRemoved.filter(x => x !== r);
+  return r;
+}
+function wasteRemove(item, qty, who){
   for(let i = entries.length - 1; i >= 0 && qty > 0; i--){
     const e = entries[i];
-    if(wasteItemId(e) !== item.id || e.section !== currentSection || wasteEntryDay(e) !== today) continue;
+    if(wasteItemId(e) !== item.id || e.section !== currentSection || wasteEntryDay(e) !== today || !wasteCounts(e)) continue;
     const take = Math.min(e.qty, qty);
+    wasteNoteOff(e, take, who);
     e.qty = wasteRound(e.qty - take); qty = wasteRound(qty - take);
     if(e.qty <= 0) entries.splice(i, 1);
     else e.cost = Math.round(e.qty * (Number(e.unitCost) || 0) * 100) / 100;
@@ -77,6 +133,7 @@ async function wasteAfterChange(item){
   syncTodayWasteDay();
   wasteRefreshTile(item.id);
   renderTape();
+  wasteRenderOff();
   renderWasteMeters();
   renderScoreboardView();
   if(typeof syWasteLine === 'function') syWasteLine();     // systems.js: the deadline line counts it at once
@@ -156,6 +213,34 @@ function wasteVisibleItems(){
     .sort((a, b) => ((a.ord || 1000) - (b.ord || 1000)) || a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}));
 }
 
+// Says whose counts these are, over the tiles; a leader's has the switch.
+function wasteRenderScope(){
+  const box = document.getElementById('wasteScope');
+  if(!box) return;
+  const mine = wasteMineOnly(), both = t => escapeHtml(t) + esLine(t);
+  box.hidden = false;
+  box.innerHTML = `<div class="wt-scope-tx"><b>${both(mine ? 'Your waste today' : 'Everyone’s waste today')}</b><small>${both(mine
+      ? 'Only what you logged. The total above is the whole store’s.' : 'The whole store’s counts, added up.')}</small></div>`
+    + (wastePerson() && siLeadOrUp() ? `<div class="wt-scope-pick" role="group" aria-label="Whose waste">${[['', 'Yours'], ['all', 'Everyone’s']].map(([v, t]) =>
+      `<button type="button" class="${!!v === !mine ? 'is-on' : ''}" aria-pressed="${!!v === !mine}" data-wt-whose="${v}">${both(t)}</button>`).join('')}</div>` : '');
+}
+
+// Team Leads and up: what was taken off this side today and yesterday.
+function wasteRenderOff(){
+  const box = document.getElementById('wasteOff');
+  if(!box) return;
+  const since = isoAddDays(today, -1);
+  const list = siLeadOrUp() ? wasteRemoved.filter(r => r && r.section === currentSection && r.offDay >= since && r.day >= since).sort((a, b) => b.ts - a.ts) : [];
+  box.hidden = !list.length;
+  box.innerHTML = !list.length ? '' : `<h3>Taken off${esLine('Taken off')}</h3><ul>${list.map(r => {
+    const when = (r.offDay === today ? '' : 'yesterday ') + formatShortTime(r.ts);
+    return `<li><span class="wt-off-tx"><b>${escapeHtml(r.name)} · ${escapeHtml(wasteRound(r.qty))} ${escapeHtml(r.unit || '')}</b>
+      <small>Logged by ${escapeHtml(r.from || 'someone')}${r.day === r.offDay ? '' : ' the day before'}${esLine('Logged by', r.from || '—')}</small>
+      <small>Taken off by ${escapeHtml(r.by || 'someone')}, ${escapeHtml(when)}${esLine('Taken off by', r.by || '—', formatShortTime(r.ts))}</small></span>
+      <button type="button" class="wt-off-back" data-wt-back="${escapeHtml(r.id)}">Put back${esLine('Put back')}</button></li>`;
+  }).join('')}</ul>`;
+}
+
 // The whole Track tab (also called when the saved items change).
 function renderGrid(){
   const grid = document.getElementById('grid');
@@ -168,6 +253,8 @@ function renderGrid(){
   const search = document.getElementById('wasteSearch');
   if(search && search.value !== wasteQuery) search.value = wasteQuery;
   renderWasteMeters();
+  wasteRenderScope();
+  wasteRenderOff();
 
   const counts = wasteTodayCounts(currentSection);
   const items = wasteVisibleItems();
@@ -247,14 +334,15 @@ function wasteCountModal(id){
       const want = wasteCountRead(input.value, item);
       const cur = wasteTodayCounts(currentSection)[item.id] || 0;
       if(want > cur) wasteAdd(item, want - cur, who);
-      else if(want < cur) wasteRemove(item, cur - want);
+      else if(want < cur) wasteRemove(item, cur - want, who);
       modal.classList.remove('active');
       await wasteAfterChange(item);
     });
   }
   modal.dataset.id = id;
+  const mine = wasteMineOnly();
   document.getElementById('wasteCountTitle').innerHTML = escapeHtml(p.name) + (p.es ? esSpan(p.es, true) : '');
-  document.getElementById('wasteCountSub').innerHTML = `${escapeHtml(`Today's count at ${currentSection.toUpperCase()} · ${wasteMoney(p.cost)} per ${p.unit}`)}${esLine("Today's count")}`;
+  document.getElementById('wasteCountSub').innerHTML = `${escapeHtml(`${mine ? 'Your count today' : "Today's count"} at ${currentSection.toUpperCase()} · ${wasteMoney(p.cost)} per ${p.unit}`)}${esLine(mine ? 'Your count today' : "Today's count")}`;
   const input = document.getElementById('wasteCountN');
   // A weight (lb, oz) takes hundredths and steps by the quarter; a count stays whole.
   const weight = wasteByWeight(p);
@@ -281,11 +369,25 @@ function wasteCountModal(id){
   view.addEventListener('click', async e => {
     const chip = e.target.closest('[data-wt-cat]');
     if(chip){ wasteCat = chip.dataset.wtCat; renderGrid(); return; }
+    const whose = e.target.closest('[data-wt-whose]');
+    if(whose){ wasteEveryone = !!whose.dataset.wtWhose; renderGrid(); renderTape(); return; }
+    const back = e.target.closest('[data-wt-back]');
+    if(back){
+      if(!wasteRequireInitials()) return;
+      const r = wastePutBack(back.dataset.wtBack);
+      if(!r) return;
+      renderGrid();
+      showToast('Put back on the count' + (currentSection === 'boh' ? ` · ${esText('Put back on the count')}` : ''));
+      await wasteAfterChange({id: WASTE_LEGACY_MAP[r.prodId] || r.prodId});
+      return;
+    }
     const minus = e.target.closest('[data-wt-minus]');
     if(minus){
       const item = products.find(x => x.id === minus.dataset.wtMinus);
       if(!item) return;
-      wasteRemove(item, 1);
+      const who = wasteRequireInitials();
+      if(!who) return;
+      wasteRemove(item, 1, who);
       await wasteAfterChange(item);
       return;
     }
@@ -326,7 +428,7 @@ const RECENT_ENTRIES_WINDOW_MS = 15 * 60 * 1000;
 function renderTape(){
   const tape = document.getElementById('tape');
   const cutoff = Date.now() - RECENT_ENTRIES_WINDOW_MS;
-  const filtered = entries.filter(e=>e.section===currentSection && e.ts >= cutoff);
+  const filtered = entries.filter(e=>e.section===currentSection && e.ts >= cutoff && wasteCounts(e));
   if(filtered.length===0){
     tape.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-secondary);font-size:12px;">No entries in the last 15 minutes${esLine('No entries in the last 15 minutes')}</div>`;
     return;

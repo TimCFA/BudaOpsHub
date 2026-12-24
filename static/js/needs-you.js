@@ -106,6 +106,8 @@ function nyItems(){
   if(typeof trNeedsYou === 'function') trNeedsYou().forEach(add);
   // A growth goal they coach coming due, or newly theirs (growth.js).
   if(typeof grNeedsYou === 'function') grNeedsYou().forEach(add);
+  // Certification at the month's cutoff: a talk, an evaluation, the steps after (cert-watch.js).
+  if(typeof cwNeedsYou === 'function') cwNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -152,7 +154,7 @@ function nyIconFor(go){
   if(/^(my)?zone/.test(g)) return 'zonereset';
   if(g === 'sqrequests') return 'builder';
   if(/^trial/.test(g)) return 'trials';
-  if(/^growth/.test(g)) return 'talent';
+  if(/^(growth|cert:)/.test(g)) return 'talent';
   if(/^admin:/.test(g)) return g.slice(6);
   const k = g.split(':')[0];
   return k === 'week' ? 'calendar' : k === 'tickets' || k === 'ticket' ? 'tasks' : k;

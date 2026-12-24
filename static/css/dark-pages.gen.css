@@ -30,6 +30,9 @@
 /* trainee-hours.css */
 :where(html[data-theme="dark"]) .th-ed-save{color:#fff;}
 :where(html[data-theme="dark"]) .th-pea-note.is-long summary b{color:var(--ink-red);}
+/* pay-scale.css */
+:where(html[data-theme="dark"]) .psl-av{color:var(--ink-navy,var(--ink-navy));}
+:where(html[data-theme="dark"]) .psl-file{color:var(--ink-navy,var(--ink-navy));}
 /* pea-history.css */
 :where(html[data-theme="dark"]) .ph-line{stroke:var(--ink-navy);}
 :where(html[data-theme="dark"]) .ph-spark path{stroke:var(--ink-navy);}
