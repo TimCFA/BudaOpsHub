@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="/static/css/pass.css">
 <link rel="stylesheet" href="/static/css/timers.css">
 <link rel="stylesheet" href="/static/css/huddle.css">
+<link rel="stylesheet" href="/static/css/calendar.css">
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/pea-board.css">
 <link rel="stylesheet" href="/static/css/pea-scores-board.css">
@@ -61,6 +62,7 @@
 <link rel="stylesheet" href="/static/css/onboarding.css">
 <link rel="stylesheet" href="/static/css/talent-center.css">
 <link rel="stylesheet" href="/static/css/growth.css">
+<link rel="stylesheet" href="/static/css/calendar-tabs.css">
 <link rel="stylesheet" href="/static/css/cert-watch.css">
 <link rel="stylesheet" href="/static/css/certification.css">
 <link rel="stylesheet" href="/static/css/log-in.css">
@@ -607,10 +609,6 @@
   <!-- Daily Safe Count View -->
   <div class="view" id="safecountView">
     <nav class="launch-subnav" aria-label="Lists" data-launch-subnav></nav>
-    <!-- The change fund for a Team Lead (Tim, Dec 14 2026): the order on its way and a small
-         ask for an emergency order (safe-order.js renderSafeOrderStatus, change-fund.js). The
-         ordering itself is Admin → Change Fund. -->
-    <div id="safeOrderStatusRoot"></div>
     <!-- One screen on a phone (Tim, Dec 23 2026: "Can we condense the info on this screen? I don't
          like how much scrolling we always have to do"; of three mock-ups he picked A). Before a count
          is picked: which count, the last counts, the change fund ask. While counting: the form alone,
@@ -656,6 +654,10 @@
       </div>
     </section>
 
+    <!-- The change fund for a Team Lead (Tim, Dec 14 2026): the order on its way and a small
+         ask for an emergency order (safe-order.js renderSafeOrderStatus, change-fund.js). The
+         ordering itself is Admin → Change Fund. -->
+    <div id="safeOrderStatusRoot"></div>
     <section class="scf-card" id="safeCountLogCard">
       <div class="scf-head"><h3>Last counts</h3></div>
       <div id="safeCountLogContainer"></div>
@@ -904,10 +906,14 @@
   <div class="view" id="calendarView">
     <!-- Directors' Week (week.js, week_api.py; Tim, Nov 18 2026): a director's week from their Google calendar and the team's requests for their time. The switch shows only once there is a week to see. -->
     <div class="dw-switch" id="dwSwitch" role="tablist" aria-label="Calendar" hidden>
-      <button type="button" class="dw-seg is-on" role="tab" aria-selected="true" data-dw-page="store">Store calendar</button>
-      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="week">Directors’ Week<span class="dw-seg-n" id="dwSegBadge" hidden></span></button>
+      <button type="button" class="dw-seg is-on" role="tab" aria-selected="true" data-dw-page="store">Marketing</button>
+      <!-- Talent and Meetings (calendar-tabs.js, calendar_api.py; Tim, Dec 24 2026): each shows only to those it is for. -->
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="talent" hidden>Talent</button>
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="meetings" hidden>Meetings</button>
+      <button type="button" class="dw-seg" role="tab" aria-selected="false" data-dw-page="week"><span class="dw-seg-long">Directors’ </span>Week<span class="dw-seg-n" id="dwSegBadge" hidden></span></button>
     </div>
     <div class="cal-page" id="calendarRoot"></div>
+    <div class="cal-page" id="calTabsRoot" hidden></div>
     <div class="dw-root" id="weekRoot" hidden></div>
   </div>
 
@@ -1000,7 +1006,7 @@
         </section>
         <section class="hub-grp"><h3 class="hub-h">Run the shift</h3>
           <button type="button" class="mg-row" id="manageTab-waste" data-manage-go="waste" data-mg-ic="wastelog"><span class="mg-lb">Waste</span><span class="mg-sub">Daily limit, export and items</span></button>
-          <button type="button" class="mg-row" id="manageTab-calendar" data-manage-go="calendar" data-mg-ic="calendar"><span class="mg-lb">Calendar</span><span class="mg-sub">Store events</span></button>
+          <button type="button" class="mg-row" id="manageTab-calendar" data-manage-go="calendar" data-mg-ic="calendar"><span class="mg-lb">Calendar</span><span class="mg-sub">Marketing events</span></button>
         </section>
         <section class="hub-grp"><h3 class="hub-h">People</h3>
           <button type="button" class="mg-row" id="manageTab-directors" data-manage-go="directors" data-mg-ic="roles"><span class="mg-lb">Team and sign-in</span><span class="mg-sub">Roles, who signs in and how, shared devices</span></button>
@@ -1119,7 +1125,7 @@
         <div class="manage-group-body">
 
           <div class="standup-card">
-            <h3>Store events</h3>
+            <h3>Marketing events</h3>
             <p class="mg-intro">Promos, samples, outreach, family nights, heads-ups, the month's goals and Pre-Checklist. They show on the Calendar tab and on the Set Ups daypart they fall in.</p>
             <div id="eventsImportRoot"></div>
             <div id="eventsManageRoot"></div>
@@ -1331,6 +1337,7 @@
 <!-- The rest: the other tabs, then the managers' and directors' tools. -->
 <script src="/static/js/know-numbers.js" defer></script>
 <script src="/static/js/training-guides.js" defer></script>
+<script src="/static/js/calendar-page.js" defer></script>
 <script src="/static/js/events-import.js" defer></script>
 <script src="/static/js/management-views.js" defer></script>
 <script src="/static/js/lx-quarters.js" defer></script>
@@ -1423,6 +1430,7 @@
 <!-- Talent for whoever keeps it: who needs you (Tim, Dec 23 2026). -->
 <script src="/static/js/talent-center.js" defer></script>
 <script src="/static/js/growth.js" defer></script>
+<script src="/static/js/calendar-tabs.js" defer></script>
 <script src="/static/js/cert-watch.js" defer></script>
 <script src="/static/js/needs-you.js" defer></script>
 <script src="/static/js/confirm-sheet.js" defer></script>

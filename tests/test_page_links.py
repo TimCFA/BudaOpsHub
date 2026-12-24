@@ -54,7 +54,7 @@ class PageLinks(unittest.TestCase):
             r = self.c.get(path)
             self.assertEqual(r.status_code, 200, path)
             self.assertEqual(r.get_data(), home.get_data(), path)
-            self.assertEqual(r.headers.get('Cache-Control'), 'no-cache', path)
+            self.assertEqual(r.headers.get('Cache-Control'), 'no-store', path)
 
     def test_other_addresses_are_still_not_found(self):
         self.assertEqual(self.c.get('/nowhere').status_code, 404)
