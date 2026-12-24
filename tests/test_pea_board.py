@@ -359,7 +359,8 @@ console.log(JSON.stringify(out));"""
         # gone (Dec 4 2026: This week, Quarter, Waste); PEA Scores is in Hub.
         self.assertNotIn('id="sbPanelTx"', page)
         self.assertNotIn('levelset.io/public', page)
-        self.assertIn('d.levelsetUrl ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
+        # The embed stays behind PSC_LEVELSET_EMBED (Dec 23 2026: the hub's own board took its place).
+        self.assertIn('key ? pscLevelsetHtml(d.levelsetUrl)', read('static', 'js', 'pea-board.js'))
 
     def test_levelset_first_and_open(self):
         # Tim, Dec 3 2026: Levelset's board is the first thing on the page,
