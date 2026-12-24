@@ -275,7 +275,7 @@ class ThePage(unittest.TestCase):
         self.assertIn("onboarding: '/admin/onboarding'", read('static', 'js', 'page-links.js'))
         self.assertIn("'/admin/onboarding'", read('app.py'))
         nav = read('static', 'js', 'bottom-nav.js')
-        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund']", nav)
+        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund', 'payscale']", nav)
         self.assertIn("{key: 'onboarding', group: 'People records'", nav)
         js = read('static', 'js', 'onboarding.js')
         self.assertIn("launchShowTab('onboarding')", js)

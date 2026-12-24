@@ -40,6 +40,7 @@
 <link rel="stylesheet" href="/static/css/turnover-trend.css">
 <link rel="stylesheet" href="/static/css/tenure.css">
 <link rel="stylesheet" href="/static/css/pay-rate.css">
+<link rel="stylesheet" href="/static/css/pay-scale.css">
 <link rel="stylesheet" href="/static/css/pea-history.css">
 <link rel="stylesheet" href="/static/css/trials.css">
 <link rel="stylesheet" href="/static/css/trial-path.css">
@@ -975,6 +976,8 @@
        the leaders' emergency asks (change-fund.js) over the change order for the bank (safe-order.js). -->
   <!-- Onboarding (Admin): new team members set up once (onboarding.js, /api/team/onboarding; Tim, Dec 17 2026). -->
   <div class="view" id="onboardingView"><div class="ob-page" id="onboardingRoot"></div></div>
+  <!-- Pay Scale (Admin, directors only): what each level pays, everyone filled from it (pay-scale.js, /api/team/pay-scale; Tim, Dec 23 2026). -->
+  <div class="view" id="payscaleView"><div class="psl-page" id="payscaleRoot"></div></div>
   <div class="view" id="changefundView"><div class="chf-wrap">
     <div class="hub-head"><h2 class="hub-title">Change Fund <span>Fondo de Cambio</span></h2></div>
     <p class="talent-sub">What to order from the bank, from the leaders’ safe counts.</p>
@@ -1384,6 +1387,7 @@
 <script src="/static/js/my-points.js" defer></script>
 <script src="/static/js/tenure.js" defer></script>
 <script src="/static/js/pay-rate.js" defer></script>
+<script src="/static/js/pay-scale.js" defer></script>
 <script src="/static/js/pea-history.js" defer></script>
 <script src="/static/js/home-edit.js" defer></script>
 <script src="/static/js/team-list.js" defer></script>

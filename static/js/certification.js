@@ -88,7 +88,8 @@ function crtTicketCard(sub){
     box.innerHTML = `<div class="of-cat">Certification</div>
       <div class="crt-card ${c.passed ? 'is-pass' : 'is-not'}">
         <div class="crt-head"><b>${c.passed ? `${who} passed` : 'Not a pass yet'}</b>
-          <span>${c.passed ? `Ready to be ${lvl}` : 'Nothing for the Admin Team to change'}</span></div>
+          <span>${c.passed ? `Ready to be ${lvl}` : 'Nothing for the Admin Team to change'}</span>
+          ${c.passed && c.clearedOn ? `<span>Passed ${crtEsc(crtDay(c.clearedOn))} · ${c.payStarts ? `new pay starts ${crtEsc(crtDay(c.payStarts))}` : 'no start date for the new pay yet'}</span>` : ''}</div>
         <ul class="crt-needs">${needs}</ul>
         ${c.passed ? `<div class="crt-k">${all ? 'Every step done' : 'Steps for the Admin Team'}</div>
         <div class="crt-todo">${todo.map(t => {

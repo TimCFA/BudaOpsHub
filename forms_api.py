@@ -76,6 +76,8 @@ import re
 import secrets
 import time
 from collections import defaultdict
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from firebase_admin import db
 from flask import Response, jsonify, request, session
@@ -284,10 +286,41 @@ def send_certification(review):
     ref.set({'id': sub_id, 'formId': CERT_FORM, 'version': 2, 'store': 'buda', 'status': 'new',
              'createdAt': int(time.time() * 1000), 'values': values, 'files': {}, 'fileKinds': {}, 'anonymous': False,
              'submittedBy': by['name'], 'lang': 'en', 'passed': cert_result(values)['passed'], 'from': 'trial',
-             'signedIn': {'name': by['name'], 'role': by['role']}})
+             'signedIn': {'name': by['name'], 'role': by['role']},
+             **({'clearedOn': _store_day(time.time() * 1000)} if cert_result(values)['passed'] else {})})
     _changed()
     print(f'[FORMS] {CERT_FORM} {sub_id} from a trial')
     return sub_id
+
+
+def cleared_on(rec):
+    """The day someone passed and was cleared for what's next (Tim, Dec 23
+    2026: "when they officially pass their evaluation and are cleared for next
+    steps, and then secondarily when their pay rate will or did take effect").
+    Kept once, here: the day the passed review was sent, store time. A review
+    from before it was kept has the day it came in. '' when it isn't a pass."""
+    if not isinstance(rec, dict) or not rec.get('passed'):
+        return ''
+    if rec.get('clearedOn'):
+        return str(rec['clearedOn'])
+    try:
+        return _store_day(rec['createdAt'])
+    except (KeyError, TypeError, ValueError):
+        return ''
+
+
+def _store_day(ms):
+    return datetime.fromtimestamp(ms / 1000, ZoneInfo('America/Chicago')).date().isoformat()
+
+
+def cleared_reviews():
+    """Every passed review as {id, name, level, clearedOn}, newest first. No
+    check of who asks: the caller answers for that (app.py's pay routes)."""
+    recs = _all_subs().get(CERT_FORM)
+    out = [{'id': r.get('id'), 'name': _name((r.get('values') or {}).get('employee')), 'level': (r.get('values') or {}).get('level') or '',
+            'clearedOn': cleared_on(r), 'at': r.get('createdAt') or 0}
+           for r in (recs.values() if isinstance(recs, dict) else []) if isinstance(r, dict) and r.get('passed')]
+    return sorted(out, key=lambda x: x['at'], reverse=True)
 
 
 def cert_todo(rec):
@@ -314,7 +347,7 @@ def certs_waiting(who=None):
             continue
         v = r.get('values') or {}
         out.append({'id': r.get('id'), 'name': str(v.get('employee') or '')[:80], 'level': v.get('level') or '',
-                    'at': r.get('createdAt')})
+                    'at': r.get('createdAt'), 'clearedOn': cleared_on(r)})
     out.sort(key=lambda x: x.get('at') or 0)
     return out
 
@@ -696,6 +729,8 @@ def register(app, client_ip, set_level=None, pay_starts=None):
         }
         if form_id == CERT_FORM:
             record['passed'] = cert_result(values)['passed']
+            if record['passed']:
+                record['clearedOn'] = _store_day(record['createdAt'])
         u = _user()
         if not anonymous and u.get('name'):
             record['signedIn'] = {'name': u.get('name'), 'role': u.get('role')}
@@ -808,7 +843,7 @@ def register(app, client_ip, set_level=None, pay_starts=None):
                    canRemoveFiles=bool(session.get('manager') and session.get('director')))
         if form_id == CERT_FORM:
             rec['cert'] = dict(cert_result(rec.get('values')), needs=[{'key': k, 'label': l} for k, l in CERT_NEEDS],
-                               todo=cert_todo(rec) if rec.get('passed') else [])
+                               todo=cert_todo(rec) if rec.get('passed') else [], clearedOn=cleared_on(rec))
             if rec.get('passed') and pay_starts:
                 v = rec.get('values') if isinstance(rec.get('values'), dict) else {}
                 try:
