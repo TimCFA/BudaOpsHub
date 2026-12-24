@@ -1820,7 +1820,12 @@ logged as left, not Active off in Settings (`ptOnTeam`; a report's "Last,
 First (Nick)" is read with and without the nickname, matched by `rnSame`;
 nobody hidden until the PIN list is in). The rest fold under "Left the
 team" on the Board, every record kept; "Still on the team"
-(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair.
+(`pointsTeam[tm].onTeam`) brings back someone the names didn't pair. Since
+Dec 23 2026 (Tim: McKenzie "is still in our points system") someone who left
+also folds away on Settings' roster, has their memos filed under Left the
+team on Memos ("filed in some hidden way"), carries nothing into the next quarter,
+leaves no note waiting and isn't offered on Add points; a PIN list that came
+back empty is asked for again a minute later (`peaTeamNames`).
 Tests: `tests/test_points.py`.
 
 ## View as
