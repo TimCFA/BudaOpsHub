@@ -5614,7 +5614,8 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'forms_reader': lambda: forms_api._inbox_reader(), 'forms': lambda who=None: forms_api.waiting_count(who),
     'certs': lambda who=None: forms_api.certs_waiting(who),
     'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent')),
-    'growth': lambda p: app.extensions['growth_store'].waiting_on(p)})
+    'growth': lambda p: app.extensions['growth_store'].waiting_on(p),
+    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"
@@ -6084,6 +6085,7 @@ def _talent_sources(who):
         'certs': [c['name'] for c in certs], 'may': {'start': bool(start), 'decide': owner},
         'numbers': part('numbers', lambda: _talent_numbers(who, today), {}),
         'growth': lambda names: part('growth goals', lambda: app.extensions['growth_store'].for_talent(names, who), None),
+        'watch': lambda: part('certification flags', lambda: app.extensions['certwatch_store'].for_talent(who), None),
     }
 
 talent_api.register(app, me=_pass_me, seen=lambda: _seen_me(), access=_talent_access,
@@ -6140,6 +6142,67 @@ def _growth_known(name):
 
 growth_api.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), keeper=lambda p: _growth_keeper(p), people=lambda: _pass_people(), same=_growth_same,
                     sources={'finished': lambda p: _growth_finished(p), 'known': lambda name: _growth_known(name)},
+                    today=lambda: _badges_today(), ref=lambda path: db.reference(path))
+
+# Earning and keeping certification by the month (cert_watch.py; the page's
+# part is static/js/cert-watch.js; Tim, Dec 23 2026): who is green, or not, at
+# the last Thursday of each month. It reads levels, Levelset's PEAs, trials and
+# the reviews; what a leader did about it is under secure/certWatch/.
+import cert_watch
+
+def _certwatch_may(p):
+    """keep: sees the flags; decide: a director, who holds the conversation;
+    paper: directors and the Admin Team, who make the pay and level changes."""
+    role = p.get('role')
+    decide = role in trials_api.OWNERS
+    return {'keep': bool(_growth_keeper(p)), 'decide': decide, 'paper': decide or role == 'admin'}
+
+def _certwatch_team():
+    if not _ensure_cache():
+        raise talent_api.Unavailable()
+    today = _badges_today()
+    try:
+        profiles = _profiles_all()
+        gone = {_turnover_key(n) for n in _left_team(profiles, _trainee_hours_live()[1], today)}
+        levels = db.reference(_talent_extras.LEVELS_PATH).get() or {}
+        pea_of, _ = _new_hire_peas((_read_sections() or {}).get('pea'))
+        in_trial = [t['name'] for t in _talent_trials()[0] if t['kind'] == 'member']
+        with_admin = [c['name'] for c in forms_api.certs_waiting('director') or []]
+        decided, reviews = _growth_finished({'role': 'director', 'seen': True})
+    except Exception as e:
+        print(f'[CERT WATCH] not read: {type(e).__name__}')
+        raise talent_api.Unavailable()
+    held = [(r['name'], r['date']) for r in reviews if not r['passed'] and r['level'] == 'cert_member']
+    held += [(t['name'], t['date']) for t in decided if t['kind'] == trials_api.KINDS['member']['label'] and t['outcome'] != 'certify']
+    out = []
+    for p in _pass_people():
+        name = p['name']
+        if p.get('role') != 'member' or _turnover_key(name) in gone:
+            continue
+        rec = levels.get(_profile_key(name))
+        rec = rec if isinstance(rec, dict) else {}
+        if rec.get('level') not in (None, 'member', 'cert_member'):
+            continue
+        mine = lambda names: any(_growth_same(n, name) for n in names)
+        out.append({'name': name, 'ratings': (pea_of(name) or {}).get('ratings') or [], 'certified': rec.get('level') == 'cert_member',
+                    'since': datetime.fromtimestamp(rec['at'], levelset_sync.STORE_TZ).date() if rec.get('at') else None,
+                    'waiting': mine(with_admin), 'trial': mine(in_trial),
+                    'held': max((date.fromisoformat(d) for n, d in held if _growth_same(n, name)), default=None)})
+    return out
+
+def _certwatch_pay(name, since):
+    """The day a removal's pay change starts: the HR file's entry marked
+    'Certification removed' since the talk. The date only, never the rate."""
+    try:
+        dates = [str(e.get('effective') or '') for e in _pay_entries(name)
+                 if e.get('reason') == 'Certification removed' and str(e.get('effective') or '') >= since]
+    except Exception as e:
+        print(f'[CERT WATCH] pay date not read: {type(e).__name__}')
+        return ''
+    return max(dates, default='')
+
+cert_watch.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), may=lambda p: _certwatch_may(p), same=lambda a, b: _growth_same(a, b),
+                    sources={'team': lambda: _certwatch_team(), 'set_level': lambda n, l: _cert_set_level(n, l), 'pay': lambda n, s: _certwatch_pay(n, s)},
                     today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====

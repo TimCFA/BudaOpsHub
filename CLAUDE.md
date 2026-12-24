@@ -1956,8 +1956,8 @@ the manager PIN, the Admin Team, a Talent Leader (server `_talent_access`);
 everyone else's Talent stays the list of pages. It answers "Who needs help?".
 Needs you, one button a row: a check-in due, last week's position on a plan
 not worked, a trial to decide. This week: check-ins coming, first shifts, who
-is Crushing It on every position rated (`READY_MIN` 3: Certify for a Team
-Member, a Trainer trial for a certified one), a trial ready or behind. Where
+is Crushing It on every position rated (`READY_MIN` 3: a Trainer trial for a
+certified Team Member; certifying goes by the month's cutoffs, below), a trial ready or behind. Where
 everyone is: each person once (`STAGES`), a tap lists them. Then Trials, This
 month and Tools, behind one button on a phone. Talent is the first row of
 its own group in Hub and the sidebar for them, so it can be reached.
@@ -2008,6 +2008,47 @@ The build's picks until Tim changes them: whoever keeps talent
 their own; Trainers and up coach and follow up on theirs. Events under
 `secure/growth/events/<id>`, never a saved-state section. View as is a look
 only. Tests: `tests/test_growth.py`.
+
+## Certification at the month's cutoff
+
+The certified pay rule, flagged by the hub (Tim, Dec 23 2026: "we probably
+want to have an automatic flagging system to follow that rule ... the last
+Thursday of the month is the deadline"; of two mock-ups he picked A, "Inside
+Talent and Needs you"; project files, `certification-watch/`): `cert_watch.py`,
+`static/js/cert-watch.js` (prefix `cw`, drawn with Talent's `tc-` and growth's
+`gr-` pieces), `static/css/cert-watch.css`. It answers "Who needs help?". No
+page of its own and never on Home. The cutoff is the last Thursday of each
+month (its own day counts; the flag shows the next morning), the first Thu,
+Dec 31 2026. Not certified and all green at a cutoff: the next month is
+probation; still all green at the next, their evaluation is due. Certified
+and under green on a PEA at a cutoff: probation (the PIP); still under at the
+next, the conversation, and certification comes off.
+
+How the gaps were filled (shown to Tim on the first picture, not yet
+confirmed one by one): green is Crushing It on every position rated, three at
+least, on the side they are rated on most; one position under is enough, red
+the same as yellow, and it need not be the same one twice; back to green ends
+the probation; a slip before certifying starts over; no new PEA, the last
+score stands, and from a week before the cutoff someone on probation with none
+is listed; Certified Team Members only for now. Only cutoffs after their level
+was last set, or after a conversation, count. The build's: an evaluation held
+and not passed is asked for again at the next cutoff they are green; someone
+in a Team Member trial has the trial's own.
+
+The hub flags and a leader decides: no level or pay changes by itself. Where
+someone stands is worked out from the dated PEAs each time (`stand`), nothing
+stored; what leaders did is events under `secure/certWatch/events/<id>`, never
+a saved-state section: told, the evaluation's day, the talk (off or keep, with
+what was said), the steps after it came off, taking a talk back. Whoever keeps
+talent sees the flags, says "I've let them know" and books; directors and the
+manager PIN hold the talk; the steps (pay rate, tell them when it changes,
+then the level back to Team Member, which needs the pay first) are the Admin
+Team's and directors', and a Talent Leader never sees them. The talk's day is
+the day certification came off; the day pay changes is read from the HR file
+(a pay entry marked "Certification removed", the date only, never the rate).
+"Ready to certify" on Talent now waits for the second cutoff. On `/api/talent`
+(`cert`), `/api/home/lines` (`certwatch`) and `/api/certwatch`. View as is a
+look only. English only. Tests: `tests/test_cert_watch.py`.
 
 ## Role areas
 
