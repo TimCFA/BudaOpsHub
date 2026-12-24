@@ -1632,8 +1632,10 @@ is red on Needs you (`chfNeedsYou`, never Home) and on top of Change Fund,
 where Mark as ordered answers it (`chfAnswerOpen`) or "Handled another
 way" takes a line the leader sees. Events under `changeFund/events/<id>`
 in Firebase, never a saved-state section. The log is a row a count, a tap
-for its bills and coin. English only. Tests: `tests/test_change_fund.py`,
-`tests/test_safe_order.py`.
+for its bills and coin. Counted by starts as whoever is signed in by name, free
+to change (`scSuggestCountedBy`; Tim, Dec 23 2026); Witnessed by stays
+blank. English only. Tests: `tests/test_change_fund.py`,
+`tests/test_safe_order.py`, `tests/test_safe_counted_by.py`.
 
 ## Accountability Points
 
