@@ -1264,9 +1264,9 @@
   .su-eval-btn.small{padding:5px 12px;font-size:11px;}
   .su-eval-hint{font-size:11px;color:var(--text-secondary);}
   .su-eval-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
-  .su-eval-title{font-family:var(--font-ui);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;}
+  .su-eval-title{font-family:var(--font-ui);font-size:14px;font-weight:700;}
   .su-eval-time{font-family:var(--font-ui);font-size:11px;font-weight:500;color:var(--text-secondary);text-transform:none;letter-spacing:0;}
-  .su-eval-stale{font-size:12px;font-weight:600;color:#8A6200;background:#FFF4E0;border:1px solid #F0D49A;border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;}
+  .su-eval-stale{font-size:12px;font-weight:600;color:var(--warn-ink);background:var(--warn-fill);border:1px solid var(--warn-line);border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;}
   .su-eval.is-stale .su-eval-chips,.su-eval.is-stale .su-eval-section{opacity:0.55;}
   .su-eval-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
   .su-eval-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;color:#fff;}
@@ -1275,14 +1275,14 @@
   .su-notyet{background:#C62828;color:#fff;}
   .su-unrated{background:#9E9E9E;color:#fff;}
   .su-eval-section{margin-top:8px;padding:8px 10px;border-radius:var(--radius);background:var(--cfa-light);border-left:3px solid var(--border);}
-  .su-eval-section.is-risk{border-left-color:#C62828;}
-  .su-eval-section.is-dev{border-left-color:#E0A100;}
-  .su-eval-section.is-rot{border-left-color:#1565C0;}
-  .su-eval-section.is-due{border-left-color:#9E9E9E;}
+  .su-eval-section.is-risk{border-left-color:var(--bad);}
+  .su-eval-section.is-dev{border-left-color:var(--warn);}
+  .su-eval-section.is-rot{border-left-color:var(--info);}
+  .su-eval-section.is-due{border-left-color:var(--off);}
   .su-eval-section-title{font-family:var(--font-ui);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;}
   .su-eval-section-title span{color:var(--text-secondary);font-weight:600;}
   .su-eval-section ul{margin:0;padding-left:18px;font-size:12px;line-height:1.5;}
-  .su-eval-clear{font-size:12px;font-weight:600;color:#2E7D32;margin-top:6px;}
+  .su-eval-clear{font-size:12px;font-weight:600;color:var(--good-ink);margin-top:6px;}
   .su-eval-note{font-size:11px;color:var(--text-secondary);margin-top:6px;}
   .su-tile-tiers{display:flex;justify-content:center;gap:4px;margin-top:4px;}
   .su-tile-tier{font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;font-variant-numeric:tabular-nums;}
@@ -1296,22 +1296,21 @@
   /* ===== Game Day / Practice Day + Develop this shift ===== */
   .su-daytype{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;padding:3px 8px;border-radius:10px;white-space:nowrap;}
   .su-daytype.su-game{background:var(--cfa-red);color:#fff;}
-  .su-daytype.su-practice{background:#E3F2E5;color:#1E5E22;}
+  .su-daytype.su-practice{background:var(--good-fill);color:var(--good-ink);}
   .su-muted{font-size:11px;color:var(--text-secondary);font-weight:400;}
   .su-develop{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);}
   .su-develop .su-eval.has-result{margin-top:8px;padding-top:0;border-top:none;}
   .su-develop-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:8px;}
   .su-daytype-toggle{display:inline-flex;gap:3px;background:var(--cfa-bg);border-radius:18px;padding:3px;}
   .su-daytype-toggle button{border:none;background:none;padding:6px 12px;border-radius:14px;font-family:var(--font-ui);font-size:12px;font-weight:600;color:var(--text-secondary);cursor:pointer;}
-  .su-daytype-toggle button.active[data-su-daytype="game"]{background:var(--cfa-red);color:#fff;}
-  .su-daytype-toggle button.active[data-su-daytype="practice"]{background:#2E7D32;color:#fff;}
+  .su-daytype-toggle button.active{background:var(--text-primary);color:var(--cfa-white);}
   .su-picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
-  .su-pick{padding:10px 12px;border:1px solid var(--border);border-left:3px solid #2E7D32;border-radius:var(--radius);background:var(--cfa-white);}
-  .su-pick-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:13px;}
-  .su-pick-n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2E7D32;color:#fff;font-size:11px;font-weight:700;}
-  .su-pick-why{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;}
-  .su-pick-why span{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--cfa-bg);color:var(--text-primary);}
-  .su-pick-plan{font-size:12px;line-height:1.5;}
+  .su-dev-pick{padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--cfa-white);}
+  .su-dev-pick-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:13px;}
+  .su-dev-pick-n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--text-primary);color:var(--cfa-white);font-size:11px;font-weight:700;}
+  .su-dev-pick-why{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;}
+  .su-dev-pick-why span{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--cfa-bg);color:var(--text-primary);}
+  .su-dev-pick-plan{font-size:12px;line-height:1.5;}
   .su-more{font-size:12px;margin-top:8px;}
 
   /* ===== PEA Coverage Check (Manage) ===== */
@@ -1375,12 +1374,11 @@
   .su-daytype-btn.su-practice{background:#DCEFD9;color:#1E5E22;}
   .su-plan-facts{font-size:13px;color:#CFC8BC;}
   .su-plan-lines{display:flex;flex-direction:column;gap:8px;}
-  .su-plan-line{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;}
+  .su-plan-line{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.4;}
+  .su-plan-line > span:nth-child(2){flex:1;min-width:0;}
   .su-plan-line em{color:#CFC8BC;font-style:normal;}
-  .su-plan-tag{flex:0 0 auto;width:68px;text-align:center;font-size:11px;font-weight:700;letter-spacing:0.03em;text-transform:uppercase;border-radius:6px;padding:3px 0;margin-top:1px;}
-  .su-plan-tag.is-dev{background:var(--su-rise);color:var(--su-rise-ink);}
-  .su-plan-tag.is-watch{background:var(--su-notyet);color:#fff;}
-  .su-plan-tag.is-open{background:#fff;color:var(--su-ink);}
+  .su-plan-tag{flex:0 0 auto;width:68px;text-align:center;font-size:11px;font-weight:700;border-radius:6px;padding:3px 0;margin-top:1px;background:rgba(255,255,255,.14);color:#fff;}
+  .su-plan-tag.is-open{background:var(--cfa-white);color:var(--su-ink);}
 
   .su-zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start;}
   .su-zone{background:var(--su-card);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 0 var(--su-line);}
@@ -1441,16 +1439,14 @@
   .su-stat.is-rise{background:#FFF3CF;} .su-stat.is-rise *{color:#5C4300;}
   .su-stat.is-crushing{background:#E3F2E5;} .su-stat.is-crushing *{color:#1E5E22;}
   .su-note{margin-top:12px;background:var(--su-bg);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;}
+  .su-sheet .su-note{margin-bottom:12px;}
   .su-note.is-dev{background:#FFF3CF;color:#4A3700;}
   .su-note.is-green{background:#E3F3E7;color:#1E5631;}
   .pea-trend{display:inline-block;margin-left:4px;font-size:.8em;font-weight:800;}
   .pea-trend.is-up{color:#2E7D32;} .pea-trend.is-down{color:#C62828;}
   .su-strength{display:flex;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px;line-height:1.35;}
   .su-strength em{font-style:normal;color:var(--su-muted);font-size:12px;}
-  .su-strength-bar{flex:none;width:64px;height:14px;border-radius:999px;background:var(--su-line);overflow:hidden;}
-  .su-strength-bar span{display:block;height:100%;border-radius:4px;background:#2E7D32;}
-  .su-strength.is-fair .su-strength-bar span{background:#E0A100;}
-  .su-strength.is-thin .su-strength-bar span{background:#C62828;}
+  .su-strength .hub-meter{flex:none;width:96px;}
   .su-coach-on{margin:6px 2px 10px;font-size:13px;line-height:1.4;}
   .su-coach-on span{color:var(--su-muted);font-size:12px;}
   .su-pea-todo{margin-top:12px;}
@@ -1474,21 +1470,16 @@
   .roster-leader-badge{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#1C1B19;color:#fff;font-size:9px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;vertical-align:2px;}
 
   /* ===== Leadership on Set Ups (Lead Captain, zone leaders) ===== */
-  .su-plan-tag.is-lead{background:#CFE0F5;color:#123A66;}
-  .su-plan-line.su-plan-lead{align-items:center;}
-  .su-plan-line.su-plan-lead > span:nth-child(2){flex-grow:1;}
-  .su-plan-link{flex:0 0 auto;border:1px solid #6B665E;background:transparent;color:#fff;border-radius:999px;padding:5px 12px;min-height:32px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
-  .su-plan-link:hover{background:#2C2A27;}
+  .su-plan-link{flex:0 0 auto;min-width:92px;border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:4px 12px;min-height:44px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+  .su-plan-link:hover{background:rgba(255,255,255,.14);}
   .su-zone-leaders{display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px;}
   .su-zone-leader{font-size:11px;font-weight:700;color:#123A66;background:#E4ECF7;border-radius:999px;padding:3px 9px;}
   .su-suggest{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#123A66;background:#E4ECF7;border-radius:999px;padding:2px 7px;vertical-align:2px;}
   .su-current{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--su-muted);padding:0 6px;}
   .su-sheet-rule{font-size:13px;color:var(--su-muted);margin:0 0 12px;line-height:1.45;}
-  .su-eval-section.is-lead{border-left-color:#1565C0;}
+  .su-eval-section.is-lead{border-left-color:var(--info);}
   /* Keep toasts clear of the Set Ups toolbar. */
   body:has(#positionsView.active) .toast{bottom:104px;}
-  .su-plan-line.su-plan-open{align-items:center;}
-  .su-plan-line.su-plan-open > span:nth-child(2){flex-grow:1;}
 
   /* ===== Data Uploads (TIM-46) ===== */
   .du-summary{font-size:13px;font-weight:700;color:var(--success);margin:0 0 10px;}
@@ -1562,7 +1553,7 @@
   .su-dp-name{flex:1 1 auto;min-width:0;font-size:17px;font-weight:700;}
   .su-dp-time{font-size:13px;font-weight:600;color:var(--su-muted);margin-left:4px;white-space:nowrap;}
   .su-dp-fill{flex:0 0 auto;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--su-muted);}
-  .su-dp-chev{flex:0 0 auto;font-size:14px;transition:transform .15s ease;}
+  .su-dp-chev{flex:0 0 auto;display:inline-flex;transition:transform .15s ease;}
   .su-dp.is-open .su-dp-chev{transform:rotate(180deg);}
   /* Daypart banners: clean white cards, dark text, all one color: a thin
      red edge on the left, and the open card outlined in red. The sun/moon
@@ -1610,7 +1601,7 @@
   .su-tier-dot.is-notyet{background:var(--su-notyet);}
   .su-tier-dot.is-unrated{background:transparent;box-shadow:inset 0 0 0 2px #A9A298;}
   .su-tier-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--su-muted);padding:2px 6px;}
-  .su-tier-key span{display:inline-flex;align-items:center;}
+  .su-tier-key span{display:inline-flex;align-items:center;gap:0 4px;}
   .su-sheet-zone{background:var(--su-card);border-radius:16px;padding:6px 12px 8px;box-shadow:0 1px 0 var(--su-line);}
   .su-sheet-zone h3{font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--su-muted);padding:6px 0 4px;}
   .su-row{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:44px;border:0;border-top:1px solid var(--su-line);background:transparent;padding:6px 2px;text-align:left;font-family:inherit;color:var(--su-ink);cursor:pointer;}

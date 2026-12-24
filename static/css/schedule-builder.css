@@ -4,7 +4,7 @@
    navy when it is only worth a look, green when all is met), white cards on
    --card-shadow with navy small-caps labels, big-number tiles, one red
    button (Publish). One meaning a colour: ink is selected and a Team
-   Leader's shift, red must be fixed, amber is worth a look, navy sums up,
+   Lead's shift, red must be fixed, amber is worth a look, navy sums up,
    green is done. Line icons only. Every colour is a token, so the dark page
    needs no twin; navy as words is --sd-navy (lighter on the dark ground). */
 .sd-page,.sd-sheet{--sd-navy:var(--cfa-navy);font-family:var(--font-ui);color:var(--text-primary);}
@@ -54,6 +54,11 @@ html[data-theme="dark"] .sd-way-i{color:var(--ink-navy);}
 .sd-btn.is-ghost{background:none;color:var(--sd-navy);}
 .sd-btn.is-wide{display:flex;width:100%;min-height:52px;margin-top:14px;border-radius:14px;font-size:16px;}
 .sd-btn.is-ghost.is-wide{min-height:44px;margin-top:4px;}
+/* An ask's two buttons, as the hub's own "Are you sure?" has them: the way out left, the action right. */
+.sd-btn.is-ink{background:var(--text-primary);color:var(--cfa-white);}
+.sd-foot{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-sm);margin-top:var(--sp-lg);}
+.sd-foot .sd-btn{min-height:48px;padding:var(--sp-xs) var(--sp-md);border-radius:999px;font-size:var(--fs-row);white-space:normal;}
+.sd-foot .sd-btn.is-quiet{border:1px solid var(--border);box-shadow:none;}
 .sd-btn:disabled{opacity:.45;cursor:default;box-shadow:none;}
 .sd-btn.is-quiet:disabled{box-shadow:var(--card-shadow);opacity:.7;}
 .sd-link{padding:0;border:0;background:none;color:var(--sd-navy);font:600 14px var(--font-ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px;}
@@ -120,7 +125,7 @@ button.sd-glc{cursor:pointer;}
 .sd-pw-r{padding-top:2px;padding-bottom:2px;align-items:stretch;}
 .sd-pw-n{display:flex;flex-direction:column;justify-content:center;min-width:0;padding-left:var(--sp-xs);}
 .sd-pw-n b{overflow:hidden;font:600 var(--fs-small) var(--font-ui);white-space:nowrap;text-overflow:ellipsis;}
-.sd-pw-n small{font-size:var(--fs-label);color:var(--text-secondary);white-space:nowrap;}
+.sd-pw-n small{overflow:hidden;font-size:var(--fs-label);color:var(--text-secondary);white-space:nowrap;text-overflow:ellipsis;}
 .sd-pw-n small.is-bad{color:var(--bad-ink);}
 .sd-pw-n small.is-warn{color:var(--warn-ink);}
 .sd-pw-cs{display:flex;flex-direction:column;gap:2px;min-width:0;}
@@ -197,6 +202,8 @@ button.sd-gh:hover{background:var(--inset);}
 .sd-cell-add:hover,.sd-cell-add:focus-visible{background:var(--inset);color:var(--sd-navy);}
 .sd-shift{display:block;width:100%;padding:6px 8px;border:0;border-radius:10px;background:var(--inset);color:var(--text-primary);line-height:1.15;text-align:left;cursor:pointer;}
 .sd-shift b{display:block;font:700 13.5px var(--font-ui);white-space:nowrap;}
+.sd-grid .sd-shift{padding-inline:var(--sp-xs);}
+.sd-grid .sd-shift b{font-size:var(--fs-meta);letter-spacing:-.01em;}
 .sd-shift span{font:600 11.5px var(--font-ui);color:var(--sd-navy);}
 .sd-shift.is-lead{background:var(--inset-strong);}
 .sd-shift.is-lead span{color:var(--text-primary);}
@@ -342,6 +349,10 @@ html[data-theme="dark"] .sd-tog.is-on::after{background:var(--cfa-bg);}
      then the week itself (Tim, Dec 15 2026). The title, the tools' row and the numbers wait on a computer. */
   .sd-top{flex-wrap:nowrap;margin:0 0 var(--sp-sm);gap:var(--sp-sm);}
   .sd-top-l,.sd-stats,.sd-tools,.sd-rail .sd-banner{display:none;}
+  /* a screen of its own (Numbers, Requests, Rules, Bring in) keeps its title and its way back */
+  .sd-top:has([data-sd-back]){flex-wrap:wrap;}
+  .sd-top-l:has([data-sd-back]){display:block;}
+  .sd-top .sd-wk-state{display:none;}
   .sd-top-r{flex:1;min-width:0;flex-wrap:nowrap;}
   .sd-week{flex:1;min-width:0;justify-content:space-between;}
   .sd-week > span{min-width:0;}
@@ -582,3 +593,5 @@ html[data-theme="dark"] .sn-key i.is-on{background:var(--ink-navy);}
   .sn-table td{padding:10px 6px;}
   .sn-table td:first-child{white-space:nowrap;}
 }
+/* A time off date box: the Spanish day on its own line, never cut. */
+#sqModal .acp-date-v .es{display:block;margin:1px 0 0;font-size:var(--fs-meta);}

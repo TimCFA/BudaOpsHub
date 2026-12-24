@@ -179,7 +179,7 @@
             <h3 style="margin:0;" data-es="Roster">Roster</h3>
             <button class="btn-add-tm" id="btnAddTeamMember" data-es="+ Add Team Member">+ Add Team Member</button>
           </div>
-          <div id="rosterPanel" style="max-height:600px;overflow-y:auto;"></div>
+          <div id="rosterPanel"></div>
         </div>
       </div>
     </div>
@@ -217,9 +217,9 @@
         <input type="text" id="vacancyModalSearch" placeholder="Search team members..." data-es-placeholder="Search team members" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);margin-bottom:8px;">
         <div id="vacancyModalOptions" class="pos-option-list"></div>
       </div>
-      <button id="btnConfirmVacancy" class="btn btn-primary" data-es="Split Shift">Split Shift</button>
-      <button id="btnFlagOnly" class="btn btn-secondary">Flag Only — Find Coverage Later</button>
-      <button id="btnResolveNoSplit" class="btn btn-secondary" style="display:none;" data-es="Mark Resolved — No Split Needed">Mark Resolved — No Split Needed</button>
+      <button id="btnConfirmVacancy" class="btn btn-primary" data-es="Split the shift">Split the shift</button>
+      <button id="btnFlagOnly" class="btn btn-secondary">Mark it, find someone later</button>
+      <button id="btnResolveNoSplit" class="btn btn-secondary" style="display:none;" data-es="Resolved, no split needed">Resolved, no split needed</button>
       <button id="btnCancelVacancy" class="btn btn-ghost" data-es="Cancel">Cancel</button>
     </div>
   </div>
@@ -252,10 +252,12 @@
   </div>
 
   <!-- Add Team Member to Roster Modal -->
-  <div class="overlay" id="addTMModal">
-    <div class="sheet">
-      <h2 data-es="Add Team Member">Add Team Member</h2>
-      <div class="sub" id="addTMContext"></div>
+  <div class="overlay su-pick" id="addTMModal" role="dialog" aria-modal="true" aria-labelledby="addTMTitle">
+    <div class="sheet su-pick-sheet">
+      <div class="su-pick-head">
+        <div class="su-pick-titles"><span class="su-pick-kicker" id="addTMContext"></span><h2 id="addTMTitle" data-es="Add Team Member">Add Team Member</h2></div>
+        <button type="button" id="btnCloseAddTM" class="su-sheet-close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div class="field">
         <label data-es="Name" data-es-inline>Name</label>
         <input type="text" id="addTMName" placeholder="Start typing a name" data-es-placeholder="Start typing a name" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="addTMPicks" aria-expanded="false" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius);font-family:var(--font-ui);">

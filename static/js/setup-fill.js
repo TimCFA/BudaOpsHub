@@ -152,7 +152,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const fitText = (who, slot)=>{
     const {tier, cell} = cellFor(who, slot);
     if(tier === 'na') return 'not a rated spot';
-    return cell ? `${cell.tier.label} ${cell.avg.toFixed(2)}` : 'unrated here';
+    return cell ? `${cell.tier.label} ${cell.avg.toFixed(2)}` : 'not rated here';
   };
   const outsideFor = (who, slot) => suIsOutside(section, slot)
     ? suOutsideRun(section, date, who.name, dp.name, who.t.from, who.partner ? who.partner.at : who.t.to) : null;
@@ -229,7 +229,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
         leadWho = pool.find(p => p.name === top.name);
         take(leadWho, SU_LEAD_CAPTAIN, top.ledToday.length ? `already leading ${top.ledToday.join(', ')} today` : top.since === null ? 'hasn’t been Lead Captain yet' : `last led ${top.since} day${top.since === 1 ? '' : 's'} ago`, true);
       } else if(timing.people.some(p => suLeaderRole(section, date, p.name, strength) === 'Team Lead')){
-        notes.push('Every Team Lead on shift is already placed — set a Lead Captain from the Lead line.');
+        notes.push('Every Team Lead on shift is already placed. Set a Lead Captain from the Lead line.');
       }
     } else if(!suLeadWorkingSlot(date, dp)){
       const p = timing.people.find(x => lo(x.name) === lo(currentLead));
@@ -249,7 +249,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
     const cands = tiers.find(t => t.length) || [];
     const pick = cands.length ? best(cands, slot, captainBonus) : null;
     if(pick) take(pick.who, slot, `${pick.who.role} · ${fitText(pick.who, slot)}${extraNotes(pick.who, slot)}${pick.who.partner && !steadyLeader(pick.who) ? ' · no leader free for the rest of the daypart' : ''}`, true);
-    else if(!headcount || rankOf(slot) <= headcount) notes.push(`${slot} needs a Team Lead or Trainer — none free on shift.`);
+    else if(!headcount || rankOf(slot) <= headcount) notes.push(`${slot} needs a Team Lead or Trainer, none free on shift.`);
   });
 
   // 3. The Lead Captain's working spot.
@@ -346,14 +346,14 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const holes = open.filter(s => isOpen(s) && slots.some(t => below(s, t) && !(leadHome && t === leadHome.slot)));
   const leadHoles = leadHome ? open.filter(s => isOpen(s) && !holes.includes(s) && below(s, leadHome.slot)) : [];
   if(leadHoles.length) notes.push(`${leadHoles.map(s => `${s} (#${rankOf(s)})`).join(', ')} ${leadHoles.length === 1 ? 'is' : 'are'} open because the Lead Captain works ${leadHome.slot} (#${leadHome.rank}), the nearest of their spots.`);
-  if(holes.length) notes.push(`${holes.map(s => `${s} (#${rankOf(s)})`).join(', ')} ${holes.length === 1 ? 'is' : 'are'} open while a spot lower on the list is filled — move someone up.`);
+  if(holes.length) notes.push(`${holes.map(s => `${s} (#${rankOf(s)})`).join(', ')} ${holes.length === 1 ? 'is' : 'are'} open while a spot lower on the list is filled. Move someone up.`);
 
   const stillNeeded = inRange.filter(s => isOpen(s) && !leadHoles.includes(s));
   if(stillNeeded.length) notes.push(`Not enough people for ${stillNeeded.map(s => `${s} (#${rankOf(s)})`).join(', ')}.`);
   const offLeft = Object.keys(heldByOff).filter(s => isOpen(s) && (!headcount || rankOf(s) <= headcount));
   if(offLeft.length) notes.push(`${offLeft.map(s => `${s} (#${rankOf(s)})`).join(', ')} still ${offLeft.length === 1 ? 'shows someone' : 'show people'} who ${offLeft.length === 1 ? 'is' : 'are'} off today, and nobody is free to take ${offLeft.length === 1 ? 'it' : 'them'}.`);
   if(timing.live) notes.push(`Planned from ${suClock(timing.window.startMin)}: ${timing.gone.length ? `${timing.gone.length} already gone home, ` : ''}anyone due later counts as arriving.`);
-  if(!timing.people.length) notes.push('No roster for this daypart — import the weekly HotSchedules CSV first.');
+  if(!timing.people.length) notes.push('No roster for this daypart. Import the weekly HotSchedules CSV first.');
   if(!peaNames.length) notes.push('No PEA ratings uploaded, so picks can’t use strengths yet.');
 
   proposals.sort((a, b) => a.rank - b.rank);
@@ -367,8 +367,8 @@ function suFillSheetHtml(section, date, dp, dpIndex){
   const r = res.result;
   const stale = res.signature !== suDevelopSignature(section, date, dp, dpIndex);
   const rule = (r.dayType.type === 'game'
-    ? 'Game Day — strongest fit in each spot.'
-    : 'Practice Day — key spots stay strong; today’s development picks go to their target positions.')
+    ? 'Game Day: strongest fit in each spot.'
+    : 'Practice Day: key spots stay strong; today’s development picks go to their target positions.')
     + (section === 'foh' ? ' Team Leads lead first (Lead Captain, then captain spots), then leaders spread iPOS → Bagging → Host → Drinks → OMD.' : '');
   const rows = r.proposals.map(p => `
     <div class="su-pb-row">
@@ -377,8 +377,8 @@ function suFillSheetHtml(section, date, dp, dpIndex){
     </div>`).join('');
   const body = `
     <p class="su-sheet-rule">${escapeHtml(rule)} Spots you already filled stay as they are.</p>
-    ${stale ? '<div class="su-eval-stale">The roster or set up changed — tap Fill again for a fresh draft.</div>' : ''}
-    ${r.proposals.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">Nothing to fill — every spot up to today’s headcount is taken, or nobody is free.</div>'}
+    ${stale ? '<div class="su-eval-stale">The roster or set up changed. Tap Fill again for a fresh draft.</div>' : ''}
+    ${r.proposals.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">Nothing to fill, every spot up to today’s headcount is taken, or nobody is free.</div>'}
     ${r.notes.map(n => `<div class="su-eval-note">${escapeHtml(n)}</div>`).join('')}
     ${r.leftOver.length ? `<div class="su-eval-note">Still free after this: ${r.leftOver.map(escapeHtml).join(', ')}.</div>` : ''}
     ${r.proposals.length && !stale ? `<div class="su-person-actions"><button type="button" class="su-btn-line" data-su-close-sheet="1">Cancel</button><button type="button" class="su-btn-dark" data-su-apply-fill="1">Apply ${r.proposals.length} placement${r.proposals.length === 1 ? '' : 's'}</button></div>` : ''}`;
@@ -410,5 +410,5 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
   suSheet = null;
   renderAllDayparts();
   saveState();
-  showToast(`✓ ${applied} placement${applied === 1 ? '' : 's'} applied${suMode === 'coach' ? ' — tap Evaluate to check' : ''}`);
+  showToast(`✓ ${applied} placement${applied === 1 ? '' : 's'} applied${suMode === 'coach' ? '. Tap Evaluate to check' : ''}`);
 });

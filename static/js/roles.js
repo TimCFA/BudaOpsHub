@@ -145,7 +145,7 @@ function rlTileHtml(key, mine){
   return `<button type="button" class="rl-tile${mine ? ' is-mine' : ''}" data-rl-open="${key}">
       <span class="rl-tile-top"><b>${escapeHtml(c.short)}</b>${RL_ICON.next}</span>
       <span class="rl-tile-who">${holders.length ? escapeHtml(holders.map(rlFirst).join(', ')) : 'Nobody holds it yet'}</span>
-      ${m ? `<span class="rl-tile-stat${m.tone ? ' is-' + m.tone : ''}"><b>${escapeHtml(m.value)}</b> ${escapeHtml(m.label.toLowerCase())}</span>` : ''}
+      ${m ? `<span class="rl-tile-stat${m.tone ? ' is-' + m.tone : ''}"><b>${escapeHtml(m.value)}</b> ${escapeHtml(m.label)}</span>` : ''}
       <span class="rl-tile-week"><span class="rl-bar" aria-hidden="true"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>${done}/${total} this week</span>
     </button>`;
 }
@@ -157,7 +157,7 @@ function rlListHtml(){
     <div class="rl-head"><h2 class="rl-title">Roles</h2><p class="rl-sub">Each Team Lead role: who holds it, how it’s going this week, and what’s left to do.</p></div>
     ${mine.length ? `<h3 class="rl-h">Your role${mine.length > 1 ? 's' : ''}</h3><div class="rl-grid">${mine.map(k => rlTileHtml(k, true)).join('')}</div><h3 class="rl-h">Every role</h3>` : ''}
     <div class="rl-grid">${rest.map(k => rlTileHtml(k, false)).join('')}</div>
-    <p class="rl-hint">Who holds each role is set on the team list (Manage → Team list), each Team Lead’s focus.</p>`;
+    <p class="rl-hint">Who holds each role is set on the team list (Manage → Team and sign-in), each Team Lead’s focus.</p>`;
 }
 
 function rlRoleHtml(key){
@@ -170,7 +170,7 @@ function rlRoleHtml(key){
   const log = Array.isArray(board.log) ? board.log : [];
   const monday = new Date(rlMonday(today) + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
   return `
-    <button type="button" class="rl-back" data-rl-open="">${RL_ICON.back} All roles</button>
+    <button type="button" class="rl-back" data-rl-open="">${RL_ICON.back} Roles</button>
     <section class="rl-hero">
       <h2>${escapeHtml(c.name)}</h2>
       <p>${escapeHtml(c.desc)}</p>

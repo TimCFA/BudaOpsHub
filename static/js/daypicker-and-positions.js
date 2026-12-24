@@ -639,7 +639,7 @@ window.openVacancyModal = function(key, pos, daypart){
 
   const isFlagged = !!posVacancyFlags[key];
   document.getElementById('btnResolveNoSplit').style.display = isFlagged ? 'block' : 'none';
-  const flagLabel = isFlagged ? 'Keep Flagged (Still Looking)' : 'Flag Only — Find Coverage Later';
+  const flagLabel = isFlagged ? 'Keep it marked, still looking' : 'Mark it, find someone later';
   document.getElementById('btnFlagOnly').innerHTML = `${flagLabel}${esLine(flagLabel)}`;
 
   const dayName = document.getElementById('daySelect').value;
@@ -839,7 +839,7 @@ function renderRoster(){
     const isCompleted = !!completedBreaks[key] && !onBreak;
     const name = escapeHtml(person.name);
     const tags = [
-      person.leader || leaderListed(person.name) ? `<span class="roster-leader-badge">Team Leader${esHtml('Team Leader')}</span>` : '',
+      person.leader || leaderListed(person.name) ? `<span class="roster-leader-badge">Team Lead${esHtml('Team Lead')}</span>` : '',
       person.training ? `<span class="roster-leader-badge is-training">In training${esHtml('In training')}</span>` : '',
       person.source === 'manual' ? `<span class="su-roster-tag" title="Added by hand">Added${person.addedBy ? ` · ${escapeHtml(person.addedBy)}` : ''}</span>` : ''
     ].join('');
@@ -862,7 +862,7 @@ function renderRoster(){
       <div class="su-roster-row ${onBreak ? 'is-break' : ''} ${isCompleted ? 'is-done' : ''}">
         <div class="su-roster-main">
           <div class="su-roster-name">${name}${tags}</div>
-          <div class="su-roster-time">${escapeHtml(rosterTimeText(person))}${planNote}</div>
+          <div class="su-roster-time">${escapeHtml(rosterTimeText(person).replace(/ - /g, '–'))}${planNote}</div>
         </div>
         <button type="button" class="su-roster-remove" data-roster-remove="${name}" aria-label="Remove ${name} from today's roster" title="Remove from today's roster">${SU_ICON_X}</button>
         <div class="su-roster-break">${control}</div>
@@ -987,7 +987,9 @@ document.getElementById('btnAddTeamMember').addEventListener('click', ()=>{
     showToast('Select a day first');
     return;
   }
-  document.getElementById('addTMContext').textContent = `Adding to ${formatVerboseDate(dayName)} • ${currentPosSection === 'foh' ? 'FOH' : 'BOH'}`;
+  const boh = currentPosSection === 'boh';
+  const day = lang => new Date(dayName + 'T00:00:00').toLocaleDateString(lang, {weekday: 'short', month: 'short', day: 'numeric'});
+  document.getElementById('addTMContext').innerHTML = `${day('en-US')} · ${boh ? `Kitchen${esSpan(esText('SIDE on DAY', day('es-US')))}` : 'Front'}`;
   document.getElementById('addTMName').value = '';
   document.getElementById('addTMStart').value = '';
   document.getElementById('addTMEnd').value = '';
@@ -1094,9 +1096,9 @@ document.getElementById('addTMModal').addEventListener('click', e => {
   if(e.target.closest('[data-tm-pick-new]')){ tmPickAllowNew = true; tmPickDraw(); }
 });
 
-document.getElementById('btnCancelAddTM').addEventListener('click', ()=>{
+['btnCancelAddTM', 'btnCloseAddTM'].forEach(id => document.getElementById(id).addEventListener('click', ()=>{
   document.getElementById('addTMModal').classList.remove('active');
-});
+}));
 
 document.getElementById('addTMModal').addEventListener('click', (e)=>{
   if(e.target === document.getElementById('addTMModal')) document.getElementById('addTMModal').classList.remove('active');

@@ -234,11 +234,13 @@ button,input,select,textarea{font-family:inherit;}
 .sp-eyebrow{display:block;font-family:var(--font-ui);font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--eyebrow);}
 .sp-eyebrow .es{letter-spacing:0.04em;font-weight:600;}
 .sp-eyebrow.sp-sec{margin:18px 0 8px;}
+.su-sheet-head.has-own + .su-sheet-body > .su-stats{margin-top:var(--sp-md);}
 #positionsView .su-sheet-head h2.sp-name,.sp-name{margin:1px 0 0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.15;color:var(--text-primary);text-transform:none;letter-spacing:0;}
 .sp-meta{margin-top:2px;font-family:var(--font-ui);font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
 .sp-then{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--inset-faint);border:1px solid var(--inset-line);}
 .sp-then-name{font-family:var(--font-ui);font-size:15px;font-weight:700;color:var(--text-primary);}
 .sp-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sp-acts.is-three > :last-child{grid-column:1 / -1;}
 .sp-act,.sp-link{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--inset-line);border-radius:14px;background:var(--inset);color:var(--text-primary);font-family:var(--font-ui);text-align:left;cursor:pointer;}
 .sp-act:hover,.sp-link:hover{border-color:var(--text-tertiary);}
 .sp-act-icon{flex:none;width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--cfa-white);color:var(--cfa-navy);}
@@ -266,7 +268,10 @@ button,input,select,textarea{font-family:inherit;}
 .nh-pair-std span{flex:1;}
 .nh-pair-clear{margin:0 0 8px;}
 .btn-add-tm{border-radius:999px;font-family:var(--font-ui);}
-#rosterPanel{overflow-x:hidden;}   /* the list scrolls up and down only */
+#vacancyModal .btn,#addTMModal .btn{margin-top:var(--sp-sm);}
+/* On a computer the list scrolls in its card, up and down only; on a touch screen it is part of the page. */
+#rosterPanel{max-height:max(420px,calc(100vh - 200px));overflow:hidden auto;}
+@media (hover:none) and (pointer:coarse){ #rosterPanel{max-height:none;overflow:visible;} .su-roster-bar{top:56px;} }
 /* Roster: All / Breaks left (daypicker-and-positions.js rosterViewHtml). Its
    own class, not .su-mode, which launch mode hides with the Coach switch. */
 /* The bar stays pinned to the top of the roster list as it scrolls (Tim),
@@ -387,7 +392,7 @@ button,input,select,textarea{font-family:inherit;}
 .ro-day{margin:0 0 14px;}
 
 /* Coach view: the game plan and the tool bar in Chick-fil-A navy */
-#positionsView .su-plan{background:var(--cfa-navy);}
+#positionsView .su-plan{background:var(--cfa-navy);color:#F4F7FA;}
 #positionsView .su-plan-head h2{font-family:var(--font-display);font-weight:600;font-size:22px;}
 #positionsView .su-plan-facts,#positionsView .su-plan-line em,#positionsView .su-plan .su-strength em{color:rgba(244,247,250,0.78);}
 #positionsView .su-plan-tag.is-open{color:var(--cfa-navy);}
@@ -416,6 +421,8 @@ button,input,select,textarea{font-family:inherit;}
 #positionsView .su-swap-confirm .su-person-actions{margin-top:12px;}
 #positionsView .su-eval-btn{border-color:var(--cfa-red);color:var(--cfa-dark-red);}
 #positionsView .su-eval-btn:hover:not(:disabled){background:var(--cfa-red);color:#fff;}
+#positionsView .su-eval-btn.small{min-height:44px;border:1px solid var(--border);color:var(--text-primary);}   /* Refresh asks for nobody */
+#positionsView .su-eval-btn.small:hover:not(:disabled){background:var(--inset);color:var(--text-primary);}
 #positionsView .su-daytype.su-game,#positionsView .su-daytype-btn.su-game{background:var(--cfa-red);}
 
 /* A sheet holds the page still (Tim, Dec 2 2026: Edit Home "stuck", a swipe
@@ -1066,7 +1073,7 @@ body.launch-mode .su-row-notebtn{width:36px;height:36px;}
 .su-board:not(.is-sheet) .su-resets{background:var(--cfa-white);border:1px solid var(--border);border-radius:14px;padding:2px 12px;margin:10px 0 0;}
 .su-resets-head{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 2px;border:0;background:transparent;text-align:left;font-family:var(--font-ui);color:var(--text-primary);cursor:pointer;}
 .su-resets-head:hover h3{color:var(--cfa-navy);}
-.su-resets-chev{flex:none !important;font-size:12px !important;color:var(--text-tertiary) !important;transition:transform .2s ease;}
+.su-resets-chev{flex:none !important;display:inline-flex;color:var(--text-tertiary) !important;transition:transform .2s ease;}
 .su-resets.is-open .su-resets-chev{transform:rotate(180deg);}
 .su-resets-body{padding-bottom:4px;}
 .su-resets-head em.is-ok{color:var(--success);}
@@ -1193,13 +1200,16 @@ body.es-off-waste :is(#wastelogView, #wasteCountModal, #wasteExportModal) .es{di
 body:not(.is-manager) .manager-only{display:none !important;}
 .ev-dot{display:inline-block;flex:0 0 auto;width:9px;height:9px;border-radius:50%;}
 .ev-empty{margin:0;font-family:var(--font-ui);font-size:14px;color:var(--text-secondary);}
-.cal-page{--cal-coral:#DB8B73;--cal-line:#8E8880;--cal-sun:#EDF0F4;--cal-day-h:118px;font-family:var(--font-ui);color:var(--text-primary);}
+.cal-page{--cal-coral:#DB8B73;--cal-line:#8E8880;--cal-sun:var(--inset-faint);--cal-day-h:118px;font-family:var(--font-ui);color:var(--text-primary);}
 .cal-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin:4px 0 10px;}
 .cal-title{margin:0;font-family:var(--font-display);font-size:clamp(34px,7vw,64px);font-weight:700;line-height:1;color:var(--cal-coral);letter-spacing:0.01em;}
 .cal-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .cal-nav .btn{width:auto !important;margin:0 !important;padding:8px 14px !important;}
 .cal-step{min-width:44px;font-size:18px !important;line-height:1 !important;}
 .cal-body{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;align-items:start;}
+/* a month with no notes or checklist gives the grid their column */
+.cal-body:not(:has(.cal-side > *)){grid-template-columns:minmax(0,1fr);}
+.cal-side:empty{display:none;}
 .cal-main{min-width:0;}
 .cal-goals-line{display:none;margin:0 0 8px;font-size:13px;}
 .cal-goals-line b{color:var(--text-tertiary);font-family:var(--font-display);font-weight:600;margin-right:6px;}
@@ -1209,8 +1219,7 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .cal-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
 .cal-cell{margin:0;padding:0;border:0;border-right:1px solid var(--cal-line);border-bottom:1px solid var(--cal-line);border-radius:0;background:transparent;cursor:pointer;min-width:0;}
 .cal-cell.is-sun{background:var(--cal-sun);}
-.cal-cell:hover{background:#FBF1EC;}
-.cal-cell.is-sun:hover{background:#E6EAEF;}
+.cal-cell:hover,.cal-cell.is-sun:hover{background:var(--inset);}
 .cal-cell.is-sel{box-shadow:inset 0 0 0 3px var(--cfa-red);}
 .cal-cell:focus-visible{outline:3px solid var(--cfa-navy);outline-offset:-3px;}
 .cal-day{pointer-events:none;min-width:0;min-height:var(--cal-day-h);padding:4px 5px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;}
@@ -1257,10 +1266,10 @@ body:not(.is-manager) .manager-only{display:none !important;}
   .cal-goals-line{display:block;}
   .cal-goals{display:none;}
   .cal-wdays{font-size:13px;}
-  .cal-day{padding:3px 2px 4px;gap:3px;}
-  .cal-num{font-size:11px;}
-  .cal-num.is-today{min-width:18px;height:18px;margin:-2px 0 0 -1px;}
-  .cal-ev{font-size:9.5px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .cal-day{padding:3px 0 4px;gap:3px;}
+  .cal-num{margin-left:3px;font-size:11px;}
+  .cal-num.is-today{min-width:18px;height:18px;margin:-2px 0 0 1px;}
+  .cal-ev{font-size:9.5px;letter-spacing:-.03em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
   .cal-ev span{display:none;}
   .cal-ev.is-note{font-size:10px;}
   .cal-bar{margin:0 2px 2px;padding:2px 4px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -1316,11 +1325,11 @@ body:not(.is-manager) .manager-only{display:none !important;}
 .shift-hint.is-bad{color:var(--cfa-dark-red);}
 
 /* Set Ups roster: who has the Truck shift (truck.js), at the top and set
-   apart from the people on the floor: a navy rail and a Truck tag; red when
+   apart from the people on the floor: its own card and a Truck tag; red when
    there's no Truck shift on the schedule. */
 .su-truck-group{margin:0 0 10px;padding-bottom:10px;border-bottom:1px dashed var(--border);}
-.su-roster-row.su-roster-truck{padding:10px 12px 10px 14px;border-left:4px solid var(--cfa-navy);border-radius:0 12px 12px 0;background:#EEF4F7;}
-.su-roster-row.su-roster-truck.is-missing{border-left-color:var(--cfa-red);background:#FCEBE9;}
+.su-roster-row.su-roster-truck{padding:10px 12px 10px 14px;border-radius:12px;background:var(--inset);}
+.su-roster-row.su-roster-truck.is-missing{background:var(--bad-fill);}
 .su-truck-badge{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--cfa-navy);color:#fff;font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;vertical-align:2px;}
 .su-truck-badge .es{color:inherit;opacity:0.8;text-transform:none;letter-spacing:0;}
 .su-roster-truck.is-missing .su-truck-badge{margin:0 8px 0 0;background:var(--cfa-red);}
@@ -2552,8 +2561,6 @@ body.launch-mode #sbStreakGrid .streak-display{width:100%;max-width:200px;justif
 .zr-zone:active{transform:scale(.98);}
 
 /* 3. A zone: its list on a sheet, big rows to tick */
-/* The dim layer behind a picker sheet had a green line down its left edge: main.css has another .su-pick (a suggestion card) whose border it picked up. */
-.overlay.su-pick{border:0;border-radius:0;}
 .zr-sheet-prog{display:flex;align-items:center;gap:10px;margin:0 0 10px;}
 .zr-sheet-prog b{flex:none;font-family:var(--font-ui);font-size:13px;font-weight:800;color:var(--text-primary);}
 .zr-sheet .zr-owners{padding:0 0 10px;font-size:13.5px;}
@@ -2707,13 +2714,13 @@ body.rn-evs-on{overflow:hidden;}
 .rn-rp{display:flex;align-items:center;gap:10px;margin:0 -6px;padding:7px 6px;border-top:1px solid var(--border);border-radius:8px;font-family:var(--font-ui);font-size:15px;line-height:1.3;}
 .rn-rp:first-child{border-top:0;}
 .rn-rp-time{flex:0 0 108px;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-primary);}   /* a split shift wraps */
-.rn-rp-name{flex:1;min-width:0;font-weight:600;color:var(--text-primary);}
+.rn-rp-name{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;font-weight:600;color:var(--text-primary);}
 .rn-rp.is-now{background:var(--ok-soft);border-top-color:transparent;}
 .rn-rp.is-now + .rn-rp{border-top-color:transparent;}
 .rn-rp.is-now .rn-rp-time{color:var(--ok);}
 .rn-rp-now{flex:none;padding:2px 8px;border-radius:999px;background:var(--ok);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em;}
 .rn-rp.is-done{opacity:.5;}
-.rn-rp-tag{margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--cfa-soft);font-size:11px;font-weight:700;color:var(--text-secondary);vertical-align:1px;}
+.rn-rp-tag{padding:1px 7px;border-radius:999px;background:var(--cfa-soft);font-size:11px;font-weight:700;color:var(--text-secondary);vertical-align:1px;}
 @media (max-width:600px){ .rn-roster-grid{grid-template-columns:1fr;padding:8px;} .rn-rp-time{flex-basis:100px;font-size:13px;} .rn-roster-h b{font-size:18px;} }
 
 /* Waste: Top Items Today, each bar its share of the day's waste (waste-log.js; Tim, Oct 19 2026). */
@@ -2760,6 +2767,16 @@ body.rn-evs-on{overflow:hidden;}
   .su-side-switch{display:grid;}
   .su-strip .foh-boh-toggle{display:none;}
 }
+/* From there up it is in the strip, as big as the phone's, and the arrows stay by the days. */
+@media (min-width:601px){
+  .su-strip{gap:var(--sp-xs);}
+  .su-strip .toggle-btn{min-height:44px;padding:var(--sp-xs) var(--sp-lg);font-size:var(--fs-body);}
+  .su-strip .toggle-btn .sub{font-size:var(--fs-label);}
+  .su-strip .foh-boh-toggle{margin-right:var(--sp-sm);}
+  .su-strip .day-picker{flex:0 1 auto;}
+  .su-strip .day-pill{flex:0 1 52px;min-width:44px;}
+  .su-strip-arrow{width:36px;height:36px;}
+}
 .su-rowchip{flex:none;display:inline-flex;flex-direction:row;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--cfa-white);font-family:var(--font-ui);font-size:12.5px;font-weight:600;color:var(--text-primary);cursor:pointer;white-space:nowrap;}
 /* Edit positions (positions-editor.js; Tim, Oct 30 2026): directors and the
    Admin Team drag a daypart's positions into order, add and take off. */
@@ -2768,8 +2785,8 @@ body.rn-evs-on{overflow:hidden;}
 .pe-sheet > *{flex:none;}
 .pe-sheet .pe-list{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px;margin:0 -2px;}
 .pe-dps{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px;}
-.pe-dp{border:1px solid var(--border);background:var(--cfa-white);color:var(--text-primary);border-radius:999px;padding:7px 12px;font:600 13px var(--font-ui);min-height:36px;cursor:pointer;position:relative;}
-.pe-dp.is-on{background:var(--cfa-navy);border-color:var(--cfa-navy);color:#F4F7FA;}
+.pe-dp{border:1px solid var(--border);background:var(--cfa-white);color:var(--text-primary);border-radius:999px;padding:8px 12px;font:600 13px var(--font-ui);min-height:44px;cursor:pointer;position:relative;}
+.pe-dp.is-on{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
 .pe-dp.is-changed::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--cfa-red);}
 .pe-note{margin:0 0 8px;font-size:13px;color:var(--text-secondary);}
 .pe-note-grip svg{width:15px;height:15px;vertical-align:-3px;color:var(--text-tertiary);}
@@ -2847,6 +2864,7 @@ body.rn-evs-on{overflow:hidden;}
    wide as both together, and a long note ("arrives 12:00 · leaves 1:00") ran
    into the position's name (Tim, Nov 23 2026). */
 #allDayparts .su-sheet-list .su-row-name{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;text-align:right;max-width:58vw;}
+@media (max-width:600px){ #allDayparts .su-sheet-list .su-row-name{max-width:46vw;} }   /* a new hire's tags left the position no room */
 #allDayparts .su-sheet-list .su-row-who{color:var(--cfa-navy);}
 /* A new hire's name with its New and Plan chips is wider than a phone's
    name column: the line wraps, chips under the name, never over the
@@ -3585,7 +3603,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .su-dp-earlier ~ .su-dp:not(.is-open){opacity:.8;}
 
 /* Schedule: your week and who's working (team-schedule.js; Tim, Oct 25 2026) */
-.ts-page{display:grid;gap:12px;max-width:640px;margin:0 auto;}
+.ts-page{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:640px;margin:0 auto;}
 .ts-head h2{margin:0;font-family:var(--font-display);font-size:26px;color:var(--text-primary);}
 .ts-head h2 .es-line{font-family:var(--font-ui);font-size:13px;font-weight:500;color:var(--text-tertiary);}
 .ts-head p{margin:2px 0 10px;color:var(--text-secondary);font-size:14px;}
@@ -3593,10 +3611,10 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
    phone, so every week stays in sight. */
 .ts-head{min-width:0;}
 .ts-weeks{display:flex;flex-wrap:wrap;gap:6px;}
-.ts-week,.ts-chip{border:1px solid var(--border);background:var(--cfa-white);color:var(--text-primary);border-radius:999px;padding:8px 14px;font:600 14px var(--font-ui);min-height:40px;cursor:pointer;}
+.ts-week,.ts-chip{border:1px solid var(--border);background:var(--cfa-white);color:var(--text-primary);border-radius:999px;padding:8px 14px;font:600 14px var(--font-ui);min-height:44px;cursor:pointer;}
 .ts-week .es,.ts-chip small{font-weight:500;color:var(--text-tertiary);margin-left:4px;}
-.ts-week.active,.ts-chip.active{background:var(--cfa-navy);border-color:var(--cfa-navy);color:#F4F7FA;}
-.ts-week.active .es,.ts-chip.active small{color:rgba(244,247,250,0.75);}
+.ts-week.active,.ts-chip.active{background:var(--text-primary);border-color:var(--text-primary);color:var(--cfa-white);}
+.ts-week.active .es,.ts-chip.active small{color:inherit;opacity:.75;}
 .ts-week{white-space:nowrap;line-height:1.2;padding:6px 14px;text-align:left;}
 .ts-week .es{display:block;margin-left:0;font-size:12px;}
 .ts-card{background:var(--cfa-white);border:1px solid var(--border);border-radius:14px;padding:14px 16px;}
@@ -3619,6 +3637,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ts-day.is-next + .ts-day{border-top:none;}
 .ts-next-tag{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:var(--cfa-red);color:#fff;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;}
 .ts-day.is-off{padding:6px 0;}
+.ts-day.is-off.is-today{padding:6px 16px;}
 .ts-day.is-off .ts-day-name{font-size:13px;font-weight:600;color:var(--text-secondary);}
 .ts-day.is-off .ts-day-name small{display:inline;margin-left:6px;}
 .ts-day.is-off .ts-day-shifts{font-size:14px;}
@@ -3633,6 +3652,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ts-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;-webkit-overflow-scrolling:touch;}
 .ts-chip{display:flex;flex-direction:column;align-items:center;padding:6px 12px;line-height:1.2;flex:0 0 auto;}
 .ts-chip small{margin:0;font-size:11px;}
+@media (max-width:600px){ .ts-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));} .ts-chip{padding:6px 0;} }
 /* Who's working: the Right Now roster panel (.rn-roster), the viewer's own row marked. */
 .ts-who .rn-roster{margin:12px 0 0;}
 .ts-who [data-ts-person]{cursor:pointer;}
@@ -3644,6 +3664,11 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .ts-off > summary::-webkit-details-marker{display:none;}
 .ts-off > summary::after{content:"";flex:none;width:9px;height:9px;margin-left:auto;border-right:2px solid var(--text-tertiary);border-bottom:2px solid var(--text-tertiary);transform:translateY(-3px) rotate(45deg);}
 .ts-off[open] > summary::after{transform:translateY(1px) rotate(-135deg);}
+/* The same thin arrow on Set Ups' and Roles' folds, never the browser's black one. */
+:is(.su-sheet,#rolesView) details > summary{display:flex;align-items:center;gap:var(--sp-sm);min-height:44px;list-style:none;cursor:pointer;}
+:is(.su-sheet,#rolesView) details > summary::-webkit-details-marker{display:none;}
+:is(.su-sheet,#rolesView) details > summary::after{content:"";flex:none;width:8px;height:8px;margin:0 var(--sp-xs) 0 auto;border-right:2px solid var(--text-tertiary);border-bottom:2px solid var(--text-tertiary);transform:translateY(-3px) rotate(45deg);}
+:is(.su-sheet,#rolesView) details[open] > summary::after{transform:translateY(1px) rotate(-135deg);}
 .ts-off-h{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text-primary);}
 .ts-off-n{padding:1px 9px;border-radius:999px;background:var(--cfa-soft);font-size:12.5px;font-weight:700;color:var(--text-secondary);}
 .ts-off-note{margin:0 14px 2px;font-size:13px;color:var(--text-secondary);}
@@ -3777,7 +3802,7 @@ body:not(.hc-allowed) .hc-only{display:none !important;}
 .rl-bar i{display:block;height:100%;background:var(--good);}
 .rl-tile.is-mine .rl-bar{background:rgba(244,247,250,0.25);}
 .rl-hint{color:var(--text-secondary);font-size:13px;margin:12px 0 0;}
-.rl-back{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 4px;border:0;background:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--cfa-navy);cursor:pointer;}
+.rl-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;font-family:var(--font-ui);font-size:14px;font-weight:600;color:var(--eyebrow);cursor:pointer;}
 .rl-hero{margin:4px 0 12px;padding:18px;border-radius:18px;background:var(--cfa-navy);color:#F4F7FA;}
 .rl-hero h2{font-family:var(--font-display);font-size:26px;font-weight:700;margin:0 0 6px;color:#F4F7FA;}
 .rl-hero p{margin:0;font-size:14px;line-height:1.45;color:rgba(244,247,250,0.85);}

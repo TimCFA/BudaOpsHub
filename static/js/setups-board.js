@@ -503,7 +503,7 @@ function suDaypartCardHtml(section, date, dp, i, open, openHtml, m, pill){
     return `<section class="su-dp su-col-${suDaypartColor(dp.name)} ${open ? 'is-open' : ''} ${pill ? 'is-pill' : ''} ${isNow ? 'is-now' : ''}" data-su-card="${escapeHtml(dp.name)}" aria-label="${escapeHtml(suShortDaypart(dp.name))}">
       <div class="su-dp-banner">
         ${pill ? `<div class="su-dp-head">${headInner}</div>` : `<button type="button" class="su-dp-head"${toggle} aria-expanded="${open}">${headInner}
-          <span class="su-dp-chev" aria-hidden="true">▾</span>
+          <span class="su-dp-chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
         </button>`}
         ${open || pill ? suNumbersLineHtml(date, dp, pill) : ''}
         ${open || pill ? suEventsLineHtml(section, date, dp, i) : ''}
@@ -518,7 +518,8 @@ function suGamePlanHtml(section, date, dp, dpIndex, m){
   const t = suDayType(section, date, dp);
   const nums = getNumbersForDaypart(date, dp) || {};
   const specials = typeof knSpecialEventsText === 'function' ? knSpecialEventsText(nums.specialEvents, date, dp) : (nums.specialEvents || '');
-  const facts = [nums.projectedSales ? `${nums.projectedSales} projected` : '', nums.productivityGoal ? `goal ${nums.productivityGoal}` : '', specials, `${m.onShift} on shift`, m.timing.pairs.length ? `${m.timing.pairs.length} handoff${m.timing.pairs.length === 1 ? '' : 's'} = ${m.headcount} spots` : ''].filter(Boolean);
+  // Sales and the goal are on the card's own line just above.
+  const facts = [specials, `${m.onShift} on shift`, m.timing.pairs.length ? `${m.timing.pairs.length} handoff${m.timing.pairs.length === 1 ? '' : 's'} = ${m.headcount} spots` : ''].filter(Boolean);
 
   const dev = setupDevelopResults[m.key];
   const devStale = dev && dev.signature !== suDevelopSignature(section, date, dp, dpIndex);
@@ -534,14 +535,14 @@ function suGamePlanHtml(section, date, dp, dpIndex, m){
 
   const needed = m.tiles.filter(x => x.needed);
   const openText = needed.length
-    ? `${needed.slice(0, 3).map(x => `${x.slot} (#${x.rank})`).join(', ')}${needed.length > 3 ? ` +${needed.length - 3}` : ''}${m.unplaced.length ? ` — ${m.unplaced.slice(0, 3).map(suDisplayName).join(', ')} ${m.unplaced.length === 1 ? 'is' : 'are'} on shift, not placed` : ''}`
+    ? `${needed.slice(0, 3).map(x => `${x.slot} (#${x.rank})`).join(', ')}${needed.length > 3 ? ` +${needed.length - 3}` : ''}${m.unplaced.length ? `, ${m.unplaced.slice(0, 3).map(suDisplayName).join(', ')} ${m.unplaced.length === 1 ? 'is' : 'are'} on shift, not placed` : ''}`
     : m.unplaced.length ? `All priority spots filled · not placed: ${m.unplaced.slice(0, 4).map(suDisplayName).join(', ')}` : m.headcount ? 'Every priority spot is filled.' : 'No roster for this daypart yet.';
 
   return `
     <section class="su-plan" aria-label="Game plan">
       <div class="su-plan-head">
         <h2>Game plan${esHtml('Game plan')}</h2>
-        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader — tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + ' — tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}${esLine(t.type === 'game' ? 'Game Day' : 'Practice Day')}</button>
+        <button type="button" class="su-daytype-btn su-${t.type}" data-su-toggle-daytype="${t.type === 'game' ? 'practice' : 'game'}" title="${escapeHtml(t.overridden ? 'Set by a leader, tap to switch' : (t.reasons.length ? 'Auto: ' + t.reasons.join(' + ') : 'Auto: weekday, no event or high numbers') + ', tap to switch')}">${t.type === 'game' ? 'Game Day' : 'Practice Day'}${esLine(t.type === 'game' ? 'Game Day' : 'Practice Day')}</button>
       </div>
       <div class="su-plan-facts">${facts.map(escapeHtml).join(' · ')}</div>
       ${suStrengthHtml(m)}
@@ -630,7 +631,7 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
   // What to coach in the position they're working now.
   const coachOn = peaName ? t.positions.map(pos => ({pos, w: peaWeakest(peaName, pos)})).filter(x => x.w) : [];
   const coachNote = coachOn.map(x => `<p class="su-coach-on">Coach on <b>${escapeHtml(x.w.label)}</b> at ${escapeHtml(x.pos)} <span>· ${x.w.avg.toFixed(1)} over the last ${x.w.n} rating${x.w.n === 1 ? '' : 's'}</span></p>`).join('');
-  const devNote = pick ? `<div class="su-note is-dev"><b>★ Develop today.</b> ${escapeHtml(pick.reasons.join('; '))}${pick.pair ? ` — pair with ${escapeHtml(pick.pair.name)}` : ''}${pick.peaDue && pick.target ? `, then complete a ${escapeHtml(pick.target.pos)} PEA` : ''}.</div>` : '';
+  const devNote = pick ? `<div class="su-note is-dev"><b>★ Develop today.</b> ${escapeHtml(pick.reasons.join('; '))}${pick.pair ? `, pair with ${escapeHtml(pick.pair.name)}` : ''}${pick.peaDue && pick.target ? `, then complete a ${escapeHtml(pick.target.pos)} PEA` : ''}.</div>` : '';
 
   let fallBehind = '';
   if(row){
@@ -645,28 +646,33 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
       return `<div class="su-pb-row"><span class="su-pb-k">${stepIn ? 'Step in' : 'Trade'}</span><span class="su-pb-v"><b>${escapeHtml(s.name)}</b><span>${escapeHtml(detail)}</span></span>
         <button type="button" class="${stepIn ? 'su-btn-dark' : 'su-btn-line'}" data-su-swap="${escapeHtml(s.name)}" data-su-swap-kind="${stepIn ? 'in' : 'trade'}" data-su-swap-slot="${escapeHtml(slot)}" data-su-swap-out="${escapeHtml(name)}">${stepIn ? 'Swap in' : 'Trade'}${esLine(stepIn ? 'Swap in' : 'Trade')}</button></div>`;
     }).join('');
-    fallBehind = `<h3 class="su-sheet-sub">If ${escapeHtml(first)} falls behind${esHtml('If NAME falls behind', first)}</h3>
-      ${suSheet && suSheet.confirm ? suSwapConfirmHtml(suSheet.confirm) : `<div class="su-pb">${coach}${swaps || `<div class="su-pb-row"><span class="su-pb-k">Swap</span><span class="su-pb-v"><span>No one else on shift is Crushing It on ${escapeHtml(posLabel)} — coach only</span></span></div>`}</div>`}`;
+    fallBehind = `<span class="sp-eyebrow sp-sec">If ${escapeHtml(first)} falls behind${esHtml('If NAME falls behind', first)}</span>
+      ${suSheet && suSheet.confirm ? suSwapConfirmHtml(suSheet.confirm) : `<div class="su-pb">${coach}${swaps || `<div class="su-pb-row"><span class="su-pb-k">Swap</span><span class="su-pb-v"><span>No one else on shift is Crushing It on ${escapeHtml(posLabel)}, coach only</span></span></div>`}</div>`}`;
   } else if(!t.positions.length){
     fallBehind = '<div class="su-note">This spot isn’t a Levelset position, so there’s no coach or swap suggestion.</div>';
   }
 
+  // The person leads, as on the spot's own sheet (setups-sheet.js).
+  const head = `<div class="sp-head">
+      <span class="ro-initials" aria-hidden="true">${escapeHtml(typeof rnInitials === 'function' ? rnInitials(name) : suInitials(name))}</span>
+      <div class="sp-head-main"><span class="sp-eyebrow">${escapeHtml(slot)} · #${t.rank}</span><h2 class="sp-name">${escapeHtml(name)}</h2><div class="sp-meta">${escapeHtml(suShortDaypart(dp.name))}${t.names.length > 1 ? ` · then ${escapeHtml(t.names.slice(1).join(', '))}` : ''}${person && person.role ? ` · ${escapeHtml(person.role)}` : ''}</div></div>
+    </div>`;
+  const act = (attr, icon, label, hint) => `<button type="button" class="sp-act" ${attr}="${escapeHtml(slot)}">
+      <span class="sp-act-icon">${SP_ICON[icon]}</span>
+      <span class="sp-act-text"><b>${label}${esSpan(esText(label))}</b><small>${hint}${esSpan(esText(hint))}</small></span></button>`;
   const body = `
-    <div class="su-person-head">
-      <span class="su-avatar big su-av-${t.tier}" aria-hidden="true">${escapeHtml(suInitials(name))}</span>
-      <div><div class="su-person-name">${escapeHtml(name)}</div><div class="su-person-sub">${escapeHtml(suShortDaypart(dp.name))}${t.names.length > 1 ? ` · then ${escapeHtml(t.names.slice(1).join(', '))}` : ''}${person && person.role ? ` · ${escapeHtml(person.role)}` : ''}</div></div>
-    </div>
     ${stats}
     ${greenNote}
     ${coachNote}
     ${devNote}
     ${fallBehind}
-    <div class="su-person-actions">
-      <button type="button" class="su-btn-line" data-su-change="${escapeHtml(slot)}">Change person${esLine('Change person')}</button>
-      <button type="button" class="su-btn-line" data-su-handoff="${escapeHtml(slot)}">${t.flagged ? 'Coverage / handoff' : 'Hand off / needs coverage'}</button>
-      <button type="button" class="su-btn-line" data-su-note="${escapeHtml(slot)}">${t.notes ? `Notes (${t.notes})` : `Add a note${esLine('Add a note')}`}</button>
+    <span class="sp-eyebrow sp-sec">This spot${esSpan(esText('This spot'))}</span>
+    <div class="sp-acts is-three">
+      ${act('data-su-change', 'change', 'Change', 'Put someone else here')}
+      ${act('data-su-handoff', 'handoff', 'Hand off', 'Split it mid-shift')}
+      ${act('data-su-note', 'note', 'Note', 'For the next person')}
     </div>`;
-  return suSheetFrame(`${slot} · #${t.rank}`, body);
+  return suSheetFrame(`${slot} · #${t.rank}`, body, head);
 }
 
 function suSheetHtml(section, date, dp, dpIndex, m){
