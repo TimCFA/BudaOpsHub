@@ -884,6 +884,28 @@ and the initials badge sit on the band as they always did. The title
 (navigation.js), and a new-tab click opens the front page. Never put a tan or
 cream back: the ground is the cool grey, cards are white, tints are the cool `--inset` family.
 
+One look, page by page (Tim, Dec 23 2026: "check for a completely uniform
+UI, functionality, color scheme ... elite UI and uniformity"; an audit of
+every page, about 210 items). What came out as house rules: "selected" is
+ink everywhere, segmented tabs, day strips and chips included (never navy,
+red or a white tile); the toast is one ink strip above the bar, in sentence
+case with no tick; figures line up (`"lnum" 1` on everything, the slab's
+old-style numbers are off); a pill row on a phone scrolls its open pill into
+view (`hubPillInView`); marks are drawn icons, never a typed cross, tick or
+warning sign; people read "Team Lead", never "Team Leader" or "TL" alone,
+and American spelling. A page's own stylesheet needs no dark twin: its dark
+values are generated into `static/css/dark-pages.gen.css` by
+`python3 tools/dark_css.py` (run it after changing a page's colours; the
+tests check). Tests: `tests/test_dark_mode.py`.
+
+A device's date is checked before anything old is cleared (the same audit:
+a leader's device set two weeks ahead would have cleared the store's Set
+Ups for everyone). `deviceDateTrusted()` in storage.js: the load's upkeep
+waits until the device agrees with the server's clock within 12 hours; any
+new clearing by age goes through it. A page that seeds starter data waits
+for the saved state first (`pbSavedHere()`, prep-board.js). Tests:
+`tests/test_upkeep_safe.py`.
+
 ## Tasks
 
 Off every tab for now (Tim, Dec 4 2026: "No one is using it right now so
