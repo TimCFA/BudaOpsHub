@@ -1467,6 +1467,73 @@ nothing on team members' Right Now cards; any Team Lead or director can
 close another's huddle; each side's card shows its own waste; the week is
 directors only. Tests: `tests/test_huddle.py`.
 
+## The Calendar
+
+The marketing calendar, `/calendar`, its tab named Marketing (Tim, Dec 24
+2026: "Call it marketing instead of store though"; Talent and Meetings
+become tabs beside it) (Tim, Dec 23 2026: "I want to it be really
+high quality and elite"; four rounds of mock-ups, project files,
+`uniform-look/calendar/`; `static/js/calendar-page.js`, prefix `cal`,
+`static/css/calendar.css`; the events and Manage → Calendar stay in
+events.js). It answers "What is happening next?". Bold color tiles by kind
+of event ("I liked the colors on the previous picture, more and engaging and
+stimulating. Perhaps we quiet it down in the future"): the calendar's own
+colors (`EVENT_KINDS`), as Directors' Week has its own; every event by its
+name on its day, never dots ("I'd like to one glance see what events take
+place on each day"). A phone opens on what's on now, this week day by day,
+then only the days with something; a round button swaps to the month, Monday
+to Saturday unless a Sunday has an event. A computer or an iPad on its side
+has the month with the picked day beside it as a poster. A run over 14 days
+is one line over the month.
+
+What shows is each person's own choice ("make a way for people to make
+persisting decisions on what shows up on their calendar"): the color key,
+small dots and words, is the switch. Team Members through Team Leads (and a
+device nobody signed in on) start with In-store and Drive-thru
+(`CAL_TEAM_KINDS`), directors and the Admin Team with everything; Heads-ups
+(No School, a holiday) always show (the build's pick). Only what differs from
+that start is kept, on the phone first, then `/api/me/calendar`, one record a
+person under `calendarPrefs/<Pass id>` in Firebase, never a saved-state
+section; under View as it is that person's, a look only. The Calendar page
+alone goes by it: Set Ups, Home and Know the Numbers read `eventsOn` as
+before. English only. Tests: `tests/test_calendar_page.py`,
+`tests/test_events.py`.
+
+## Talent and Meetings on the Calendar
+
+Two more tabs on the one Calendar page (Tim, Dec 23 2026: "we probably want
+to build a talent calendar and Meeting Calendar as well. These have been a
+long sought after resource"; of three mock-ups he picked A, "One Calendar, a
+tab for each"; project files, `talent-meeting-calendars/`): Marketing,
+Talent, Meetings, Directors' Week, each person only the tabs meant for them
+(`calendar_api.py`, app.py `/api/calendars` and `_calendar_known`,
+`static/js/calendar-tabs.js`, prefix `ct`, `static/css/calendar-tabs.css`;
+drawn with the Calendar's `cal-` and Talent's `tc-` pieces; addresses
+`/calendar#talent`, `/calendar#meetings`). It answers "What is happening
+next?". A phone opens on what's on now or next with what it needs, then the
+days, later months behind one button; a computer has the month with the
+picked day beside it. The color key is the switch, each person's own, kept
+beside the Marketing one's (`talent_…`, `meet_…` ids in `/api/me/calendar`).
+
+Talent is for whoever keeps talent (`_growth_keeper`). Its repeating dates
+are the store's own talent schedule (`RHYTHM`, from January 4 2027; Week 1 is
+the week of the month's first Monday), each saying who it is for by itself:
+the 30, 90 and 180 day sessions list who is nearest that day by first shift
+(`sessions_for`), and booked trial and certification evaluations and the
+month's PEA deadline come from Trials and `cert_watch`. Never your own.
+Meetings are sent only to the people in them (`mine`: a role, a name, or
+leading it), decided on the server, never hidden on the page; directors, the
+manager PIN and the Admin Team see and add them all. No tab with nothing on
+it for someone who can't add. A date changes for that one date or from it on
+(`one`, `change`, `end`), so what already happened stays as it was.
+
+Events under `secure/calendars/events/<id>`, never a saved-state section.
+View as is a look only. Not on Home or Needs you. English only. The build's
+picks until Tim changes them: trainers see the Trainer Meeting only once
+someone who keeps talent taps "It's right" on the schedule (`settled`); no
+other meeting is seeded, since the store's list of them hasn't been given.
+Tests: `tests/test_calendar_tabs.py`.
+
 ## Directors' Week
 
 Directors' Week sits on the Calendar tab beside the store's calendar

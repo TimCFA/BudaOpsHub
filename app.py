@@ -6264,6 +6264,44 @@ cert_watch.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), may=lam
                     sources={'team': lambda: _certwatch_team(), 'set_level': lambda n, l: _cert_set_level(n, l), 'pay': lambda n, s: _certwatch_pay(n, s)},
                     today=lambda: _badges_today(), ref=lambda path: db.reference(path))
 
+# Talent and Meetings on the Calendar page (calendar_api.py; the tabs are
+# static/js/calendar-tabs.js; Tim, Dec 24 2026: one Calendar, a tab for each).
+# Events under secure/calendars/; who a session is for comes from Talent's own
+# read, never from the page.
+import calendar_api
+
+def _calendar_known(who):
+    """(everyone Talent follows with their Day 1 and check-ins, the booked
+    trials), without whoever is looking."""
+    store = app.extensions['talent_store']
+    store.ensure()
+    with store.lock:
+        checkins = talent_api.fold(list(store.events.values()))
+    got = dict(_talent_sources(who), growth=None, watch=None)
+    page = talent_api.build(_badges_today(), checkins=checkins, viewer=who['name'], **got)
+    day = calendar_api._day
+    team = [{'name': p['name'], 'start': day(p['start']), 'held': [d for d in (day(c['date']) for c in p['checkins']) if d]}
+            for p in page['people'] if p.get('start')]
+    trials = []
+    for t in got['trials']:
+        if trials_api.same_person(t['name'], who['name']):
+            continue
+        e = t.get('evaluation') if isinstance(t.get('evaluation'), dict) else {}
+        label = (trials_api.KINDS.get(t['kind']) or {}).get('label', '') + ' trial'
+        trials.append({'id': t['id'], 'name': t['name'], 'label': label, 'start': day(t.get('start')), 'evaluation': day(e.get('date')), 'time': e.get('time') or '',
+                       'note': label + (f', coach {t["coach"]}' if t.get('coach') else '')})
+    try:
+        booked = app.extensions['certwatch_store'].booked()
+    except Exception as e:                      # the rest of the month still draws
+        print(f'[CALENDARS] certification evaluations not read: {type(e).__name__}')
+        booked = []
+    trials += [{'id': '', 'name': n, 'label': '', 'start': None, 'evaluation': day(d), 'time': '', 'note': 'Certified Team Member'}
+               for n, d in booked if not trials_api.same_person(n, who['name'])]
+    return team, trials
+
+calendar_api.register(app, me=lambda: _pass_me(), seen=lambda: _seen_me(), keeper=lambda p: _growth_keeper(p), people=lambda: _pass_people(),
+                      sources=lambda p: _calendar_known(p), today=lambda: _badges_today(), ref=lambda path: db.reference(path))
+
 # ===== SCHEDULE BUILDER (Dec 3 2026) =====
 # The week's schedule built and published in the hub in place of HotSchedules
 # (schedule_api.py; the page is static/js/schedule-builder.js,
@@ -6423,6 +6461,49 @@ def my_home():
         print(f'[HOME] not saved: {type(e).__name__}')
         return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
     return _badges_reply({'ok': True, 'order': order, 'hidden': hidden, 'banner': banner, 'at': rec['at']})
+
+# ===== CALENDAR: WHAT EACH PERSON SHOWS (Tim, Dec 23 2026) =====
+# The kinds of event someone turned on or off on the Calendar
+# (calendar-page.js): one record a person under calendarPrefs/<Pass id> in
+# Firebase, never a saved-state section. Only what differs from their role's
+# start is kept ({food: false}), so a promotion brings the new role's kinds.
+# The signed-in person's own, by name; the ids are the page's (EVENT_KINDS).
+CALENDAR_PREFS_PATH = 'calendarPrefs'
+CALENDAR_KIND_ID = re.compile(r'^[a-z][a-z_]{1,23}$')
+
+def _calendar_kinds(v):
+    if not isinstance(v, dict):
+        return None
+    return {k: x for k, x in list(v.items())[:40] if isinstance(k, str) and CALENDAR_KIND_ID.match(k) and isinstance(x, bool)}
+
+@app.route('/api/me/calendar', methods=['GET', 'POST'])
+def my_calendar():
+    p = _home_me()
+    if request.method == 'GET':
+        seen = _seen_me()                          # View as: that person's own choices, to look at only
+        if seen and seen.get('seen'):
+            p = seen
+    if not p:
+        return _badges_reply({'error': 'Sign in with your own PIN to keep your calendar.'}, 403)
+    ref = db.reference(f"{CALENDAR_PREFS_PATH}/{p['id']}")
+    if request.method == 'GET':
+        try:
+            got = ref.get()
+        except Exception as e:
+            print(f'[CALENDAR] choices not read: {type(e).__name__}')
+            return _badges_reply({'error': 'Couldn’t load your calendar.'}, 503)
+        got = got if isinstance(got, dict) else {}
+        return _badges_reply({'kinds': _calendar_kinds(got.get('kinds')) or {}, 'at': int(got.get('at') or 0)})
+    kinds = _calendar_kinds((request.get_json(silent=True) or {}).get('kinds'))
+    if kinds is None:
+        return _badges_reply({'error': 'That isn’t a calendar choice.'}, 400)
+    at = int(time.time() * 1000)
+    try:
+        ref.set({'kinds': kinds, 'at': at, 'name': p['name']})
+    except Exception as e:
+        print(f'[CALENDAR] choices not saved: {type(e).__name__}')
+        return _badges_reply({'error': 'Couldn’t save. Try again.'}, 503)
+    return _badges_reply({'ok': True, 'kinds': kinds, 'at': at})
 
 # ===== START SERVER =====
 
