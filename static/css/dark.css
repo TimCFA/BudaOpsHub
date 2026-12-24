@@ -28,7 +28,7 @@ html[data-theme="dark"]{
   --good:#3C9A57; --good-ink:#7CCB98; --good-fill:#17352A; --good-line:#2A5A40; --good-bright:#9FD9AE;
   --warn:#D99A2B; --warn-ink:#E8C66A; --warn-fill:#3A3115; --warn-line:#5A4A1E; --warn-bright:#F3C76A;
   --bad:#DD0031;  --bad-ink:#F27C84;  --bad-fill:#3D1E2B;  --bad-line:#6A2A3C;  --bad-bright:#FF8FA6;
-  --info:#2B7CB3; --info-ink:#003B57; --info-fill:#173552; --info-line:#2A5A85; --info-bright:#8FC7E8;
+  --info:#2B7CB3; --info-ink:#8FC7E8; --info-fill:#173552; --info-line:#2A5A85; --info-bright:#8FC7E8;
   --off:#8597AB;  --off-ink:#B4C2D2;  --off-fill:#1E2F49;  --off-line:#2F4467;
   --success:var(--good);
   --ok:var(--good);

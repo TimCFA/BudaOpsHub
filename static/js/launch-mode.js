@@ -105,6 +105,15 @@ function launchSubnavRender(view){
     const on = l.view === view;
     return `<button type="button" class="launch-pill ${on ? 'active' : ''}" aria-current="${on ? 'page' : 'false'}" data-launch-go="${l.view}">${l.label}<span>${l.sub}</span></button>`;
   }).join('');
+  hubPillInView(nav);
+}
+// A row of tabs that scrolls sideways shows the open one whole, in the middle
+// (Safe Count's was cut in half and Prep Board's off the screen).
+function hubPillInView(row){
+  const on = row && row.querySelector('.active, .is-on, [aria-pressed="true"], [aria-selected="true"]');
+  if(!on || row.scrollWidth <= row.clientWidth) return;
+  const r = row.getBoundingClientRect(), a = on.getBoundingClientRect();
+  if(a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
 }
 document.addEventListener('click', e=>{
   if(e.target.closest('[data-launch-signin]')){

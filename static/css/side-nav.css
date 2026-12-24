@@ -10,7 +10,7 @@
 .snav{display:none;}
 @media (hover:hover), (pointer:fine){
 :root{--snav-w:248px;}
-.snav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:60;width:var(--snav-w);box-sizing:border-box;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-lg) var(--sp-md);overflow-y:auto;overscroll-behavior:contain;background:var(--cfa-white);border-right:1px solid var(--border);font-family:var(--font-ui);scrollbar-width:thin;}
+.snav{display:flex;position:fixed;left:0;top:0;bottom:0;z-index:46;width:var(--snav-w);box-sizing:border-box;flex-direction:column;gap:var(--sp-xs);padding:var(--sp-lg) var(--sp-md);overflow-y:auto;overscroll-behavior:contain;background:var(--cfa-white);border-right:1px solid var(--border);font-family:var(--font-ui);scrollbar-width:thin;}
 body{padding-left:var(--snav-w);}
 .tabs-wrap{display:none;}
 .app > .hdr .hdr-title,#hdrSearch{display:none;}

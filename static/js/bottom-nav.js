@@ -708,6 +708,13 @@
     if(html === sideDrawn) return;
     sideDrawn = html;
     nav.innerHTML = html;
+    // The page you're on is never hidden behind the card at the foot.
+    requestAnimationFrame(() => {
+      const at = nav.querySelector('.is-on'), dock = nav.querySelector('.snav-dock');
+      if(!at || !dock) return;
+      const over = at.getBoundingClientRect().bottom + 8 - dock.getBoundingClientRect().top;
+      if(over > 0) nav.scrollTop += over;
+    });
   }
   nav.addEventListener('click', e => {
     if(e.target.closest('[data-snav-find]')){ hubOpenSearch(); return; }

@@ -18,7 +18,10 @@ function showToast(msg){
   t.textContent = msg;
   if(!document.querySelector('.toast')) document.body.appendChild(t);
   t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 1800);
+  t.setAttribute('role', 'status');
+  // Long enough to read, and a second message isn't cut short by the first one's end.
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(()=>t.classList.remove('show'), Math.min(6000, Math.max(1800, String(msg).length * 55)));
 }
 
 let currentSection = 'foh';
