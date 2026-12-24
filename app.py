@@ -916,9 +916,21 @@ def _page_html():
         if GOOGLE_CLIENT_ID:
             meta = f'<meta name="google-client-id" content="{_html_escape(GOOGLE_CLIENT_ID)}">'
             html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n' + meta, 1)
+        # The page says which page it is, so one that a phone kept can tell it
+        # is old (storage.js hubOldCopy; see serve_html).
+        html = html.replace('<title>', f'<meta name="hub-page" content="{_page_tag(html)}">\n<title>', 1)
         _PAGE_HTML.clear()
         _PAGE_HTML[BUILD] = html
     return _PAGE_HTML[BUILD]
+
+def _page_tag(html):
+    return hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+
+_PAGE_TAG_RE = re.compile(r'<meta name="hub-page" content="([0-9a-f]+)">')
+
+def _page_now():
+    """The tag of the page as it is served now."""
+    return _PAGE_TAG_RE.search(_page_html()).group(1)
 
 # Each page's own address (static/js/page-links.js PL_PATHS; Tim, Nov 23
 # 2026): the same page answers every one, and the page opens the view the
@@ -941,21 +953,15 @@ def old_team_page():
 
 @app.route('/')
 def serve_html():
-    # A phone that already holds this build's page gets a 304 and nothing
-    # more (Render bandwidth, Dec 18 2026: the page is ~25 KB a load).
-    html = _page_html()
-    resp = Response(html, mimetype='text/html')
-    resp.headers['Cache-Control'] = 'no-cache'
-    resp.set_etag(_page_etag(html))
-    return resp.make_conditional(request)
-
-_PAGE_ETAGS = {}
-
-def _page_etag(html):
-    if html not in _PAGE_ETAGS:
-        _PAGE_ETAGS.clear()
-        _PAGE_ETAGS[html] = 'p-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
-    return _PAGE_ETAGS[html]
+    # Never kept on the device (Dec 24 2026): an iPhone's Safari, bringing a
+    # tab back, opened a copy of the page from days before without asking
+    # (`no-cache` only makes a normal load ask), and that old page then ran
+    # the day's scripts and broke. `no-store` leaves no copy to reopen. It
+    # gives up the 304 a phone got for the same page (~25 KB a load); a 304
+    # would also keep an old copy alive, so none is ever sent.
+    resp = Response(_page_html(), mimetype='text/html')
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 # The page's own files kept on the device (static/sw.js; Render bandwidth,
 # Dec 18 2026: 165 MB of scripts and styles a day, about 120 files every
@@ -4118,7 +4124,9 @@ def state_load():
         _refresh_if_due()
         _lists_upkeep_if_due()
         with _state_lock:
-            return jsonify(_state_reply(list(_cache)))
+            reply = _state_reply(list(_cache))
+        reply['page'] = _page_now()   # an old copy of the page reloads itself (storage.js hubOldCopy)
+        return jsonify(reply)
     except Exception as e:
         print(f"[STATE LOAD ERROR] {e}")
         return jsonify({'error': 'Load failed'}), 500
@@ -5097,7 +5105,7 @@ def health_visit():
 STUCK_PATH = 'healthStuck'
 STUCK_DAYS_KEPT = 30
 STUCK_PER_HOUR = 30
-STUCK_KINDS = ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial')
+STUCK_KINDS = ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial', 'old')
 _stuck_lock = threading.Lock()
 _stuck_seen = {}                     # {ip: [times]} this hour
 _stuck_cleaned = 0.0

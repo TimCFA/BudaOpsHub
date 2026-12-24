@@ -1,7 +1,6 @@
 """The page's own files kept on the device (Dec 18 2026, Render's bandwidth):
 a service worker (static/sw.js, served at /sw.js) answers stamped /static/
-files from what it kept, and the page itself answers 304 when the phone has
-this build's copy.
+files from what it kept. The page itself is never kept (Dec 24 2026).
 
 Run: python3 -m unittest discover tests
 """
@@ -72,22 +71,18 @@ class ServiceWorkerTest(unittest.TestCase):
         self.assertIn('nosw', STORAGE)
 
 
-class PageNotModifiedTest(unittest.TestCase):
-    def test_same_build_answers_304(self):
+class PageNeverKeptTest(unittest.TestCase):
+    """Dec 24 2026: an iPhone's Safari reopened a days-old copy of the page
+    without asking, so no copy is kept and none is ever confirmed by a 304."""
+    def test_the_page_is_not_kept(self):
         c = appmod.app.test_client()
         for path in ('/', '/setups'):
             r = c.get(path)
             self.assertEqual(r.status_code, 200)
-            self.assertEqual(r.headers['Cache-Control'], 'no-cache')
-            tag = r.headers['ETag']
-            r2 = c.get(path, headers={'If-None-Match': tag})
-            self.assertEqual(r2.status_code, 304)
-            self.assertEqual(r2.get_data(), b'')
-            # Cloudflare weakens the tag when it compresses the page.
-            r3 = c.get(path, headers={'If-None-Match': 'W/' + tag})
-            self.assertEqual(r3.status_code, 304)
-            r4 = c.get(path, headers={'If-None-Match': '"p-old"'})
-            self.assertEqual(r4.status_code, 200)
+            self.assertEqual(r.headers['Cache-Control'], 'no-store')
+            self.assertNotIn('ETag', r.headers)
+            r2 = c.get(path, headers={'If-None-Match': '"p-0123456789abcdef"'})   # from when it was
+            self.assertEqual(r2.status_code, 200)
 
 
 if __name__ == '__main__':

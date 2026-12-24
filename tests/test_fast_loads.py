@@ -39,7 +39,7 @@ class Stamped(unittest.TestCase):
             return hashlib.sha256(data + (appmod._TRIM_VERSION if u.split('?')[0].endswith('.js') else b'')).hexdigest()[:12]
         self.assertEqual([u for u in local if not u.endswith(f'?v={stamp(u)}')], [])
         self.assertGreater(len({u.split('?v=')[1] for u in local}), 50)
-        self.assertEqual(self.c.get('/').headers['Cache-Control'], 'no-cache')       # the page itself is always fresh
+        self.assertEqual(self.c.get('/').headers['Cache-Control'], 'no-store')       # the page itself is always fresh
 
     def test_a_stamped_file_is_kept_until_the_next_build(self):
         r = self.c.get(f'/static/js/storage.js?v={appmod._file_stamp("/static/js/storage.js")}')

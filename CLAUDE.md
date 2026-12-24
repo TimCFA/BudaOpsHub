@@ -2943,8 +2943,20 @@ file's own), so a kept file is never stale; a new stamp puts out the old
 one. The page, every `/api/` call and unstamped files go to the network as
 before, and a failure falls back to it. Off: `HUB_SW=off` on Render sends a
 worker that empties its cache and unregisters; `?nosw` does it on one
-device. The page answers 304 to a phone holding this build's copy
-(`_page_etag`). Tests: `tests/test_files_kept.py`.
+device. Tests: `tests/test_files_kept.py`.
+
+The page itself is never kept (Dec 24 2026: an iPhone's Safari kept
+reopening Set Ups from a copy of the page six days old without asking, and
+the old page ran the day's scripts, which broke on boxes it doesn't have):
+it is sent `no-store`, with no 304 (about 25 KB a load). A copy already kept
+reloads itself once: the page carries its tag (`hub-page`, app.py
+`_page_tag`), `/api/state/load` answers with the tag of the page now
+(`page`), and `hubOldCopy` in storage.js compares them on the first load
+only, before any saved data is used, asks for the page first (offline or
+mid-deploy it stays put), at most once in 3 minutes, else a bar with Reload.
+Health lists it as "Opened an old copy of the page". A fix meant for an old
+page goes in a file that has changed since: it runs its kept copy of one
+that hasn't. Tests: `tests/test_old_copy.py`.
 
 ## Health download
 
