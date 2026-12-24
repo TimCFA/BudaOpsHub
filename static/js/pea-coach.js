@@ -186,9 +186,9 @@ function suStrengthHtml(m){
   const s = suStrength(m);
   if(!s.total) return '';
   const band = s.pct >= 80 ? 'strong' : s.pct >= 60 ? 'fair' : 'thin';
-  const rest = [s.rise ? `${s.rise} On the Rise` : '', s.notyet ? `${s.notyet} Not Yet` : '', s.unrated ? `${s.unrated} unrated` : ''].filter(Boolean).join(' · ');
+  const rest = [s.rise ? `${s.rise} On the Rise` : '', s.notyet ? `${s.notyet} Not Yet` : '', s.unrated ? `${s.unrated} not rated` : ''].filter(Boolean).join(' · ');
   return `<div class="su-strength is-${band}" title="Share of filled spots held by someone Crushing It (2.75+) in that position.">
-    <span class="su-strength-bar" aria-hidden="true"><span style="width:${s.pct}%"></span></span>
-    <span><b>Strength ${s.pct}%</b> · ${s.crushing} of ${s.total} spots Crushing It${rest ? ` <em>· ${escapeHtml(rest)}</em>` : ''}</span>
+    <span class="hub-meter is-on-navy is-sm${s.pct < 40 ? ' is-low' : ''}" style="--p:${s.pct}" aria-hidden="true"><i style="width:${s.pct}%"></i><b>${s.pct}%</b></span>
+    <span><b>Strength</b> · ${s.crushing} of ${s.total} spots Crushing It${rest ? ` <em>· ${escapeHtml(rest)}</em>` : ''}</span>
   </div>`;
 }

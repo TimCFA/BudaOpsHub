@@ -152,7 +152,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
   const fitText = (who, slot)=>{
     const {tier, cell} = cellFor(who, slot);
     if(tier === 'na') return 'not a rated spot';
-    return cell ? `${cell.tier.label} ${cell.avg.toFixed(2)}` : 'unrated here';
+    return cell ? `${cell.tier.label} ${cell.avg.toFixed(2)}` : 'not rated here';
   };
   const outsideFor = (who, slot) => suIsOutside(section, slot)
     ? suOutsideRun(section, date, who.name, dp.name, who.t.from, who.partner ? who.partner.at : who.t.to) : null;
@@ -249,7 +249,7 @@ function fillEmptySlots(section, date, dp, dpIndex){
     const cands = tiers.find(t => t.length) || [];
     const pick = cands.length ? best(cands, slot, captainBonus) : null;
     if(pick) take(pick.who, slot, `${pick.who.role} · ${fitText(pick.who, slot)}${extraNotes(pick.who, slot)}${pick.who.partner && !steadyLeader(pick.who) ? ' · no leader free for the rest of the daypart' : ''}`, true);
-    else if(!headcount || rankOf(slot) <= headcount) notes.push(`${slot} needs a Team Lead or Trainer, and none is free on shift.`);
+    else if(!headcount || rankOf(slot) <= headcount) notes.push(`${slot} needs a Team Lead or Trainer, none free on shift.`);
   });
 
   // 3. The Lead Captain's working spot.
@@ -378,7 +378,7 @@ function suFillSheetHtml(section, date, dp, dpIndex){
   const body = `
     <p class="su-sheet-rule">${escapeHtml(rule)} Spots you already filled stay as they are.</p>
     ${stale ? '<div class="su-eval-stale">The roster or set up changed. Tap Fill again for a fresh draft.</div>' : ''}
-    ${r.proposals.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">Nothing to fill: every spot up to today’s headcount is taken, or nobody is free.</div>'}
+    ${r.proposals.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">Nothing to fill, every spot up to today’s headcount is taken, or nobody is free.</div>'}
     ${r.notes.map(n => `<div class="su-eval-note">${escapeHtml(n)}</div>`).join('')}
     ${r.leftOver.length ? `<div class="su-eval-note">Still free after this: ${r.leftOver.map(escapeHtml).join(', ')}.</div>` : ''}
     ${r.proposals.length && !stale ? `<div class="su-person-actions"><button type="button" class="su-btn-line" data-su-close-sheet="1">Cancel</button><button type="button" class="su-btn-dark" data-su-apply-fill="1">Apply ${r.proposals.length} placement${r.proposals.length === 1 ? '' : 's'}</button></div>` : ''}`;
@@ -410,5 +410,5 @@ document.getElementById('allDayparts').addEventListener('click', async e=>{
   suSheet = null;
   renderAllDayparts();
   saveState();
-  showToast(`${applied} placement${applied === 1 ? '' : 's'} applied${suMode === 'coach' ? '. Tap Evaluate to check.' : ''}`);
+  showToast(`${applied} placement${applied === 1 ? '' : 's'} applied${suMode === 'coach' ? '. Tap Evaluate to check' : ''}`);
 });

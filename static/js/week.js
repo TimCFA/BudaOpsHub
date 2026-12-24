@@ -24,7 +24,7 @@
 
   /* ---------- time ---------- */
   const fmt = (ms, opt) => new Date(ms).toLocaleString('en-US', Object.assign({timeZone: TZ}, opt));
-  const clock = ms => fmt(ms, {hour: 'numeric', minute: '2-digit'}).replace(':00', '').replace(' ', '').toLowerCase();
+  const clock = ms => fmt(ms, {hour: 'numeric', minute: '2-digit'}).replace(' AM', 'a').replace(' PM', 'p');
   const span = (a, b) => `${clock(a)} – ${clock(b)}`;
   const dayName = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
   const dayShort = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
@@ -182,7 +182,7 @@
   function reqLine(r, forDirector){
     const t = typeOf(r.type), when = whenOf(r);
     return `<div class="dw-req is-${h(r.status)}">
-      <div class="dw-req-top"><b>${forDirector ? h(r.byName) + ' · ' : ''}${h(t.label)}${r.about ? ' · ' + h(r.about) : ''}</b><span class="dw-pill is-${h(r.status)}">${h(STATUS[r.status] || r.status)}</span></div>
+      <div class="dw-req-top"><b>${forDirector ? h(r.byName) + ' · ' : ''}${h(t.label)}${r.about ? ' · ' + h(r.about) : ''}</b><span class="dw-pill is-${h(r.status)}${forDirector ? ' is-ask' : ''}">${h(STATUS[r.status] || r.status)}</span></div>
       <div class="dw-req-sub">${forDirector ? '' : h(firstName(r.directorName)) + (when ? ' · ' : '')}${h(when)}</div>
       ${r.note ? `<p class="dw-req-note">${h(r.note)}</p>` : ''}
       ${r.reply ? `<p class="dw-req-reply"><b>${forDirector ? 'You' : h(firstName(r.directorName))}:</b> ${h(r.reply)}</p>` : ''}
@@ -266,14 +266,19 @@
       </div>`;
     }
     const slots = openSlots(dir), days = daysBetween(D.bookFrom, D.bookTo);
+    // Chips, never a drop down; with none picked yet the first is what goes.
+    const pick = (key, label, list, cur, text) => `<div class="dw-f"><span>${label}</span><div class="dw-chips dw-picks" role="group" aria-label="${label}">${list.map((v, i) => {
+      const on = cur ? String(cur) === String(v) : !i;
+      return `<button type="button" class="dw-chip${on ? ' is-on' : ''}" aria-pressed="${on}" data-dw-pick="${key}" data-v="${h(v)}">${h(text(v))}</button>`;
+    }).join('')}</div></div>`;
     let fields = '';
     if(t.needs === 'slot'){
-      fields = slots.length ? `<label class="dw-f"><span>Slot (30 minutes)</span><select class="dw-in" id="dwSlot">${slots.map(s => `<option value="${s}"${+f.slot === s ? ' selected' : ''}>${h(slotText(s))}</option>`).join('')}</select></label>
+      fields = slots.length ? `${pick('slot', 'Slot (30 minutes)', slots, f.slot, slotText)}
         <div class="dw-f"><span>What it’s for</span><div class="dw-chips">${(t.about || []).map(a => `<button type="button" class="dw-chip${f.about === a ? ' is-on' : ''}" data-dw-about="${h(a)}" aria-pressed="${f.about === a}">${h(a)}</button>`).join('')}</div></div>`
         : `<p class="dw-none">No open slots in the next two weeks. Try “Need to talk”.</p>`;
     } else if(t.needs === 'daypart'){
-      fields = `<label class="dw-f"><span>Day</span><select class="dw-in" id="dwDay">${days.map(d => `<option value="${d}"${f.day === d ? ' selected' : ''}>${h(dayName(d))}</option>`).join('')}</select></label>
-        <label class="dw-f"><span>Daypart</span><select class="dw-in" id="dwDaypart">${D.dayparts.map(d => `<option${f.daypart === d ? ' selected' : ''}>${h(d)}</option>`).join('')}</select></label>`;
+      fields = `${pick('day', 'Day', days, f.day, dayShort)}
+        ${pick('daypart', 'Daypart', D.dayparts, f.daypart, d => d)}`;
     }
     const cant = t.needs === 'slot' && !slots.length;
     return `<div class="ps-sheet" role="dialog" aria-modal="true" aria-labelledby="dwSheetTitle"><div class="ps-grab"></div>
@@ -292,7 +297,7 @@
   function keepForm(){
     const f = S.sheet, v = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
     if(!f) return;
-    ['note:dwNote', 'slot:dwSlot', 'day:dwDay', 'daypart:dwDaypart', 'when:dwWhen'].forEach(p => {
+    ['note:dwNote', 'when:dwWhen'].forEach(p => {
       const [k, id] = p.split(':'), val = v(id);
       if(val !== undefined) f[k] = val;
     });
@@ -344,6 +349,13 @@
     if(type){ keepForm(); S.sheet.type = type.dataset.dwType; S.sheet.error = ''; drawSheet(false); return; }
     const about = t.closest('[data-dw-about]');
     if(about){ keepForm(); S.sheet.about = S.sheet.about === about.dataset.dwAbout ? '' : about.dataset.dwAbout; drawSheet(false); return; }
+    const pick = t.closest('[data-dw-pick]');
+    if(pick){
+      keepForm(); S.sheet[pick.dataset.dwPick] = pick.dataset.v;
+      const box = pick.parentElement;      // the chips redraw in place, so a long list keeps its scroll
+      box.querySelectorAll('[data-dw-pick]').forEach(b => { b.classList.toggle('is-on', b === pick); b.setAttribute('aria-pressed', b === pick); });
+      return;
+    }
     if(t.closest('[data-dw-send]')) send();
   }
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.sheet) closeSheet(); });

@@ -190,13 +190,13 @@ function leaderReview(section, date, dpName, entries){
     const dpIndex = dayparts.findIndex(d => d.name === dpName);
     const lead = posAssignments[key + '||' + SU_LEAD_CAPTAIN];
     const teamLeadsOnShift = dpIndex >= 0 ? availableForDaypart(date, dpIndex, dayparts, section).filter(p => roleOf(p.name) === 'Team Lead') : [];
-    if(lead && roleOf(lead) !== 'Team Lead') risks.push({name: lead, text: 'is Lead Captain but isn’t a Team Lead. Only Team Leads can be Lead Captain'});
+    if(lead && roleOf(lead) !== 'Team Lead') risks.push({name: lead, text: 'is Lead Captain but isn’t a Team Lead; only Team Leads can be Lead Captain'});
     if(lead){
       const hat = entries.find(e => e.captain && e.name.toLowerCase() === lead.toLowerCase());
-      if(hat) risks.push({name: lead, text: `is Lead Captain and also in ${hat.slot}. One hat only: move a Team Lead or Trainer into ${hat.slot}`});
-      else if(!entries.some(e => e.name.toLowerCase() === lead.toLowerCase())) leadership.push({name: lead, text: 'is Lead Captain with no working spot. Runner if staffing allows, else Drinks 3 or FC Bagger'});
+      if(hat) risks.push({name: lead, text: `is Lead Captain and also in ${hat.slot}: one hat only; move a Team Lead or Trainer into ${hat.slot}`});
+      else if(!entries.some(e => e.name.toLowerCase() === lead.toLowerCase())) leadership.push({name: lead, text: 'is Lead Captain with no working spot: Runner if staffing allows, else Drinks 3 or FC Bagger'});
     }
-    if(!lead && teamLeadsOnShift.length) risks.push({name: 'Lead Captain', text: `not set, ${teamLeadsOnShift.length} Team Lead${teamLeadsOnShift.length === 1 ? '' : 's'} on shift`});
+    if(!lead && teamLeadsOnShift.length) risks.push({name: 'Lead Captain', text: `not set: ${teamLeadsOnShift.length} Team Lead${teamLeadsOnShift.length === 1 ? '' : 's'} on shift`});
 
     // Coverage: which zones have a Trainer or Team Lead in them.
     const leadersIn = {};
@@ -216,7 +216,7 @@ function leaderReview(section, date, dpName, entries){
       const n = (leadersIn[z] || []).length;
       if(n < 2) return;
       const bare = SU_LEADER_ZONE_PRIORITY.filter(o => o !== z && !leadersIn[o] && !(baggingCaptain && SU_BAGGING_CAPTAIN_REACH.includes(o)));
-      if(bare.length) leadership.push({name: suZoneName('foh', z), text: `has ${n} leaders (${leadersIn[z].join(', ')}) while ${bare.map(o => suZoneName('foh', o)).join(', ')} ${bare.length === 1 ? 'has' : 'have'} none. Spread them out`});
+      if(bare.length) leadership.push({name: suZoneName('foh', z), text: `has ${n} leaders (${leadersIn[z].join(', ')}) while ${bare.map(o => suZoneName('foh', o)).join(', ')} ${bare.length === 1 ? 'has' : 'have'} none, spread them out`});
     });
     // Team Leads first: a Team Lead in a regular spot while a Trainer or
     // team member holds a captain slot.
@@ -224,14 +224,14 @@ function leaderReview(section, date, dpName, entries){
     const tlOff = entries.filter(e => !e.captain && roleOf(e.name) === 'Team Lead' && (!lead || lo(e.name) !== lo(lead)));
     const weakCaptains = entries.filter(e => e.captain && roleOf(e.name) !== 'Team Lead');
     if(tlOff.length && weakCaptains.length){
-      leadership.push({name: tlOff.map(e => e.name).join(', '), text: `${tlOff.length === 1 ? 'is a Team Lead' : 'are Team Leads'} in a regular spot while ${weakCaptains.map(e => `${e.name} (${roleOf(e.name) || 'team member'})`).join(', ')} ${weakCaptains.length === 1 ? 'holds' : 'hold'} ${weakCaptains.map(e => e.slot).join(', ')}. Team Leads captain first`});
+      leadership.push({name: tlOff.map(e => e.name).join(', '), text: `${tlOff.length === 1 ? 'is a Team Lead' : 'are Team Leads'} in a regular spot while ${weakCaptains.map(e => `${e.name} (${roleOf(e.name) || 'team member'})`).join(', ')} ${weakCaptains.length === 1 ? 'holds' : 'hold'} ${weakCaptains.map(e => e.slot).join(', ')}, Team Leads captain first`});
     }
     SU_STRETCH_LEADER_ZONES.forEach(z=>{
       if(leadersIn[z]) return;
       const reached = baggingCaptain && SU_BAGGING_CAPTAIN_REACH.includes(z);
       leadership.push({name: suZoneName('foh', z), text: reached
         ? `has no leader of its own, reached by the Bagging captain (${baggingCaptain}); add one if you can`
-        : 'has no leader. Add a Trainer or Team Lead if you can'});
+        : 'has no leader; add a Trainer or Team Lead if you can'});
     });
   }
 
@@ -246,8 +246,8 @@ function leaderReview(section, date, dpName, entries){
       // Leaders who could move here: in a later zone, doubled up, or on Prep.
       const movable = leaders.filter(l => { const j = order.indexOf(l.z); return j === -1 || j > i || inZone(l.z).length > 1; });
       leadership.push({name: suZoneName('boh', z), text: movable.length
-        ? `has no leader while ${movable.map(l => `${l.name} is on ${l.slot}`).join(', ')}. Leaders go Primary first, then Raw, then Secondary, Prep last`
-        : 'has no leader. Add a Trainer or Team Lead if you can'});
+        ? `has no leader while ${movable.map(l => `${l.name} is on ${l.slot}`).join(', ')}; leaders go Primary first, then Raw, then Secondary, Prep last`
+        : 'has no leader; add a Trainer or Team Lead if you can'});
     });
   }
 

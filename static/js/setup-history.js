@@ -140,7 +140,7 @@ function getSetupRecords(fromISO, toISO){
 
 function setupHistoryStatusText(){
   const days = Object.keys(setupHistory.days).sort();
-  if(!days.length) return 'Set-up history: nothing logged yet. Each finished day is saved automatically.';
+  if(!days.length) return 'Set-up history: nothing logged yet; each finished day is saved automatically.';
   const since = new Date(days[0] + 'T00:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
   const count = days.reduce((sum, d) => sum + setupHistory.days[d].length, 0);
   return `Set-up history: ${days.length} day${days.length === 1 ? '' : 's'} logged since ${since} · ${count} assignments · kept for a year`;

@@ -112,6 +112,10 @@ body{padding-left:var(--snav-w);}
   #positionsView,#builderView{--snav-room:calc(100vw - var(--snav-w));width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2);margin-right:calc(50% - var(--snav-room) / 2);}
   #positionsView{padding-left:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));padding-right:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));}
   #builderView{padding-left:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));padding-right:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));}
+  /* the header ends where those two pages do */
+  body:has(#positionsView.active, #builderView.active) .app > .hdr{--snav-room:calc(100vw - var(--snav-w));box-sizing:border-box;width:var(--snav-room);margin-left:calc(50% - var(--snav-room) / 2);margin-right:calc(50% - var(--snav-room) / 2);}
+  body:has(#positionsView.active) .app > .hdr{padding-left:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));padding-right:max(var(--sp-lg), calc((var(--snav-room) - 1600px) / 2));}
+  body:has(#builderView.active) .app > .hdr{padding-left:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));padding-right:max(var(--sp-xl), calc((var(--snav-room) - 1560px) / 2));}
 }
 }
 

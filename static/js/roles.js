@@ -145,7 +145,7 @@ function rlTileHtml(key, mine){
   return `<button type="button" class="rl-tile${mine ? ' is-mine' : ''}" data-rl-open="${key}">
       <span class="rl-tile-top"><b>${escapeHtml(c.short)}</b>${RL_ICON.next}</span>
       <span class="rl-tile-who">${holders.length ? escapeHtml(holders.map(rlFirst).join(', ')) : 'Nobody holds it yet'}</span>
-      ${m ? `<span class="rl-tile-stat${m.tone ? ' is-' + m.tone : ''}"><b>${escapeHtml(m.value)}</b> ${escapeHtml(m.label.toLowerCase())}</span>` : ''}
+      ${m ? `<span class="rl-tile-stat${m.tone ? ' is-' + m.tone : ''}"><b>${escapeHtml(m.value)}</b> ${escapeHtml(m.label)}</span>` : ''}
       <span class="rl-tile-week"><span class="rl-bar" aria-hidden="true"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>${done}/${total} this week</span>
     </button>`;
 }
@@ -170,7 +170,7 @@ function rlRoleHtml(key){
   const log = Array.isArray(board.log) ? board.log : [];
   const monday = new Date(rlMonday(today) + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
   return `
-    <button type="button" class="rl-back" data-rl-open="">${RL_ICON.back} All roles</button>
+    <button type="button" class="rl-back" data-rl-open="">${RL_ICON.back} Roles</button>
     <section class="rl-hero">
       <h2>${escapeHtml(c.name)}</h2>
       <p>${escapeHtml(c.desc)}</p>

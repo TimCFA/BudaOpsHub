@@ -264,10 +264,10 @@ function suPickHtml(pick, i){
   const t = pick.target;
   const where = t ? `Develop on <b>${escapeHtml(t.pos)}</b> <span class="su-muted">(${t.cell ? `${t.cell.tier.label} ${t.cell.avg.toFixed(2)} ×${t.cell.total}` : 'not rated yet'})</span>` : '<span class="su-muted">No non-green position in this daypart that fits today</span>';
   return `
-    <li class="su-pick">
-      <div class="su-pick-head"><span class="su-pick-n">${i + 1}</span><b>${escapeHtml(pick.name)}</b><span class="su-muted">${suCertText(pick.cert)}${pick.placed ? ` · in ${escapeHtml(pick.placed)}` : ' · not placed yet'}</span></div>
-      <div class="su-pick-why">${pick.reasons.map(r => `<span>${escapeHtml(r)}</span>`).join('')}</div>
-      <div class="su-pick-plan">${where}${pick.pair ? ` · pair with <b>${escapeHtml(pick.pair.name)}</b> <span class="su-muted">(${escapeHtml(pick.pair.kind)})</span>` : ''}${pick.peaDue && t ? ` · complete a ${escapeHtml(t.pos)} PEA` : ''}</div>
+    <li class="su-dev-pick">
+      <div class="su-dev-pick-head"><span class="su-dev-pick-n">${i + 1}</span><b>${escapeHtml(pick.name)}</b><span class="su-muted">${suCertText(pick.cert)}${pick.placed ? ` · in ${escapeHtml(pick.placed)}` : ' · not placed yet'}</span></div>
+      <div class="su-dev-pick-why">${pick.reasons.map(r => `<span>${escapeHtml(r)}</span>`).join('')}</div>
+      <div class="su-dev-pick-plan">${where}${pick.pair ? ` · pair with <b>${escapeHtml(pick.pair.name)}</b> <span class="su-muted">(${escapeHtml(pick.pair.kind)})</span>` : ''}${pick.peaDue && t ? ` · complete a ${escapeHtml(t.pos)} PEA` : ''}</div>
     </li>`;
 }
 
@@ -299,14 +299,13 @@ function renderSetupDevelop(section, date, dp, dpIndex){
   const notes = [];
   if(!r.hasPea) notes.push('Upload PEA ratings (Manage → Levelset) to get development picks.');
   if(!r.trainers.length) notes.push('No Trainer on shift this daypart. Pair with a Crushing It team member, or keep development light.');
-  if(r.unmatched.length) notes.push(`No PEA match for ${r.unmatched.map(escapeHtml).join(', ')}. Link names in Manage → Levelset → Name matching.`);
-  notes.push('Tenure isn’t factored in yet: it needs hire dates.');
+  if(r.unmatched.length) notes.push(`No PEA match for ${r.unmatched.map(escapeHtml).join(', ')}. Link names in Manage → Levelset → Name Matching.`);
   return `
     <div class="su-develop">
       <div class="su-develop-bar">${toggle}</div>
       <div class="su-eval has-result ${stale ? 'is-stale' : ''}">
         <div class="su-eval-head">
-          <span class="su-eval-title">Develop this shift <span class="su-eval-time">· ${time} · ${r.dayType.type === 'game' ? 'Game' : 'Practice'} Day · ${r.onShift} on shift · room for ${r.room}</span></span>
+          <span class="su-eval-title"><span class="su-eval-time">${time} · ${r.onShift} on shift · room for ${r.room}</span></span>
           <button type="button" class="su-eval-btn small" data-su-develop="${dpAttr}" data-su-dpindex="${dpIndex}">Refresh</button>
         </div>
         ${stale ? '<div class="su-eval-stale">The roster, set up or day type changed. Press Refresh.</div>' : ''}
