@@ -666,16 +666,6 @@
   .tguide-grid-wrap{margin-bottom:8px;}
 
   /* ===== Ported from Kianna's version: Daily Safe Count ===== */
-  .denom-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
-  .denom-row{display:flex;align-items:center;gap:10px;background:var(--cfa-light);border-radius:var(--radius);padding:10px 12px;}
-  .denom-row label{font-family:var(--font-ui);font-weight:700;font-size:13px;color:var(--text-primary);min-width:36px;}
-  .denom-row input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:2px solid var(--border);font-family:var(--font-ui);font-size:13px;background:var(--cfa-white);color:var(--text-primary);}
-  .denom-row input:focus{outline:none;border-color:var(--cfa-red);}
-  .denom-sub{font-size:11px;color:var(--text-secondary);min-width:60px;text-align:right;font-weight:600;}
-  .safe-total-banner{background:linear-gradient(135deg, #E8F5E9 0%, #F1F8F2 100%);border:1px solid #C8E6C9;border-radius:14px;padding:18px;text-align:center;margin:16px 0;}
-  .safe-total-label{font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);font-weight:700;margin-bottom:4px;}
-  .safe-total-value{font-family:var(--font-ui);font-size:34px;font-weight:800;color:#2E7D32;}
-  .safe-total-target{font-size:11px;color:var(--text-secondary);margin-top:6px;font-weight:600;}
   .safe-log-entry{border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;background:var(--cfa-light);}
   .safe-log-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
   .safe-log-shift{font-weight:700;font-size:13px;color:var(--text-primary);}
@@ -686,12 +676,6 @@
   .safe-log-variance.over{background:#E3F2FD;color:#1565C0;}
   .safe-log-variance.short{background:#FFEBEE;color:#C62828;}
   .safe-log-meta{font-size:12px;color:var(--text-secondary);margin-top:6px;}
-  /* Safe count types: a 2x2 grid instead of a sideways-scrolling row. */
-  .sc-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;}
-  .sc-type-grid .day-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;padding:14px 10px;border-radius:14px;font-size:14px;}
-  .sc-type-grid .day-pill .sc-ic{font-size:22px;line-height:1;}
-  .safe-log-private{font-size:12px;line-height:1.5;color:var(--text-secondary);background:var(--cfa-light);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
-  .safe-count-entry-title{font-family:var(--font-ui);font-weight:700;font-size:14px;color:var(--text-primary);text-transform:uppercase;letter-spacing:0.02em;}
 
   /* ===== Trial Trackers (Trainer Trial + Team Lead Trial) =====
      A shared "trial-*" design system themed per tracker via [data-theme] custom
