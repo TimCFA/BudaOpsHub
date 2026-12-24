@@ -5206,7 +5206,7 @@ body.locked-out #hdrWaste{display:none !important;}
 
 /* ===== Change fund (Tim, Dec 14 2026: "simplify the team lead facing one and move the
    ordering piece to the admin tab") =====
-   The Safe Count's one card at its top (safe-order.js renderSafeOrderStatus): the order on its
+   The Safe Count's row under the counts (safe-order.js renderSafeOrderStatus): the order on its
    way and the emergency ask (change-fund.js); Admin → Change Fund's ask waiting, over the order. */
 #safeOrderStatusRoot:empty,#chfAsksRoot:empty{display:none;}
 .chf-card{display:grid;gap:var(--sp-sm);margin:0 0 var(--sp-lg);padding:var(--sp-md) var(--sp-lg);border:1px solid var(--border);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}

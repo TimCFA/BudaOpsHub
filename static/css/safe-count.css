@@ -57,7 +57,7 @@
 #safeCountLogContainer .safe-log-row > summary{padding:var(--sp-sm) 0;}
 #safeCountLogContainer .safe-log-row > .safe-log-meta{padding:0 0 var(--sp-sm);}
 
-/* The change fund (safe-order.js): an order on its way is one row on top, an ask waiting another (amber: it waits on someone else; red is the orderers' own), the way to ask one quiet line at the foot. */
+/* The change fund (safe-order.js): an order on its way is one row under the counts, an ask waiting another (amber: it waits on someone else; red is the orderers' own), the way to ask one quiet line at the foot. */
 #safeOrderStatusRoot:not(:empty){display:contents;}
 #safeOrderStatusRoot .chf-card{margin-bottom:var(--sp-md);}
 #safeOrderStatusRoot .is-foot{order:9;}

@@ -1,7 +1,7 @@
 // ===== CHANGE ORDER (Admin → Change Fund; the Safe Count page until Dec 14 2026) =====
 // Tim, Dec 14 2026: "simplify the team lead facing one and move the ordering
 // piece to the admin tab". The card below is drawn on Admin → Change Fund
-// (#changefundView); the Safe Count page keeps one card at its top for
+// (#changefundView); the Safe Count page keeps one row under the counts for
 // everyone who counts: the order on its way, and a small ask for an
 // emergency order (change-fund.js), renderSafeOrderStatus below.
 // Aaliyah orders the change fund's bills and coin from the bank (Tim, Oct
@@ -491,7 +491,7 @@ document.getElementById('safeOrderRoot').addEventListener('input', e => {
   if(btn) btn.textContent = `Mark ${soMoney(soPlaceOrder(rows, soPlacing.amounts).total)} as ordered`;
 });
 
-// The change fund card at the top of the Safe Count page (Tim, Dec 14 2026):
+// The change fund's row on the Safe Count page, under the counts since Dec 24 2026 (Tim, Dec 14 2026):
 // "Team leads should still see a card notifying them on that page when
 // change fund has been ordered and is en route to the restaurant, and also
 // should have a small request button if we are short on change fund and

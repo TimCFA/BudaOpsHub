@@ -2,7 +2,7 @@
 // "Team leads ... should have a small request button if we are short on
 // change fund and need an emergency order." The ordering itself moved to
 // Admin → Change Fund (safe-order.js renderSafeOrder); a Team Lead's Safe
-// Count page keeps one card at its top (renderSafeOrderStatus) with the
+// Count page keeps one row under the counts (renderSafeOrderStatus) with the
 // order on its way and, here, the ask:
 //  - nothing asked: one small line, "Short on change? Ask for an emergency
 //    order", which opens what's short (chips, optional) and a line of note;
