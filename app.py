@@ -2382,7 +2382,7 @@ def _pay_against_scale(only=None):
     gone = {_turnover_key(n) for n in _left_team(profiles, rosters, _turnover_today())}
     certs = {_profile_key(c['name']): c['level'] for c in forms_api.certs_waiting('director') or []}
     reviews, today = forms_api.cleared_reviews(), _turnover_today()
-    periods = kept.get('periods') if isinstance(kept.get('periods'), dict) else None
+    periods = kept.get('periods') if isinstance(kept.get('periods'), dict) else dict(pay_scale.PAY_PERIODS)
     people, off, done = [], [], set()
     for p in _pass_people():
         key = _profile_key(p['name'])

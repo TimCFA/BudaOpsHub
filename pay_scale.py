@@ -62,6 +62,11 @@ def cents(v, max_cents):
 PERIOD_DAYS = (7, 14)
 
 
+# The store's own (Tim, Dec 23 2026): two weeks, Sunday to Saturday. What a
+# director saves on the page goes over it.
+PAY_PERIODS = {'start': '2026-11-22', 'days': 14}
+
+
 def clean_periods(raw):
     """{start, days}: the day a pay period starts and how long one is."""
     raw = raw if isinstance(raw, dict) else {}

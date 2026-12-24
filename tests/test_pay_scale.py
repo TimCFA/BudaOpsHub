@@ -171,6 +171,14 @@ class Endpoint(unittest.TestCase):
         self.assertNotIn('passed', kept)
         self.assertEqual(appmod._cert_pay_starts('Jordan Testcase', day), starts)
 
+    def test_the_stores_pay_periods_need_no_typing(self):
+        got = self.post({'rates': RATES})[1]
+        self.assertEqual(got['periods'], {'start': '2026-11-22', 'days': 14})
+        self.assertEqual(pay_scale.next_period(got['periods'], '2026-12-23'), '2027-01-03')
+        self.assertNotIn('periods', store['secure/payScale'])
+        got = self.post({'periods': {'start': '2026-12-07', 'days': 7}})[1]
+        self.assertEqual(got['periods'], {'start': '2026-12-07', 'days': 7})
+
     def test_passed_outside_the_hub(self):
         self.director.post('/api/team/pay', json={'name': 'Riley Sample', 'rate': '9', 'effective': '2026-11-01', 'reason': 'Certified', 'passed': '2026-10-20'})
         self.assertEqual(self.pay('Riley Sample')['entries'][0]['cleared'], '2026-10-20')

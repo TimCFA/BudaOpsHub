@@ -509,7 +509,8 @@ pay rate will or did take effect"): the day they passed is kept once, on
 their Certification Review (`clearedOn`, read through
 `forms_api.cleared_on`); the pay entry keeps the review's id and its own
 `effective`, offered as the first day of the next pay period
-(`next_period`). One passed outside the hub is typed on the entry
+(`next_period`; two weeks, Sunday to Saturday, from the pay stubs Tim sent:
+`PAY_PERIODS`, until a director saves another on the page). One passed outside the hub is typed on the entry
 (`passed`). Both show on the HR file and under "Certified: passed and paid";
 the Admin Team's ticket shows the two days, never the rate. Tests:
 `tests/test_pay_scale.py`.
