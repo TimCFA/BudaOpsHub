@@ -118,13 +118,13 @@ class Wiring(unittest.TestCase):
         page = read('cfa-buda-ops-hub-complete.html')
         safe = page.split('id="safecountView"')[1].split('id="prepboardView"')[0]
         self.assertNotIn('safeOrderRoot', safe)                        # the order for the bank left the Safe Count
-        self.assertIn('<div id="safeOrderStatusRoot"></div>', safe.split('Daily Safe Count')[0])   # its card is at the top
+        self.assertIn('<div id="safeOrderStatusRoot"></div>', safe.split('id="safeCountCard"')[0])   # its card is at the top
         fund = page.split('id="changefundView"')[1].split('</div></div>')[0]
         self.assertIn('<div id="safeOrderRoot"></div>', fund)
         self.assertIn('<div id="chfAsksRoot"></div>', fund)
         self.assertIn('<script src="/static/js/safe-order.js" defer></script>\n<script src="/static/js/change-fund.js" defer></script>', page)
         nav = read('static', 'js', 'bottom-nav.js')
-        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund']", nav)
+        self.assertIn("views: ['admin', 'points', 'onboarding', 'changefund', 'payscale']", nav)
         self.assertIn("case 'changefund': return typeof launchManager !== 'undefined' && !!launchManager;", nav)
         self.assertIn("{key: 'changefund', group: 'Requests and orders'", nav)
         self.assertIn('a.ny !== false', nav)                          # not a second Needs you row

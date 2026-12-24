@@ -1,0 +1,68 @@
+/* Safe Count: one screen on a phone (Tim, Dec 23 2026; he picked A of three mock-ups).
+   Prefix scf; drawn by fohoe-and-safecount.js. The log's rows are .safe-log-* in theme-cfa.css. */
+#safecountView.active{display:flex;flex-direction:column;}
+#safecountView > *{flex:none;}
+.scf-card{margin:0 0 var(--sp-md);padding:var(--sp-md) 14px;border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);font-family:var(--font-ui);color:var(--text-primary);}
+.scf-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-md);margin:0 0 var(--sp-sm);}
+.scf-head h3{margin:0;font-family:var(--font-display);font-size:var(--fs-h3);font-weight:600;line-height:1.2;color:var(--text-primary);}
+.scf-head span{font-size:var(--fs-small);color:var(--text-secondary);}
+.scf-hint{margin:0;font-size:var(--fs-meta);color:var(--text-secondary);}
+
+/* Which count: four tiles, then one slim row with the picked one in ink. */
+.scf-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-sm);}
+.scf-type{display:flex;align-items:center;gap:10px;min-width:0;min-height:64px;padding:0 var(--sp-md);border:0;border-radius:10px;background:var(--inset);color:var(--text-primary);font:600 var(--fs-row)/1.2 var(--font-ui);cursor:pointer;}
+.scf-ic{display:inline-flex;line-height:0;}
+.scf-ic svg{width:20px;height:20px;}
+.scf-types.is-picked{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-bottom:10px;border-radius:12px;background:var(--inset);}
+.scf-types.is-picked .scf-type{justify-content:center;min-height:44px;padding:0 var(--sp-2xs);background:none;font-size:var(--fs-small);}
+.scf-types.is-picked .scf-ic{display:none;}
+.scf-types.is-picked .scf-type.is-on{background:var(--text-primary);color:var(--cfa-white);}
+
+/* The fields: a small name, what it comes to beside it, the box under both. */
+.scf-grid{display:grid;gap:var(--sp-sm);}
+.scf-who{grid-template-columns:repeat(2,minmax(0,1fr));}
+.scf-coins{grid-template-columns:minmax(0,1fr) minmax(0,.92fr) minmax(0,1.24fr) minmax(0,1fr);}
+.scf-bills{grid-template-columns:repeat(3,minmax(0,1fr));}
+.scf-cell{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-2xs) var(--sp-xs);align-items:baseline;min-width:0;}
+.scf-cell label,.scf-note label{font-size:var(--fs-meta);font-weight:700;color:var(--text-primary);white-space:nowrap;}
+.scf-cell .denom-sub{font-size:var(--fs-label);color:var(--text-secondary);text-align:right;white-space:nowrap;}
+.scf-cell .denom-sub.is-warn{font-weight:700;color:var(--bad-ink);}
+.scf-cell input{grid-column:1 / -1;box-sizing:border-box;width:100%;min-width:0;height:44px;padding:0 10px;}
+.scf-cell input,.scf-note textarea{border:1px solid var(--border);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font:400 var(--fs-lead) var(--font-ui);}   /* 16px: an iPhone zooms in on anything smaller */
+.scf-cell input:focus,.scf-note textarea:focus{outline:2px solid var(--cfa-navy);outline-offset:-1px;}
+.scf-cell input::placeholder{color:var(--text-tertiary);}
+.scf-cell input[type="number"]{appearance:textfield;-moz-appearance:textfield;}
+.scf-cell input::-webkit-inner-spin-button,.scf-cell input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+.scf-label{display:flex;align-items:baseline;justify-content:space-between;margin:10px 0 var(--sp-xs);}
+.scf-label b{font-size:var(--fs-label);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--eyebrow);}
+.scf-label span{font-size:var(--fs-meta);color:var(--text-secondary);}
+
+.scf-total{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-sm);margin-top:var(--sp-md);padding:var(--sp-sm) var(--sp-sm) var(--sp-sm) 14px;border-radius:12px;background:var(--cfa-navy);color:#F4F7FA;}
+.scf-total b,.scf-total span{display:block;}
+.scf-total b{font-family:var(--font-display);font-size:var(--fs-h1);font-weight:700;line-height:1.1;}
+.scf-total span{font-size:var(--fs-meta);line-height:1.3;color:rgba(244,247,250,.86);}
+.scf-total.is-match #safeCountVarianceDisplay{font-weight:700;color:var(--good-bright);}
+.scf-submit{flex:none;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--cfa-red);color:#fff;font:700 var(--fs-row)/1 var(--font-ui);cursor:pointer;}
+.scf-note{display:grid;gap:var(--sp-xs);margin-top:var(--sp-md);}
+.scf-note[hidden]{display:none;}
+.scf-note textarea{box-sizing:border-box;width:100%;padding:10px;resize:vertical;}
+.scf-foot{display:flex;justify-content:space-between;margin-bottom:-8px;}
+.scf-foot #btnSafeCountChangeEntry{margin-left:auto;}
+.scf-link{min-height:44px;padding:0 var(--sp-2xs);border:0;background:none;color:var(--eyebrow);font:600 var(--fs-small)/1.2 var(--font-ui);cursor:pointer;}
+.scf-link[hidden]{display:none;}
+
+/* The last counts, as rows in their card. */
+#safeCountLogContainer .safe-log-row{margin:0;border:0;border-top:1px solid var(--inset-line);border-radius:0;background:none;}
+#safeCountLogContainer .safe-log-row:first-child{border-top:0;}
+#safeCountLogContainer .safe-log-row > summary{padding:var(--sp-sm) 0;}
+#safeCountLogContainer .safe-log-row > .safe-log-meta{padding:0 0 var(--sp-sm);}
+
+/* The change fund: on top while an order is on its way or was asked for, else one quiet line at the foot. */
+#safeOrderStatusRoot.is-quiet{order:9;}
+#safeOrderStatusRoot.is-bare .chf-card{padding:0;border:0;background:none;box-shadow:none;}
+#safeOrderStatusRoot.is-bare .chf-kicker{display:none;}
+#safeOrderStatusRoot.is-bare .chf-small{padding:0 var(--sp-sm);border:0;background:none;color:var(--eyebrow);}
+
+@media (max-width:600px){
+  #safecountView.is-counting #safeCountLogCard,#safecountView.is-counting #safeOrderStatusRoot{display:none;}
+}

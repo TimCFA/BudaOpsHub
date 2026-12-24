@@ -150,11 +150,13 @@ let currentSafeCountEntryType = '';
 
 function renderSafeCountEntryPicker(){
   const picker = document.getElementById('safeCountEntryPicker');
-  picker.innerHTML = SAFE_COUNT_ENTRY_TYPES.map(type => `<div class="day-pill ${type === currentSafeCountEntryType ? 'active' : ''}" data-type="${type}"><span class="sc-ic" aria-hidden="true">${SAFE_COUNT_TYPE_ICONS[type] || ''}</span><span>${type}</span></div>`).join('');
-  picker.querySelectorAll('.day-pill').forEach(pill=>{
-    pill.addEventListener('click', ()=>{
-      currentSafeCountEntryType = pill.dataset.type;
+  picker.classList.toggle('is-picked', !!currentSafeCountEntryType);
+  picker.innerHTML = SAFE_COUNT_ENTRY_TYPES.map(type => `<button type="button" class="scf-type${type === currentSafeCountEntryType ? ' is-on' : ''}" data-type="${type}" aria-pressed="${type === currentSafeCountEntryType}"><span class="scf-ic" aria-hidden="true">${SAFE_COUNT_TYPE_ICONS[type] || ''}</span><span>${type.replace(' Count', '')}</span></button>`).join('');
+  picker.querySelectorAll('.scf-type').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentSafeCountEntryType = btn.dataset.type;
       openSafeCountEntry();
+      calcSafeCountTotal();
     });
   });
 }
@@ -175,19 +177,35 @@ function scSuggestCountedBy(){
 function openSafeCountEntry(){
   renderSafeCountEntryPicker();
   scSuggestCountedBy();
-  document.getElementById('safeCountEntryTitle').textContent = currentSafeCountEntryType;
+  const counting = !!currentSafeCountEntryType;
+  document.getElementById('safeCountEntryTitle').textContent = counting ? 'Safe Count' : 'Which count?';
   document.getElementById('safeCountShift').value = currentSafeCountEntryType;
-  document.getElementById('safeCountFormWrap').style.display = currentSafeCountEntryType ? 'block' : 'none';
+  document.getElementById('safeCountFormWrap').hidden = !counting;
+  // On a phone the form has the screen to itself while someone counts (safe-count.css).
+  document.getElementById('safecountView').classList.toggle('is-counting', counting);
 }
 
+// What's typed stays: the count can be picked up again.
 document.getElementById('btnSafeCountChangeEntry').addEventListener('click', ()=>{
   currentSafeCountEntryType = '';
   openSafeCountEntry();
 });
 
+function scShowNote(on){
+  document.getElementById('safeCountNoteWrap').hidden = !on;
+  document.getElementById('btnSafeCountNote').hidden = on;
+}
+document.getElementById('btnSafeCountNote').addEventListener('click', ()=>{
+  scShowNote(true);
+  document.getElementById('safeCountNotes').focus();
+});
+
+function scShowDate(){
+  document.getElementById('safeCountDate').textContent = new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'});
+}
+
 function renderSafeCount(){
-  const safeDateInput = document.getElementById('safeCountDate');
-  if(safeDateInput) safeDateInput.value = new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+  scShowDate();
   openSafeCountEntry();
   renderSafeCountLog();
   scLoadToday();
@@ -277,7 +295,7 @@ function calcSafeCountTotal(){
     total += row.amount;
     const subEl = inp.parentElement.querySelector('.denom-sub');
     subEl.classList.toggle('is-warn', row.amount > 0 && !row.whole);
-    subEl.textContent = row.amount <= 0 ? '' : row.whole ? `${row.bills} bill${row.bills === 1 ? '' : 's'}` : `not a multiple of $${row.val}`;
+    subEl.textContent = row.amount <= 0 ? '' : row.whole ? `${row.bills} bill${row.bills === 1 ? '' : 's'}` : `not in $${row.val}s`;
   });
   document.querySelectorAll('.coin-input').forEach(inp=>{
     const qty = parseInt(inp.value) || 0;
@@ -285,19 +303,20 @@ function calcSafeCountTotal(){
     const sub = qty * val;
     total += sub;
     const subEl = inp.parentElement.querySelector('.denom-sub');
-    subEl.textContent = qty > 0 ? '$' + sub.toFixed(2) : '';
+    subEl.textContent = qty > 0 ? '$' + +sub.toFixed(2) : '';
   });
   const coin = parseFloat(document.getElementById('safeCountCoin').value) || 0;
   total += coin;
-  document.getElementById('safeCountTotal').textContent = '$' + total.toFixed(2);
+  document.getElementById('safeCountTotal').textContent = '$' + total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const variance = total - safeTarget;
+  document.querySelector('.scf-total').classList.toggle('is-match', Math.abs(variance) < 0.01);
   const varEl = document.getElementById('safeCountVarianceDisplay');
   if(Math.abs(variance) < 0.01){
-    varEl.textContent = `✓ Matches target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `✓ Matches $${safeTarget.toLocaleString('en-US')}`;
   } else if(variance > 0){
-    varEl.textContent = `$${variance.toFixed(2)} over target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `$${variance.toFixed(2)} over $${safeTarget.toLocaleString('en-US')}`;
   } else {
-    varEl.textContent = `$${Math.abs(variance).toFixed(2)} short of target ($${safeTarget.toFixed(2)})`;
+    varEl.textContent = `$${Math.abs(variance).toFixed(2)} short of $${safeTarget.toLocaleString('en-US')}`;
   }
   return total;
 }
@@ -344,13 +363,16 @@ document.getElementById('safeCountForm').addEventListener('submit', async (e)=>{
   renderSafeCountLog();
   scLoadToday();
   document.getElementById('safeCountForm').reset();
-  document.getElementById('safeCountDate').value = new Date().toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+  scShowDate();
+  scShowNote(false);
   calcSafeCountTotal();
   currentSafeCountEntryType = '';
   openSafeCountEntry();
   showToast('✓ Safe Count Submitted!');
 });
 
+const SC_LOG_FIRST = 3;
+let scLogAll = false;
 function renderSafeCountLog(){
   const container = document.getElementById('safeCountLogContainer');
   if(!container) return;
@@ -361,8 +383,8 @@ function renderSafeCountLog(){
   const manager = typeof launchManager !== 'undefined' && launchManager;
   const week = !manager && safeCountsDays > 1;
   const note = manager ? '' : week
-    ? `<div class="safe-log-private">The last ${safeCountsDays} days of counts. Tap one for its bills and coin.</div>`
-    : '<div class="safe-log-private">Today\'s counts. The full history is for managers (sign in on Manage).</div>';
+    ? ''
+    : '<p class="scf-hint">Today\'s counts. The full history is for managers (sign in on Manage).</p>';
   let list = safeCounts;
   if(!manager){
     const seen = new Set();
@@ -379,18 +401,22 @@ function renderSafeCountLog(){
     return;
   }
   const sorted = [...list].sort((a,b)=> b.timestamp - a.timestamp);
-  container.innerHTML = note + sorted.map(entry => {
+  // The last three, the rest a tap away: a week is about thirty rows.
+  const shown = scLogAll ? sorted : sorted.slice(0, SC_LOG_FIRST);
+  const more = sorted.length > SC_LOG_FIRST ? `<button type="button" class="scf-link" id="btnSafeCountLogAll" aria-expanded="${scLogAll}">${scLogAll ? 'Show fewer' : week ? `All ${sorted.length} from the last ${safeCountsDays} days` : `All ${sorted.length} counts`}</button>` : '';
+  container.innerHTML = note + shown.map(entry => {
     const variance = Number(entry.variance) || 0;
     const varClass = Math.abs(variance) < 0.01 ? 'balanced' : (variance > 0 ? 'over' : 'short');
     const varText = Math.abs(variance) < 0.01 ? 'Balanced' : (variance > 0 ? `+$${variance.toFixed(2)} over` : `-$${Math.abs(variance).toFixed(2)} short`);
     // One row a count, a tap for what it held (Tim, Dec 14 2026: "simplify the
     // team lead facing one"; the log was a long column of full cards).
     const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : '';
+    const time = entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) : '';
     return `
       <details class="safe-log-entry safe-log-row">
         <summary class="safe-log-top">
-          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml(day)}</span></span>
-          <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toFixed(2)}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
+          <span class="safe-log-when"><span class="safe-log-shift">${escapeHtml(entry.shift)}</span><span class="safe-log-date">${escapeHtml([day, time].filter(Boolean).join(', '))}${entry.countedBy ? ' · ' + escapeHtml(entry.countedBy) : ''}</span></span>
+          <span class="safe-log-sum"><span class="safe-log-total">$${(Number(entry.total) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span><span class="safe-log-variance ${varClass}">${varText}</span></span>
         </summary>
         <div class="safe-log-meta">Counted by ${escapeHtml(entry.countedBy)}${entry.witness ? ' · Witnessed by ' + escapeHtml(entry.witness) : ''}</div>
         ${entry.tills ? `<div class="safe-log-meta"><b>Cashier tills:</b> $${(Number(entry.tills) || 0).toFixed(2)}</div>` : ''}
@@ -399,7 +425,9 @@ function renderSafeCountLog(){
         ${entry.notes ? `<div class="safe-log-meta"><b>Notes:</b> ${escapeHtml(entry.notes)}</div>` : ''}
       </details>
     `;
-  }).join('');
+  }).join('') + more;
+  const all = document.getElementById('btnSafeCountLogAll');
+  if(all) all.addEventListener('click', ()=>{ scLogAll = !scLogAll; renderSafeCountLog(); });
 }
 
 // POSITIONS & BREAKS

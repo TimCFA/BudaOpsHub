@@ -531,6 +531,23 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .wt-nm{font-family:var(--font-ui);font-size:15px;}
 .wt-es{font-family:var(--font-display);font-style:italic;font-size:12.5px;}
 .wt-tile.is-over{box-shadow:0 0 0 3px var(--cfa-red);}
+/* Whose counts the tiles are, and what was taken off (waste-log.js). */
+.wt-scope{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-sm) var(--sp-md);margin:0 0 var(--sp-md);padding:var(--sp-md);border-radius:14px;background:var(--inset);color:var(--text-primary);}
+.wt-scope[hidden],.wt-off[hidden]{display:none;}
+.wt-scope-tx{flex:1 1 200px;min-width:0;}
+.wt-scope-tx b{display:block;font-size:var(--fs-row);line-height:1.25;}
+.wt-scope-tx small{display:block;font-size:var(--fs-small);line-height:1.35;color:var(--text-secondary);}
+.wt-scope-pick{flex:none;display:flex;gap:var(--sp-xs);padding:var(--sp-xs);border-radius:999px;background:var(--cfa-white);}
+.wt-scope-pick button{min-height:44px;padding:0 var(--sp-lg);border:0;border-radius:999px;background:transparent;color:var(--text-secondary);font:inherit;font-size:var(--fs-small);font-weight:700;line-height:1.15;cursor:pointer;}
+.wt-scope-pick button.is-on{background:var(--text-primary);color:var(--cfa-white);}
+.wt-off{margin:var(--sp-lg) 0;padding:var(--sp-lg) var(--sp-lg) var(--sp-xs);border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);}
+.wt-off h3{margin:0 0 var(--sp-sm);font-family:var(--font-display);font-size:18px;font-weight:600;color:var(--text-primary);}
+.wt-off ul{margin:0;padding:0;list-style:none;}
+.wt-off li{display:flex;align-items:center;gap:var(--sp-md);padding:var(--sp-md) 0;border-top:1px solid var(--border);}
+.wt-off-tx{flex:1;min-width:0;}
+.wt-off-tx b{display:block;font-size:var(--fs-row);color:var(--text-primary);}
+.wt-off-tx small{display:block;font-size:var(--fs-small);line-height:1.35;color:var(--text-secondary);}
+.wt-off-back{flex:none;min-height:44px;padding:0 var(--sp-lg);border:1px solid var(--border);border-radius:999px;background:var(--cfa-white);color:var(--text-primary);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer;}
 .wt-hint{font-family:var(--font-ui);}
 .tape-head{font-family:var(--font-ui);font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-primary);}
 .tape-head .sub{font-family:var(--font-display);font-weight:400;color:var(--text-tertiary);}
@@ -585,33 +602,13 @@ html:has(body.rn-evs-on, body.ap-open, body.mp-on, body.ps-sheet-open){overflow:
 .standup-card.fohoe-card{background:var(--cfa-white);border:1px solid var(--border);border-top:1px solid var(--border);box-shadow:none;}
 .fohoe-card:hover{transform:none;box-shadow:none;}
 .fohoe-card h3{font-family:var(--font-display);font-size:19px;font-weight:600;text-transform:none;letter-spacing:0;}
-.sc-type-grid .day-pill{border-radius:14px;min-height:64px;font-family:var(--font-ui);}
-.sc-type-grid .day-pill .sc-ic{display:inline-flex;width:32px;height:32px;border-radius:10px;background:var(--cfa-soft);align-items:center;justify-content:center;font-size:0;color:var(--text-primary);}
-.sc-type-grid .day-pill.active .sc-ic{background:rgba(255,255,255,0.18);color:#fff;}
-.safe-count-entry-title{font-family:var(--font-display);font-size:18px;font-weight:600;text-transform:none;letter-spacing:0;}
-.denom-row{background:var(--cfa-light);border:1px solid var(--border);border-radius:12px;}
-.denom-row label{font-family:var(--font-ui);}
-.denom-row input{font-family:var(--font-ui);border:1px solid var(--border);border-radius:10px;}
-.denom-row input:focus{border-color:var(--cfa-navy);}
-.denom-sub.is-warn{color:var(--cfa-red);}
-.safe-total-banner{background:var(--cfa-navy);border:0;border-radius:16px;color:#F4F7FA;}
-.safe-total-label{color:rgba(244,247,250,0.75);font-family:var(--font-ui);letter-spacing:0.12em;}
-.safe-total-value{font-family:var(--font-display);font-weight:700;font-size:40px;color:#F4F7FA;}
-.safe-total-target{color:rgba(244,247,250,0.8);}
 .safe-log-entry{background:var(--cfa-light);border-radius:14px;}
 .safe-log-shift{font-family:var(--font-ui);}
 .safe-log-total{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text-primary);}
 .safe-log-variance.balanced{background:#E3F1E6;color:var(--good-ink);}
 .safe-log-variance.over{background:var(--info-fill);color:var(--cfa-navy);}
 .safe-log-variance.short{background:var(--bad-fill);color:var(--cfa-dark-red);}
-.safe-log-private{border-radius:12px;font-family:var(--font-ui);}
-/* Fixes found in the pass: the two-column denomination grids overflowed the
-   card on a phone (number inputs kept their intrinsic width, so the right
-   column was clipped), and number fields weren't styled like text fields. */
-.denom-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
-.denom-row{min-width:0;}
-.denom-row input{flex:1 1 0px;min-width:0;width:0;}
-@media (max-width:480px){ .denom-grid{grid-template-columns:1fr;} }   /* one column on a phone: the label, input and subtotal need the room */
+/* Number fields styled like text fields. */
 .eoi-field input[type="number"]{width:100%;padding:10px 12px;border-radius:12px;border:2px solid var(--border);font-family:var(--font-ui);font-size:14px;background:var(--cfa-white);color:var(--text-primary);}
 .eoi-field input[type="number"]:focus{outline:none;border-color:var(--cfa-navy);}
 .eoi-field input[type="text"]:focus,.eoi-field select:focus,.eoi-field textarea:focus{border-color:var(--cfa-navy);}

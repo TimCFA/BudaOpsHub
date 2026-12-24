@@ -487,6 +487,34 @@ the person or under View as. Kept under `secure/payRates`, never in
 `teamProfiles` (the Admin Team reads that) or a saved-state section.
 Tests: `tests/test_pay_rate.py`.
 
+The pay scale (Tim, Dec 23 2026: "so we can have those automatically input
+instead of manually inputting all those"; of three mock-ups he picked A,
+"Fill everyone once, then suggest"; project files, `pay-scale/`): Admin →
+Pay Scale (`/admin/pay-scale`; `pay_scale.py` the rules, app.py
+`/api/team/pay-scale`, `static/js/pay-scale.js`, prefix `psl`,
+`static/css/pay-scale.css`), Pay rate's own people only (`_pay_access`,
+`payShown`). The scale is a starting and a certified wage for nine lines
+(`LINES`), kept with the pay periods under `secure/payScale`; the store's
+figures never go in the repository, a test or a screenshot. The page lists
+who has no rate, or whose level or line on the scale moved, each worked out
+from their role, level and side; open or limited availability is offered
+from the rosters (`on_rosters`: three full weekday shifts in a week is open,
+none is limited) and asked when it isn't plain. Nothing saves until a
+director presses Save, all in one write, and someone paid off the scale on
+purpose is left alone. After that the HR file offers the new rate when a
+level changes. The Admin Team is not on the scale.
+Two dates (Tim, the same night: "track one when they officially pass their
+evaluation and are cleared for next steps, and then secondarily when their
+pay rate will or did take effect"): the day they passed is kept once, on
+their Certification Review (`clearedOn`, read through
+`forms_api.cleared_on`); the pay entry keeps the review's id and its own
+`effective`, offered as the first day of the next pay period
+(`next_period`; two weeks, Sunday to Saturday, from the pay stubs Tim sent:
+`PAY_PERIODS`, until a director saves another on the page). One passed outside the hub is typed on the entry
+(`passed`). Both show on the HR file and under "Certified: passed and paid";
+the Admin Team's ticket shows the two days, never the rate. Tests:
+`tests/test_pay_scale.py`.
+
 ## Onboarding a new team member
 
 One mark, set once, that every page reads (Tim, Dec 17 2026: "address the
@@ -1198,6 +1226,25 @@ before (said plainly when those aren't kept); its trend is a bar a day up to
 31 days, a bar a week past that, and a tap on a bar opens that day or week.
 Tests: `tests/test_waste_period.py`.
 
+## Whose waste the tiles show
+
+Your own on your phone, everyone's on a shared device (Tim, Dec 23 2026: a
+new hire opened Waste, took what others had logged for their own taps and
+subtracted it all; "yours only shows yours personally, but if it's a shared
+iPad, like the waste iPad, then it shows everybody's"). Someone signed in by
+name on a device that isn't a shared store device counts, takes off and
+types over only what they logged (`wasteMineOnly`, `wasteCounts` in
+waste-log.js; the recent entries too); a store device (whoever is signed in
+on it), the manager PIN and a device nobody signed in on have everyone's.
+A line over the tiles says which. Team Leads and up have Yours / Everyone's
+there to fix a count, Yours at every load. The day's total, the header chip,
+the deadlines and every report stay the whole store's. What is taken off is
+kept through the next day (`wasteRemoved`, in the `waste` section: who
+logged it, who took it off), except your own tap fixed within ten minutes;
+Team Leads and up see it as Taken off at the foot of the page with Put back,
+which restores the entry at its own time, still signed by whoever logged it
+(`_waste_logged_by` in app.py). Tests: `tests/test_waste_yours.py`.
+
 ## Waste by weight
 
 A waste item can be counted by weight (Tim, Dec 11 2026: "add weight as a
@@ -1639,8 +1686,18 @@ way" takes a line the leader sees. Events under `changeFund/events/<id>`
 in Firebase, never a saved-state section. The log is a row a count, a tap
 for its bills and coin. Counted by starts as whoever is signed in by name, free
 to change (`scSuggestCountedBy`; Tim, Dec 23 2026); Witnessed by stays
-blank. English only. Tests: `tests/test_change_fund.py`,
-`tests/test_safe_order.py`, `tests/test_safe_counted_by.py`.
+blank. One screen on a phone (Tim, Dec 23 2026: "Can we condense the info on
+this screen? I don't like how much scrolling we always have to do"; of three
+mock-ups he picked A; project files, `safe-count-short/`;
+`static/css/safe-count.css`, prefix `scf`): before a count is picked, which
+count, the last three counts (the rest a tap away) and the ask; while
+counting on a phone, the form alone down to Submit with no scrolling: the
+four counts as one slim row, coin four across, bills three across, the tills
+said beside the total, the note behind "+ Add a note". A bigger screen keeps
+the log under the form. The change fund card is on top only while an order
+is on its way or was asked for, else one quiet line at the foot. English
+only. Tests: `tests/test_change_fund.py`, `tests/test_safe_order.py`,
+`tests/test_safe_counted_by.py`, `tests/test_safe_count_one_screen.py`.
 
 ## Accountability Points
 
@@ -1918,8 +1975,8 @@ the manager PIN, the Admin Team, a Talent Leader (server `_talent_access`);
 everyone else's Talent stays the list of pages. It answers "Who needs help?".
 Needs you, one button a row: a check-in due, last week's position on a plan
 not worked, a trial to decide. This week: check-ins coming, first shifts, who
-is Crushing It on every position rated (`READY_MIN` 3: Certify for a Team
-Member, a Trainer trial for a certified one), a trial ready or behind. Where
+is Crushing It on every position rated (`READY_MIN` 3: a Trainer trial for a
+certified Team Member; certifying goes by the month's cutoffs, below), a trial ready or behind. Where
 everyone is: each person once (`STAGES`), a tap lists them. Then Trials, This
 month and Tools, behind one button on a phone. Talent is the first row of
 its own group in Hub and the sidebar for them, so it can be reached.
@@ -1970,6 +2027,47 @@ The build's picks until Tim changes them: whoever keeps talent
 their own; Trainers and up coach and follow up on theirs. Events under
 `secure/growth/events/<id>`, never a saved-state section. View as is a look
 only. Tests: `tests/test_growth.py`.
+
+## Certification at the month's cutoff
+
+The certified pay rule, flagged by the hub (Tim, Dec 23 2026: "we probably
+want to have an automatic flagging system to follow that rule ... the last
+Thursday of the month is the deadline"; of two mock-ups he picked A, "Inside
+Talent and Needs you"; project files, `certification-watch/`): `cert_watch.py`,
+`static/js/cert-watch.js` (prefix `cw`, drawn with Talent's `tc-` and growth's
+`gr-` pieces), `static/css/cert-watch.css`. It answers "Who needs help?". No
+page of its own and never on Home. The cutoff is the last Thursday of each
+month (its own day counts; the flag shows the next morning), the first Thu,
+Dec 31 2026. Not certified and all green at a cutoff: the next month is
+probation; still all green at the next, their evaluation is due. Certified
+and under green on a PEA at a cutoff: probation (the PIP); still under at the
+next, the conversation, and certification comes off.
+
+How the gaps were filled (shown to Tim on the first picture, not yet
+confirmed one by one): green is Crushing It on every position rated, three at
+least, on the side they are rated on most; one position under is enough, red
+the same as yellow, and it need not be the same one twice; back to green ends
+the probation; a slip before certifying starts over; no new PEA, the last
+score stands, and from a week before the cutoff someone on probation with none
+is listed; Certified Team Members only for now. Only cutoffs after their level
+was last set, or after a conversation, count. The build's: an evaluation held
+and not passed is asked for again at the next cutoff they are green; someone
+in a Team Member trial has the trial's own.
+
+The hub flags and a leader decides: no level or pay changes by itself. Where
+someone stands is worked out from the dated PEAs each time (`stand`), nothing
+stored; what leaders did is events under `secure/certWatch/events/<id>`, never
+a saved-state section: told, the evaluation's day, the talk (off or keep, with
+what was said), the steps after it came off, taking a talk back. Whoever keeps
+talent sees the flags, says "I've let them know" and books; directors and the
+manager PIN hold the talk; the steps (pay rate, tell them when it changes,
+then the level back to Team Member, which needs the pay first) are the Admin
+Team's and directors', and a Talent Leader never sees them. The talk's day is
+the day certification came off; the day pay changes is read from the HR file
+(a pay entry marked "Certification removed", the date only, never the rate).
+"Ready to certify" on Talent now waits for the second cutoff. On `/api/talent`
+(`cert`), `/api/home/lines` (`certwatch`) and `/api/certwatch`. View as is a
+look only. English only. Tests: `tests/test_cert_watch.py`.
 
 ## Role areas
 

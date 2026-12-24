@@ -29,7 +29,8 @@ never a saved-state section, read only by those the page opens for, and never
 the person they are about.
 
   GET  /api/talent          the page
-  (growth goals: growth_api.py, whose rows join these lists)
+  (growth goals: growth_api.py, and certification month by month:
+  cert_watch.py; their rows join these lists)
   POST /api/talent/events   {type, cid, data}
         checkin  {name, rung, how: well | support, note}
         undo     {of}       the one who held it, a director or the Admin Team
@@ -154,23 +155,31 @@ def open_checkin(ladder, held, today):
 
 # ----- PEAs -----
 
-def green(ratings):
-    """{side, green, rated, of, all} from one person's ratings [(at, position,
-    overall, ...)], on the side they are rated on most: Set Ups' own rule
-    (suCertification: Crushing It at every position they've been rated on)."""
-    by = {}
+def scores(ratings, by=None):
+    """(side, [{position, score, tier}]) from one person's ratings [(at,
+    position, overall, ...)], on the side they are rated on most: each position
+    rated, as it stood at the end of `by` (a date; None is now)."""
+    got = {}
     for r in ratings or ():
-        by.setdefault(r[1], []).append((str(r[0]), r[2]))
-    counts = {s: sum(len(by.get(p, ())) for p in ps) for s, ps in (('foh', FOH), ('boh', BOH))}
+        if by is None or str(trainee_hours.pea_day(r[0]) or '9') <= by.isoformat():
+            got.setdefault(r[1], []).append((str(r[0]), r[2]))
+    counts = {s: sum(len(got.get(p, ())) for p in ps) for s, ps in (('foh', FOH), ('boh', BOH))}
     side = 'boh' if counts['boh'] > counts['foh'] else 'foh'
-    positions = BOH if side == 'boh' else FOH
-    rated = ok = 0
-    for p in positions:
-        got = sorted(by.get(p, ()), reverse=True)[:pea_mine.RECENT]
-        if got:
-            rated += 1
-            ok += pea_mine.tier_for(sum(o for _, o in got) / len(got))[0] == 'crushing'
-    return {'side': side, 'green': ok, 'rated': rated, 'of': len(positions), 'all': rated >= READY_MIN and ok == rated}
+    out = []
+    for p in BOH if side == 'boh' else FOH:
+        latest = sorted(got.get(p, ()), reverse=True)[:pea_mine.RECENT]
+        if latest:
+            avg = sum(o for _, o in latest) / len(latest)
+            out.append({'position': p, 'score': round(avg, 2), 'tier': pea_mine.tier_for(avg)[0]})
+    return side, out
+
+
+def green(ratings):
+    """{side, green, rated, of, all}: Set Ups' own rule (suCertification:
+    Crushing It at every position they've been rated on)."""
+    side, got = scores(ratings)
+    ok = sum(1 for g in got if g['tier'] == 'crushing')
+    return {'side': side, 'green': ok, 'rated': len(got), 'of': len(BOH if side == 'boh' else FOH), 'all': len(got) >= READY_MIN and ok == len(got)}
 
 
 def last_pea(ratings):
@@ -239,7 +248,7 @@ def evaluation_words(t):
 # ----- The page -----
 
 def build(today, people, profiles, profile_key, levels, report, start_of, trials, kinds, pea_of, checkins,
-          certs=(), viewer='', may=None, numbers=None, growth=None):
+          certs=(), viewer='', may=None, numbers=None, growth=None, watch=None):
     """Everything the page draws.
 
     people: the team today [{name, role}]; report: New Hires' (trainee_hours.
@@ -247,7 +256,8 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
     trials: the open ones as trials_api.view; pea_of(name) -> {name, ratings};
     certs: names whose passed Certification Review is with the Admin Team;
     viewer: who is looking, left out of their own page; may: {start, decide};
-    growth(names) -> growth_api.talent(), the growth goals to follow up."""
+    growth(names) -> growth_api.talent(), the growth goals to follow up;
+    watch() -> cert_watch.talent(), the month-end certification flags."""
     t = _day(today)
     may = may or {}
     held_by = {}
@@ -258,6 +268,8 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         for p in src:
             out[key(p['name'])] = p
     waiting = {key(n) for n in certs}
+    cert = watch() if watch else None
+    due = {key(n) for n in cert['due']} if cert else set()
 
     # The team, each with the schedule's name for them; then anyone New Hires
     # follows who isn't on the PIN list yet.
@@ -377,9 +389,8 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         ready = ''
         if not trial and not start_soon and g['all']:
             on = f'Crushing It on all {g["rated"]} positions rated'
-            if level == 'member' and key(name) not in waiting:
-                ready = 'certify'
-                week.append(row('certify', 'Ready for a Certification Review', on, 'Ready', 'warn', 'certify', '', 8))
+            if level == 'member' and key(name) not in waiting and key(name) in due:
+                ready = 'certify'       # all green at two cutoffs in a row (cert_watch.py has the row)
             elif level == 'cert_member' and may.get('start'):
                 ready = 'trainer'
                 week.append(row('trainer', 'Ready for a Trainer trial', f'Certified · {on}', 'Ready', 'warn', 'start', '', 9))
@@ -410,9 +421,10 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
         everyone.append(who)
 
     plans = growth([p['name'] for p in everyone]) if growth else None
-    if plans:
-        needs += plans['needs']
-        week += plans['week']
+    for more in (plans, cert):
+        if more:
+            needs += more['needs']
+            week += more['week']
     needs.sort(key=lambda r: (r['order'], key(r['name'])))
     week.sort(key=lambda r: (r['order'], key(r['name'])))
     for r in needs + week:
@@ -458,7 +470,7 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
 
     return {'today': today, 'needs': needs, 'week': week, 'stages': stage_rows,
             'people': sorted(everyone, key=lambda p: key(p['name'])), 'trials': strip,
-            'growth': plans and plans['card'],
+            'growth': plans and plans['card'], 'cert': cert and cert['card'],
             'numbers': dict(numbers or {}, checkins={'held': held_n, 'due': due_n}, team=len(everyone)),
             'may': {'start': bool(may.get('start')), 'decide': bool(may.get('decide'))}}
 

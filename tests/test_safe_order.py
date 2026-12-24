@@ -173,11 +173,11 @@ class Wiring(unittest.TestCase):
         css = read('static', 'css', 'theme-cfa.css')
         self.assertIn('#safeOrderRoot:empty{display:none;}', css)
         # The count form and its log list bills smallest first (Tim, Oct 21 2026).
-        grid = page.split('id="denomGrid"')[1].split('</div>\n        <p')[0]
+        grid = page.split('id="denomGrid"')[1].split('class="scf-total"')[0]
         self.assertEqual(re.findall(r'class="denom-input" data-value="(\d+)"', grid), ['1', '5', '10', '20', '50', '100'])
         self.assertIn("Object.entries(entry.bills).sort((a, b) => a[0] - b[0])", read('static', 'js', 'fohoe-and-safecount.js'))
-        coins = page.split('id="coinGrid"')[1].split('</div>\n        <p')[0]
-        self.assertEqual(re.findall(r'<label>(\w+)</label>', coins), ['Nickels', 'Dimes', 'Quarters'])
+        coins = page.split('id="coinGrid"')[1].split('id="denomGrid"')[0]
+        self.assertEqual(re.findall(r'<label for="\w+">(\w+)</label>', coins), ['Nickels', 'Dimes', 'Quarters'])
         self.assertIn("const SC_ROLL_ORDER = ['Nickels', 'Dimes', 'Quarters'];", read('static', 'js', 'fohoe-and-safecount.js'))
         self.assertFalse(re.search(r'[\U0001F300-\U0001FAFF]', js))          # line icons, never emoji
 
@@ -280,7 +280,8 @@ class TillsAlwaysSetTest(unittest.TestCase):
     def test_tills_fixed(self):
         page = read('cfa-buda-ops-hub-complete.html')
         js = read('static', 'js', 'fohoe-and-safecount.js')
-        self.assertIn('id="safeCountTills" value="2,400.00" readonly', page)
+        self.assertIn('$2,400 in tills included', page)
+        self.assertNotIn('id="safeCountTills"', page)                  # said beside the total, no box to type in
         self.assertIn('const SC_TILLS = 2400;', js)
         self.assertIn('total += SC_TILLS;', js)
         self.assertIn('tills: SC_TILLS,', js)

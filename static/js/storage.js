@@ -19,7 +19,7 @@ const STATE_SECTIONS = {
   setups: ['posAssignments', 'posVacancyFlags', 'setupDayTypes', 'lastUpdated',
            'breakCountdowns', 'completedBreaks', 'zoneOwners', 'posNotes', 'callIns', 'roleBoards', 'trainPairs'],
   history: ['setupHistory', 'numbersHistory', 'wasteMonthlyHistory', 'zoneChecklistHistory', 'leaderTransitionHistory'],
-  waste: ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut'],
+  waste: ['entries', 'wasteDays', 'formDone', 'formDoneDate', 'wasteLogLastClosedOut', 'wasteRemoved'],
   ops: ['foodSafetyDays', 'foodSafetyWalkthroughs', 'fohOEDays', 'fohOEChecked', 'fohOECheckedDate',
         'fohLeaderTransitionChecked', 'fohLeaderTransitionDate', 'zoneChecklistState',
         'numbersData'],
@@ -58,10 +58,18 @@ let stateVersions = {};
 // state reply carries the server's time, and the page keeps how far its own
 // clock is off (taken at the middle of the round trip).
 let serverClockOffset = 0;
+let serverClockKnown = false;   // the server has said what time it is
 function serverNow(){ return Date.now() + serverClockOffset; }
 function serverClockNote(now, sentAt, gotAt){
-  if(typeof now === 'number' && isFinite(now)) serverClockOffset = Math.round(now - (sentAt + gotAt) / 2);
+  if(typeof now === 'number' && isFinite(now)){ serverClockOffset = Math.round(now - (sentAt + gotAt) / 2); serverClockKnown = true; }
 }
+// Is this device's date good enough to clear old days by? Everything that
+// clears them counts back from the device's own date, so a phone or iPad set
+// weeks ahead took this week's rosters and Set Ups off for everyone (Dec 23
+// 2026 audit). Over half a day off, or no word from the server yet: it leaves
+// them, and the next device with the right date does the clearing.
+const CLOCK_TRUST_MS = 12 * 60 * 60 * 1000;
+function deviceDateTrusted(){ return serverClockKnown && Math.abs(serverClockOffset) < CLOCK_TRUST_MS; }
 
 // timeoutMs: give up on an answer after this long (a save then retries on
 // its own), so one stuck request can't hold every later save behind it.
@@ -163,7 +171,7 @@ function stateSnapshot(){
     fohOEDays, fohOEChecked, fohOECheckedDate,
     fohLeaderTransitionChecked, fohLeaderTransitionDate, leaderTransitionHistory,
     eoiSubmissions, zoneChecklistState, zoneChecklistHistory, numbersData, lastUpdated,
-    safeCounts, trainerTrainees, trainerProgress, teamLeadTrainees, teamLeadProgress, scoreboardItems, posVacancyFlags, wasteLogLastClosedOut, deletedProductIds, productFixesVersion, productCategoryOrder, wasteMonthlyHistory,
+    safeCounts, trainerTrainees, trainerProgress, teamLeadTrainees, teamLeadProgress, scoreboardItems, posVacancyFlags, wasteLogLastClosedOut, wasteRemoved, deletedProductIds, productFixesVersion, productCategoryOrder, wasteMonthlyHistory,
     prepBuffers, prepSoldEntries, prepWasteEntries, prepStockoutEvents, prepHistorySeeded, prepMade, cemEntries, foodSafetyWalkthroughs, setupHistory, peaRatings, peaNameAliases, numbersHistory, setupDayTypes, dataUploadLog, dataUploadSettings, productivityProfiles, reportData, launchMode, prepTimes, prepTimers,
     salesHistory, forecastSettings, forecastLog, daypartWeeks, zoneOwners, posNotes, callIns, roleBoards, trainPairs, storeEvents, truckShifts,
     uniformOrders, uniformCatalog, directors, adminShifts, leaderNotes, leaderRoster, peaGoals, leaderFocus, teamNotes, safeOrderSettings,
@@ -535,7 +543,8 @@ async function loadState(){
   }
   // Changes a reload cut off before they reached the server go out again.
   if(!outboxCarry && outboxReplay()) saveState();
-  if(data){
+  if(data && !deviceDateTrusted()) calcStreak();   // no clearing out on a wrong date
+  else if(data){
     const migrated = migrateLegacyWeekdayKeys();
     // Log finished set ups and numbers before the two-week prune removes them.
     const archivedSetups = archiveSetupHistory();
@@ -702,6 +711,7 @@ function applyStateData(data){
   // The monthly waste close-out: its date and each closed month's summary.
   // (Saved all along but never read back, so a reload then a save wiped them.)
   wasteLogLastClosedOut = data.wasteLogLastClosedOut || null;
+  wasteRemoved = Array.isArray(data.wasteRemoved) ? data.wasteRemoved : [];   // what was taken off (waste-log.js)
   wasteMonthlyHistory = (data.wasteMonthlyHistory && typeof data.wasteMonthlyHistory === 'object' && !Array.isArray(data.wasteMonthlyHistory)) ? data.wasteMonthlyHistory : {};
   setupDayTypes = (data.setupDayTypes && typeof data.setupDayTypes === 'object') ? data.setupDayTypes : {};
   if(typeof suMigrateDaypartNames === 'function') suMigrateDaypartNames();   // renamed dayparts, after everything it moves has loaded (zone-reset.js)

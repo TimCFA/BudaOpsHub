@@ -67,6 +67,7 @@ let leaderFocus = {};    // {'<leader key>__2026-Q4': [focus items]}: each leade
 let teamNotes = {};      // {team member: [{text, by, ts, date, type, tags: ['iPOS:2']}]}: directors' notes on each team member (team-pea.js)
 let foodSafetyStreak = 0;
 let wasteStreak = 0;
+let wasteRemoved = [];            // waste taken off a count, for Put back (waste-log.js)
 let wasteLogLastClosedOut = null; // timestamp of the last manual export+reset, shown in Manage
 let wasteMonthlyHistory = {}; // {"YYYY-MM": {total, fohTotal, bohTotal, entryCount, topProducts, closedOutAt}} — a small permanent summary saved at each monthly close-out, so month-over-month comparisons survive the reset that wipes raw entries
 
