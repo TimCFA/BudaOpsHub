@@ -96,7 +96,7 @@ class Server(unittest.TestCase):
     def test_only_the_known_kinds(self):
         self.assertEqual(self.c.post('/api/health/stuck', json={'kind': 'other'}).status_code, 400)
         self.assertEqual(self.c.post('/api/health/stuck', data='nope').status_code, 400)
-        for kind in ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial'):
+        for kind in ('taps', 'notouch', 'stall', 'onscreen', 'error', 'partial', 'old'):
             self.assertEqual(self.c.post('/api/health/stuck', json={'kind': kind}).status_code, 200, kind)
 
     def test_one_address_is_held_to_its_hourly_share(self):
@@ -138,7 +138,7 @@ class Page(unittest.TestCase):
         self.assertEqual(names[0], 'stuck-check')
 
     def test_every_kind_the_page_sends_is_one_the_server_takes_and_health_names(self):
-        sent = set(re.findall(r"report\('(\w+)'", self.JS))
+        sent = set(re.findall(r"report\('(\w+)'", self.JS + read('static', 'js', 'storage.js')))
         self.assertEqual(sent, set(appmod.STUCK_KINDS))
         health = read('static', 'js', 'hub-health.js')
         for kind in appmod.STUCK_KINDS:

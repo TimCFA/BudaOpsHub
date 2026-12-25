@@ -1,0 +1,41 @@
+/* Talent and Meetings on the Calendar (calendar-tabs.js; Tim, Dec 24 2026).
+   Prefix ct. The month, tiles and key are the Calendar's own (calendar.css);
+   cards, rows and the sheet are Talent's (talent-center.css, growth.css). */
+#calTabsRoot[hidden]{display:none;}
+.dw-seg[hidden]{display:none;}
+#calTabsRoot .ct-key{display:flex;}
+.ct-under{margin:0 0 var(--sp-md);}
+.cal-dayp .ct-under + .cal-ti{margin-top:var(--sp-xl);}
+.ct-h{margin:var(--sp-lg) 2px var(--sp-sm);font-family:var(--font-display);font-size:var(--fs-lead);font-weight:700;}
+.ct-card{padding:0 var(--sp-lg);}
+.ct-row{display:flex;align-items:center;gap:var(--sp-md);min-height:48px;padding:var(--sp-sm) 0;box-sizing:border-box;font-size:var(--fs-body);line-height:1.4;overflow-wrap:anywhere;}
+.ct-row + .ct-row{border-top:1px solid var(--inset-line);}
+.ct-row b{font-weight:500;}
+.ct-row small{display:block;font-size:var(--fs-small);color:var(--text-secondary);}
+.ct-row .tc-tag{margin-left:auto;}
+.ct-none{padding:0 2px;font-size:var(--fs-body);color:var(--text-secondary);}
+.cal-page .ct-edit{min-height:44px;margin-top:var(--sp-sm);padding:0 var(--sp-lg);border:0;border-radius:999px;background:var(--inset-strong);color:var(--eyebrow);font-size:var(--fs-body);font-weight:700;}
+.cal-page .ct-edit + .ct-edit{margin-left:var(--sp-sm);}
+.cal-page .ct-later{display:block;width:100%;min-height:44px;margin-top:var(--sp-xl);border:0;border-radius:999px;background:var(--inset-strong);color:var(--eyebrow);font-size:var(--fs-body);font-weight:700;}
+.cal-nav .ct-add{display:inline-flex;align-items:center;justify-content:center;margin-left:var(--sp-sm);padding:0 var(--sp-lg);background:var(--cfa-red);color:#fff;}
+.cal-nav .ct-add:hover{background:var(--cfa-red);}
+.ct-check{display:flex;align-items:center;gap:var(--sp-lg);margin:var(--sp-sm) 0 var(--sp-lg);padding:var(--sp-md) var(--sp-lg);font-size:var(--fs-body);line-height:1.4;}
+.ct-check p{flex:1;}
+.ct-check b,.ct-check p span{display:block;}
+.ct-check p span{color:var(--text-secondary);}
+.tc-sheet .ct-eye{display:block;margin:20px 0 var(--sp-sm);}
+.ct-time{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--sp-sm);font-size:var(--fs-body);color:var(--text-secondary);}
+.ct-time + .ct-time{margin-top:var(--sp-sm);}
+.ct-time input{min-width:0;-webkit-appearance:none;appearance:none;}
+.ct-named{gap:var(--sp-sm);}
+.ct-named svg{width:16px;height:16px;}
+.ct-off{width:100%;min-height:44px;margin-top:var(--sp-sm);border:0;background:none;color:var(--bad-ink);font-size:var(--fs-body);font-weight:700;}
+@media (max-width:640px){
+  .cal-nav .ct-add{width:44px;padding:0;gap:0;}
+  .cal-nav .ct-add span{display:none;}
+  .is-month .ct-add{margin-left:0;}
+  .ct-check{flex-direction:column;align-items:stretch;gap:var(--sp-md);}
+  .dw-seg-long{display:none;}
+  .dw-seg{padding-left:var(--sp-sm);padding-right:var(--sp-sm);}
+}
+@media (min-width:641px){ #dwSwitch{max-width:560px;} }

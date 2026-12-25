@@ -1,0 +1,85 @@
+/* ===== The log in page (log-in.js; Tim, Dec 19 2026, mock-up A) =====
+   A page of its own over the hub, not a sheet: the store's mark, the
+   welcome in the slab, the PIN on a round number pad (a touch screen) or in
+   the box (a computer, beside the day's quote on navy). Red acts (Sign in),
+   navy sums up (the dots, the quote panel). Sheets that ask something
+   (hubConfirm, the sign-in sheet) sit above it. */
+.lg-page{display:none;position:fixed;inset:0;z-index:1150;background:var(--cfa-bg);color:var(--text-primary);font-family:var(--font-ui);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+.lg-page.active{display:flex;}
+html.lg-open,html.lg-open body{overflow:hidden;}
+.lg-side{display:none;}
+.lg-main{flex:1;display:flex;flex-direction:column;align-items:center;min-height:100%;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 12px);}
+.lg-body{flex:1;width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;}
+
+.lg-head{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.lg-mark{width:56px;height:56px;border-radius:999px;}
+.lg-head h2{margin:var(--sp-sm) 0 var(--sp-xs);font-family:var(--font-display);font-size:var(--fs-h1);font-weight:700;line-height:1.15;}
+.lg-sub{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.lg-page .es-line{display:block;font-size:var(--fs-meta);font-style:italic;color:var(--text-tertiary);}
+.lg-reason{margin:var(--sp-md) 0 0;padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--bad-fill);color:var(--bad-ink);font-size:var(--fs-body);font-weight:600;text-align:center;}
+
+/* Locked out after wrong PINs: until when, and this phone's code. */
+.lg-lock{display:grid;justify-items:center;gap:var(--sp-md);width:100%;margin-top:var(--sp-xl);padding:var(--sp-xl) var(--sp-lg);box-sizing:border-box;border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);text-align:center;}
+.lg-lock p{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.lg-lock .lg-lock-h{font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;color:var(--bad-ink);}
+.lg-lock .lg-code{font-family:var(--font-display);font-size:var(--fs-hero-xl);font-weight:700;line-height:1;letter-spacing:.12em;color:var(--cfa-navy);}
+
+/* The dots: one a digit, navy once typed; more for a longer PIN. */
+.lg-dots{display:flex;gap:var(--sp-md);margin:var(--sp-lg) 0;min-height:16px;}
+.lg-dot{width:14px;height:14px;border-radius:999px;border:2px solid var(--cfa-navy);}
+.lg-dot.is-on{background:var(--cfa-navy);}
+.lg-dots.is-busy .lg-dot{opacity:.55;}
+.lg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+/* The pad: round keys, 72px, the phone's own lock screen. */
+.lg-pad{display:grid;grid-template-columns:repeat(3,72px);gap:var(--sp-md) var(--sp-xl);justify-content:center;}
+.lg-key{width:72px;height:72px;border:0;border-radius:999px;background:var(--cfa-white);box-shadow:var(--card-shadow);color:var(--text-primary);font-family:var(--font-display);font-size:var(--fs-stat);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.lg-key:active{background:var(--inset-strong);}
+.lg-key.is-quiet{background:none;box-shadow:none;color:var(--text-secondary);}
+.lg-key.is-quiet small{font-family:var(--font-ui);font-size:var(--fs-label);font-weight:600;margin-top:var(--sp-2xs);}
+.lg-key:disabled{opacity:.35;cursor:default;}
+.lg-key:focus-visible{outline:3px solid var(--cfa-navy);outline-offset:2px;}
+
+/* The box (Keyboard, a computer). */
+.lg-form{display:grid;gap:var(--sp-sm);width:100%;margin-top:var(--sp-xl);}
+.lg-form label{font-size:var(--fs-label);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--eyebrow);}
+.lg-form input{min-height:56px;font-size:var(--fs-h1);letter-spacing:.35em;text-align:center;border:1px solid var(--inset-line);border-radius:10px;background:var(--cfa-white);color:var(--text-primary);font-family:var(--font-ui);}
+.lg-form input:focus{outline:none;border-color:var(--cfa-navy);box-shadow:0 0 0 3px var(--inset-strong);}
+.lg-go{min-height:48px;border-radius:999px;}
+.lg-swap{justify-self:center;min-height:44px;}
+
+.lg-foot{margin-top:auto;padding-top:var(--sp-lg);display:flex;flex-direction:column;align-items:center;gap:0;width:100%;text-align:center;}
+.lg-foot .ld-link{min-height:44px;font-weight:600;}
+.lg-or{width:100%;}
+.lg-google{display:flex;justify-content:center;min-height:44px;}
+.lg-hint,.lg-help{margin:0;font-size:var(--fs-meta);color:var(--text-tertiary);}
+.lg-help{margin-bottom:var(--sp-xs);}
+.lg-open{display:flex;align-items:center;gap:var(--sp-sm);color:var(--text-tertiary);}
+.lg-later{color:var(--text-secondary);}
+
+/* A wrong PIN: the dots shake once, for those who haven't asked for less motion. */
+@media (prefers-reduced-motion: no-preference){
+  .lg-dots.is-wrong{animation:lg-shake .32s ease-in-out;}
+  @keyframes lg-shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(4px);}}
+}
+
+/* An iPad held upright: the form in the middle, not a small one at the top of an empty page. */
+@media (min-width:600px) and (max-width:899px){
+  .lg-main{justify-content:center;}
+  .lg-body{flex:none;}
+  .lg-foot{margin-top:var(--sp-lg);}
+}
+
+/* A computer: the day's quote on navy beside the form (mock-up A). */
+@media (min-width:900px){
+  .lg-side{display:flex;flex-direction:column;width:42%;max-width:560px;padding:var(--sp-2xl);background:var(--cfa-navy);color:var(--cfa-on-navy, #fff);}
+  .lg-main{justify-content:center;padding:var(--sp-2xl);}
+  .lg-body{flex:none;}
+  .lg-foot{margin-top:var(--sp-lg);}
+  .lg-brand{display:flex;align-items:center;gap:var(--sp-md);font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;}
+  .lg-brand img{border-radius:999px;}
+  .lg-quote{margin:auto 0 0;}
+  .lg-quote blockquote{margin:0;font-family:var(--font-display);font-size:var(--fs-stat);font-weight:600;line-height:1.25;}
+  .lg-quote blockquote::before{content:"\201C";display:block;color:var(--cfa-red);font-size:var(--fs-hero-xl);line-height:.7;margin-bottom:var(--sp-sm);}
+  .lg-quote figcaption{margin-top:var(--sp-md);font-size:var(--fs-meta);font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.8;}
+}

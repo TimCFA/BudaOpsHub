@@ -341,6 +341,7 @@ const HH_STUCK_KINDS = {
   onscreen: 'Closed while it was frozen',
   error: 'Script error',
   partial: 'Didn’t load whole',
+  old: 'Opened an old copy of the page',
 };
 // A "busy" note from before Dec 18 2026 timed the gap on the wall clock, so
 // a phone locked on a page and picked up later counted as busy the whole

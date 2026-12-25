@@ -1,0 +1,12 @@
+/* ===== Phones locked out after wrong PINs (phone-locks.js; Tim, Dec 24 2026) =====
+   Rows are the store devices' (.si-dev); here, the code and the red note. */
+.lk-code{flex:none;display:grid;justify-items:center;padding:var(--sp-xs) var(--sp-md);border-radius:10px;background:var(--inset);color:var(--cfa-navy);font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;letter-spacing:.08em;}
+.lk-code small{font-family:var(--font-ui);font-size:var(--fs-label);font-weight:600;letter-spacing:0;color:var(--text-secondary);}
+.lk-row .si-dev-del,.lk-alert .si-dev-del{min-height:44px;}
+.lk-alert{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-md);margin-bottom:var(--sp-md);padding:var(--sp-md);border:1px solid var(--bad-line);border-radius:14px;background:var(--bad-fill);}
+.lk-alert p{flex:1;min-width:220px;margin:0;font-size:var(--fs-body);color:var(--text-primary);}
+.lk-alert b{display:block;font-size:var(--fs-row);color:var(--bad-ink);}
+@media (max-width:600px){
+  .lk-alert p{min-width:0;flex-basis:100%;}
+  .lk-row .si-dev-del{flex:1 1 100%;}
+}

@@ -28,12 +28,12 @@ let storeEvents = null;   // null until a manager first edits: EVENTS_SEED shows
 
 const EVENT_KINDS = {
   app: {label: 'App', color: '#C8102E', name: 'Red'},
-  food: {label: 'Food Distribution', color: '#2A9FB8', name: 'Blue'},
-  cow: {label: 'Cow in Community', color: '#8E4A8F', name: 'Purple'},
-  instore: {label: 'In-Store Event', color: '#D9531E', name: 'Orange'},
-  drivethru: {label: 'Drive Thru Event', color: '#2E8B57', name: 'Green'},
-  social: {label: 'Social', color: '#1C1B19', name: 'Black'},
-  note: {label: 'Heads-up', color: '#4A4640'},
+  food: {label: 'Food Distribution', short: 'Food distribution', color: '#1B7F9C', name: 'Blue'},
+  cow: {label: 'Cow in Community', short: 'Cow in community', color: '#7A3E8E', name: 'Purple'},
+  instore: {label: 'In-Store Event', short: 'In-store', color: '#C24E17', name: 'Orange'},
+  drivethru: {label: 'Drive Thru Event', short: 'Drive-thru', color: '#26784B', name: 'Green'},
+  social: {label: 'Social', color: '#15181E', name: 'Black'},
+  note: {label: 'Heads-up', color: '#6B7480'},
   meeting: {label: 'Meeting / leadership', color: '#004F71'},
   goal: {label: 'Monthly goals', color: '#004F71'},
   checklist: {label: 'Pre-Checklist (the month)', color: '#7C766C'},
@@ -171,12 +171,8 @@ function eventChipHtml(ev){
 }
 
 // ----- The Calendar tab -----
-// Drawn like the store's printed calendar: the month in big coral type, the
-// week grid (Sundays shaded, closed), each event in its key color, events
-// that run several days as a bar across the week, the month's goals in the
-// first Sunday, the Pre-Checklist and the events' notes beside the grid and
-// the key under it. Tap a day for everything on it. Nothing is changed
-// here: that's Manage → Calendar.
+// Drawn by calendar-page.js. Here is only what Home and Manage share with it:
+// the month and the day on screen, dates, and who sees meetings.
 
 let calMonth = null;   // 'YYYY-MM' on screen
 let calDay = null;     // the day picked: its events under the grid
@@ -210,60 +206,6 @@ function evEnsureOwnList(){
   if(!Array.isArray(storeEvents)) storeEvents = JSON.parse(JSON.stringify(EVENTS_SEED));
 }
 
-// The month's own items of a kind (goals, Pre-Checklist): any that touch it.
-function eventsForMonth(ym, kind){
-  const first = ym + '-01', last = evMonthEnd(ym);
-  return eventsList().filter(ev => ev.kind === kind && ev.date <= last && (ev.end || ev.date) >= first);
-}
-
-// The weeks on the page: the Sunday on or before the 1st through the
-// Saturday on or after the last day.
-function evMonthWeeks(ym){
-  let iso = evAddDays(ym + '-01', -evWeekday(ym + '-01'));
-  const last = evMonthEnd(ym), weeks = [];
-  while(iso <= last){
-    const week = [];
-    for(let i = 0; i < 7; i++){ week.push(iso); iso = evAddDays(iso, 1); }
-    weeks.push(week);
-  }
-  return weeks;
-}
-
-// One week laid out. An event running several days in a row becomes a bar
-// across them (the shorter ones on top, like the printed calendar); the rest
-// sit in their day.
-function evWeekLayout(week){
-  const multi = new Map();
-  week.forEach((iso, c) => eventsOn(iso).forEach(ev => {
-    if(!ev.end || ev.end === ev.date) return;
-    if(!multi.has(ev.id)) multi.set(ev.id, {ev, cols: []});
-    multi.get(ev.id).cols.push(c);
-  }));
-  const bars = [...multi.values()]
-    .filter(m => m.cols.length > 1 && m.cols[m.cols.length - 1] - m.cols[0] === m.cols.length - 1)
-    .sort((x, y) => x.cols.length - y.cols.length || x.ev.date.localeCompare(y.ev.date))
-    .map(m => ({ev: m.ev, a: m.cols[0], b: m.cols[m.cols.length - 1]}));
-  const lanes = [];
-  bars.forEach(bar => {
-    let lane = lanes.findIndex(l => l.every(o => o.b < bar.a || o.a > bar.b));
-    if(lane < 0){ lanes.push([]); lane = lanes.length - 1; }
-    lanes[lane].push(bar);
-    bar.lane = lane;
-  });
-  const inBars = new Set(bars.map(b => b.ev.id));
-  return {bars, lanes: lanes.length, days: week.map(iso => eventsOn(iso).filter(ev => !inBars.has(ev.id)))};
-}
-
-// The events with notes this month, once each (the four Free Breakfast
-// Tuesdays share one list): the Notes box.
-function evNotesForMonth(ym){
-  const first = ym + '-01', last = evMonthEnd(ym), seen = new Set();
-  return eventsList()
-    .filter(ev => !EVENT_MONTH_KINDS.includes(ev.kind) && Array.isArray(ev.notes) && ev.notes.length && ev.date <= last && (ev.end || ev.date) >= first)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .filter(ev => { const k = `${ev.kind}|${ev.title}|${ev.notes.join('|')}`; if(seen.has(k)) return false; seen.add(k); return true; });
-}
-
 function evWhenText(ev){
   const d = x => new Date(x + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'});
   const days = Array.isArray(ev.days) && ev.days.length && ev.days.length < 7 ? ` (${ev.days.map(n => EV_WEEKDAYS[n]).join(', ')})` : '';
@@ -272,97 +214,11 @@ function evWhenText(ev){
 
 function evKind(ev){ return EVENT_KINDS[ev.kind] || EVENT_KINDS.note; }
 
-// An event in its day, as the printed calendar writes it: the title, the
-// time, then the detail a line at a time.
-function evCellHtml(ev){
-  const lines = [ev.from ? evTimeText(ev).replace('–', ' - ') : '', ...String(ev.detail || '').split(' · ')].map(s => s.trim()).filter(Boolean);
-  return `<div class="cal-ev ${ev.kind === 'note' ? 'is-note' : ''}" style="color:${evKind(ev).color}">${escapeHtml(ev.title)}${lines.map(l => `<span>${escapeHtml(l)}</span>`).join('')}</div>`;
-}
-
-function evWeekHtml(week, w, goals){
-  const L = evWeekLayout(week);
-  const rows = `minmax(var(--cal-day-h),auto)${L.lanes ? ` repeat(${L.lanes},auto)` : ''} 4px`;
-  const goalLines = goals.flatMap(g => String(g.detail || '').split(' · ')).map(s => s.trim()).filter(Boolean);
-  const cells = week.map((iso, c) => {
-    const titles = eventsOn(iso).map(ev => ev.title);
-    const label = new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'}) + (titles.length ? ': ' + titles.join(', ') : '');
-    return `<button type="button" class="cal-cell ${c === 0 ? 'is-sun' : ''} ${iso === calDay ? 'is-sel' : ''}" style="grid-column:${c + 1};grid-row:1 / -1" data-cal-day="${iso}" aria-label="${escapeHtml(label)}" aria-pressed="${iso === calDay}"></button>`;
-  }).join('');
-  const days = week.map((iso, c) => `<div class="cal-day ${evMonthOf(iso) !== calMonth ? 'is-out' : ''}" style="grid-column:${c + 1};grid-row:1">
-      <span class="cal-num ${c === 0 || c === 6 ? 'is-wkend' : ''} ${iso === today ? 'is-today' : ''}">${+iso.slice(8)}</span>
-      ${w === 0 && c === 0 && goals.length ? `<div class="cal-goals"><b>${escapeHtml(goals[0].title)}</b>${goalLines.map(l => `${escapeHtml(l)}<br>`).join('')}</div>` : ''}
-      ${L.days[c].map(evCellHtml).join('')}
-    </div>`).join('');
-  const bars = L.bars.map(bar => `<div class="cal-bar" style="grid-column:${bar.a + 1} / ${bar.b + 2};grid-row:${bar.lane + 2};background:${evKind(bar.ev).color}">${escapeHtml(bar.ev.title + (bar.ev.detail ? ': ' + bar.ev.detail : ''))}</div>`).join('');
-  return `<div class="cal-week" style="grid-template-rows:${rows}">${cells}${days}${bars}</div>`;
-}
-
-function evDayPanelHtml(){
-  const label = new Date(calDay + 'T00:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'});
-  const list = eventsOn(calDay);
-  return `<section class="cal-dayp" id="calDayPanel">
-      <div class="cal-dayp-head"><h3>${escapeHtml(label)}</h3></div>
-      ${list.length ? `<ul class="cal-dayp-list">${list.map(ev => `
-        <li class="cal-dayp-item">
-          ${evDot(ev)}
-          <div class="cal-dayp-main">
-            <b>${escapeHtml(ev.title)}</b>
-            ${ev.detail ? `<small>${escapeHtml(ev.detail)}</small>` : ''}
-            <small>${escapeHtml(evWhenText(ev))}</small>
-            ${Array.isArray(ev.notes) && ev.notes.length ? `<ul>${ev.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : ''}
-            ${Array.isArray(ev.details) && ev.details.length ? `<details class="cal-dayp-more"><summary>More from the events page</summary><ul>${ev.details.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul></details>` : ''}
-          </div>
-        </li>`).join('')}</ul>` : `<p class="ev-empty">${evWeekday(calDay) === 0 ? 'Closed Sunday. ' : ''}Nothing on the calendar this day.</p>`}
-      ${evCalendarShown() ? '<p class="cal-dayp-month">To add or change events: Manage → Calendar.</p>' : ''}
-    </section>`;
-}
-
-function renderCalendarView(){
-  const root = document.getElementById('calendarRoot');
-  if(!root) return;
-  if(!calMonth) calMonth = evMonthOf(today);
-  if(!calDay || evMonthOf(calDay) !== calMonth) calDay = evMonthOf(today) === calMonth ? today : calMonth + '-01';
-  const goals = eventsForMonth(calMonth, 'goal');
-  const checklist = eventsForMonth(calMonth, 'checklist');
-  const notes = evNotesForMonth(calMonth);
-  const goalText = goals.flatMap(g => String(g.detail || '').split(' · ')).map(s => s.trim()).filter(Boolean).join(' · ');
-  root.innerHTML = `
-    <div class="cal-head">
-      <h2 class="cal-title">${escapeHtml(evMonthLabel(calMonth))}</h2>
-      <div class="cal-nav">
-        <button type="button" class="btn btn-ghost cal-step" data-cal-month="-1" aria-label="Previous month">‹</button>
-        ${calMonth !== evMonthOf(today) ? '<button type="button" class="btn btn-ghost" data-cal-today="1">This month</button>' : ''}
-        <button type="button" class="btn btn-ghost cal-step" data-cal-month="1" aria-label="Next month">›</button>
-      </div>
-    </div>
-    <div class="cal-body">
-      <div class="cal-main">
-        ${goals.length ? `<p class="cal-goals-line"><b>${escapeHtml(goals[0].title)}</b>${escapeHtml(goalText)}</p>` : ''}
-        <div class="cal-wdays" aria-hidden="true">${EV_WEEKDAYS.map((d, i) => `<span class="${i === 0 || i === 6 ? 'is-wkend' : ''}">${d}</span>`).join('')}</div>
-        <div class="cal-grid">${evMonthWeeks(calMonth).map((week, w) => evWeekHtml(week, w, goals)).join('')}</div>
-        <div class="cal-key"><b>Key:</b>${Object.values(EVENT_KINDS).filter(k => k.name).map(k => `<span style="color:${k.color}">${escapeHtml(k.name)} = ${escapeHtml(k.label)}</span>`).join('')}</div>
-        ${evDayPanelHtml()}
-      </div>
-      <aside class="cal-side">
-        ${checklist.length ? `<h3 class="cal-side-h">${escapeHtml(checklist[0].title)}</h3>
-          <div class="cal-box"><ol>${checklist.flatMap(c => c.notes || []).map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ol></div>` : ''}
-        ${notes.length ? `<h3 class="cal-side-h">Notes</h3>
-          <div class="cal-box">${notes.map(ev => `<div class="cal-note" style="color:${evKind(ev).color}"><b>${escapeHtml(ev.title)}</b><ul>${ev.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul></div>`).join('')}</div>` : ''}
-      </aside>
-    </div>`;
-}
-
 // New data from another device: redraw the Calendar (Manage redraws itself
 // in refreshManage, unless the form is open).
 function evRerender(){
   const view = document.getElementById('calendarView');
-  if(view && view.classList.contains('active')) renderCalendarView();
-}
-
-// On a phone the day's panel sits under the grid: bring it up.
-function evShowDayPanel(){
-  const p = document.getElementById('calDayPanel');
-  if(p && p.getBoundingClientRect().top > window.innerHeight - 120) p.scrollIntoView({behavior: 'smooth', block: 'start'});
+  if(view && view.classList.contains('active') && typeof renderCalendarView === 'function') renderCalendarView();
 }
 
 // ----- Manage → Calendar: the only place events change -----
@@ -485,34 +341,11 @@ function evAfterChange(msg, date){
   evEditId = null;
   if(date){ evManageMonth = evMonthOf(date); calMonth = evMonthOf(date); calDay = date; }
   renderEventsManage();
-  renderCalendarView();
+  if(typeof renderCalendarView === 'function') renderCalendarView();
   if(typeof renderAllDayparts === 'function') renderAllDayparts();
   showToast(msg);
   saveState();
 }
-
-// The Calendar tab: look only.
-document.addEventListener('click', e => {
-  const t = e.target && e.target.closest ? e.target : null;
-  if(!t || !t.closest('#calendarRoot')) return;
-  const step = t.closest('[data-cal-month]');
-  if(step){
-    const d = new Date(calMonth + '-01T00:00:00');
-    d.setMonth(d.getMonth() + +step.dataset.calMonth);
-    calMonth = toLocalISODate(d).slice(0, 7);
-    calDay = null;
-    renderCalendarView();
-    return;
-  }
-  if(t.closest('[data-cal-today]')){ calMonth = evMonthOf(today); calDay = today; renderCalendarView(); return; }
-  const day = t.closest('[data-cal-day]');
-  if(day){
-    calDay = day.dataset.calDay;
-    calMonth = evMonthOf(calDay);
-    renderCalendarView();
-    evShowDayPanel();
-  }
-});
 
 // Manage → Calendar.
 document.addEventListener('click', async e => {

@@ -411,7 +411,7 @@ def build(today, people, profiles, profile_key, levels, report, start_of, trials
             stage = 'certified' if level == 'cert_member' else 'toward'
             sub = f'{floor} · {g["green"]} of {g["rated"]} positions green' if g['rated'] else 'No PEAs yet'
         who = {'name': name, 'stage': stage, 'sub': sub, 'ready': ready, 'side': side if (new or g['rated']) else '',
-               'day': day, 'shifts': len(shifts) if new else None, 'team': key(name) in on_team, 'lastPea': last_pea(ratings),
+               'day': day, 'start': str(start or _day((start_soon or {}).get('firstShift')) or ''), 'shifts': len(shifts) if new else None, 'team': key(name) in on_team, 'lastPea': last_pea(ratings),
                'green': [g['green'], g['rated']], 'rung': ask['id'] if ask else '', 'rungLabel': ask['label'] if ask else '',
                'checkins': [{k: c[k] for k in ('id', 'date', 'by', 'byId', 'rung', 'how', 'note')} for c in reversed(held)][:6]}
         if new:
