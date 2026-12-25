@@ -72,8 +72,8 @@ DAY = 'foh||2026-10-26||Lunch (10:30-1:00)||'
 class SignInRequired(unittest.TestCase):
     def setUp(self):
         appmod.db.reference = lambda path: FakeRef(path)
-        appmod._login_failures.clear()
-        appmod._all_login_failures.clear()
+        appmod._guard.reset()
+        appmod._tries.clear()
         appmod._cache.clear()
         appmod._etags.clear()
         appmod._cache_ready = False

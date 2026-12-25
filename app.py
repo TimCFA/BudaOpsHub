@@ -6,6 +6,7 @@ import gzip
 import hashlib
 from html import escape as _html_escape
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -654,18 +655,25 @@ def _state_path_or_error(data):
         return None, (jsonify({'error': 'Path not allowed'}), 403)
     return path, None
 
-# Basic in-memory brute-force throttle for the login endpoint.
-# Resets on redeploy/restart — fine for a single small-team instance,
-# not a substitute for a longer PIN.
-_login_failures = defaultdict(list)
-_all_login_failures = []
-LOGIN_MAX_ATTEMPTS = 5
-LOGIN_LOCKOUT_SECONDS = 60
-# Across every address: a guesser rotating addresses still gets only this
-# many tries per window. (A real manager is locked out for the same window
-# while it trips, which is the trade-off for a 4-digit PIN.)
-LOGIN_GLOBAL_MAX_ATTEMPTS = 30
-LOGIN_GLOBAL_WINDOW_SECONDS = 600
+# ===== WHO MAY STILL TRY A PIN =====
+# The rules are sign_in_guard.py (Tim, Dec 24 2026). Here: who is asking, the
+# cookie that says a phone was signed in on before, and the copy kept across
+# a restart, one small record written only when something locks or is let go.
+import sign_in_guard
+from itsdangerous import BadSignature, URLSafeSerializer
+
+GUARD_PATH = 'secure/signInGuard'
+PHONE_COOKIE = 'hub_phone'
+PHONE_COOKIE_PATH = '/api/manager'       # the sign-in and status calls only, never on every sync
+
+def _guard_load():
+    raw = db.reference(GUARD_PATH).get()
+    return json.loads(raw) if isinstance(raw, str) else None
+
+def _guard_save(kept):
+    db.reference(GUARD_PATH).set(json.dumps(kept, separators=(',', ':')))
+
+_guard = sign_in_guard.Guard(load=_guard_load, save=_guard_save)
 
 def _client_ip():
     # Render appends the connecting address to X-Forwarded-For; anything
@@ -673,16 +681,107 @@ def _client_ip():
     forwarded = request.headers.get('X-Forwarded-For', '')
     return forwarded.split(',')[-1].strip() if forwarded else request.remote_addr
 
-def _too_many_attempts(ip):
-    now = time.time()
-    _login_failures[ip] = [t for t in _login_failures[ip] if now - t < LOGIN_LOCKOUT_SECONDS]
-    _all_login_failures[:] = [t for t in _all_login_failures if now - t < LOGIN_GLOBAL_WINDOW_SECONDS]
-    return len(_login_failures[ip]) >= LOGIN_MAX_ATTEMPTS or len(_all_login_failures) >= LOGIN_GLOBAL_MAX_ATTEMPTS
+def _connection_key():
+    """The connection asking, hashed. An IPv6 address counts as its /64: one
+    home or phone line holds that many addresses."""
+    ip = str(_client_ip() or '')
+    try:
+        addr = ipaddress.ip_address(ip)
+        if addr.version == 6 and not addr.ipv4_mapped:
+            ip = str(ipaddress.ip_network(f'{ip}/64', strict=False))
+    except ValueError:
+        pass
+    key = app.secret_key if isinstance(app.secret_key, bytes) else str(app.secret_key).encode()
+    return hmac.new(key, ip.encode(), 'sha256').hexdigest()[:20]
 
-def _record_failure(ip):
-    now = time.time()
-    _login_failures[ip].append(now)
-    _all_login_failures.append(now)
+def _phone_signer():
+    return URLSafeSerializer(app.secret_key, salt='hub-phone')
+
+def _phone_cookie():
+    """{i: this phone's id, w: who last signed in on it, n: their name}, only
+    as this server signed it; {} for none."""
+    try:
+        got = _phone_signer().loads(request.cookies.get(PHONE_COOKIE) or '')
+    except BadSignature:
+        return {}
+    return got if isinstance(got, dict) and re.fullmatch(r'[0-9a-f]{16}', str(got.get('i') or '')) else {}
+
+def _phone_kind():
+    ua = request.headers.get('User-Agent', '')
+    for word, kind in (('iPhone', 'iPhone'), ('iPad', 'iPad'), ('Android', 'Android phone'), ('Macintosh', 'Mac or iPad'), ('Windows', 'Windows computer')):
+        if word in ua:
+            return kind
+    return 'phone or computer'
+
+def _phone_user():
+    """(key, name) of whoever is signed in here, as the cookie remembers them."""
+    user = session.get('user')
+    if not isinstance(user, dict):
+        return '', ''
+    name = str(user.get('name') or '').strip()
+    if name:
+        return _person_key(name), name
+    return ('pin-director', 'the director PIN') if session.get('director') else ('pin-manager', 'the manager PIN')
+
+def _guard_who():
+    dev = session.get('device')
+    base = {'conn': _connection_key(), 'kind': _phone_kind(), 'back': bool(_phone_cookie())}
+    if isinstance(dev, dict) and dev.get('id'):
+        return dict(base, phone=str(dev['id']), known='d-' + str(dev['id']), device=True, name=str(dev.get('name') or ''))
+    c = _phone_cookie()
+    known, name = _phone_user()
+    return dict(base, phone=c.get('i') or getattr(_this_call, 'phone_id', ''), known=known or c.get('w') or '', device=False, name=name or c.get('n') or '')
+
+@app.after_request
+def _keep_phone_cookie(resp):
+    """A phone gets its id at its first try, and who signed in on it once
+    someone has. A store device is told by its own sign-in instead."""
+    if request.path not in ('/api/manager/login', '/api/manager/status') or session.get('device'):
+        return resp
+    try:
+        c = _phone_cookie()
+        known, name = _phone_user()
+        if not c and not known and not getattr(_this_call, 'phone_id', ''):
+            return resp
+        want = {'i': c.get('i') or getattr(_this_call, 'phone_id', '') or secrets.token_hex(8), 'w': known or c.get('w') or '', 'n': name or c.get('n') or ''}
+        if want != c:
+            resp.set_cookie(PHONE_COOKIE, _phone_signer().dumps(want), max_age=400 * 86400, path=PHONE_COOKIE_PATH, httponly=True,
+                            secure=app.config['SESSION_COOKIE_SECURE'], samesite='Lax')
+    except Exception as e:
+        print(f'[SIGN-IN GUARD] phone cookie: {type(e).__name__}')
+    return resp
+
+def _clock_words(until):
+    """'at 10:45 PM', or 'tomorrow at 9:12 PM', in the store's time."""
+    t, now = (datetime.fromtimestamp(x, setup_feed.STORE_TZ) for x in (until, time.time()))
+    words = t.strftime('%I:%M %p').lstrip('0')
+    return ('at ' if t.date() == now.date() else 'tomorrow at ') + words
+
+def _wait_reply(who, until):
+    """The 429 for a phone that has to wait: until when, and past the first
+    minute the code a director or the Admin Team finds it by."""
+    if until - time.time() <= sign_in_guard.WAITS[0]:
+        return jsonify({'error': 'Too many tries. Wait a minute, then try again.'}), 429
+    at = _clock_words(until)
+    code = sign_in_guard.code_of(who['phone'])
+    return jsonify({'error': f'Too many wrong PINs. Try again {at}. To get in sooner, give a director or the Admin Team this code: {code}', 'at': at, 'until': int(until), 'code': code}), 429
+
+# Google sign-ins can't be guessed, so a phone's PIN lockout never stops one
+# (it is also a director's way in to excuse their own phone). Only junk sent
+# to Google's check is slowed, by connection; so is trying one manager PIN
+# after another on the page that sets the other (_pin_taken).
+TRIES = {'google': (10, 60), 'set-pin': (10, 3600)}
+_tries = defaultdict(list)
+
+def _tries_spent(kind):
+    now, key, (most, seconds) = time.time(), (kind, _connection_key()), TRIES[kind]
+    kept = [t for t in _tries.pop(key, []) if now - t < seconds]
+    if kept:
+        _tries[key] = kept
+    return len(kept) >= most
+
+def _tried(kind):
+    _tries[(kind, _connection_key())].append(time.time())
 
 # Firebase config
 FIREBASE_DB_URL = 'https://cfa-buda-ops-hub-default-rtdb.firebaseio.com'
@@ -1021,36 +1120,73 @@ def _cache_stamped_static(response):
 
 @app.route('/api/manager/login', methods=['POST'])
 def manager_login():
-    ip = _client_ip()
-    if _too_many_attempts(ip):
-        return jsonify({'error': 'Too many attempts. Try again in a minute.'}), 429
+    if not _phone_cookie() and not session.get('device'):
+        _this_call.phone_id = secrets.token_hex(8)
+    who_asks = _guard_who()
+    tried = _guard.begin(who_asks)
+    if tried['until']:
+        return _wait_reply(who_asks, tried['until'])
 
-    data = request.json or {}
-    pin = data.get('pin', '')
+    data = request.get_json(silent=True)
+    pin = data.get('pin', '') if isinstance(data, dict) else ''
 
-    stored_hash = db.reference('secure/managerPinHash').get()
-    if not stored_hash:
-        return jsonify({'error': 'No manager PIN has been configured yet'}), 500
-    if not isinstance(pin, str) or not pin:
-        _record_failure(ip)
+    def signed_in(who):
+        _guard.right(who_asks, tried)
+        return jsonify(_sign_in(who))
+
+    def wrong():
+        _guard.wrong(who_asks, tried)
+        # Said to everyone past the limit, right PIN or not, so it gives nothing away.
+        if not tried['manage']:
+            return jsonify({'error': 'That PIN didn’t work. Manager and director PINs are off on this phone for now: use your own clock-in PIN or Google.', 'paused': True}), 401
         return jsonify({'error': 'Incorrect PIN'}), 401
 
-    # The manager PIN and the director PIN open Manage (the director PIN
-    # adds the directors-only content). A team member's 6-digit clock-in PIN
-    # (ACCOUNTS) signs them in by name with their role and NEVER opens
-    # Manage, whatever the role.
-    if check_password_hash(stored_hash, pin):
-        _remember_manage_pin('manager', stored_hash, pin)
-        return jsonify(_sign_in({'role': 'manager', 'manager': True, 'via': 'pin'}))
-    director_hash = db.reference(DIRECTOR_PIN_PATH).get()
-    if director_hash and check_password_hash(director_hash, pin):
-        _remember_manage_pin('director', director_hash, pin)
-        return jsonify(_sign_in({'role': 'director', 'manager': True, 'via': 'pin'}))
-    who = _team_pin_lookup(pin)
+    try:
+        stored_hash = db.reference('secure/managerPinHash').get()
+        if not stored_hash:
+            _guard.right(who_asks, tried)
+            return jsonify({'error': 'No manager PIN has been configured yet'}), 500
+        if not isinstance(pin, str) or not pin:
+            return wrong()
+
+        # The manager PIN and the director PIN open Manage (the director PIN
+        # adds the directors-only content). A team member's 6-digit clock-in PIN
+        # (ACCOUNTS) signs them in by name with their role and NEVER opens
+        # Manage, whatever the role.
+        if tried['manage']:
+            if check_password_hash(stored_hash, pin):
+                _remember_manage_pin('manager', stored_hash, pin)
+                return signed_in({'role': 'manager', 'manager': True, 'via': 'pin'})
+            director_hash = db.reference(DIRECTOR_PIN_PATH).get()
+            if director_hash and check_password_hash(director_hash, pin):
+                _remember_manage_pin('director', director_hash, pin)
+                return signed_in({'role': 'director', 'manager': True, 'via': 'pin'})
+        who = _team_pin_lookup(pin)
+    except Exception:
+        _guard.right(who_asks, tried)       # the database didn't answer: not a wrong PIN
+        raise
     if who:
-        return jsonify(_sign_in({'role': who['role'], 'name': who['name'], 'via': 'pin', 'pinKey': who['pinKey']}))
-    _record_failure(ip)
-    return jsonify({'error': 'Incorrect PIN'}), 401
+        return signed_in({'role': who['role'], 'name': who['name'], 'via': 'pin', 'pinKey': who['pinKey']})
+    return wrong()
+
+@app.route('/api/manager/locks', methods=['GET', 'POST'])
+def manager_locks():
+    """Phones waiting after wrong PINs, and letting one try again. A director
+    or the Admin Team (Tim, Dec 24 2026), never the shared manager PIN."""
+    if not session.get('manager') or not session.get('director'):
+        return jsonify({'error': 'Directors and the Admin Team only.'}), 403
+    if request.method == 'POST':
+        body = request.get_json(silent=True)
+        body = body if isinstance(body, dict) else {}
+        if body.get('seen'):
+            _guard.dismiss()
+        elif not _guard.excuse(str(body.get('id') or '')):
+            return jsonify({'error': 'That phone isn’t locked out any more.'}), 404
+        else:
+            print('[SIGN-IN GUARD] a phone was let try again')
+    resp = jsonify({'phones': _guard.locked(), 'alert': _guard.alert()})
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 @app.route('/api/manager/logout', methods=['POST'])
 def manager_logout():
@@ -1267,7 +1403,7 @@ def _auth_lists(force=False):
         _auth_cache['busy'] = True
         threading.Thread(target=_auth_read, daemon=True).start()
     if 'settings' not in _auth_cache:
-        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}}
+        return {'settings': {}, 'pins': {}, 'gen': {}, 'devices': {}, 'accounts': {}, 'unread': True}
     return _auth_cache
 
 def _auth_changed():
@@ -1290,6 +1426,10 @@ def _person_key(name):
 def _sign_in(who):
     """Sets the session for a signed-in person and returns the reply. On a
     shared device the device stays signed in underneath."""
+    try:
+        _guard.note_good(_connection_key())
+    except Exception:
+        pass
     role = who.get('role') if who.get('role') in ROLES + ('manager',) else 'member'
     name = str(who.get('name') or '').strip()
     device = session.get('device')
@@ -1389,6 +1529,11 @@ def _check_session():
         elif int(session['userUntil']) - now < ON_DEVICE_IDLE_SECONDS - 60:
             session['userUntil'] = int(now) + ON_DEVICE_IDLE_SECONDS
     lists = _auth_lists()
+    if lists.get('unread'):
+        # The database hasn't answered since this server started: empty lists
+        # are not "taken off the list" (Dec 24 2026: a restart with the
+        # database slow signed out every store iPad and phone, for good).
+        return
     verdict = _session_verdict(lists)
     if verdict != 'ok':
         # Before ending anyone's sign-in, make sure the lists aren't just old.
@@ -1679,9 +1824,8 @@ def _admin_team_name(name):
 
 @app.route('/api/auth/google', methods=['POST'])
 def auth_google():
-    ip = _client_ip()
-    if _too_many_attempts(ip):
-        return jsonify({'error': 'Too many attempts. Try again in a minute.'}), 429
+    if _tries_spent('google'):
+        return jsonify({'error': 'Too many tries. Wait a minute, then try again.'}), 429
     if not GOOGLE_CLIENT_ID:
         return jsonify({'error': 'Google sign-in isn’t set up on the server yet.'}), 400
     credential = (request.get_json(silent=True) or {}).get('credential')
@@ -1690,18 +1834,18 @@ def auth_google():
     try:
         claims = id_token.verify_oauth2_token(credential, google_requests.Request(), GOOGLE_CLIENT_ID, clock_skew_in_seconds=10)
     except ValueError:
-        _record_failure(ip)
+        _tried('google')
         return jsonify({'error': 'Google didn’t confirm that sign-in. Try again.'}), 401
     except Exception as e:
         print(f"[GOOGLE SIGN-IN ERROR] {type(e).__name__}")
         return jsonify({'error': 'Couldn’t reach Google to check the sign-in.'}), 502
     email = str(claims.get('email') or '').strip().lower()
     if not email or not claims.get('email_verified'):
-        _record_failure(ip)
+        _tried('google')
         return jsonify({'error': 'That Google account’s email isn’t verified.'}), 401
     who = _google_role(email)
     if not who:
-        _record_failure(ip)
+        _tried('google')
         return jsonify({'error': 'That Google account isn’t on the hub’s list. Ask Tim to add it.'}), 403
     name = str(claims.get('name') or who.get('name') or email.split('@')[0]).strip()
     if who['role'] == 'director' and not who.get('owner'):
@@ -2865,6 +3009,8 @@ def manager_set_pin():
     if not new_pin or len(new_pin) < 4:
         return jsonify({'error': 'PIN must be at least 4 characters'}), 400
 
+    if _tries_spent('set-pin'):
+        return jsonify({'error': 'Too many tries. Wait an hour, then try again.'}), 429
     if _pin_taken(DIRECTOR_PIN_PATH, new_pin):
         return jsonify({'error': 'That PIN can’t be used. Pick another.'}), 400
     if _team_pin_lookup(new_pin):
@@ -2971,20 +3117,18 @@ def uniform_image_set(item_id):
 DIRECTOR_PIN_PATH = 'secure/directorPinHash'
 
 def _pin_taken(path, pin):
-    """True when `pin` is the PIN stored at `path`. Checking costs a guess
-    against the login limit, so this can't be used to find the other PIN."""
+    """True when `pin` is the PIN stored at `path`. Every check costs one of
+    the few an hour allows, so this can't be used to find the other PIN."""
+    _tried('set-pin')
     stored = db.reference(path).get()
-    if stored and check_password_hash(stored, pin):
-        _record_failure(_client_ip())
-        return True
-    return False
+    return bool(stored and check_password_hash(stored, pin))
 
 @app.route('/api/director/set-pin', methods=['POST'])
 def director_set_pin():
     if not session.get('manager'):
         return jsonify({'error': 'Not authorized'}), 403
-    if _too_many_attempts(_client_ip()):
-        return jsonify({'error': 'Too many attempts. Try again in a minute.'}), 429
+    if _tries_spent('set-pin'):
+        return jsonify({'error': 'Too many tries. Wait an hour, then try again.'}), 429
     if db.reference(DIRECTOR_PIN_PATH).get() and not session.get('director'):
         return jsonify({'error': 'Sign in with the director PIN to change it'}), 403
 
@@ -4147,7 +4291,8 @@ def state_sync():
         return jsonify({'error': 'only must be a list of section names'}), 400
     try:
         if not _ensure_cache():
-            return jsonify({'sections': {}, 'versions': {}, 'build': BUILD, 'now': int(time.time() * 1000)})
+            # Still says when the phone is locked out, or it would load the page again each time.
+            return jsonify({'sections': {}, 'versions': {}, 'build': BUILD, 'now': int(time.time() * 1000), **({'locked': True} if _locked_out() else {})})
         _refresh_if_due()
         _lists_upkeep_if_due()
         with _state_lock:
@@ -5675,6 +5820,13 @@ def _home_huddles():
             for n, s, e in huddle_api.windows(day, timers_api.DEFAULT_CONFIG['hours'], tz)]
     return home_lines.huddles_today(folded, wins, huddle_api.SIDES, day.isoformat())
 
+def _home_locks():
+    """Needs you: phones locked out a while, and someone who keeps guessing."""
+    if not (session.get('manager') and session.get('director')):
+        return None
+    phones, alert = [p for p in _guard.locked() if p['long'] and p['back']], _guard.alert()
+    return {'phones': phones, 'alert': alert} if phones or alert else None
+
 home_lines.register(app, me=lambda: _seen_me(), sources={
     'planner': lambda: _turnover_access(), 'celebrate': _home_celebrate, 'plan': _home_plan, 'given': _home_given, 'rate': _home_rate,
     'trainees': _home_trainees, 'huddles': _home_huddles,
@@ -5682,7 +5834,8 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'certs': lambda who=None: forms_api.certs_waiting(who),
     'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent')),
     'growth': lambda p: app.extensions['growth_store'].waiting_on(p),
-    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p)})
+    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p),
+    'signin': _home_locks})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"

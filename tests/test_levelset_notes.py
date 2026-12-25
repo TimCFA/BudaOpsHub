@@ -90,8 +90,8 @@ appmod.app.config['SESSION_COOKIE_SECURE'] = False
 
 def reset():
     appmod.db.reference = lambda path: FakeRef(path)
-    appmod._login_failures.clear()
-    appmod._all_login_failures.clear()
+    appmod._guard.reset()
+    appmod._tries.clear()
     appmod._levelset_last.update(at=0.0, reply=None)
     store.clear()
     store['secure/managerPinHash'] = generate_password_hash('1111')
@@ -202,8 +202,11 @@ class DirectorPinTest(unittest.TestCase):
         self.login('1111')
         self.assertEqual(self.c.post('/api/manager/set-pin', json={'pin': '2222'}).status_code, 400)
         self.assertEqual(self.c.post('/api/manager/set-pin', json={'pin': '5555'}).status_code, 200)
-        # Each collision costs a guess against the login limit.
-        self.assertEqual(len(appmod._all_login_failures), 1)
+        # Every check, right or wrong, costs one of the few an hour allows.
+        self.assertEqual(sum(len(v) for v in appmod._tries.values()), 2)
+        for _ in range(8):
+            self.c.post('/api/manager/set-pin', json={'pin': '5555'})
+        self.assertEqual(self.c.post('/api/manager/set-pin', json={'pin': '5555'}).status_code, 429)
 
 
 class NotesRouteTest(unittest.TestCase):

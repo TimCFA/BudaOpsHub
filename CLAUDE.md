@@ -2001,6 +2001,58 @@ sign-in is checked with Google again every 30 days (`GOOGLE_SESSION_DAYS`)
 and ends when its address comes off the Google accounts list. Tests:
 `tests/test_active_employees.py`.
 
+## The log in page
+
+A device with nobody signed in lands on a page of its own (Tim, Dec 19
+2026: "Can we create log in page?"; of three mock-ups he picked A, "Own
+page, number pad"; project files, `login-page/`; `static/js/log-in.js`,
+prefix `lg`, `static/css/log-in.css`): the store's mark, "Welcome to Ops
+Hub", and on a touch screen the clock-in PIN on a round number pad, a team
+PIN going in at its sixth digit (`LG_PIN_LEN`); Keyboard swaps to the box
+for a manager or director PIN of another length. A computer opens on the
+box beside the day's quote on navy, Google under it. Our Why and Training
+Guides at its foot. While Require sign-in is on it opens on every load and
+has no Not now (closing it would show nothing more); off, it comes once a
+day as the sheet did, with Not now. Never a store device, a manager
+session or View as. The badge's Sign in and a change that needs a sign-in
+open it for someone not signed in; someone signed in keeps the sheet
+(a Team Lead's PIN for a change, Who's signed in). The same sign-in call as
+the sheet, nothing new on the server. The kitchen's Spanish under its few
+lines. Only a 401 says the PIN is wrong; a server restarting says it
+couldn't be reached. Before sign-in was required (Dec 24 2026): a
+server that can't read the lists yet after a
+restart signs nobody out (`unread` in `_auth_lists`; it dropped every store
+iPad and phone). Tests: `tests/test_log_in.py`, `tests/test_security.py`,
+`tests/test_active_employees.py`.
+
+## Wrong PINs
+
+Tim, Dec 24 2026: "Are there security protocols built in to prevent hackers
+from spamming the pin to hack in", then "Yes, and an ability for a director
+or admin to excuse a phones lockout" (`sign_in_guard.py` the rules, pure;
+app.py "WHO MAY STILL TRY A PIN"; `static/js/phone-locks.js`, prefix `lk`,
+`static/css/phone-locks.css`). Every five wrong PINs wait longer (`WAITS`: 1,
+5, then 30 minutes) and there is a most in a day: 20 a phone (60 a store
+device), 40 a person across their phones, 40 a connection for phones the hub
+doesn't know (100 where someone signed in within 12 hours, the store's wifi),
+200 for every such phone together, 30 of them in ten minutes. A right PIN
+starts the waits over, never the day's count. A phone someone has signed in
+on is known by a signed cookie (`hub_phone`, `/api/manager` only) and answers
+for itself, so guessing elsewhere never locks the team out. The manager and
+director PINs stop being checked after 10 wrong in a day on a phone (50 on
+all new ones), and the answer is the same whether the PIN was right. Google
+sign-in is never stopped by a lockout. Past the first minute the log in page
+says until when and shows a four-character code (kept through a reload). A
+director or the Admin Team (`session['director']`, never the shared manager
+PIN) finds it on Manage → Team and sign-in and taps "Let them try again"
+(`/api/manager/locks`). Phones that tried only once fold away there, since a
+guesser looks like a new phone every time. Needs you has a phone locked past
+five minutes and, in red, "Someone keeps guessing PINs"; never Home. Kept
+across a restart in one record, `secure/signInGuard`, written only when
+something locks or is let go; no address is kept, only a keyed hash. A new
+way to sign in with a PIN goes through `_guard`. Tests:
+`tests/test_sign_in_guard.py`.
+
 ## A store device's page
 
 A shared store device goes back to its own page (Tim, Dec 13 2026: "Store
