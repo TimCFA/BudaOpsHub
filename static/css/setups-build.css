@@ -145,6 +145,11 @@ button.bd-c{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch
   body:has(#positionsView.active.is-bd) .app{max-width:none;min-height:0;margin:0;padding:0;}
   #positionsView.active.is-bd{display:flex;flex-flow:column nowrap;align-items:stretch;width:100%;height:100vh;height:100dvh;box-sizing:border-box;margin:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);background:linear-gradient(var(--band),var(--cfa-bg) 90px);}
   .va-on #positionsView.active.is-bd{height:calc(100dvh - 60px);}
+  /* View as: its bar is one row here, so what is left is the builder's. */
+  body:has(#positionsView.active.is-bd) .va-bar{flex-wrap:nowrap;height:60px;box-sizing:border-box;}
+  body:has(#positionsView.active.is-bd) .va-bar-txt{min-width:0;}
+  body:has(#positionsView.active.is-bd) .va-bar-txt > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  body:has(#positionsView.active.is-bd) .va-bar-go{flex:none;}
   .is-bd > .su-status{order:-1;flex:none;gap:var(--sp-sm);min-height:52px;margin:0;padding:0 var(--sp-md) 0 var(--sp-lg);}
   #positionsView .bd-t{display:block;margin:0;font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;line-height:1.1;letter-spacing:0;text-transform:none;}
   .bd-t .es{font-family:var(--font-ui);font-size:var(--fs-small);}
@@ -174,6 +179,7 @@ button.bd-c{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch
 }
 /* Three parts of the day at a time, sixteen spots down. */
 @media (max-width:600px){
+  body:has(#positionsView.active.is-bd) .va-bar [data-va-change]{display:none;}
   #positionsView .su-board.bd{--bd-l:78px;--bd-w:calc((100vw - 78px) / 3);--bd-r:37px;}
   #positionsView .su-board.bd.is-boh{--bd-l:88px;--bd-w:calc((100vw - 88px) / 3);--bd-r:42px;}
   .bd-h{min-height:44px;padding:4px 4px 4px 8px;}
