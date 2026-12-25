@@ -777,6 +777,43 @@ only ("Home on one screen on a tablet" in theme-cfa.css). Tests:
 `tests/test_tablet_home.py`. A computer is as it was; an iPad upright
 (under 860px) is as it was.
 
+## Who leads each part of the day
+
+The hub names the front's leads (Tim, Dec 24 2026: "Rules for who leads each
+day part would be a good one to tackle"; of the mock-ups he picked A, "On top
+of Set Ups"; project files, `daypart-leads/`): `daypart_leads.py` (the rules
+and `/api/leads/week`, `swap`, `seen`), `static/js/daypart-leads.js` (prefix
+`dl`), `static/css/daypart-leads.css`. It answers "Who is leading?". Morning
+is Early Breakfast to Lunch, Afternoon Transition and Mid, Night Dinner and
+Close (`BLOCKS`). A Team Lead on for the whole part leads it, else whoever is
+on for most of it, handing over where shifts change; two or more, whoever
+leads no other part that day, then the smallest share of the parts they could
+have led in four weeks (`SHARE_DAYS`); a PEA score only breaks a tie (Tim:
+"Break ties only"). Named as the schedule comes in; someone off the schedule
+on the day moves the next one up. The rules' details are the build's, shown to
+Tim in the rules doc.
+
+Never say why someone was picked, on any screen (Tim: "I would say not to
+explain why someone is being picked").
+
+Three names sit on top of Set Ups (`dlRowHtml`), for everyone; a tap opens the
+part's sheet for Team Leads and up: who is on, Swap in, what happened.
+Directors and the manager PIN change a lead ahead, Team Leads on the day only
+(Tim: "director ahead team lead day of"); the server holds to it. A swap on
+the day by someone else is a row on each director's Needs you until their Got
+it (`dlNeedsYou`, `leads` on `/api/home/lines`; a row there may carry its own
+buttons, `acts`), as is a part of a day to come with nobody. "The week" opens
+the board: each part of each day, turns in four weeks, and assigned against
+who led, with who changed it, when and what happened (Tim: "keep track of
+assigned vs actual shift leadership"). Never on Home; no phone alert yet.
+
+Only the server writes a day's `Lead Captain` in `posAssignments`, today on: a
+page's own change to one is dropped (app.py `_lead_captain_ops`), and Fill
+never picks one. Timers, zones, the huddle and the rest read it where they
+always have (`dlLeadOf` on the page). Everything behind it is events under
+`leads/events/<id>`, never a saved-state section. The kitchen has no lead.
+English only. Tests: `tests/test_daypart_leads.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the

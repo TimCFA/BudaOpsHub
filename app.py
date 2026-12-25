@@ -4123,6 +4123,7 @@ def state_load():
         _ensure_cache(migrate=True)
         _refresh_if_due()
         _lists_upkeep_if_due()
+        _leads_if_due()
         with _state_lock:
             reply = _state_reply(list(_cache))
         reply['page'] = _page_now()   # an old copy of the page reloads itself (storage.js hubOldCopy)
@@ -4150,6 +4151,7 @@ def state_sync():
             return jsonify({'sections': {}, 'versions': {}, 'build': BUILD, 'now': int(time.time() * 1000)})
         _refresh_if_due()
         _lists_upkeep_if_due()
+        _leads_if_due()
         with _state_lock:
             # A phone locked out holds the cut-down copy's version (ACTIVE EMPLOYEES ONLY).
             mark = OPEN_VERSION_SUFFIX if _locked_out() else ''
@@ -4163,41 +4165,42 @@ def state_sync():
         print(f"[STATE SYNC ERROR] {e}")
         return jsonify({'error': 'Sync failed'}), 500
 
-# Choosing the Lead Captain on Set Ups is for Team Leads and directors (Tim,
-# Oct 25 2026). A save from anyone else (a device nobody signed in on, a Team
-# Member, a Trainer) goes through without its Lead Captain changes, and the
-# page gets Set Ups back so it shows who really leads (setup-leaders.js hides
-# the picker too).
+# Who leads each daypart is the server's to write (Tim, Dec 24 2026; daypart_leads.py
+# names them and keeps every change: who, when, why). A page's save goes through
+# without its Lead Captain changes, whoever sent it, and the page gets Set Ups
+# back so it shows who really leads. Only clearing a day that is over (the
+# two-week trim) still comes from a page.
 LEAD_CAPTAIN_SUFFIX = '||Lead Captain'
-
-def _can_choose_lead():
-    return bool(session.get('manager')) or (session.get('user') or {}).get('role') == 'lead'
 
 def _lead_captain_ops(ops, current):
     """ops with every change to a Lead Captain taken out, and whether any was.
     A change to the whole set up list becomes changes spot by spot, so the
     Lead Captains in it stay as saved."""
     saved = current.get('posAssignments') if isinstance(current.get('posAssignments'), dict) else {}
+    today = _turnover_today()
+    held = lambda k, gone: k.endswith(LEAD_CAPTAIN_SUFFIX) and not (gone and k.split('||')[1] < today)
     out, dropped = [], False
     for op in ops:
         path = op['p']
         if path[0] != 'posAssignments':
             out.append(op)
         elif len(path) >= 2:
-            if path[1].endswith(LEAD_CAPTAIN_SUFFIX):
+            if held(path[1], op['o'] == 'del'):
                 dropped = True
             else:
                 out.append(op)
-        else:
+        elif any(k.endswith(LEAD_CAPTAIN_SUFFIX) for k in saved) or any(k.endswith(LEAD_CAPTAIN_SUFFIX) for k in op.get('v') or {}):
             whole = op.get('v') if op['o'] == 'set' and isinstance(op.get('v'), dict) else {}
             for k in sorted(set(saved) | set(whole)):
-                if k.endswith(LEAD_CAPTAIN_SUFFIX):
+                if held(k, k not in whole):
                     dropped = dropped or whole.get(k) != saved.get(k)
                 elif k in whole:
                     if saved.get(k) != whole[k]:
                         out.append({'o': 'set', 'p': ['posAssignments', k], 'v': whole[k]})
-                elif k in saved:
+                else:
                     out.append({'o': 'del', 'p': ['posAssignments', k]})
+        else:
+            out.append(op)
     return out, dropped
 
 # ===== WHO MAY CHANGE WHAT, AND WHO DID IT (TIM-90; Tim, Oct 25 2026) =====
@@ -4372,7 +4375,7 @@ def state_patch():
     try:
         _ensure_cache(migrate=True)
         with _state_lock:
-            ignored, returned = set(), []
+            ignored, returned, lead_touched = set(), [], False
             for name, patch in patches.items():
                 ops = patch['ops']
                 entry = _cache.get(name) or {'data': {}, 'ver': None}
@@ -4385,9 +4388,10 @@ def state_patch():
                     # so it drops the change it couldn't make.
                     ignored.update(op['p'][0] for op in dropped)
                     ops = [op for op in ops if op['p'][0] not in MANAGER_ONLY_KEYS]
-                if name == 'setups' and not _can_choose_lead():
+                if name == 'setups':
                     ops, lead_dropped = _lead_captain_ops(ops, entry['data'])
                     dropped = dropped or lead_dropped
+                    lead_touched = lead_touched or lead_dropped
                 if not _lead_or_up():
                     allowed = [op for op in ops if op['p'][0] not in LEAD_ONLY_KEYS]
                     if len(allowed) != len(ops):
@@ -4417,6 +4421,8 @@ def state_patch():
                         return jsonify({'error': f'Section {name} would be too large'}), 413
                     if _write_section(name, new, ops) and name not in returned:
                         returned.append(name)   # it holds another server's saves too
+            if 'rosters' in patches or 'manager' in patches or lead_touched:
+                _leads_if_due(now=True)              # someone came off the schedule, or a new one is in
             print('[STATE PATCH] ' + ', '.join(f"{n}:{len(p['ops'])}" for n, p in patches.items()))
             reply = _state_reply(returned)
             reply['success'] = True
@@ -5555,6 +5561,84 @@ import roster_off_api
 
 roster_off_api.register(app, me=_pass_me, ref=lambda path: db.reference(path))
 
+# ===== WHO LEADS EACH PART OF THE DAY (Dec 24 2026) =====
+# daypart_leads.py names a lead for the morning, the afternoon and the night
+# from the front's schedule and keeps each swap (the page's part is
+# static/js/daypart-leads.js, on top of Set Ups). It writes the leads onto Set
+# Ups itself, with a conditional write like any save's, so timers, zones and
+# the huddle read them where they always have.
+import daypart_leads
+LEADS_EVERY = 60                     # seconds between looks, off a load or a sync
+_leads = {'running': False, 'again': False, 'at': 0.0, 'sig': None}
+
+def _leads_state():
+    with _state_lock:
+        at = lambda n: (_cache.get(n) or {}).get('data') or {}
+        manager = at('manager')
+        named = lambda k: [str(d.get('name') or '') for d in manager.get(k) or [] if isinstance(d, dict)] if isinstance(manager.get(k), list) else []
+        return {'rosters': at('rosters').get('fohRoster') or {}, 'setUps': at('setups').get('posAssignments') or {},
+                'leaders': named('leaderRoster'), 'directors': named('directors')}
+
+def _leads_off(day):
+    """Who came off a day's front schedule (Off the roster): [{name, by, reason}]."""
+    store = app.extensions['roster_off_store']
+    try:
+        store.ensure()
+    except Exception as e:
+        print(f'[LEADS] off the roster not read: {type(e).__name__}')
+        return []
+    with store.lock:
+        return [{'name': r['name'], 'by': r['by'], 'reason': roster_off_api.REASONS.get(r['reason'], '')}
+                for r in roster_off_api.fold(store.events.values()).values() if r['date'] == day and r['side'] == 'foh']
+
+def _leads_pea(name):
+    pos = pea_mine.scores_for((_read_sections() or {}).get('pea'), name)['positions']
+    return next((x['avg'] for x in pos if x['position'] == 'Team Lead'), None)
+
+def _leads_write(ops):
+    with _state_lock:
+        entry = _cache.get('setups')
+        if entry:
+            new = apply_ops(entry['data'], ops)
+            if canon(new) != entry['canon']:
+                _write_section('setups', new, ops)
+
+def _leads_if_due(now=False):
+    """Name and put up the leads in the background: when the schedule changed,
+    else at most once a minute, and only if something it reads did."""
+    with _state_lock:
+        if _cache_cold() or not (_cache.get('rosters') and _cache.get('setups')):
+            return
+        if _leads['running']:
+            _leads['again'] = _leads['again'] or now
+            return
+        if not now and time.monotonic() - _leads['at'] < LEADS_EVERY:
+            return
+        t = datetime.now(levelset_sync.STORE_TZ)
+        sig = (_cache['rosters']['ver'], _cache['setups']['ver'], t.date().isoformat(), t.hour * 2 + t.minute // 30)
+        _leads['at'] = time.monotonic()
+        if sig == _leads['sig'] or not any(d >= sig[2] and r for d, r in (_leads_state()['rosters']).items()):
+            return
+        _leads['running'] = True
+    def run():
+        done = None
+        try:
+            app.extensions['leads_store'].fill()
+            done = sig
+        except Exception as e:
+            print(f"[LEADS] not named: {type(e).__name__}: {e}")
+        finally:
+            with _state_lock:
+                again, _leads['again'], _leads['running'], _leads['sig'] = _leads['again'], False, False, done
+        if again:
+            _leads_if_due(now=True)
+    threading.Thread(target=run, daemon=True).start()
+
+daypart_leads.register(app, me=lambda: _pass_me(), ref=lambda path: db.reference(path), tz=levelset_sync.STORE_TZ,
+                       sources={'state': lambda: _leads_state(), 'off': lambda d: _leads_off(d), 'pea': lambda n: _leads_pea(n),
+                                'write': lambda ops: _leads_write(ops),
+                                'team': lambda: [p['name'] for p in _pass_people() if p['role'] in ('lead', 'director')]})
+
 # ===== EMERGENCY CHANGE ORDERS (Dec 14 2026) =====
 # A Team Lead short on change asks from the Safe Count page; the ones who
 # order the change fund (Admin → Change Fund) see it on Needs you
@@ -5682,7 +5766,8 @@ home_lines.register(app, me=lambda: _seen_me(), sources={
     'certs': lambda who=None: forms_api.certs_waiting(who),
     'trials': lambda p: app.extensions['trials_store'].waiting_on(p, talented=not p.get('seen') and _area_lead('talent')),
     'growth': lambda p: app.extensions['growth_store'].waiting_on(p),
-    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p)})
+    'certwatch': lambda p: app.extensions['certwatch_store'].waiting_on(p),
+    'leads': lambda p: app.extensions['leads_store'].waiting_on(p)})
 
 # ===== HOSPITALITY SUPPLIES (Dec 6 2026) =====
 # The hospitality kits' monthly order and the leaders' asks for "as needed"

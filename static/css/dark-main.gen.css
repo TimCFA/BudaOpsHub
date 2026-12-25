@@ -125,7 +125,6 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#262626;--cfa-light:#222222
 :where(html[data-theme="dark"]) .su-btn-line{background:#1D1D1D;}
 :where(html[data-theme="dark"]) .su-plan-link:hover{background:rgba(29,29,29,0.14);}
 :where(html[data-theme="dark"]) .su-zone-leader{color:#77AEEA;background:#232C39;}
-:where(html[data-theme="dark"]) .su-suggest{color:#77AEEA;background:#232C39;}
 :where(html[data-theme="dark"]) .du-result.is-error div{color:var(--ink-red);}
 :where(html[data-theme="dark"]) .du-row{background:var(--cfa-white, #1D1D1D);}
 :where(html[data-theme="dark"]) .du-freq select{background:var(--cfa-white, #1D1D1D);}
