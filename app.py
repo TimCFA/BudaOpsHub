@@ -5596,6 +5596,26 @@ def _timers_open():
 timers_api.register(app, me=_pass_me, setups=_timers_setups, ref=lambda path: db.reference(path),
                     tz=levelset_sync.STORE_TZ, may_open=_timers_open)
 
+# ===== APPLE WATCH (Dec 25 2026) =====
+# One small read for the watch app (watch_api.py; the app is in watch/): the
+# timers, breaks and the floor right now, and a break started or ended from
+# the wrist. Team Leads and up. Nothing new is kept.
+import watch_api
+
+def _change_setups(make):
+    # One save of Set Ups from the server, as state_patch writes a phone's:
+    # against the latest copy, conditional, and noted for the phones' syncs.
+    _ensure_cache(migrate=True)
+    with _state_lock:
+        now = (_cache.get('setups') or {}).get('data') or {}
+        ops = make({'setups': now})
+        if ops:
+            check_ops(ops)
+            _write_section('setups', apply_ops(now, ops), ops)
+
+watch_api.register(app, me=_pass_me, may_open=_lead_or_up, sections=lambda: _read_sections(), events=lambda: _huddle_timer_events(),
+                   layout=lambda: _feed_layout(), change_setups=_change_setups, tz=levelset_sync.STORE_TZ)
+
 # ===== HUDDLE (Nov 18 2026) =====
 # The pre-huddle and post-huddle for each daypart and the store's focus for
 # the month and the week (huddle_api.py; the screen is static/js/huddle.js).

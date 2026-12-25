@@ -25,16 +25,17 @@ def _js_block(src, name, opener, closer):
 
 
 def load_layout(path=ZONE_RESET_JS):
-    """{'foh'|'boh': {'dayparts': [names in order], 'positions': {daypart: [slots]}}, 'renames': {...}}"""
+    """{'foh'|'boh': {'dayparts': [names in order], 'times': ['6:00', ...], 'positions': {daypart: [slots]}}, 'renames': {...}}"""
     with open(path, encoding='utf-8') as f:
         src = f.read()
     out = {}
     for side in ('foh', 'boh'):
-        dps = re.findall(r"\{name: '([^']+)', time: '[^']+'\}", _js_block(src, f'{side}Dayparts', '[', '];'))
+        named = re.findall(r"\{name: '([^']+)', time: '([^']+)'\}", _js_block(src, f'{side}Dayparts', '[', '];'))
+        dps = [name for name, _ in named]
         pos_src = _js_block(src, f'{side}Positions', '{', '};')
         positions = {dp: re.findall(r"'((?:[^'\\]|\\.)*)'", body)
                      for dp, body in re.findall(r"^\s*'([^']+)': \[(.*)\],?\s*$", pos_src, re.M)}
-        out[side] = {'dayparts': dps, 'positions': positions}
+        out[side] = {'dayparts': dps, 'times': [t for _, t in named], 'positions': positions}
     renames_src = _js_block(src, 'SU_DAYPART_RENAMES', '{', '};')
     out['renames'] = {side: dict(re.findall(r"'([^']+)': '([^']+)'", body))
                       for side, body in re.findall(r'(foh|boh): \{([^}]*)\}', renames_src)}
