@@ -214,8 +214,11 @@ function renderAllDayparts(){
 
   document.getElementById('daypartContainer').style.display = 'block';
   document.getElementById('rosterContainer').style.display = 'block';
-  // One daypart at a time: chips, game plan, zones, toolbar (setups-board.js).
+  // The view for each role (setups-view.js), or the day's cards in Build
+  // (setups-board.js); the row of dayparts and an open sheet keep their place.
+  const was = svBefore();
   document.getElementById('allDayparts').innerHTML = renderSetupsBoard(dayName);
+  svAfter(was);
   renderRoster();
   // The daypart that opened by itself (the one on the clock) comes into
   // view under the strip, once, when it sits below the fold.

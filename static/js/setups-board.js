@@ -677,6 +677,7 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
 
 function suSheetHtml(section, date, dp, dpIndex, m){
   if(!suSheet) return '';
+  if(/^sv/.test(suSheet.kind)) return svSheetHtml(section, date, dpIndex);   // setups-view.js
   if(suSheet.kind === 'person') return suPersonSheetHtml(section, date, dp, dpIndex, m, suSheet.slot);
   if(suSheet.kind === 'row') return suRowSheetHtml(section, date, dp, m, suSheet.slot);
   if(suSheet.kind === 'note') return suNoteSheetHtml(section, date, dp, m, suSheet.slot);
@@ -694,6 +695,7 @@ function renderSetupsBoard(date){
   const section = currentPosSection;
   suNameMap = null;   // rebuilt from the current rosters on first use
   breakPlanReset();
+  if(svOn()) return svBoardHtml(section, date);   // the view for each role (setups-view.js); Build opens the cards below
   const {dp, dpIndex} = suCurrentDaypart(section, date);
   const m = suDaypartModel(section, date, dp, dpIndex);
   // Set up and Coach draw the same daypart cards and rows; Coach adds the

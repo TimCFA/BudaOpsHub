@@ -20,7 +20,7 @@ let nhRecent = null;   // {asOf, people: [{name, day}], recent: (the same), off:
 async function nhLoad(){
   const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
   const manager = typeof launchManager !== 'undefined' && launchManager;
-  const lead = manager || (!!id.name && id.role === 'lead');
+  const lead = manager || (!!id.name && (id.role === 'lead' || id.role === 'trainer'));   // a Trainer: names and days, no plan
   if(!lead){ if(nhRecent){ nhRecent = null; nhChanged(); } return; }
   try{
     const r = await fetch('/api/setups/newhires', {credentials: 'same-origin', cache: 'no-store'});

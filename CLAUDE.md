@@ -777,6 +777,51 @@ only ("Home on one screen on a tablet" in theme-cfa.css). Tests:
 `tests/test_tablet_home.py`. A computer is as it was; an iPad upright
 (under 860px) is as it was.
 
+## Set Ups, the view for each role
+
+What Set Ups opens on (Tim, Dec 24 2026: "a beautiful, sharp, easy to read
+setup view, and then separately a really useful and easy to use setup build
+function"; "about 16 positions", all in sight at once; "some distinction to be
+had between a team lead view and a trainer view and a team member view"; he
+picked "Yes, build it" on the mock-ups; project files, `setups-elite/`).
+`static/js/setups-view.js` (prefix `sv`, loads after setup-rules.js),
+`static/css/setups-view.css`. It answers "Where am I assigned?" and "Who needs
+help?". One daypart a screen as zone cards in the same place for everyone, a
+number and a name a row, in three depths (`svRole`):
+
+- A Team Member: a navy card (their spot now, what is next, when they go home,
+  who is with them, a new hire's trainer, the last note on their spot), their
+  own zone ringed and their row in ink, the clean floor. No scores, nothing
+  red, nothing to tap but a note.
+- A Trainer: their trainee on the card, what is next under each name
+  (`svLine`), the change coming up and who could cover a spot. To read only.
+- Team Leads and up: the three lead names (daypart-leads.js), what is still to
+  place in red on each part of the day, and the fix beside it: Place, Cover,
+  Trade, Hand off, Someone else (the picker as it was), Note, Off the roster.
+- A device nobody signed in on: the leads and the clean floor.
+
+"1:00 change" at the foot (`svChange`) is who moves, comes on, goes home and
+still has no spot, each with one button (`svFixes`). Who could cover
+(`svCovers`): someone with no spot first, then people on spots that matter less
+(the positions' own order), by score there; never a new hire with a trainer,
+their trainer, or anyone on break or gone. Someone whose shift ended reads
+"left at 12:00", red for leaders. Every change is one step with Undo on the
+strip for eight seconds (`svEdit`, `svTakeBack`), which leaves alone what
+another phone changed since. A spot's short name (`svLabel`: "Bag 1", "Primary
+3") is on the screen only; the saved names never change.
+
+Build (Team Leads and up) opens the day's cards as they were (setups-board.js),
+where Fill, Coach, drag and drop and the rest still are; Done goes back. A
+phone or an iPad always opens on the view; a computer opens on Build for
+leaders and keeps the last pick (`cfaBudaSetupsOpen`). The week strip opens
+from the date on a phone. The builder he asked for with it (several dayparts
+side by side with checks, in Coach's place) is its own change.
+
+Trainers read `/api/setups/pea` and `/api/setups/newhires` for this (scores
+they already see on PEAs; names and day numbers, never a plan). The kitchen's
+side carries Spanish. Tests: `tests/test_setups_view.py` (the page's own
+scripts in node, `tests/setups_view_runner.js`).
+
 ## Who leads each part of the day
 
 The hub names the front's leads (Tim, Dec 24 2026: "Rules for who leads each
@@ -1611,7 +1656,8 @@ sessions only. A lead's phone asks `/api/setups/pea` for a cut-down copy
 leader's) and keeps it in memory only (`peaLead` in pea-ratings.js), never in
 `peaRatings`, so it can't be saved back or left on the phone. Anything Set Ups
 reads goes through `peaShown()` / `peaAliasesShown()`, not `peaRatings`
-directly. Tests: `tests/test_lead_pea.py`.
+directly. A Trainer's phone gets the same copy since Dec 24 2026 (who could
+cover a spot, above). Tests: `tests/test_lead_pea.py`.
 
 The saved ratings (`peaRatings`) always save whole, never change by change
 (`STATE_WHOLE_KEYS` in state-patch.js, `WHOLE_KEYS` in state_patch.py; Nov 24

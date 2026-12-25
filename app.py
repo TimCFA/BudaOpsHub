@@ -3296,9 +3296,11 @@ def setups_pea():
     """What Set Ups shows a Team Lead about the person they're placing (Tim,
     Nov 22 2026): the ratings cut down by pea_mine.lead_view (no raters, no
     leader's scores). Team Leads signed in with their own PIN, and up; the
-    saved 'pea' section itself still goes to manager sessions only."""
-    if not _lead_or_up():
-        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    saved 'pea' section itself still goes to manager sessions only. Trainers
+    too since Dec 24 2026: who could cover a spot, on the view for each role
+    (setups-view.js); they already read these scores on PEAs."""
+    if not _trainer_or_up():
+        return jsonify({'error': 'Trainers and up: sign in with your clock-in PIN.'}), 403
     resp = jsonify(pea_mine.lead_view((_read_sections() or {}).get('pea')))
     resp.headers['Cache-Control'] = 'no-store'
     return resp
@@ -3576,9 +3578,11 @@ def setups_new_hires():
     training: Day 1 their first shift, the first 60 days (Tim, Dec 17 2026:
     one window everywhere; it was 30 from the hire date), and `off`, the
     names marked not in training, so the roster's tag doesn't bring them
-    back. `recent` is the same list, for Home's "new hires on today" line."""
-    if not _lead_or_up():
-        return jsonify({'error': 'Team Leads and up: sign in with your clock-in PIN.'}), 403
+    back. `recent` is the same list, for Home's "new hires on today" line. A
+    Trainer gets the names and day numbers alone (their trainee's day on Set
+    Ups, Dec 24 2026), never anyone's plan."""
+    if not _trainer_or_up():
+        return jsonify({'error': 'Trainers and up: sign in with your clock-in PIN.'}), 403
     today = _turnover_today()
     try:
         got = _training_now(today)
@@ -3587,7 +3591,8 @@ def setups_new_hires():
         return jsonify({'error': 'Not read, try again.'}), 503
     resp = jsonify({'today': today, 'people': got['people'], 'days': NEW_HIRE_HOME_DAYS,
                     'recent': got['people'], 'recentDays': NEW_HIRE_HOME_DAYS,
-                    'off': got['off'], 'plan': got['plan'], 'firstWeeks': got.get('firstWeeks') or []})
+                    'off': got['off'], 'plan': got['plan'] if _lead_or_up() else [],
+                    'firstWeeks': (got.get('firstWeeks') or []) if _lead_or_up() else []})
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

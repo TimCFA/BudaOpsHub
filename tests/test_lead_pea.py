@@ -1,7 +1,9 @@
 """A Team Lead sees the score of the person they're placing in Set Ups (Tim,
 Nov 22 2026). The ratings are private, so a lead's phone gets a cut-down
 copy from /api/setups/pea (pea_mine.lead_view): no raters, no leader's
-scores, held in memory only and never in the saved 'pea' section.
+scores, held in memory only and never in the saved 'pea' section. A
+Trainer's phone gets the same copy since Dec 24 2026: who could cover a spot
+(setups-view.js).
 
 Names are made up.
 """
@@ -100,18 +102,19 @@ class Route(unittest.TestCase):
             s.clear()
             s.update(sess)
 
-    def test_team_leads_and_up_only(self):
-        for sess in ({}, {'user': {'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}}, {'user': {'name': 'Ben Cole', 'role': 'trainer', 'via': 'pin'}},
+    def test_trainers_and_up_only(self):
+        for sess in ({}, {'user': {'name': 'Ana Ruiz', 'role': 'member', 'via': 'pin'}},
                      {'device': {'id': 'd1', 'name': 'Counter tablet'}}):
             self.as_(**sess)
             r = self.c.get('/api/setups/pea')
             self.assertEqual(r.status_code, 403, sess)
             self.assertNotIn('Ana Ruiz', r.get_data(as_text=True))
-        self.as_(user={'name': 'Lee Park', 'role': 'lead', 'via': 'pin'})
-        r = self.c.get('/api/setups/pea')
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.headers['Cache-Control'], 'no-store')
-        self.assertEqual(sorted(r.get_json()['peaRatings']['names']), ['Ana Ruiz', 'Ben Cole'])
+        for name, role in (('Lee Park', 'lead'), ('Ben Cole', 'trainer')):
+            self.as_(user={'name': name, 'role': role, 'via': 'pin'})
+            r = self.c.get('/api/setups/pea')
+            self.assertEqual(r.status_code, 200, role)
+            self.assertEqual(r.headers['Cache-Control'], 'no-store')
+            self.assertEqual(sorted(r.get_json()['peaRatings']['names']), ['Ana Ruiz', 'Ben Cole'])
         self.as_(manager=True)
         self.assertEqual(self.c.get('/api/setups/pea').status_code, 200)
 

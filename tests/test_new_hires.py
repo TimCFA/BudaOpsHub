@@ -104,7 +104,7 @@ class Endpoint(unittest.TestCase):
         for nothing in (None, {}, 'x'):
             self.assertEqual(appmod.new_hire_days(nothing, '2026-12-01'), [])
 
-    def test_team_leads_and_up_only(self):
+    def test_trainers_and_up_only(self):
         client = appmod.app.test_client()
         self.assertEqual(client.get('/api/setups/newhires').status_code, 403)
         with client.session_transaction() as s:
@@ -125,6 +125,17 @@ class Endpoint(unittest.TestCase):
         text = json.dumps(body)
         for private in ('2026-11-26', '2009-02-02', 'private', 'Eli Gray'):
             self.assertNotIn(private, text)
+        # A Trainer (Dec 24 2026: their trainee's day on Set Ups' view) has the names and days, never a plan.
+        got = {'people': [{'name': 'Cam Diaz', 'day': 1}], 'off': [], 'plan': [{'name': 'Cam Diaz', 'weeks': ['OMD']}], 'firstWeeks': [{'name': 'Cam Diaz'}]}
+        seen = {}
+        for role in ('trainer', 'lead'):
+            with client.session_transaction() as s:
+                s['user'] = {'name': 'Lee Park', 'role': role}
+            with mock.patch.object(appmod, '_training_now', return_value=got):
+                seen[role] = client.get('/api/setups/newhires').get_json()
+        self.assertEqual(seen['trainer']['people'], got['people'])
+        self.assertEqual((seen['trainer']['plan'], seen['trainer']['firstWeeks']), ([], []))
+        self.assertEqual((seen['lead']['plan'], seen['lead']['firstWeeks']), (got['plan'], got['firstWeeks']))
 
 
 if __name__ == '__main__':

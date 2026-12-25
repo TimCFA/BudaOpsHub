@@ -36,6 +36,7 @@ function suUpdatedStamp(ts){
 }
 
 function suStatusHtml(dateISO){
+  if(svOn()) return svStatusHtml(dateISO);     // the view for each role (setups-view.js)
   const btn = (mode, label) => `<button type="button" class="su-mode-btn ${suMode === mode ? 'active' : ''}" aria-pressed="${suMode === mode}" data-su-mode="${mode}">${label}${esLine(label)}</button>`;
   const stamp = suUpdatedStamp(lastUpdated[dateISO]);
   const note = suRefresh.busy ? `Checking${esHtml('Checking')}`
@@ -44,7 +45,8 @@ function suStatusHtml(dateISO){
   return `<span class="su-status-date">${escapeHtml(suShortDate(dateISO))}</span>
     <span class="su-status-upd" role="status"${stamp ? ` title="Updated ${escapeHtml(formatLastUpdated(lastUpdated[dateISO]))}"` : ''}>${note}</span>
     <button type="button" class="su-status-refresh su-refresh-btn ${suRefresh.busy ? 'is-busy' : ''}" data-su-refresh="1" aria-label="Refresh the set up" title="Refresh" ${suRefresh.busy ? 'disabled' : ''}>${SU_ICON_REFRESH}</button>
-    <div class="su-mode" role="group" aria-label="View">${btn('sheet', 'Set up')}${btn('coach', 'Coach')}</div>`;
+    <div class="su-mode" role="group" aria-label="View">${btn('sheet', 'Set up')}${btn('coach', 'Coach')}</div>
+    <button type="button" class="sv-build" data-sv-done="1">Done${esLine('Done')}</button>`;
 }
 
 // The set up's spots for one day, to count what a refresh changed.
@@ -95,6 +97,7 @@ function suNotHereYet(section, date, dp, timing, names){
 setInterval(() => {
   const view = document.getElementById('positionsView');
   if(!view || !view.classList.contains('active') || suDrag || (typeof stateDialogOpen === 'function' && stateDialogOpen())) return;
+  svTick();
   const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
   if([...document.querySelectorAll('#allDayparts [data-su-arrives]')].some(el => +el.dataset.suArrives <= mins)){ renderAllDayparts(); return; }
   // A new daypart on the clock: today's cards move round so it comes first (setups-board.js).
