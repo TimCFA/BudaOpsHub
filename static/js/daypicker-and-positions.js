@@ -909,13 +909,10 @@ async function breakTick(){
     }
     el.textContent = breakClockText(remaining);
   });
-  if(expired){
-    await saveState();
-    renderRoster();
-    showToast('Break time is up');
-  }
+  if(expired) await breakSave('Break time is up');
 }
 
+let breakTapped = {name: '', at: 0};
 document.getElementById('rosterPanel').addEventListener('click', e=>{
   const view = e.target.closest('[data-roster-view]');
   if(view){
@@ -923,6 +920,14 @@ document.getElementById('rosterPanel').addEventListener('click', e=>{
     try{ localStorage.setItem(ROSTER_VIEW_KEY, rosterView); }catch(err){}
     renderRoster();
     return;
+  }
+  // The next button now lands under the finger at once, so the second tap of
+  // a quick double doesn't press it (Start, then Done).
+  const tapped = e.target.closest('[data-break-start],[data-break-done],[data-break-undo]');
+  if(tapped){
+    const name = tapped.dataset.breakStart || tapped.dataset.breakDone || tapped.dataset.breakUndo;
+    if(name === breakTapped.name && Date.now() - breakTapped.at < 600) return;
+    breakTapped = {name, at: Date.now()};
   }
   const start = e.target.closest('[data-break-start]');
   if(start) return toggleBreak(start.dataset.breakStart);
@@ -1157,28 +1162,37 @@ document.getElementById('btnConfirmAddTM').addEventListener('click', async ()=>{
   showToast(`${name} added to ${formatVerboseDate(dayName)}'s roster`);
 });
 
-window.toggleBreak = async function(name){
+// A break's tap shows at once and saves behind it (Tim, Dec 24 2026: "they
+// both lag quite a bit"; it waited for the server's answer before drawing). A
+// save that fails keeps the change and tries again (saveState). If the answer
+// brought someone else's change, the page is drawn again with it.
+const breakData = () => JSON.stringify([breakCountdowns, completedBreaks, posAssignments, fohRoster, bohRoster]);
+async function breakSave(said){
+  const saving = saveState();      // first: a change this sign-in can't make is put back before the draw
+  renderRoster();
+  if(said) showToast(said);
+  const drawn = breakData();
+  await saving;
+  if(breakData() !== drawn) stateRerender();
+}
+
+window.toggleBreak = function(name){
   const key = breakKeyFor(name);
   if(breakCountdowns[key]) delete breakCountdowns[key];
   else breakCountdowns[key] = serverNow() + BREAK_LEN * 60 * 1000;
-  await saveState();
-  renderRoster();
+  return breakSave();
 };
 
-window.completeBreakNow = async function(name){
+window.completeBreakNow = function(name){
   const key = breakKeyFor(name);
   delete breakCountdowns[key];
   completedBreaks[key] = true;
-  await saveState();
-  renderRoster();
-  showToast('Break marked done');
+  return breakSave('Break marked done');
 };
 
-window.undoBreakComplete = async function(name){
+window.undoBreakComplete = function(name){
   delete completedBreaks[breakKeyFor(name)];
-  await saveState();
-  renderRoster();
-  showToast('Break status reset');
+  return breakSave('Break status reset');
 };
 
 // KNOW THE NUMBERS

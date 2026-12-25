@@ -72,6 +72,29 @@ class BreaksTest(unittest.TestCase):
         # A reply without the server's time leaves the offset alone.
         self.assertEqual(self.data['kept'], 91000)
 
+    def test_a_tap_shows_before_the_save_answers(self):
+        """Tim, Dec 24 2026: "they both lag quite a bit"."""
+        with open(os.path.join(ROOT, 'static', 'js', 'daypicker-and-positions.js'), encoding='utf-8') as f:
+            page = f.read()
+        script = page[page.index('const breakData = '):page.index('// KNOW THE NUMBERS')] + r"""
+          (async () => {
+            const out = {};
+            toggleBreak('Ana'); out.start = [...log]; log.length = 0;
+            answer(); await 0; await 0; await 0; out.quiet = [...log];
+            completeBreakNow('Ana'); out.done = [...log]; log.length = 0;
+            posAssignments = {other: 'Bo'}; answer(); await 0; await 0; await 0; out.news = [...log];
+            process.stdout.write(JSON.stringify(out));
+          })();"""
+        setup = r"""
+          const window = globalThis, log = []; let answer;
+          let breakCountdowns = {}, completedBreaks = {}, posAssignments = {}, fohRoster = {}, bohRoster = {};
+          const BREAK_LEN = 30, serverNow = () => 0, breakKeyFor = n => n;
+          const saveState = () => { log.push('save'); return new Promise(r => { answer = r; }); };
+          const renderRoster = () => log.push('draw'), showToast = m => log.push(m), stateRerender = () => log.push('redraw');
+        """
+        out = json.loads(subprocess.run([NODE, '-e', setup + script], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {'start': ['save', 'draw'], 'quiet': [], 'done': ['save', 'draw', 'Break marked done'], 'news': ['redraw']})
+
 
 if __name__ == '__main__':
     unittest.main()
