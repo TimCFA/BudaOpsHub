@@ -177,6 +177,8 @@ function fillEmptySlots(section, date, dp, dpIndex){
     const run = outsideFor(who, slot);
     if(run && run.minutes > SU_OUTSIDE_LIMIT_MIN) s -= 3;
     else if(run && run.touching.length) s -= 1.2;
+    // One position for over three hours: rotate (setups-build.js).
+    if(typeof bdRunWith === 'function' && bdRunWith(section, date, who.name, dpIndex, slot, who.t.from, who.partner ? who.partner.at : who.t.to) > BD_LIMIT_MIN) s -= 1.5;
     return s;
   };
   // Past 3.5 hours outside is off the table unless nobody else can go.
@@ -218,19 +220,10 @@ function fillEmptySlots(section, date, dp, dpIndex){
   // 1. Lead Captain
   let leadWho = null;
   if(section === 'foh'){
-    // Fill picks a Lead Captain only for someone allowed to choose one (setup-leaders.js).
-    if(!currentLead && !suCanChooseLead()){
-      notes.push('A Team Lead chooses the Lead Captain.');
-    } else if(!currentLead){
-      const options = leadCaptainOptions(date, dp, dpIndex).options.filter(o => pool.some(p => p.name === o.name));
-      const whole = options.filter(o => { const who = pool.find(p => p.name === o.name); return who.t.arrives === null && who.t.leaves === null; });
-      const top = (whole.length ? whole : options)[0];
-      if(top){
-        leadWho = pool.find(p => p.name === top.name);
-        take(leadWho, SU_LEAD_CAPTAIN, top.ledToday.length ? `already leading ${top.ledToday.join(', ')} today` : top.since === null ? 'hasn’t been Lead Captain yet' : `last led ${top.since} day${top.since === 1 ? '' : 's'} ago`, true);
-      } else if(timing.people.some(p => suLeaderRole(section, date, p.name, strength) === 'Team Lead')){
-        notes.push('Every Team Lead on shift is already placed. Set a Lead Captain from the Lead line.');
-      }
+    // The server names the Lead Captain (daypart_leads.py); Fill only finds
+    // them a spot to work.
+    if(!currentLead){
+      notes.push('Nobody leads this daypart yet. Swap someone in from the names on top.');
     } else if(!suLeadWorkingSlot(date, dp)){
       const p = timing.people.find(x => lo(x.name) === lo(currentLead));
       if(p) leadWho = person(p);

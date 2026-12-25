@@ -31,7 +31,7 @@ class DragAim(unittest.TestCase):
         self.assertIn('if(!hit) hit = suDragTileAt(d.x, d.y);', target)
         self.assertIn("return hit === 'source' ? null : hit;", target)                     # back on its own spot: nothing moves
         self.assertNotIn('getBoundingClientRect', target)                                  # never by where the floating name is
-        self.assertIn("if(tile.dataset.suTile === suDrag.slot) return 'source';", self.js)
+        self.assertIn("return tile.dataset.suTile === suDrag.slot ? 'source' : tile;", self.js)
         self.assertIn("from.closest('.su-sheet-list')", self.js)                            # rows only; tiles by the fingertip
 
     def test_the_name_moves_with_the_finger_on_its_row(self):

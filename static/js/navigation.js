@@ -92,7 +92,7 @@ function activateView(view){
   if(opened) hubFreshSearch(view);
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   document.getElementById(view+'View').classList.add('active');
-  if(view === 'positions') renderPositionsTab();
+  if(view === 'positions'){ if(opened) svArrive(); renderPositionsTab(); }   // setups-view.js: a phone opens on the view
   if(view === 'schedule') renderTeamSchedule();
   if(view === 'wastelog'){ renderGrid(); renderTape(); if(typeof syLoadToday === 'function'){ syWasteLine(); syLoadToday(opened); } }
   if(view === 'zonereset'){ if(opened && typeof zrArrive === 'function') zrArrive(); renderZoneResetView(); renderWalkthroughsPage(); }   // zone-page.js: the cards rise in when the tab opens

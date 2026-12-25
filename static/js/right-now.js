@@ -2021,9 +2021,10 @@ function rnOpenSetups(side, date, dpName){
   if(dpName){
     suSelectedDaypart[side] = dpName;
     suOpenCards[side].add(dpName);
+    svTouched(side);                    // the view stays on it (setups-view.js)
     renderAllDayparts();
     const card = [...document.querySelectorAll('#allDayparts [data-su-card]')].find(c => c.dataset.suCard === dpName);
-    if(card) card.scrollIntoView({block: 'start'});
+    if(card) card.scrollIntoView({block: 'start'}); else window.scrollTo({top: 0});
   } else {
     window.scrollTo({top: 0});
   }

@@ -63,6 +63,7 @@ function acApplyStatus(d){
   const sched = document.getElementById('scheduleView');
   if(sched && sched.classList.contains('active') && typeof renderTeamSchedule === 'function' && !(document.activeElement && document.activeElement.id === 'tsSearch')) renderTeamSchedule();
   if(typeof scSyncVisibility === 'function') scSyncVisibility();   // Safe Count: not for Team Members or Trainers
+  svWhoKnown();                                                    // Set Ups, drawn before this, is their own view of it (setups-view.js)
   if(typeof peaLeadLoad === 'function') peaLeadLoad();   // a Team Lead's scores for Set Ups (pea-ratings.js)
   if(typeof nhLoad === 'function') nhLoad();             // who's new, for Set Ups (new-hires.js)
   // Who has left, for every list that offers people (state-and-utils.js teamHasLeft).
@@ -106,6 +107,7 @@ async function acSignedIn(result, stay){
   // 2026: Settings showed only Launch mode and Full Backup until a reload).
   if(typeof siRender === 'function') siRender();
   if(typeof scSyncVisibility === 'function') scSyncVisibility();   // Safe Count: not for Team Members or Trainers
+  svWhoKnown();                                                    // Set Ups, drawn before this, is their own view of it (setups-view.js)
   if(typeof peaLeadLoad === 'function') peaLeadLoad();   // a Team Lead's scores for Set Ups (pea-ratings.js)
   if(typeof nhLoad === 'function') nhLoad();             // who's new, for Set Ups (new-hires.js)
 }

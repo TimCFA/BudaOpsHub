@@ -480,8 +480,8 @@ class DeployOverlapTest(unittest.TestCase):
 
 
 class LeadCaptainTest(unittest.TestCase):
-    """Only Team Leads and directors choose the Lead Captain (Tim, Oct 25
-    2026). Anyone else's save goes through without it."""
+    """The server names the Lead Captain (Tim, Dec 24 2026; daypart_leads.py):
+    a page's save goes through without it, whoever sends it."""
 
     K = 'foh||2026-10-26||Lunch (10:30-1:00)||'
 
@@ -532,11 +532,17 @@ class LeadCaptainTest(unittest.TestCase):
         self.save(self.client('member'), [{'o': 'set', 'p': ['completedBreaks', 'foh||2026-10-26||Blake Test'], 'v': True}])
         self.assertTrue(section('setups')['completedBreaks']['foh||2026-10-26||Blake Test'])
 
-    def test_a_team_lead_and_a_director_can(self):
-        self.save(self.client('lead'), [{'o': 'set', 'p': ['posAssignments', self.K + 'Lead Captain'], 'v': 'Finley Lead'}])
-        self.assertEqual(self.pa()[self.K + 'Lead Captain'], 'Finley Lead')
-        self.save(self.client('director', manager=True), [{'o': 'del', 'p': ['posAssignments', self.K + 'Lead Captain']}])
-        self.assertNotIn(self.K + 'Lead Captain', self.pa())
+    def test_a_leads_save_goes_through_without_it(self):
+        """A Team Lead or a director changes it with a swap (/api/leads/swap),
+        so it is always kept with who and when; the rest of the save counts."""
+        for i, who in enumerate((self.client('lead'), self.client('director', manager=True))):
+            spot = self.K + f'Drinks {i + 1}'
+            reply = self.save(who, [{'o': 'set', 'p': ['posAssignments', self.K + 'Lead Captain'], 'v': 'Finley Lead'},
+                                    {'o': 'set', 'p': ['posAssignments', spot], 'v': 'Devon Test'}])
+            self.assertTrue(reply['success'])
+            self.assertEqual(self.pa()[self.K + 'Lead Captain'], 'Avery Lead')
+            self.assertEqual(self.pa()[spot], 'Devon Test')
+            self.assertIn('setups', reply['sections'])                              # the page shows who really leads
 
 
 class SafeCountTest(unittest.TestCase):

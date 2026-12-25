@@ -49,7 +49,8 @@ const PEA_SLOT_RULES = [
 
 let peaRatings = emptyPeaRatings();
 // A Team Lead's copy for Set Ups (Tim, Nov 22 2026): the score of the person
-// they're placing. The ratings are private, so a lead's phone never gets the
+// they're placing (Trainers too since Dec 24 2026: who could cover a spot,
+// setups-view.js). The ratings are private, so a lead's phone never gets the
 // saved section: the server hands it a copy without raters or leaders'
 // scores (/api/setups/pea, pea_mine.py lead_view), kept here in memory only
 // and never in peaRatings, so it can't be saved back or left on the phone.
@@ -62,7 +63,7 @@ function peaShown(){ return peaOverride ? peaOverride.ratings : peaLead && !peaR
 function peaAliasesShown(){ return peaOverride ? peaOverride.aliases : peaLead && !peaRatings.rows.length ? peaLead.aliases : peaNameAliases; }
 async function peaLeadLoad(){
   const id = typeof siIdentity !== 'undefined' ? siIdentity : {};
-  const lead = !!id.name && id.role === 'lead' && !(typeof launchManager !== 'undefined' && launchManager);
+  const lead = !!id.name && (id.role === 'lead' || id.role === 'trainer') && !(typeof launchManager !== 'undefined' && launchManager);
   if(!lead){ if(peaLead){ peaLead = null; peaLeadChanged(); } return; }
   try{
     const r = await fetch('/api/setups/pea', {credentials: 'same-origin', cache: 'no-store'});

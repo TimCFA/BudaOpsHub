@@ -46,7 +46,7 @@ def by_slot(r):
 class FillRules(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.morning = run({'now': '2026-11-30T09:00:00', 'dp': LUNCH, 'people': CREW})[0]
+        cls.morning = run({'now': '2026-11-30T09:00:00', 'dp': LUNCH, 'people': CREW, 'placed': {'Lead Captain': 'Tara Lead'}})[0]
 
     def test_a_captain_spot_never_passes_to_a_team_member(self):
         """A Team Lead leaving at noon used to captain iPOS and hand it to a
@@ -66,6 +66,13 @@ class FillRules(unittest.TestCase):
             if 'moved up' in x['why']:
                 self.assertNotIn(x['name'], ('Tara Lead', 'Tess Trainer', 'Troy Trainer'))
         self.assertTrue(any('because the Lead Captain works FC Bagger' in n for n in self.morning['notes']))
+
+    def test_fill_never_picks_the_lead_captain(self):
+        """The server names who leads (daypart_leads.py); Fill says so when
+        nobody does and never proposes one."""
+        r = run({'now': '2026-11-30T09:00:00', 'dp': LUNCH, 'people': CREW})[0]
+        self.assertNotIn('Lead Captain', by_slot(r))
+        self.assertTrue(any(n.startswith('Nobody leads this daypart yet.') for n in r['notes']))
 
     def test_a_call_ins_spot_is_refilled(self):
         crew = CREW[:4] + CREW[4:9]

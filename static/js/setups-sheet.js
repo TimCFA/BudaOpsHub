@@ -36,6 +36,8 @@ function suUpdatedStamp(ts){
 }
 
 function suStatusHtml(dateISO){
+  if(svOn()) return svStatusHtml(dateISO);     // the view for each role (setups-view.js)
+  if(bdShown()) return bdStatusHtml(dateISO);  // Build (setups-build.js)
   const btn = (mode, label) => `<button type="button" class="su-mode-btn ${suMode === mode ? 'active' : ''}" aria-pressed="${suMode === mode}" data-su-mode="${mode}">${label}${esLine(label)}</button>`;
   const stamp = suUpdatedStamp(lastUpdated[dateISO]);
   const note = suRefresh.busy ? `Checking${esHtml('Checking')}`
@@ -44,7 +46,8 @@ function suStatusHtml(dateISO){
   return `<span class="su-status-date">${escapeHtml(suShortDate(dateISO))}</span>
     <span class="su-status-upd" role="status"${stamp ? ` title="Updated ${escapeHtml(formatLastUpdated(lastUpdated[dateISO]))}"` : ''}>${note}</span>
     <button type="button" class="su-status-refresh su-refresh-btn ${suRefresh.busy ? 'is-busy' : ''}" data-su-refresh="1" aria-label="Refresh the set up" title="Refresh" ${suRefresh.busy ? 'disabled' : ''}>${SU_ICON_REFRESH}</button>
-    <div class="su-mode" role="group" aria-label="View">${btn('sheet', 'Set up')}${btn('coach', 'Coach')}</div>`;
+    <div class="su-mode" role="group" aria-label="View">${btn('sheet', 'Set up')}${btn('coach', 'Coach')}</div>
+    <button type="button" class="sv-build" data-sv-done="1">Done${esLine('Done')}</button>`;
 }
 
 // The set up's spots for one day, to count what a refresh changed.
@@ -95,6 +98,7 @@ function suNotHereYet(section, date, dp, timing, names){
 setInterval(() => {
   const view = document.getElementById('positionsView');
   if(!view || !view.classList.contains('active') || suDrag || (typeof stateDialogOpen === 'function' && stateDialogOpen())) return;
+  svTick();
   const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
   if([...document.querySelectorAll('#allDayparts [data-su-arrives]')].some(el => +el.dataset.suArrives <= mins)){ renderAllDayparts(); return; }
   // A new daypart on the clock: today's cards move round so it comes first (setups-board.js).
@@ -185,6 +189,8 @@ function suSheetViewHtml(section, date, dp, dpIndex, m){
   // A name picked in the tray (setups-board.js suTrayHtml): open spots light
   // up as places to put them.
   const pick = typeof suTrayPick !== 'undefined' && suTrayPick && suTrayPick.key === m.key ? suDisplayName(suTrayPick.name) : null;
+  // The spot the daypart's lead works says so (daypart-leads.js).
+  const lead = section === 'foh' ? String(posAssignments[m.key + '||' + SU_LEAD_CAPTAIN] || '').trim().toLowerCase() : '';
   const rows = shown.map(x => {
     const notes = posNotesFor(m.key + '||' + x.slot);
     const target = pick && !x.names.length;
@@ -192,7 +198,7 @@ function suSheetViewHtml(section, date, dp, dpIndex, m){
           <div class="su-rowwrap ${notes.length ? 'has-notes' : ''} ${x.coming ? 'is-coming' : ''} ${x.unsched && !x.off ? 'is-unsched' : ''}">
           <button type="button" class="su-row su-z-${suZoneKeyOf(section, x.slot)} ${x.needed ? 'is-needed' : ''} ${!x.names.length ? 'is-open' : ''} ${target ? 'is-target' : ''} ${x.coming ? 'is-coming' : ''} ${x.off ? 'is-off' : ''}" data-su-tile="${escapeHtml(x.slot)}" ${x.coming ? `data-su-arrives="${x.coming}"` : ''} aria-label="${escapeHtml(target ? `Put ${pick} in ${x.slot}` : `#${x.rank} ${x.slot}: ${x.names.length ? x.names.join(' then ') : x.needed ? 'needed' : 'open'}${x.coming ? `, not here yet, arrives ${suClock(x.coming)}` : ''}`)}">
             <span class="su-row-slot"><span class="su-row-rank">${x.rank}</span><span class="su-row-slotname">${escapeHtml(x.slot)}${esSpan(esPlace(x.slot), true)}</span></span>
-            <span class="su-row-name">${target ? `<span class="su-row-put">Put ${escapeHtml(pick)} here${esLine('Put NAME here', pick)}</span>` : suSheetNameHtml(x, rowBreak(x))}${x.off && !target ? `<span class="su-off-tag">Off today${esLine('Off today')}</span>` : ''}${!x.off && !target ? suUnschedTagHtml(x) : ''}</span>
+            <span class="su-row-name">${target ? `<span class="su-row-put">Put ${escapeHtml(pick)} here${esLine('Put NAME here', pick)}</span>` : suSheetNameHtml(x, rowBreak(x))}${x.off && !target ? `<span class="su-off-tag">Off today${esLine('Off today')}</span>` : ''}${!x.off && !target ? suUnschedTagHtml(x) : ''}${lead && !target && x.names.some(n => n.trim().toLowerCase() === lead) ? '<span class="dl-chip">Leading</span>' : ''}</span>
           </button>
           <button type="button" class="su-row-notebtn ${notes.length ? 'has' : ''}" data-su-note="${escapeHtml(x.slot)}" aria-label="${escapeHtml(`${notes.length ? `Read ${notes.length} note${notes.length === 1 ? '' : 's'} on` : 'Add a note to'} ${x.slot}`)}" title="${notes.length ? `${notes.length} note${notes.length === 1 ? '' : 's'}` : 'Add a note'}">${notes.length ? SU_ICON_NOTE_MARK + (notes.length > 1 ? `<span class="su-row-notecount">${notes.length}</span>` : '') : SU_ICON_PENCIL}</button>
           </div>`;

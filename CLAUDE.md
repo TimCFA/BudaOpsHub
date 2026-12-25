@@ -777,6 +777,143 @@ only ("Home on one screen on a tablet" in theme-cfa.css). Tests:
 `tests/test_tablet_home.py`. A computer is as it was; an iPad upright
 (under 860px) is as it was.
 
+## Set Ups, the view for each role
+
+What Set Ups opens on (Tim, Dec 24 2026: "a beautiful, sharp, easy to read
+setup view, and then separately a really useful and easy to use setup build
+function"; "about 16 positions", all in sight at once; "some distinction to be
+had between a team lead view and a trainer view and a team member view"; he
+picked "Yes, build it" on the mock-ups; project files, `setups-elite/`).
+`static/js/setups-view.js` (prefix `sv`, loads after setup-rules.js),
+`static/css/setups-view.css`. It answers "Where am I assigned?" and "Who needs
+help?". One daypart a screen, its zones in the same place for everyone, in
+three depths (`svRole`).
+
+The look (Tim, Dec 25 2026: "View looks almost too simplified. My fear is
+losing details that currently exist"; strong zone colors were "Don't love the
+colors", and of four palettes he picked C, "Soft"; project files,
+`setups-elite/round-4/`): each zone keeps its own color turned down to a pastel
+with a dark ink of the same hue (`--zone-<z>-soft`, `-ink`, `-tick` in
+theme-cfa.css and dark.css, read through the zone's class as `--zs`, `--zi`,
+`--zt`). Only a zone wears one; red and amber stay for what needs someone and
+who isn't in yet. The parts of the day are their names in the slab, the open
+one in ink. A leader's row (`svRowHtml`) is the spot on its zone's color, the
+person's PEA dot and name, how they stand (`svStands`: in at 11:00, the row
+amber until they are; leaves 1:30; a hand-off with its time; on a break and
+back when; off today; not scheduled; left at 12:00, red), then what stands with
+them (their trainee and Day N, Pair, Plan, Lead, a note, a break to come), and
+where they go at the next change (`svGoes`: the next spot with its zone's tick,
+No spot in red, Home, Stays). The marks are in the order they matter and one
+that doesn't fit is left to the sheet, never cut. A detail Set Ups already
+says is never dropped from a row for tidiness. On a phone the line over the
+floor says who leads and how long is left (a tap opens the lead's sheet; the
+three names wait for a bigger screen), and sixteen rows share the height
+between it and the bar (`--sv-h`), so they are under 44px there.
+
+
+- A Team Member: a card in their zone's color (their spot now, what is next,
+  when they go home, who is with them, a new hire's trainer, the last note on
+  their spot), their own zone ringed and their tile in ink, the clean floor: a
+  band a zone, a name a tile (who isn't in yet, on a break or left said
+  quietly). No scores, nothing red, nothing to tap but a note.
+- A Trainer: their trainee on the card, the leaders' rows, the change coming up
+  and who could cover a spot. To read only, nothing in red.
+- Team Leads and up: who leads (daypart-leads.js), what is still to place in
+  red on each part of the day, who could take an open spot on its own row, and
+  the fix on the sheet: Place, Cover, Trade, Hand off, Someone else (the picker
+  as it was), Note, Off the roster.
+- A device nobody signed in on: the leads and the clean floor.
+
+"1:00 change" at the foot (`svChange`) is who moves, comes on, goes home and
+still has no spot, each with one button (`svFixes`). Who could cover
+(`svCovers`): someone with no spot first, then people on spots that matter less
+(the positions' own order), by score there; never a new hire with a trainer,
+their trainer, or anyone on break or gone. Someone whose shift ended reads
+"Left at 12:00", red for leaders. Every change is one step with Undo on the
+strip for eight seconds (`svEdit`, `svTakeBack`), which leaves alone what
+another phone changed since. A spot's short name (`svLabel`: "Bag 1", "Primary
+3") is on the screen only; the saved names never change.
+
+Build (Team Leads and up) is the other half (Tim, the same day: "a really
+useful and easy to use setup build function", several parts of the day at once,
+"more flags warning about things like a team member being in the same position
+for longer than 3 hours, or P suggestions"). `static/js/setups-build.js`
+(prefix `bd`, after setups-view.js), `static/css/setups-build.css`. It took the
+day's cards' and Coach's place (`SU_BUILD_CARDS` true brings them back; their
+code stays in setups-board.js). A spot a row, a part of the day a column: a
+phone has the screen to itself (no header, no bar), three columns at a time and
+16 rows, a swipe for the rest; a computer has the whole day with the checks
+beside it, the parts already over narrower. A zone is one block down the side
+in its own soft color; who leads each part is under its name. Amber with its
+hours is one position too long, red is open. A name tapped, then another in the same column,
+trades them; drag and drop does the same; a tap on a part's name opens who
+leads it. Done goes back to the view. A phone or an iPad always opens on the
+view; a computer opens on Build for leaders and keeps the last pick
+(`cfaBudaSetupsOpen`). The week strip opens from the date on a phone.
+
+The checks (`bdChecks`, from now to close): a phone and an iPad have three
+counts at the foot (To place, Too long, PEA ideas) and a tap goes through that
+kind one at a time; a computer has the next one's card beside the day and the
+rest listed under it. The change is shown in its place in ink before anyone
+says yes (`bdAsFixed`), Leave it goes to the next, and each has the one button
+that fixes it and Undo:
+Needs someone (red; `svFixes`: a captain's spot is kept for a leader, moving
+one over and someone with no spot into theirs when that works), Too long in one
+position (amber; over three hours in one position, over three and a half
+outside; in the kitchen, where Lunch alone is three and a half hours, only from
+two parts of the day in a row; never a new hire on the position they are
+learning, nor whoever leads the part, who works a spot they step away from),
+and PEA suggestions (blue; someone half a point stronger on another's spot, or
+a last PEA there over 30 days ago, which "Got it" puts away for the day on that
+device). Fill (Team Leads too) fills every open spot from now to close, keeps
+people under three hours in one position where it can, trades among the people
+it placed itself when it can't (`bdSmooth`), and never moves anyone a leader
+placed. The three hours, the kitchen's rule and what counts as stronger are the
+build's picks until Tim changes them.
+
+Trainers read `/api/setups/pea` and `/api/setups/newhires` for this (scores
+they already see on PEAs; names and day numbers, never a plan). The kitchen's
+side carries Spanish. Tests: `tests/test_setups_view.py`,
+`tests/test_setups_build.py` (the page's own scripts in node,
+`tests/setups_view_runner.js`).
+
+## Who leads each part of the day
+
+The hub names the front's leads (Tim, Dec 24 2026: "Rules for who leads each
+day part would be a good one to tackle"; of the mock-ups he picked A, "On top
+of Set Ups"; project files, `daypart-leads/`): `daypart_leads.py` (the rules
+and `/api/leads/week`, `swap`, `seen`), `static/js/daypart-leads.js` (prefix
+`dl`), `static/css/daypart-leads.css`. It answers "Who is leading?". Morning
+is Early Breakfast to Lunch, Afternoon Transition and Mid, Night Dinner and
+Close (`BLOCKS`). A Team Lead on for the whole part leads it, else whoever is
+on for most of it, handing over where shifts change; two or more, whoever
+leads no other part that day, then the smallest share of the parts they could
+have led in four weeks (`SHARE_DAYS`); a PEA score only breaks a tie (Tim:
+"Break ties only"). Named as the schedule comes in; someone off the schedule
+on the day moves the next one up. The rules' details are the build's, shown to
+Tim in the rules doc.
+
+Never say why someone was picked, on any screen (Tim: "I would say not to
+explain why someone is being picked").
+
+Three names sit on top of Set Ups (`dlRowHtml`), for everyone; a tap opens the
+part's sheet for Team Leads and up: who is on, Swap in, what happened.
+Directors and the manager PIN change a lead ahead, Team Leads on the day only
+(Tim: "director ahead team lead day of"); the server holds to it. A swap on
+the day by someone else is a row on each director's Needs you until their Got
+it (`dlNeedsYou`, `leads` on `/api/home/lines`; a row there may carry its own
+buttons, `acts`), as is a part of a day to come with nobody. "The week" opens
+the board: each part of each day, turns in four weeks, and assigned against
+who led, with who changed it, when and what happened (Tim: "keep track of
+assigned vs actual shift leadership"). Never on Home; no phone alert yet.
+
+Only the server writes a day's `Lead Captain` in `posAssignments`, today on: a
+page's own change to one is dropped (app.py `_lead_captain_ops`), and Fill
+never picks one. Timers, zones, the huddle and the rest read it where they
+always have (`dlLeadOf` on the page). Everything behind it is events under
+`leads/events/<id>`, never a saved-state section. The kitchen has no lead.
+English only. Tests: `tests/test_daypart_leads.py`.
+
 ## Edit Home
 
 Each person picks what shows on their own Home (Tim, Nov 25 2026, from the
@@ -1585,7 +1722,8 @@ sessions only. A lead's phone asks `/api/setups/pea` for a cut-down copy
 leader's) and keeps it in memory only (`peaLead` in pea-ratings.js), never in
 `peaRatings`, so it can't be saved back or left on the phone. Anything Set Ups
 reads goes through `peaShown()` / `peaAliasesShown()`, not `peaRatings`
-directly. Tests: `tests/test_lead_pea.py`.
+directly. A Trainer's phone gets the same copy since Dec 24 2026 (who could
+cover a spot, above). Tests: `tests/test_lead_pea.py`.
 
 The saved ratings (`peaRatings`) always save whole, never change by change
 (`STATE_WHOLE_KEYS` in state-patch.js, `WHOLE_KEYS` in state_patch.py; Nov 24

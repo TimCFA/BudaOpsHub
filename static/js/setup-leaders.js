@@ -86,37 +86,11 @@ function suZoneName(section, key){
 
 // ----- Lead Captain -----
 
-function leadCaptainOptions(date, dp, dpIndex){
-  const strength = peaStrengthByPerson();
-  const names = Object.keys(strength);
-  const dayType = suDayType('foh', date, dp);
-  const onShift = availableForDaypart(date, dpIndex, fohDayparts, 'foh');
-  const records = getSetupRecords(null, date).filter(r => r.section === 'foh' && r.position === SU_LEAD_CAPTAIN);
-  const historyStart = getSetupRecords(null, null).filter(r => r.section === 'foh')[0];
-  const historyDays = historyStart ? suDaysBetween(historyStart.date, date) : 0;
-
-  const options = onShift.filter(p => suLeaderRole('foh', date, p.name, strength) === 'Team Lead').map(p=>{
-    const peaName = names.length ? peaMatchName(p.name, names) : null;
-    const cell = peaName ? strength[peaName].positions['Team Lead'] || null : null;
-    const led = records.filter(r => r.name.toLowerCase() === p.name.toLowerCase() && !(r.date === date && r.daypart === dp.name));
-    const last = led.map(r => r.date).sort().pop() || null;
-    const ledToday = led.filter(r => r.date === date).map(r => suShortDaypart(r.daypart));
-    const since = last ? suDaysBetween(last, date) : null;
-    return {name: p.name, cell, last, since, ledToday};
-  });
-
-  // Longest since they last led first, on Game and Practice Days alike (never
-  // in the history kept so far counts as longest). Someone already leading
-  // another daypart today goes after everyone who isn't.
-  const gap = o => o.since === null ? Infinity : o.since;
-  options.sort((a, b) => (a.ledToday.length > 0) - (b.ledToday.length > 0) || gap(b) - gap(a) || a.name.localeCompare(b.name));
-  return {options, dayType, historyDays};
-}
-
 // Choosing the Lead Captain is for Team Leads and directors (Tim, Oct 25
 // 2026): a device nobody signed in on, a Team Member or a Trainer sees who
-// leads but can't change it. The server holds to the same rule (app.py,
-// _lead_captain_ops), so this is never only a hidden button.
+// leads but can't change it. The server names each lead from the schedule and
+// is the only one to write it (daypart_leads.py); a change goes to it from the
+// lead's sheet (daypart-leads.js), never through a Set Ups save.
 function suCanChooseLead(){
   if(typeof launchManager !== 'undefined' && launchManager) return true;
   return typeof acUser !== 'undefined' && !!acUser && acUser.role === 'lead';
@@ -129,50 +103,6 @@ function suLeadCaptainLineHtml(date, dp){
   const working = current ? suLeadWorkingSlot(date, dp) : null;
   if(!working || !SU_CAPTAIN_RE.test(working)) return '';
   return `<div class="su-plan-line su-plan-lead"><span class="su-plan-tag is-lead">Lead</span><span><b>${escapeHtml(suDisplayName(current))}</b> is Lead Captain and working ${escapeHtml(working)} <em>· also a zone captain, one hat only</em></span>${suCanChooseLead() ? '<button type="button" class="su-plan-link" data-su-lead-open="1">Change</button>' : ''}</div>`;
-}
-
-function suLeadCaptainSheetHtml(date, dp, dpIndex){
-  const {options, dayType, historyDays} = leadCaptainOptions(date, dp, dpIndex);
-  const current = posAssignments[suEvalKey('foh', date, dp.name) + '||' + SU_LEAD_CAPTAIN] || '';
-  const rule = 'Everyone rotates: whoever hasn’t been Lead Captain the longest comes first.';
-  const key = suEvalKey('foh', date, dp.name);
-  const slots = fohPositions[dp.name] || [];
-  const working = current ? suLeadWorkingSlot(date, dp) : null;
-  const headcount = suDaypartTiming('foh', date, dpIndex).effective;
-  const home = current && !working ? suPickLeadHome(dp, slots, headcount, s => !posAssignments[key + '||' + s], () => 0, () => 0) : null;
-  const captainOf = name => slots.find(s => SU_CAPTAIN_RE.test(s) && suSplitNames(posAssignments[key + '||' + s]).some(n => n.toLowerCase() === name.toLowerCase()));
-  const lastText = o => o.ledToday.length ? `Leading ${o.ledToday.join(', ')} today`
-    : o.last ? `Last led ${o.since === 1 ? 'yesterday' : `${o.since} days ago`}`
-    : historyDays ? `Not Lead Captain in ${historyDays} days of history` : 'No Lead Captain history yet';
-  const rows = options.map((o, i) => `
-    <div class="su-pb-row">
-      <span class="su-pb-v"><b>${escapeHtml(o.name)}${i === 0 ? ' <span class="su-suggest">Suggested</span>' : ''}</b>
-        <span>${escapeHtml(lastText(o))} · ${o.cell ? `Team Lead ${o.cell.avg.toFixed(2)} · ${escapeHtml(o.cell.tier.label)} ×${o.cell.total}` : 'No Team Lead PEA yet'}${captainOf(o.name) ? ` · captaining ${escapeHtml(captainOf(o.name))} (one hat only)` : ''}</span></span>
-      ${o.name.toLowerCase() === current.toLowerCase()
-        ? '<span class="su-current">Current</span>'
-        : `<button type="button" class="${i === 0 ? 'su-btn-dark' : 'su-btn-line'}" data-su-set-lead="${escapeHtml(o.name)}">Make lead</button>`}
-    </div>`).join('');
-  // Anyone else on the FOH roster for this daypart, for when the leader
-  // running the shift isn't on the leader list yet: never blocked.
-  const optionNames = new Set(options.map(o => o.name.toLowerCase()));
-  const others = availableForDaypart(date, dpIndex, fohDayparts, 'foh').filter(p => !optionNames.has(p.name.toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const othersHtml = others.length ? `
-    <details class="su-lead-others" ${options.length ? '' : 'open'}>
-      <summary>Someone else on shift (${others.length})</summary>
-      <div class="su-pb">${others.map(p => `
-        <div class="su-pb-row">
-          <span class="su-pb-v"><b>${escapeHtml(p.name)}</b><span>Not on the leader list${p.name.toLowerCase() === current.toLowerCase() ? '' : ' · add them in Manage → Team and sign-in'}</span></span>
-          ${p.name.toLowerCase() === current.toLowerCase() ? '<span class="su-current">Current</span>' : `<button type="button" class="su-btn-line" data-su-set-lead="${escapeHtml(p.name)}">Make lead</button>`}
-        </div>`).join('')}</div>
-    </details>` : '';
-  const body = `
-    <p class="su-sheet-rule">${escapeHtml(rule)} Only Team Leads can be Lead Captain, and they don’t also captain a zone. They work Runner if staffing allows, otherwise Drinks 3 or FC Bagger${suIsAfternoon(dp) ? ' (Mid: DT Bagger 2)' : ''}.</p>
-    ${current ? `<div class="su-note">${working ? `${escapeHtml(current)} is working ${escapeHtml(working)}.` : home ? `${escapeHtml(current)} has no working spot yet. <button type="button" class="su-btn-dark" data-su-lead-home="${escapeHtml(home.slot)}">Put on ${escapeHtml(home.slot)}</button>` : `${escapeHtml(current)} has no working spot, and Runner, Drinks 3 and FC Bagger are taken.`}</div>` : ''}
-    ${options.length ? `<div class="su-pb">${rows}</div>` : '<div class="su-note">No Team Lead is on the FOH roster for this daypart. Add them to the leader list in Manage → Team and sign-in, or pick someone below.</div>'}
-    ${othersHtml}
-    ${current ? `<div class="su-person-actions" style="grid-template-columns:1fr"><button type="button" class="su-btn-line" data-su-clear-lead="1">Clear Lead Captain (${escapeHtml(current)})</button></div>` : ''}`;
-  return suSheetFrame(`Lead Captain · ${suShortDaypart(dp.name)}`, body);
 }
 
 // ----- Evaluate: leadership review -----
@@ -276,33 +206,13 @@ function leaderReview(section, date, dpName, entries){
 
 // ----- Actions -----
 
-document.getElementById('allDayparts').addEventListener('click', async e=>{
+// The Lead on a daypart card's banner opens that part of the day's sheet, and
+// that daypart becomes the one worked on.
+document.getElementById('allDayparts').addEventListener('click', e=>{
   const open = e.target.closest('[data-su-lead-open]');
-  const set = e.target.closest('[data-su-set-lead]');
-  const clear = e.target.closest('[data-su-clear-lead]');
-  const home = e.target.closest('[data-su-lead-home]');
-  if(!open && !set && !clear && !home) return;
+  if(!open || typeof dlOpen !== 'function') return;
   e.stopPropagation();
-  if(!suCanChooseLead()){ showToast('Only Team Leads choose the Lead Captain. Sign in with your clock-in PIN.'); return; }
-  // Lead on a daypart card's banner: that daypart becomes the one worked on.
-  if(open && open.dataset.suLeadDp){ suSelectedDaypart.foh = open.dataset.suLeadDp; suOpenCards.foh.add(open.dataset.suLeadDp); }
+  if(open.dataset.suLeadDp){ suSelectedDaypart.foh = open.dataset.suLeadDp; suOpenCards.foh.add(open.dataset.suLeadDp); }
   const date = document.getElementById('daySelect').value;
-  const {dp} = suCurrentDaypart('foh', date);
-  const key = suEvalKey('foh', date, dp.name) + '||' + SU_LEAD_CAPTAIN;
-  if(open){ suSheet = {kind: 'lead'}; renderAllDayparts(); return; }
-  if(home){
-    const slotKey = suEvalKey('foh', date, dp.name) + '||' + home.dataset.suLeadHome;
-    if(!posAssignments[slotKey] && posAssignments[key]) posAssignments[slotKey] = posAssignments[key];
-    suSheet = null;
-    renderAllDayparts();
-    showToast(`${posAssignments[key]} is working ${home.dataset.suLeadHome}`);
-    saveState();
-    return;
-  }
-  if(set) posAssignments[key] = set.dataset.suSetLead;
-  if(clear) delete posAssignments[key];
-  suSheet = null;
-  renderAllDayparts();
-  saveState();
-  showToast(set ? `${set.dataset.suSetLead} is Lead Captain` : 'Lead Captain cleared');
+  dlOpen(date, dlBlockOf(suCurrentDaypart('foh', date).dp.name).id);
 });
