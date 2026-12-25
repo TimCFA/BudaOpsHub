@@ -686,6 +686,7 @@ function pfRender(){
   if(!root) return;
   root.classList.add('pf-page');
   root.classList.toggle('is-boh', !!pfOwnBoh());
+  const keepPills = typeof hubKeepPills === 'function' ? hubKeepPills(root, '.ph-chips') : () => {};
   if(!pfAllowed()){
     root.innerHTML = '<div class="pf-top"><h2 class="pf-title">Profiles</h2></div><p class="pf-note">Sign in with your clock-in PIN to see your profile.</p>';
     return;
@@ -693,6 +694,7 @@ function pfRender(){
   if(!pfMayList()){
     if(!pfOpen) pfOpen = pfMyName();
     root.innerHTML = `<div class="pf-solo">${pfProfileHtml()}</div>`;
+    keepPills();
     pfScrollToPart();
     return;
   }
@@ -727,6 +729,7 @@ function pfRender(){
   } else {
     root.innerHTML = `<div class="pf-wrap">${pfOpen ? pfProfileHtml() : `${top}${seg}${pfListHtml()}`}</div>`;
   }
+  keepPills();
   pfApplyFind();
   pfScrollToPart();
 }
