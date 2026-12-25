@@ -39,6 +39,16 @@ html[data-theme="dark"]{
   --inset:#18283F; --inset-strong:#203352; --inset-faint:#112038; --inset-track:#2A3F5E; --inset-line:#2E4468;
   --zone-drinks:#289797; --zone-primary:#D9486A; --zone-secondary:#C96A2E;
   --zone-ipos:#4FA3C8; --zone-raw:#8A9AAB; --zone-extra:#7C8798;
+  /* the soft set: a deep wash of the zone under its light ink */
+  --zone-ipos-soft:#1B3B58; --zone-ipos-ink:#B4D5F0; --zone-ipos-tick:#5E9CCB;
+  --zone-omd-soft:#1C4232; --zone-omd-ink:#A9DBBB; --zone-omd-tick:#5FAE7C;
+  --zone-bagging-soft:#4A3422; --zone-bagging-ink:#F2C79C; --zone-bagging-tick:#D08F56;
+  --zone-drinks-soft:#154447; --zone-drinks-ink:#9ADDDD; --zone-drinks-tick:#4FAFAF;
+  --zone-host-soft:#392F5C; --zone-host-ink:#CFBDF0; --zone-host-tick:#9A80CF;
+  --zone-primary-soft:#4C2C2E; --zone-primary-ink:#F2BDB2; --zone-primary-tick:#CF7F72;
+  --zone-secondary-soft:#48371D; --zone-secondary-ink:#EFCB95; --zone-secondary-tick:#C99140;
+  --zone-raw-soft:#2C3A4B; --zone-raw-ink:#C3D0DE; --zone-raw-tick:#7F92A6;
+  --zone-extra-soft:#2A3548; --zone-extra-ink:#C1CAD8; --zone-extra-tick:#76839A;
   /* Set Ups */
   --su-bg:var(--cfa-bg); --su-card:var(--cfa-white); --su-ink:#EEF3F8; --su-muted:#B4C2D2; --su-line:#27395A; --su-soft:var(--cfa-soft); --su-unrated:#2F4467;
 }

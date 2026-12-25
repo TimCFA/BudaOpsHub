@@ -61,7 +61,7 @@ class TheGrid(unittest.TestCase):
         html, = build([B], ROTATED)
         self.assertEqual(len(re.findall(r'class="bd-h[ "]', html)) - 1, 7)          # and the side picker
         self.assertIn('Lunch', words(html))
-        self.assertIn('Lee leads', words(html))
+        self.assertIn('Lunch Now, Lee Transition 1:00, Lee', words(html))               # who leads each part, under its name
         self.assertEqual(html.count('data-bd-cell='), 5 * 7)
 
     def test_a_spot_is_one_row_whatever_each_part_of_the_day_calls_it(self):
@@ -69,9 +69,10 @@ class TheGrid(unittest.TestCase):
         rows, = build([f"bdRows('foh', '{DAY}').filter(r => r.cells[{LUNCH}]).map(r => [r.label, !!r.cells[{MID}]])"], {}, slots=slots)
         self.assertEqual(rows, [['OMD 1', True], ['OMD 2', False], ['Drinks 3', True]])
 
-    def test_outside_is_washed_and_an_open_spot_says_so(self):
+    def test_a_zone_is_one_block_and_an_open_spot_says_so(self):
         html, = build([B], ROTATED)
-        self.assertRegex(html, r'class="bd-l su-z-ipos is-out"')
+        self.assertRegex(html, r'class="bd-l su-z-ipos is-first"')
+        self.assertRegex(html, r'class="bd-l su-z-host is-last"')                   # Runner stands with Host
         cell = re.search(r'<button [^>]*data-bd-cell="4"[^>]*data-su-tile="iPOS 1 \(Captain\)"[^>]*>.*?</button>', html).group()
         self.assertIn('is-open', cell)
         self.assertIn('Open', words(cell))
@@ -95,7 +96,7 @@ class TheChecks(unittest.TestCase):
         """"A team member being in the same position for longer than 3 hours"."""
         got, = build([CHECKS], STILL)
         long = [c for c in got if c[0] == 'long']
-        self.assertTrue(any('hours' in c[1] and c[3] == 'Trade' for c in long), long)
+        self.assertTrue(any('hours' in c[1] and c[3] == 'Trade them' for c in long), long)
         names = ' '.join(c[1] for c in long)
         for n in ('Ana', 'Ben', 'Cam', 'Tia'):
             self.assertIn(n, names)
@@ -148,7 +149,7 @@ class TheChecks(unittest.TestCase):
         scores = {**SCORES, 'Ana Ruiz': {'iPOS': 2.0, 'Drinks 1/3': 2.9, 'Host': 2.4}, 'Ben Cole': {'iPOS': 2.6, 'Drinks 1/3': [2.0, '2026-10-01'], 'Host': 2.4}}
         got, = build([CHECKS], [(MID, FULL)], scores=scores)
         pea = [c for c in got if c[0] == 'pea']
-        self.assertTrue([c for c in pea if 'stronger on' in c[1] and c[3] == 'Trade'], pea)
+        self.assertTrue([c for c in pea if 'stronger on' in c[1] and c[3] == 'Trade them'], pea)
         self.assertTrue([c for c in pea if c[1].startswith('Ben is due a PEA on Drinks') and c[2] == 'Last one was 65 days ago. On Drinks 1 at Mid.' and c[3] == 'Got it'], pea)
 
     def test_got_it_is_for_the_day_on_this_device(self):
@@ -156,6 +157,38 @@ class TheChecks(unittest.TestCase):
         due = "bdList.filter(c => c.act.kind === 'got').length"
         got = build([B, due, "bdDo(bdList.findIndex(c => c.act.kind === 'got'))", B, due, 'saves'], ROTATED, scores=scores)
         self.assertEqual((got[1], got[4], got[5]), (1, 0, 0))
+
+    def test_a_phone_counts_them_then_goes_through_one_kind(self):
+        """Three counts at the foot; a tap goes through that kind, the next one after each."""
+        dock = "bdDockHtml('foh', '%s', bdList)" % DAY
+        got = build([B, dock, "bdGroup = 'long', bdAt = 0", B, dock, 'bdAt++', dock], STILL)
+        self.assertEqual(words(got[1]), '0 To place 4 Too long 0 PEA ideas')
+        self.assertEqual(got[1].count('disabled'), 2)
+        self.assertRegex(words(got[4]), r'^Too long in one position 1 of 4 Tia: 9\.5 hours on iPOS 1 ')
+        self.assertRegex(words(got[6]), r'^Too long in one position 2 of 4 Ana: 9\.5 hours on iPOS 2 .* Trade them Leave it$')
+        html = got[3]
+        self.assertIn('is-fix', html)
+
+    def test_a_kind_with_nothing_left_goes_back_to_the_counts(self):
+        got = build([B, "bdGroup = 'long'", B, 'bdGroup'], ROTATED)
+        self.assertEqual(got[3], '')
+        self.assertIn('is-count', got[2])
+
+    def test_the_fix_is_shown_in_its_place_before_the_yes(self):
+        """The two names change places in ink; nothing is saved until the button."""
+        run = [B, "bdGroup = 'long', bdAt = 1", B, 'saves', f"['iPOS 2 LANE 1', 'Drinks 1'].map(s => posAssignments['foh||{DAY}||{PARTS[MID]}||' + s])"]
+        got = build(run, STILL)
+        new = {m[0]: words(m[1]) for m in re.findall(r'data-bd-cell="4"[^>]*data-su-tile="([^"]+)"[^>]*class="bd-c[^"]*is-new[^"]*"[^>]*>(.*?)</button>', got[2])}
+        self.assertEqual(new, {'iPOS 2 LANE 1': 'Ben', 'Drinks 1': 'Ana'})
+        self.assertEqual((got[3], got[4]), (0, ['Ana Ruiz', 'Ben Cole']))
+
+    def test_a_computer_has_them_all_beside_the_day(self):
+        html, = build([B], STILL, touch=False)
+        side = html[html.index('bd-side-list'):]
+        self.assertNotIn('bd-dock', html)
+        self.assertRegex(words(side), r'Too long in one position 1 of 4 Tia: 9\.5 hours on iPOS 1 ')
+        self.assertEqual(side.count('data-bd-see='), 3)
+        self.assertEqual(side.count('data-bd-do='), 1)                              # one button at a time
 
     def test_an_empty_part_of_the_day_is_one_check(self):
         got, = build([CHECKS], [(LUNCH, FULL)])
@@ -217,14 +250,16 @@ class Wiring(unittest.TestCase):
     def test_the_kitchen_reads_it_in_spanish_and_the_front_does_not(self):
         boh = {DAY: [who('Ivy King', '10:30a', '8:00p'), who('Jon Lane', '10:30a', '8:00p')]}
         spots = {spot(2, 'Breader1', 'boh'): 'Ivy King', spot(3, 'Breader 2', 'boh'): 'Ivy King'}
-        html = go([f"bdOf = ''; bdBoardHtml('boh', '{DAY}')"], now='10:35', state={'side': 'boh', 'boh': boh, 'foh': {}, 'spots': spots})[0]
-        for es in ('Falta alguien', 'Mucho tiempo en un puesto', 'horas en', 'Empanizador 1', 'no tiene puesto'):
-            self.assertIn(es, html)
+        draw = f"bdBoardHtml('boh', '{DAY}')"
+        counts, need, long = go([f"bdOf = ''; {draw}", f"bdGroup = 'need'; {draw}", f"bdGroup = 'long'; {draw}"], now='10:35', state={'side': 'boh', 'boh': boh, 'foh': {}, 'spots': spots})
+        for html, phrases in ((counts, ('Por ubicar', 'Mucho tiempo', 'Ideas de PEA', 'Empanizador 1', 'Ahora')), (need, ('Falta alguien', 'no tiene puesto', 'Dejarlo así')), (long, ('Mucho tiempo en un puesto', 'horas en'))):
+            for es in phrases:
+                self.assertIn(es, html, es)
         self.assertIn('es-off-setups', read('static', 'css', 'theme-cfa.css'))
 
     def test_every_phrase_the_kitchen_reads_is_in_the_glossary(self):
         src, words_ = read('static', 'js', 'setups-build.js'), read('static', 'js', 'spanish.js')
-        for phrase in set(re.findall(r"es(?:Text|Html|Line)\('([^']+)'", src)) | {'Needs someone', 'Too long in one position', 'PEA suggestions'}:
+        for phrase in set(re.findall(r"es(?:Text|Html|Line)\('([^']+)'", src)) | {'Needs someone', 'Too long in one position', 'PEA suggestions', 'To place', 'Too long', 'PEA ideas'}:
             self.assertIn(f"  '{phrase}':", words_, phrase)
 
     def test_no_reason_is_ever_given_for_who_leads(self):

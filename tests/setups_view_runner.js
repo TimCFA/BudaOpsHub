@@ -41,7 +41,7 @@ first.forEach(f => vm.runInContext(fs.readFileSync(path.join(JS, f + '.js'), 'ut
 const state = input.state || {}, who = input.who || {};
 vm.runInContext(`
   var saves = 0, said = [];
-  saveState = () => { saves++; }; showToast = t => { said.push(t); }; renderAllDayparts = () => { svMemo = {}; }; serverNow = () => Date.now();
+  saveState = () => { saves++; }; showToast = t => { said.push(t); }; renderAllDayparts = () => { svMemo = {}; }; serverNow = () => Date.now(); var serverClockOffset = 0;
   peaTrend = () => null; siOpen = () => {}; siWhy = () => '';      // from scripts that load later, or that open a sheet
   // Changed in place: some of these are const on the page.
   var fill = (map, v) => { Object.keys(map).forEach(k => { delete map[k]; }); Object.assign(map, v || {}); };

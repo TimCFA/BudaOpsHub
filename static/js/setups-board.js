@@ -678,7 +678,6 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
 function suSheetHtml(section, date, dp, dpIndex, m){
   if(!suSheet) return '';
   if(/^sv/.test(suSheet.kind)) return svSheetHtml(section, date, dpIndex);   // setups-view.js
-  if(/^bd/.test(suSheet.kind)) return bdSheetHtml(section, date);            // setups-build.js
   if(suSheet.kind === 'person') return suPersonSheetHtml(section, date, dp, dpIndex, m, suSheet.slot);
   if(suSheet.kind === 'row') return suRowSheetHtml(section, date, dp, m, suSheet.slot);
   if(suSheet.kind === 'note') return suNoteSheetHtml(section, date, dp, m, suSheet.slot);

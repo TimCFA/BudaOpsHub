@@ -2,18 +2,21 @@
 // "Beautiful, sharp, easy to read setup view, and then separately a really
 // useful and easy to use setup build function"; about 16 spots a daypart, all
 // in sight at once; and "some distinction ... between a team lead view and a
-// trainer view and a team member view". He picked "Yes, build it" on the
-// mock-ups (project files, setups-elite/): one page, the same zone cards in
-// the same places for everyone, in three depths.
+// trainer view and a team member view". The first build was "almost too
+// simplified. My fear is losing details that currently exist"; of the looks
+// after it he picked "C. Soft" (Dec 25 2026; project files, setups-elite/
+// round-4/): a spot a row under its zone's own colour, turned down.
 //
-//   Team Member   the navy card (their spot now, what is next, when they go
-//                 home, who is with them), then a clean floor: a number and a
-//                 name a row. No scores, nothing red, nothing to change.
-//   Trainer       their trainee's spot on the card, where everyone goes next
-//                 under each name, the change coming up and who could cover.
-//                 To read only.
-//   Team Lead     the three leads on top (daypart-leads.js), what is still to
-//   and director  place in red, and the fix beside it: Place, Cover, Trade.
+//   Team Lead     a row a spot: who is on it and everything that stands with
+//   and director  them (not in yet, leaving, a break, a trainee, a new hire to
+//                 pair, off their plan, a note, how they rate there), then
+//                 where they go at the next change. What needs someone is red,
+//                 and a tap has the fix: Place, Cover, Trade.
+//   Trainer       their own card (their trainee, their spot), then the same
+//                 rows. To read only.
+//   Team Member   the card (their spot now, what is next, when they go home,
+//                 who is with them), then a clean floor: a band a zone, a name
+//                 a tile. No scores, nothing red, nothing to change.
 //
 // A device nobody is signed in on has the Team Member's floor, no card.
 // Build (Team Leads and up) opens the day side by side (setups-build.js), where
@@ -23,13 +26,14 @@
 // something can take it back from the strip that says so (svUndo). Prefix sv.
 // Front is English only; the kitchen's side carries Spanish (spanish.js).
 
-const SV_COLS = {foh: [['ipos', 'drinks'], ['omd', 'bagging', 'host', 'extra']], boh: [['primary', 'secondary'], ['raw', 'extra']]};
+const SV_COLS = {foh: [['ipos', 'omd'], ['bagging', 'drinks', 'host', 'extra']], boh: [['primary', 'secondary'], ['raw', 'extra']]};      // a phone reads them in this order, outside first
 const SV_OPEN_KEY = 'cfaBudaSetupsOpen';     // a computer's last pick: 'build' | 'view'
 const SV_ROLE_KEY = 'cfaBudaSetupsRole';     // who this device drew for last, until the sign-in is known (a look only)
 const SV_IDLE_MS = 5 * 60000;                // a daypart opened by hand gives way to the clock's after this long
 const SV_COVERS = 3;
 const SV_I = (d, w) => `<svg width="${w || 18}" height="${w || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SV_CHEV = SV_I('<path d="M9 6l6 6-6 6"/>'), SV_DOWN = SV_I('<path d="M6 9l6 6 6-6"/>'), SV_TICK = SV_I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15);
+const SV_SWAP = SV_I('<path d="M4 8h13M14 4.5L17.5 8 14 11.5M20 16H7M10 12.5L6.5 16l3.5 3.5"/>', 14), SV_LEAVE = SV_I('<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>', 14), SV_ADD = SV_I('<path d="M12 6v12M6 12h12"/>', 14);
 let svBuilding = null;      // Build opened (true) or closed (false) by hand; null: this device's start
 let svDaysOpen = false;     // a phone's day strip, opened from the date
 let svTouchedAt = 0;        // when a daypart was last picked by hand
@@ -86,7 +90,9 @@ function svLabel(slot){
   if((m = s.match(/^drinks?\s*(\d+)/i))) return `Drinks ${m[1]}`;
   return s.replace(/^primari\b/i, 'Primary').replace(/^secondari\b/i, 'Secondary').replace(/([a-z])(\d+)$/i, '$1 $2');
 }
-function svBadge(label, zone){ if(label === zone) return '1'; const n = label.match(/(\d+)$/); return n ? n[1] : /^FC\b/.test(label) ? 'FC' : label.charAt(0).toUpperCase(); }
+// Runner stands with Host at the front.
+function svZoneOf(section, slot){ return section === 'foh' && /^runner$/i.test(svLabel(slot)) ? 'host' : suZoneKeyOf(section, slot); }
+function svBadge(label){ const n = label.match(/(\d+)$/); return n ? n[1] : /^FC\b/.test(label) ? 'FC' : label.charAt(0).toUpperCase(); }
 
 // Who is on a spot now, and who takes it from them part-way through.
 function svHolder(timing, names, running){
@@ -111,7 +117,7 @@ function svDay(section, date, i){
     const h = svHolder(timing, names, running), t = suTimingFor(timing, h.who);
     // Their shift is over and nobody took the spot after them.
     const gone = running && !!t && t.leaves !== null && svNow() >= t.leaves;
-    return {slot, rank: n + 1, label: svLabel(slot), zone: suZoneKeyOf(section, slot), names, held, gone, off: names.some(off), away, notes: posNotesFor(key + '||' + slot).length, with: '', ...h};
+    return {slot, rank: n + 1, label: svLabel(slot), zone: svZoneOf(section, slot), names, held, gone, off: names.some(off), away, notes: posNotesFor(key + '||' + slot).length, with: '', ...h};
   });
   // Where each person is: their spot, their trainee's, or leading with no spot of their own.
   const place = {};
@@ -166,89 +172,130 @@ function svNextOf(section, date, i, name){
   return end === null ? null : {kind: 'off', at: end};
 }
 const svSideName = side => side === 'boh' ? 'Kitchen' : 'Front';
-// The small line under a name: {en, es, cls, zone}.
-function svLine(section, date, i, r){
-  const d = svDay(section, date, i), over = svIsOver(section, date, i), lead = svRole() === 'lead', who = r.who;
-  if(!r.names.length){
-    // Someone with no spot who could take it, a different one for each open spot.
-    const fix = lead && !over ? (d.fixes || (d.fixes = svFixes(section, date, i))).find(f => f.slot === r.slot && f.kind === 'put' && !f.spare) : null;
-    return fix && d.open.includes(r) ? {en: `${suDisplayName(fix.name)} is free`, es: esText('NAME is free', suDisplayName(fix.name)), cls: 'is-bad'} : null;
-  }
-  if(typeof rosterIsOff === 'function' && rosterIsOff(date, section, who)) return {en: 'off today', es: esText('Off today').toLowerCase(), cls: 'is-bad'};
-  if(r.away.some(a => a.name === who)) return {en: 'not on the schedule', es: esText('isn’t on the schedule'), cls: 'is-bad'};
-  const t = suTimingFor(d.timing, who);
-  if(date === today && !over && t && t.arrives !== null && svNow() < t.arrives) return {en: `in at ${suClock(t.arrives)}`, es: esText('in at TIME', suClock(t.arrives)), cls: 'is-warn', at: t.arrives};
+
+// ----- how someone stands on their spot -----
+// {kind, icon, en, es, tone, at} or null when there is nothing to say: not
+// here, on their way, on a break, handing off, leaving, or a break to come.
+// Red is the leaders' alone.
+function svStands(d, r, who){
+  const {section, date, i} = d, over = svIsOver(section, date, i), t = suTimingFor(d.timing, who), bad = svRole() === 'lead' ? 'is-bad' : '', clock = t ? {in: t.arrives !== null ? suClock(t.arrives) : '', out: t.leaves !== null ? suClock(t.leaves) : ''} : {};
+  if(typeof rosterIsOff === 'function' && rosterIsOff(date, section, who)) return {kind: 'off', en: 'Off today', es: esText('Off today'), tone: bad};
+  if(r.away.some(a => a.name === who)) return {kind: 'away', en: 'Not scheduled', es: esText('Not on the schedule'), tone: bad};
+  if(clock.in && !over && !(date === today && svNow() >= t.arrives)) return {kind: date === today ? 'late' : 'from', icon: SU_ICON_OUT, en: `In at ${clock.in}`, es: esText('in at TIME', clock.in), tone: 'is-warn', at: date === today ? t.arrives : null};
   const end = d.running ? breakCountdowns[breakKeyFor(who, date, section)] : 0;
-  if(end > serverNow()) return {en: `on break, back ${svHm(end)}`, es: esText('on break, back TIME', svHm(end)), cls: ''};
-  if(r.then) return {en: r.then.at !== null ? `${suDisplayName(r.then.name)} at ${suClock(r.then.at)}` : `then ${suDisplayName(r.then.name)}`, es: r.then.at !== null ? esText('NAME at TIME', suDisplayName(r.then.name), suClock(r.then.at)) : `${esText('Then').toLowerCase()} ${suDisplayName(r.then.name)}`, cls: ''};
-  if(r.gone) return {en: `left at ${suClock(t.leaves)}`, es: esText('left at TIME', suClock(t.leaves)), cls: lead ? 'is-bad' : ''};
-  if(t && t.leaves !== null) return {en: `off at ${suClock(t.leaves)}`, es: esText('off at TIME', suClock(t.leaves)), cls: over ? '' : 'is-warn'};
-  const n = svNextOf(section, date, i, who);
-  if(!n) return null;
-  if(n.kind === 'to') return {en: `then ${n.label}`, es: `${esText('Then').toLowerCase()} ${esPlace(n.label)}`, cls: 'is-to', zone: n.zone};
-  if(n.kind === 'stays') return {en: 'stays', es: esText('stays'), cls: ''};
-  if(n.kind === 'leads') return {en: 'then leads', es: '', cls: ''};
-  if(n.kind === 'side') return {en: `then ${svSideName(n.side)}`, es: `${esText('Then').toLowerCase()} ${esText(svSideName(n.side)).toLowerCase()}`, cls: 'is-side'};
-  if(n.kind === 'off') return {en: `off at ${suClock(n.at)}`, es: esText('off at TIME', suClock(n.at)), cls: ''};
-  return over ? null : {en: 'no spot yet', es: esText('No spot yet').toLowerCase(), cls: lead && !svIsLead(section, date, who) ? 'is-bad' : ''};
+  if(end > serverNow()) return {kind: 'break', icon: SU_ICON_CUP_SM, en: `Back ${svHm(end)}`, es: esText('on break, back TIME', svHm(end)), tone: ''};
+  if(r.then && who === r.who){
+    const to = suDisplayName(r.then.name), at = r.then.at !== null ? suClock(r.then.at) : '';
+    return {kind: 'hand', icon: SV_SWAP, en: at ? `${to} at ${at}` : `then ${to}`, es: at ? esText('NAME at TIME', to, at) : `${esText('Then').toLowerCase()} ${to}`, tone: ''};
+  }
+  if(clock.out && d.running && svNow() >= t.leaves) return {kind: 'gone', icon: SV_LEAVE, en: `Left at ${clock.out}`, es: esText('left at TIME', clock.out), tone: bad};
+  if(clock.out) return {kind: 'leaves', icon: SV_LEAVE, en: `Leaves ${clock.out}`, es: esText('off at TIME', clock.out), tone: over ? '' : 'is-warn'};
+  const b = !over && !completedBreaks[breakKeyFor(who, date, section)] && typeof breakFor === 'function' ? breakFor(section, date, who) : null;
+  return b && b.start !== null && b.start >= d.from && b.start < d.to ? {kind: 'cup', icon: SU_ICON_CUP_SM, en: suClock(b.start), es: '', tone: ''} : null;
+}
+// Where the spot's people go when this part of the day ends: {kind, en, es, tone, zone} or null.
+function svGoes(d, r){
+  if(!r.held || r.gone) return null;
+  const {section, date, i} = d, all = (r.with ? [r.with, r.who] : [r.then ? r.then.name : r.who]).map(n => ({n, x: svNextOf(section, date, i, n)}));
+  const {n, x} = all.find(y => y.x && y.x.kind === 'none') || all[0];
+  if(!x) return null;
+  if(x.kind === 'to') return {kind: 'to', en: x.label, es: esPlace(x.label), tone: '', zone: x.zone};
+  if(x.kind === 'stays') return {kind: 'stays', en: 'Stays', es: esText('stays'), tone: 'is-quiet'};
+  if(x.kind === 'leads') return {kind: 'leads', en: 'Leads', es: '', tone: ''};
+  if(x.kind === 'side') return {kind: 'side', en: svSideName(x.side), es: esText(svSideName(x.side)), tone: 'is-side'};
+  if(x.kind === 'off') return {kind: 'off', en: 'Home', es: esText('Goes home'), tone: 'is-quiet'};
+  return svIsOver(section, date, i) ? null : {kind: 'none', en: 'No spot', es: esText('No spot yet'), tone: svRole() === 'lead' && !svIsLead(section, date, n) ? 'is-bad' : 'is-quiet'};
 }
 function svHm(ms){ return breakBackAt(ms).replace(/\s*[AP]M$/i, ''); }
 
 // ----- the floor -----
-function svRowHtml(d, r){
-  const {section, date, i} = d, role = svRole(), deep = role === 'lead' || role === 'trainer', boh = section === 'boh';
-  const open = !r.names.length, mine = !open && (svIsMe(r.who) || svIsMe(r.with));
-  const line = deep ? svLine(section, date, i, r) : null;
-  const nh = deep && !open && !r.with && typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, r.who) : null;
-  const leads = !open && d.leader && (svLo(d.leader) === svLo(r.who) || svLo(d.leader) === svLo(r.with));
-  // A spot with no number says its name, unless the card's title already does.
-  const plain = !boh && !/\d$/.test(r.label) && !/^FC\b/.test(r.label) && !svTitle(d, r.zone).includes(r.label);
-  const small = line ? `<small class="sv-s ${line.cls}${line.zone ? ` su-z-${line.zone}` : ''}"${line.at ? ` data-su-arrives="${line.at}"` : ''}>${escapeHtml(line.en)}${line.es ? esSpan(line.es, true) : ''}</small>`
-    : plain && !deep ? `<small class="sv-s">${escapeHtml(r.label)}</small>` : '';
-  const name = open ? `Open${esHtml('Open spot')}` : escapeHtml(suDisplayName(r.who) + (r.with ? ` + ${suDisplayName(r.with)}` : ''));
-  const tag = leads ? '<em class="sv-tag">Lead</em>' : mine && !deep ? `<em class="sv-you">You${esHtml('You')}</em>` : nh ? `<em class="sv-tag is-new">${nh.day ? `Day ${nh.day}${esHtml('Day N', nh.day)}` : `New${esHtml('New')}`}</em>` : '';
-  const note = r.notes ? `<span class="sv-note" role="img" aria-label="Has a note">${SU_ICON_NOTE_MARK}</span>` : '';
-  const bad = open && role === 'lead' && !svIsOver(section, date, i);
-  const cls = `sv-r${deep ? ' is-two' : ''}${mine ? ' is-you' : ''}${open ? ' is-open' : ''}${bad ? ' is-bad' : ''}`;
-  const inner = `${boh ? '' : `<span class="sv-n">${svBadge(r.label, suZoneName(section, r.zone))}</span>`}<span class="sv-w">${boh || (plain && deep) ? `<span class="sv-k">${escapeHtml(r.label)}${esSpan(esPlace(r.label))}</span>` : ''}<b>${name}</b>${small}</span>${note}${tag}`;
-  return deep || r.notes ? `<button type="button" class="${cls}" data-sv-spot="${escapeHtml(r.slot)}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
+function svMark(x, more){ return `<span class="sv-mk ${x.tone || ''}${more ? ` ${more}` : ''}"${x.at ? ` data-su-arrives="${x.at}"` : ''}>${x.icon || ''}<span>${x.say ? `<span class="sv-vh">${x.say} </span>` : ''}${escapeHtml(x.en)}${x.es ? esSpan(x.es, true) : ''}</span></span>`; }
+function svChip(en, es, tone){ return `<span class="sv-chip${tone ? ` ${tone}` : ''}">${escapeHtml(en)}${es ? esSpan(es) : ''}</span>`; }
+function svSpotEl(d, r, cls, inner, tap){
+  return tap ? `<button type="button" class="${cls}" data-sv-spot="${escapeHtml(r.slot)}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
 }
-// Runner alone sits with Host under one title, so four cards hold sixteen
-// spots; any other extra spot alone gives its card its own name.
-function svLone(d){ const x = d.shown.filter(r => r.zone === 'extra'); return d.section === 'foh' && x.length === 1 ? x[0] : null; }
-function svWithHost(d){ const x = svLone(d); return !!x && /^runner$/i.test(x.label) && d.shown.some(r => r.zone === 'host'); }
+// A leader's or a trainer's row: the spot, who is on it with what stands with
+// them, where they go next. What doesn't fit on the line is on the sheet, so
+// the marks come in the order they matter.
+function svRowHtml(d, r, next){
+  const {section, date, i} = d, lead = svRole() === 'lead', over = svIsOver(section, date, i), open = !r.names.length, need = d.open.includes(r) && !over;
+  const label = `<span class="sv-l">${escapeHtml(r.label)}${esSpan(esPlace(r.label), true)}</span>`, last = x => next && x ? `<span class="sv-x ${x.tone}${x.zone ? ` su-z-${x.zone}` : ''}"><span>${escapeHtml(x.en)}${x.es ? esSpan(x.es, true) : ''}</span></span>` : '';
+  if(open){
+    // Someone with no spot who could take it, a different one for each open spot.
+    const fix = lead && need ? (d.fixes || (d.fixes = svFixes(section, date, i))).find(f => f.slot === r.slot && f.kind === 'put' && !f.spare) : null, n = fix ? suDisplayName(fix.name) : '';
+    return svSpotEl(d, r, `sv-r is-open${lead && need ? ' is-bad' : ''}`, `${label}<span class="sv-p"><b>Open${esHtml('Open spot')}</b>${fix ? svMark({en: `Place ${n}`, es: esText('Place NAME', n), tone: 'is-bad'}, 'is-main') : ''}</span>${last(null)}`, true);
+  }
+  const first = r.with || r.who, own = svStands(d, r, first), theirs = r.with ? svStands(d, r, r.who) : null, st = [own, theirs].find(x => x && x.kind !== 'cup') || null;
+  const nh = typeof nhNewHireOn === 'function' ? nhNewHireOn(section, date, r.who) : null, plan = nh && !over && typeof nhPlanOn === 'function' ? nhPlanOn(r.who, date) : null;
+  const pair = nh && !r.with && !over && lead && typeof nhPastFirstWeek === 'function' && !nhPastFirstWeek(section, date, r.who, r.slot);
+  const leads = d.leader && (svLo(d.leader) === svLo(r.who) || svLo(d.leader) === svLo(r.with)), cup = [own, theirs].find(x => x && x.kind === 'cup');
+  const c = lead || svRole() === 'trainer' ? svScore(section, r.slot, first) : null, rated = !r.off && Object.keys(svStrength()).length > 0;
+  const dot = rated ? `<i class="su-tier-dot${peaPositionsForSlot(section, r.slot).length ? ` is-${c ? c.tier.key : 'unrated'}` : ' is-na'}"></i>` : '';
+  const main = own && own.kind !== 'cup' ? svMark(own, 'is-main') : '';
+  const marks = [r.with ? svMark({icon: NH_ICON_PAIR, en: suDisplayName(r.who), say: 'training'}) : '', leads ? svChip('Lead') : '', nh ? svChip(nh.day ? `Day ${nh.day}` : 'New', nh.day ? esText('Day N', nh.day) : esText('New')) : '',
+    theirs && theirs.kind !== 'cup' ? svMark(theirs) : '', pair ? svMark({icon: NH_ICON_PAIR, en: 'Pair', es: esText('Pair a trainer')}) : '',
+    plan && !nhPlanFits(plan, section, r.slot) ? svChip(`Plan: ${plan.position}`, '', 'is-warn') : '', r.notes ? `<span class="sv-mk sv-note" role="img" aria-label="Has a note">${SU_ICON_NOTE}</span>` : '', cup ? svMark({...cup, say: 'break'}) : ''].filter(Boolean).join('');
+  const x = svGoes(d, r), goes = x && x.kind === 'off' && own && own.kind === 'leaves' ? null : x;      // "Leaves 1:30" says it already
+  const cls = `sv-r${st ? ` is-${st.kind}` : ''}${svRole() === 'trainer' && (svIsMe(r.who) || svIsMe(r.with)) ? ' is-you' : ''}`;
+  return svSpotEl(d, r, cls, `${label}<span class="sv-p">${dot}<b>${escapeHtml(suDisplayName(first))}</b>${main}${marks ? `<span class="sv-mks"><i></i>${marks}</span>` : ''}</span>${last(goes)}`, true);
+}
+// Everyone else's tile: a name, the spot under it, or that they aren't there just now.
+function svTileHtml(d, r){
+  const here = r.names.length && (r.held || r.away.length), mine = here && (svIsMe(r.who) || svIsMe(r.with)), first = r.with || r.who;
+  const st = here ? svStands(d, r, first) : null, say = st && ['late', 'break', 'gone'].includes(st.kind) ? {...st, tone: st.kind === 'late' ? st.tone : ''} : null;
+  const spot = `${escapeHtml(r.label)}${esSpan(esPlace(r.label), true)}`, leads = here && d.leader && [r.who, r.with].some(n => svLo(n) === svLo(d.leader));
+  const small = say ? svMark(say) : r.with && here ? svMark({icon: NH_ICON_PAIR, en: `with ${suDisplayName(r.who)}`, es: esText('with NAME', suDisplayName(r.who))}) : `<small>${spot}${leads ? ', leads' : ''}</small>`;
+  return svSpotEl(d, r, `sv-t${mine ? ' is-you' : ''}${here ? '' : ' is-open'}${say ? ` is-${say.kind}` : ''}`, `<b>${here ? escapeHtml(suDisplayName(first)) : `Open${esHtml('Open spot')}`}</b>${small}${r.notes ? `<span class="sv-note" role="img" aria-label="Has a note">${SU_ICON_NOTE}</span>` : ''}`, r.notes);
+}
+// A zone's name, as its spots stand today: Runner alone gives Host's its own.
 function svTitle(d, zone){
-  if(svWithHost(d) && (zone === 'host' || zone === 'extra')) return 'Host and Runner';
-  return zone === 'extra' && svLone(d) ? svLone(d).label : suZoneName(d.section, zone);
+  const rows = d.shown.filter(r => r.zone === zone), runner = rows.find(r => /^runner$/i.test(r.label));
+  if(zone === 'host' && runner) return rows.length > 1 ? 'Host and Runner' : 'Runner';
+  return zone === 'extra' && d.section === 'foh' && rows.length === 1 ? rows[0].label : suZoneName(d.section, zone);
 }
-function svZoneHtml(d, zone){
-  const lone = svWithHost(d);
-  if(lone && zone === 'extra') return '';
-  const rows = d.shown.filter(r => r.zone === zone || (lone && zone === 'host' && r.zone === 'extra'));
+function svZoneHtml(d, zone, deep, next){
+  // Primary 1, Primary 2, then Fries: a spot stands by the others of its name.
+  const stem = r => r.label.replace(/\s*\d+$/, ''), all = d.shown.filter(r => r.zone === zone), names = [...new Set(all.map(stem))], rows = names.flatMap(n => all.filter(r => stem(r) === n));
   if(!rows.length) return '';
-  const title = svTitle(d, zone), mine = svRole() === 'member' && rows.some(r => svIsMe(r.who) || svIsMe(r.with));
-  return `<section class="sv-z su-z-${zone}${mine ? ' is-mine' : ''}"><h3>${escapeHtml(title)}${d.section === 'boh' ? esSpan(esPlace(title) || esText(title)) : ''}</h3>${rows.map(r => svRowHtml(d, r)).join('')}</section>`;
+  const title = svTitle(d, zone), es = d.section === 'boh' ? esPlace(title) || esText(title) : '', h = `${escapeHtml(title)}${esSpan(es, true)}`;
+  if(deep) return `<section class="sv-z su-z-${zone}"><h3 class="sv-vh">${h}</h3>${rows.map(r => svRowHtml(d, r, next)).join('')}</section>`;
+  const mine = svRole() === 'member' && rows.some(r => svIsMe(r.who) || svIsMe(r.with));
+  return `<section class="sv-band su-z-${zone}${mine ? ' is-mine' : ''}"><h3>${h}</h3><div>${rows.map(r => svTileHtml(d, r)).join('')}</div></section>`;
 }
+function svDeep(){ return ['lead', 'trainer'].includes(svRole()); }
 function svFloorHtml(d){
   if(!d.shown.length) return `<p class="sv-none">${d.on.length ? `Nobody is placed yet.${esLine('Nobody is placed yet.')}` : `No schedule for this part of the day yet.${esLine('No schedule for this part of the day yet.')}`}</p>`;
-  // More than a phone's sixteen: the rows draw in a little.
-  const tall = Math.max(...SV_COLS[d.section].map(col => d.shown.filter(r => col.includes(r.zone)).length));
-  return `<div class="sv-floor${tall > 8 ? ' is-tight' : ''}"><div class="sv-zs">${SV_COLS[d.section].map(col => `<div class="sv-col">${col.map(z => svZoneHtml(d, z)).join('')}</div>`).join('')}</div></div>`;
+  const deep = svDeep(), n = svDay(d.section, d.date, d.i + 1), next = deep && !!n && n.any && !svIsOver(d.section, d.date, d.i);
+  const head = deep ? `<div class="sv-ch" aria-hidden="true"><span>Now${esHtml('Now')}</span>${next ? `<span>At ${suClock(d.to)}</span>` : ''}</div>` : '';
+  return `<div class="sv-floor${deep ? '' : ' is-clean'}${next ? ' has-next' : ''}" style="--sv-n:${d.shown.length}"><div class="sv-zs">${SV_COLS[d.section].map(col => `<div class="sv-col">${head}${col.map(z => svZoneHtml(d, z, deep, next)).join('')}</div>`).join('')}</div></div>`;
 }
 function svLooseHtml(d){
   const role = svRole(), over = svIsOver(d.section, d.date, d.i), all = [...d.free, ...d.floats];
-  if(!all.length || over || !d.any || !(role === 'lead' || role === 'trainer')) return '';
-  return `<div class="sv-loose"><span>No spot yet${esLine('No spot yet')}</span><div>${all.map(n => role === 'lead' ? `<button type="button" data-sv-who="${escapeHtml(n)}">${escapeHtml(suDisplayName(n))}</button>` : `<b>${escapeHtml(suDisplayName(n))}</b>`).join('')}</div></div>`;
+  if(!all.length || over || !d.any || !svDeep()) return '';
+  const chip = n => { const end = svShiftEnd(d.section, d.date, n, d), name = `<b>${escapeHtml(suDisplayName(n))}</b>${end !== null ? `<small>to ${suClock(end)}</small>` : ''}`; return role === 'lead' ? `<button type="button" data-sv-who="${escapeHtml(n)}">${name}</button>` : `<span>${name}</span>`; };
+  return `<div class="sv-loose"><span>No spot yet${esLine('No spot yet')}</span><div>${all.map(chip).join('')}</div></div>`;
 }
 
 // ----- the parts of the day -----
+// Their names in the slab, the open one in ink. NOW says which is on the clock
+// while another is open; red counts what is still to place.
 function svPillsHtml(section, date, cur){
   const role = svRole(), nowI = date === today ? svNowIndex(section) : -1;
   return `<nav class="sv-dps" role="tablist" aria-label="Part of the day">${suDaypartsFor(section).map((dp, i) => {
     const d = role === 'lead' && !svIsOver(section, date, i) ? svDay(section, date, i) : null;
-    const mark = !d ? '' : d.left ? `<span class="sv-cnt" aria-label="${d.left} to place">${d.left}</span>` : d.any ? `<span class="sv-ok" role="img" aria-label="Everyone is placed">${SV_TICK}</span>` : '';
-    return `<button type="button" role="tab" aria-selected="${i === cur}" class="sv-dp${i === cur ? ' is-on' : ''}" data-su-daypart="${escapeHtml(dp.name)}"><span>${escapeHtml(suShortDaypart(dp.name))}${esSpan(esDaypart(dp.name), true)}</span>${i === nowI ? '<i class="dl-now">NOW</i>' : ''}${mark}</button>`;
+    const mark = d && d.left ? `<span class="sv-cnt" aria-label="${d.left} to place">${d.left}</span>` : '';
+    return `<button type="button" role="tab" aria-selected="${i === cur}" class="sv-dp${i === cur ? ' is-on' : ''}${date === today && i < nowI ? ' is-over' : ''}" data-su-daypart="${escapeHtml(dp.name)}"><span>${escapeHtml(suShortDaypart(dp.name))}${esSpan(esDaypart(dp.name), true)}</span>${mark}${i === nowI && i !== cur ? '<i class="dl-now">NOW</i>' : ''}</button>`;
   }).join('')}</nav>`;
+}
+// The line over the floor: who leads and how long is left, then what changes next.
+function svLeft(min){ return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`; }
+function svLeftHtml(min){ return `${svLeft(min)} left${esHtml('TIME left', svLeft(min))}`; }
+function svOverHtml(d, names){
+  const {section, date, i} = d, over = svIsOver(section, date, i), lead = svRole() === 'lead', last = i === suDaypartsFor(section).length - 1;
+  const when = d.running && d.to >= svNow() ? `<span class="sv-in is-left" data-su-until="${d.to}">${svLeftHtml(d.to - svNow())}</span>` : `<span>${suClock(d.from)} to ${last ? 'close' : suClock(d.to)}</span>`;
+  const gap = section === 'foh' && !d.leader && lead && !over && d.on.length, who = d.leader ? `<span class="sv-by-who"><b>${escapeHtml(suDisplayName(d.leader))}</b> ${over ? 'led' : 'leads'}, </span>` : gap ? '<span class="sv-by-who"><b class="is-bad">Nobody leads</b>, </span>' : '';
+  const by = lead && section === 'foh' && date >= today && suCanChooseLead() ? `<button type="button" class="sv-by" data-dl-open="${dlBlockOf(d.dp.name).id}" data-dl-date="${date}">${who}${when}</button>` : `<p class="sv-by">${who}${when}</p>`;
+  return `<div class="sv-over${names ? ' has-names' : ''}">${by}${svDeep() ? svBarHtml(d) : ''}</div>`;
 }
 
 // ----- the person's own card -----
@@ -293,20 +340,21 @@ function svOwnHtml(date){
   const p = svPlaceOf(d, day.name) || cur.p, trainee = typeof nhTraineesOf === 'function' ? nhTraineesOf(cur.side, date, d.i, day.name)[0] : '';
   const nh = trainee ? nhNewHireOn(cur.side, date, trainee) : null, who = trainee ? suDisplayName(trainee) : '';
   const small = trainee && on ? `You’re with ${escapeHtml(who)}${nh && nh.day ? `, day ${nh.day}` : ''}${esHtml('You’re with NAME', who, nh && nh.day)}`
-    : on ? `You’re on${esHtml('You’re on')}` : k ? `You’re back at ${t}${esHtml('You’re back at TIME', t)}` : `You start at ${t}${esHtml('You start at TIME', t)}`;
+    : on ? `Until ${suClock(cur.to)} you’re on${esHtml('Until TIME you’re on', suClock(cur.to))}` : k ? `You’re back at ${t}${esHtml('You’re back at TIME', t)}` : `You start at ${t}${esHtml('You start at TIME', t)}`;
   const rest = [];
   if(next && next.from > cur.to + SU_EDGE_MIN) rest.push([cur.to, `Off until ${suClock(next.from)}${esHtml('Off until TIME', suClock(next.from))}`]);
   else if(next) rest.push([next.from, svSpotWord(next.p)]);
   rest.push([day.end, `Go home${esHtml('Go home')}`]);
   const row = p && p.row, title = row ? svTitle(d, row.zone) : '';
-  const mates = role === 'member' && row && !trainee ? d.shown.filter(r => r.names.length && r !== row && svTitle(d, r.zone) === title && r.held && (!d.running || svHere(d, r.who))).map(r => suDisplayName(r.who)) : [];
+  const mates = role === 'member' && row && !trainee ? d.shown.filter(r => r.names.length && r !== row && svTitle(d, r.zone) === title && r.held && (!d.running || svHere(d, r.who))).flatMap(r => r.with ? [r.with, r.who] : [r.who]).map(suDisplayName) : [];
   const tr = role === 'member' && typeof nhTrainerFor === 'function' && nhNewHireOn(cur.side, date, day.name) ? nhTrainerFor(cur.side, date, d.i, day.name) : null;
   const notes = row ? posNotesFor(d.key + '||' + row.slot) : [], note = notes[notes.length - 1];
   const foot = [tr ? `Your trainer:${esHtml('Your trainer')} <b>${escapeHtml(suDisplayName(tr.name))}</b>` : '',
     mates.length ? `With you in ${escapeHtml(title)}:${esHtml('With you in ZONE', esPlace(title) || esText(title))} <b>${escapeHtml(svAnd(mates))}</b>` : '',
     note ? `Note from ${escapeHtml(note.by)}:${esHtml('Note')} <b>${escapeHtml(note.text)}</b>` : ''].filter(Boolean);
-  return `<section class="sv-own" aria-label="Your spot"><div class="sv-own-top"><div><small>${small}</small><strong${on ? '' : ` data-su-arrives="${date === today ? cur.from : 9999}"`}>${svSpotWord(p)}</strong></div>
-      <ol>${rest.map(([m, w]) => `<li><span>${suClock(m)}</span><b>${w}</b></li>`).join('')}</ol></div>
+  const big = row ? (row.label.match(/\d+$/) || [''])[0] : '';
+  return `<section class="sv-own${row ? ` su-z-${row.zone}` : ''}" aria-label="Your spot">${big ? `<i aria-hidden="true">${big}</i>` : ''}<small>${small}</small><strong${on ? '' : ` data-su-arrives="${date === today ? cur.from : 9999}"`}>${svSpotWord(p)}</strong>
+      <ol>${rest.map(([m, w]) => `<li><span>${suClock(m)}</span> <b>${w}</b></li>`).join('')}</ol>
     ${foot.map(f => `<p>${f}</p>`).join('')}</section>`;
 }
 
@@ -315,7 +363,7 @@ function svIn(min){ return min < 1 ? 'now' : min < 60 ? `in ${min} min` : `in ${
 function svInHtml(d){
   if(!d.running) return '';
   const m = d.to - svNow();
-  return m < 0 ? '' : `<span class="sv-in" data-sv-at="${d.to}">, ${svIn(m)}</span>`;
+  return m < 0 ? '' : `<span class="sv-in" data-su-until="${d.to}">, ${svIn(m)}</span>`;
 }
 function svChange(section, date, i){
   const d = svDay(section, date, i), n = svDay(section, date, i + 1);
@@ -344,8 +392,8 @@ function svBarHtml(d){
   if(!x || !(x.d.any || x.n.any || x.n.on.length)) return '';
   const parts = [x.move.length ? `${x.move.length} move` : '', x.home.length ? `${x.home.length} go${x.home.length === 1 ? 'es' : ''} home` : '', x.on.length ? `${x.on.length} come${x.on.length === 1 ? 's' : ''} on` : ''].filter(Boolean);
   const es = [x.move.length ? esText('N move', x.move.length) : '', x.home.length ? esText('N go home', x.home.length) : '', x.on.length ? esText('N come on', x.on.length) : ''].filter(Boolean).join(', ');
-  const said = !x.n.any ? `Nobody is placed yet${esLine('Nobody is placed yet')}` : parts.length ? `${parts.join(', ')}${esSpan(es, true)}` : `Everyone stays put${esLine('Everyone stays put')}`;
-  return `<button type="button" class="sv-chg" data-sv-change="1"><span><b>${x.at} change${svInHtml(d)}${esHtml('TIME change', x.at)}</b><small>${said}</small></span>${x.left ? `<em class="sv-left${role === 'lead' ? ' is-bad' : ''}">${x.left} to place${esHtml('N to place', x.left)}</em>` : ''}${SV_CHEV}</button>`;
+  const said = !x.n.any ? `nobody placed yet${esLine('Nobody is placed yet')}` : parts.length ? `${parts.join(', ')}${esSpan(es, true)}` : `everyone stays put${esLine('Everyone stays put')}`;
+  return `<button type="button" class="sv-chg${x.n.any ? '' : ' is-said'}" data-sv-change="1"><b>At ${x.at}<span class="sv-vh"> change</span></b><small>${said}</small>${x.left ? `<em class="sv-left${role === 'lead' ? ' is-bad' : ''}">${x.left} to place${esHtml('N to place', x.left)}</em>` : ''}${SV_CHEV}</button>`;
 }
 
 // ----- scores, who could cover, what to fix -----
@@ -627,13 +675,12 @@ function svBoardHtml(section, date){
   suCurrentDaypart(section, date);       // a new day starts fresh
   svFollow(section, date);
   const {dp, dpIndex} = suCurrentDaypart(section, date), d = svDay(section, date, dpIndex), role = svRole();
-  const top = role === 'member' || role === 'trainer' ? svOwnHtml(date) : section === 'foh' && typeof dlRowHtml === 'function' ? dlRowHtml(date) : '';
-  const leader = d.leader && (role === 'member' || role === 'trainer') && d.place[svLo(d.leader)].leads ? `<span>Leading: <b>${escapeHtml(suDisplayName(d.leader))}</b></span>` : '';
+  const mine = role === 'member' || role === 'trainer', names = !mine && section === 'foh' && typeof dlRowHtml === 'function' ? dlRowHtml(date) : '';      // a phone says the open part's lead over the floor instead (setups-view.css)
   const stamp = suUpdatedStamp(lastUpdated[date]);
   return `<div class="su-board sv is-${section} is-${role}">
-      ${top}${svPillsHtml(section, date, dpIndex)}${suEventsLineHtml(section, date, dp, dpIndex)}
-      ${svFloorHtml(d)}${svLooseHtml(d)}${svBarHtml(d)}
-      <div class="sv-foot">${leader}<span role="status">${suRefresh.busy ? `Checking${esHtml('Checking')}` : stamp ? `Updated ${escapeHtml(stamp)}${esHtml('Updated')}` : ''}</span><button type="button" class="su-status-refresh su-refresh-btn ${suRefresh.busy ? 'is-busy' : ''}" data-su-refresh="1" aria-label="Refresh the set up"${suRefresh.busy ? ' disabled' : ''}>${SU_ICON_REFRESH}</button></div>
+      ${mine ? svOwnHtml(date) : names}${svPillsHtml(section, date, dpIndex)}${suEventsLineHtml(section, date, dp, dpIndex)}${svOverHtml(d, !!names)}
+      ${svFloorHtml(d)}${svLooseHtml(d)}
+      <div class="sv-foot"><span role="status">${suRefresh.busy ? `Checking${esHtml('Checking')}` : stamp ? `Updated ${escapeHtml(stamp)}${esHtml('Updated')}` : ''}</span><button type="button" class="su-status-refresh su-refresh-btn ${suRefresh.busy ? 'is-busy' : ''}" data-su-refresh="1" aria-label="Refresh the set up"${suRefresh.busy ? ' disabled' : ''}>${SU_ICON_REFRESH}</button></div>
       ${suSheet ? suSheetHtml(section, date, dp, dpIndex, null) : ''}
     </div>`;
 }
@@ -666,8 +713,8 @@ function svAfter(was){
   if(sheet && sheet.getAttribute('aria-label') === was.sheet) sheet.scrollTop = was.y;
   if(bdShown()) bdAfter(was.grid);
 }
-// "in 40 min" counts down without a redraw (setups-sheet.js, every half minute).
-function svTick(){ document.querySelectorAll('#allDayparts .sv-in').forEach(el => { const m = +el.dataset.svAt - svNow(); if(m >= 0) el.textContent = `, ${svIn(m)}`; }); }
+// "40 min left" counts down without a redraw (setups-sheet.js, every half minute).
+function svTick(){ document.querySelectorAll('#allDayparts .sv-in').forEach(el => { const m = +el.dataset.suUntil - svNow(); if(m < 0) return; if(el.classList.contains('is-left')) el.innerHTML = svLeftHtml(m); else el.textContent = `, ${svIn(m)}`; }); }
 
 document.getElementById('positionsView').addEventListener('click', e => {
   const t = e.target, on = a => t.closest(`[data-sv-${a}]`);

@@ -8,12 +8,14 @@
 // (project files, setups-elite/builder.png). It took Coach's place.
 //
 //   The grid    a spot a row, a part of the day a column: three at once on a
-//               phone (swipe for the rest), the whole day on a computer. iPOS
-//               and OMD are washed blue: outside.
+//               phone (swipe for the rest), the whole day on a computer. The
+//               spots in blocks, each in its zone's soft colour (Tim, Dec 25
+//               2026: "Build just needs to look higher quality", then "C. Soft").
 //   Checks      what needs someone (red), who is in one position too long
-//               (amber), what the PEAs suggest (blue), each with the one
-//               button that fixes it. One at a time at the foot of a phone, a
-//               list beside the grid on a computer.
+//               (amber), what the PEAs suggest (blue). A phone counts them at
+//               its foot and a tap goes through one kind; a computer has the
+//               next one beside the grid with the rest under it. The one being
+//               fixed is shown in the grid as it would be, before the yes.
 //   A name      tapped, then a spot in the same column: they trade, or move to
 //               an open one. Drag and drop works too (setups-board.js).
 //   Fill        every open spot from now to close, through setup-fill.js.
@@ -32,11 +34,13 @@ const BD_SMOOTH = 12;                    // trades Fill makes among the people i
 const BD_UNDO_MS = 20000;                // Fill changes a lot at once: longer to take it back
 const BD_GOT_KEY = 'cfaBudaBuildGotIt';  // "Got it" on a PEA that is due, for the day, on this device
 const BD_ZONES = {foh: ['ipos', 'omd', 'bagging', 'drinks', 'host', 'extra'], boh: ['primary', 'secondary', 'raw', 'extra']};
-const BD_TAGS = {need: ['Needs someone', 'is-need'], long: ['Too long in one position', 'is-long'], pea: ['PEA suggestions', 'is-pea']};
+const BD_TAGS = {need: ['Needs someone', 'is-need', 'To place'], long: ['Too long in one position', 'is-long', 'Too long'], pea: ['PEA suggestions', 'is-pea', 'PEA ideas']};
+const BD_ALONE = '(hover:none) and (pointer:coarse), (max-width:999px)';      // the screen to itself (setups-build.css says the same)
 const BD_SWAP = SV_I('<path d="M7 4v16M7 20l-3-3M7 4l3 3M17 4v16M17 4l-3 3M17 20l3-3"/>', 16);
 let bdOf = '';           // "section|date" the picks below belong to
 let bdPick = null;       // {i, slot} a spot tapped, or {i, name} someone with no spot
-let bdAt = 0;            // the check at the foot of a phone
+let bdGroup = '';        // the kind of check a phone is going through; '' is its counts
+let bdAt = 0;            // where in them it is
 let bdAll = false;       // spots nobody uses today, too
 let bdGo = false;        // bring what is outlined into view after the next draw
 let bdList = [];         // the checks on the screen
@@ -132,7 +136,7 @@ function bdRunWith(section, date, name, i, slot, a, b){
 
 // ----- who can trade -----
 function bdPts(section, slot, name){ const c = svScore(section, slot, name); return c ? c.avg : 1.6; }
-function bdPos(section, r){ return bdKey(section, r).split('/')[0].replace(/^DT /, ''); }
+function bdPos(section, r){ return (peaPositionsForSlot(section, r.slot)[0] || r.label.replace(/\s*\d+$/, '')).replace(/^DT /, ''); }
 function bdCanMove(d, r){ return r.held && r.names.length === 1 && !r.gone && svHere(d, r.who) && !svPaired(d, r.who) && !bdLearning(d.section, d.date, r.who) && !(d.running && d.to - svNow() < BD_SOON_MIN); }
 // What the day would look like for both after they trade in one part of it.
 function bdAfterTrade(d, r, x){
@@ -189,16 +193,17 @@ function bdLongChecks(section, date, used){
     if(done.has(svLo(x.name))) return;
     done.add(svLo(x.name));
     const a = suDisplayName(x.name), h = bdHours(x.min), at = place(x), first = x.run[0], last = x.run[x.run.length - 1], fix = bdBreakUp(section, date, x, used);
+    const keep = x.run.map(s => [s.i, s.r.slot]);
     const time = `${bdClock(first.from)} to ${bdClock(last.to)}`, timeEs = esText('TIME to TIME', bdClock(first.from), bdClock(last.to)), on = x.one ? `on ${at}` : at;
     if(!fix){
       const s = x.run.filter(y => y.i >= bdFrom(section, date)).pop();
       out.push({group: 'long', title: `${a}: ${h} hours ${on}`, es: esText('NAME: N hours on SPOT', a, h, esPlace(at) || at), say: `${time}. No even trade for this one, so pick who goes in.`, sayEs: `${timeEs}. ${esText('No even trade, pick who goes in')}`,
-        btn: 'Choose', btnEs: esText('Choose'), cells: [[s.i, s.r.slot]], act: {kind: 'look', i: s.i, slot: s.r.slot}});
+        btn: 'Choose', btnEs: esText('Choose'), keep, cells: [[s.i, s.r.slot]], act: {kind: 'look', i: s.i, slot: s.r.slot}});
       return;
     }
     const {d, r} = fix, y = fix.x, b = suDisplayName(y.who), part = suShortDaypart(d.dp.name), partEs = esDaypart(d.dp.name), other = fix.both ? bdLong(section, date)[svLo(y.who)] : null;
     [`${d.i}|${r.slot}`, `${d.i}|${y.slot}`, svLo(r.who), svLo(y.who)].forEach(k => used.add(k));
-    const check = {group: 'long', btn: 'Trade', btnEs: esText('Trade'), cells: [[d.i, r.slot], [d.i, y.slot]], act: {kind: 'trade', i: d.i, slot: r.slot, to: y.slot}};
+    const check = {group: 'long', btn: 'Trade them', btnEs: esText('Trade them'), keep, cells: [[d.i, r.slot], [d.i, y.slot]], act: {kind: 'trade', i: d.i, slot: r.slot, to: y.slot}};
     if(other){
       done.add(svLo(y.who));
       const hb = bdHours(other.min), bAt = place(other);
@@ -233,7 +238,7 @@ function bdStronger(section, date, used){
     const who = suDisplayName(r.who), other = suDisplayName(x.who), part = suShortDaypart(d.dp.name), pos = bdPos(section, x);
     out.push({group: 'pea', title: `${who} is stronger on ${pos} at ${part}`, es: esText('NAME is stronger on SPOT at PART', who, esPlace(pos) || pos, esDaypart(d.dp.name)),
       say: `${a.avg.toFixed(1)} to ${other}’s ${b.avg.toFixed(1)}, and ${other} is ready for ${r.label}.`, sayEs: esText('SCORE to SCORE, NAME is ready for SPOT', a.avg.toFixed(1), b.avg.toFixed(1), other, esPlace(r.label) || r.label),
-      btn: 'Trade', btnEs: esText('Trade'), cells: [[d.i, r.slot], [d.i, x.slot]], act: {kind: 'trade', i: d.i, slot: r.slot, to: x.slot}});
+      btn: 'Trade them', btnEs: esText('Trade them'), cells: [[d.i, r.slot], [d.i, x.slot]], act: {kind: 'trade', i: d.i, slot: r.slot, to: x.slot}});
   });
   return out;
 }
@@ -269,70 +274,97 @@ function bdMark(d, r, long, over){
   const t = suTimingFor(d.timing, r.who);
   if(over) return {cls: '', html: ''};
   const em = (en, es) => `<em>${escapeHtml(en)}${es ? esSpan(es, true) : ''}</em>`;
-  if(r.off || r.away.length) return {cls: ' is-bad', html: em('off', esText('Off today'))};
+  if(r.off || r.away.length) return {cls: ' is-bad is-off', html: em('off', esText('Off today'))};
   if(r.gone) return {cls: ' is-bad', html: em('left', esText('left'))};
   if(long) return {cls: ' is-long', html: em(`${bdHours(long.min)}h`)};
   if(r.names.length > 1) return {cls: '', html: ''};
   if(t && t.leaves !== null) return {cls: ' is-part', html: em(`to ${bdShort(t.leaves)}`, '')};
   if(t && t.arrives !== null && !(d.running && svNow() >= t.arrives)) return {cls: ' is-part', html: em(`from ${bdShort(t.arrives)}`, '')};
   if(r.with) return {cls: '', html: em(`+${suDisplayName(r.with)}`, '')};
+  const nh = typeof nhNewHireOn === 'function' ? nhNewHireOn(d.section, d.date, r.who) : null;
+  if(nh) return {cls: '', html: svChip(nh.day ? `Day ${nh.day}` : 'New', '')};
   const c = svScore(d.section, r.slot, r.who);
-  if(c) return {cls: '', html: `<i class="su-tier-dot is-${c.tier.key}"></i>`};
-  return {cls: '', html: bdLearning(d.section, d.date, r.who) ? em('New', '') : ''};
+  return {cls: '', html: c ? `<i class="su-tier-dot is-${c.tier.key}"></i>` : ''};
 }
 function bdCellHtml(d, r, x){
-  const {from, long, look, pick} = x, over = d.i < from, wash = (r && suIsOutside(d.section, r.slot) ? ' is-out' : '') + x.was;
-  if(!r) return `<span class="bd-c is-none${x.out ? ' is-out' : ''}${x.was}"></span>`;
-  const need = d.open.includes(r) && !over && d.on.length, part = suShortDaypart(d.dp.name), lit = look.has(`${d.i}|${r.slot}`) ? ' is-look' : '';
+  const {from, long, look, pick, fix, edge} = x, over = d.i < from;
+  if(!r) return `<span class="bd-c is-none${edge}"></span>`;
+  const id = `${d.i}|${r.slot}`, need = d.open.includes(r) && !over && d.on.length, part = suShortDaypart(d.dp.name), lit = look[id] ? ` ${look[id]}` : '';
   const same = pick && pick.i === d.i, who = pick && pick.who, own = !!who && r.names.some(n => svLo(n) === svLo(who));
   const picked = same && pick.slot === r.slot ? ' is-me' : own ? ' is-mine' : same && !r.names.length && (who || pick.name) ? ' is-can' : '';
   const attrs = `type="button" data-bd-cell="${d.i}" data-su-card="${escapeHtml(d.dp.name)}" data-su-tile="${escapeHtml(r.slot)}"`;
-  if(!r.names.length) return `<button ${attrs} class="bd-c ${need ? 'is-open' : 'is-none'}${wash}${lit}${picked}" aria-label="${escapeHtml(`${r.label} at ${part}: ${need ? 'open' : 'not used'}`)}">${need ? `<b>Open${esHtml('Open spot')}</b>` : ''}</button>`;
+  if(fix[id]) return `<button ${attrs} class="bd-c is-look is-new${edge}" aria-label="${escapeHtml(`${r.label} at ${part}: would be ${fix[id].name}`)}"><b>${escapeHtml(suDisplayName(fix[id].name))}</b>${fix[id].icon}</button>`;
+  if(!r.names.length) return `<button ${attrs} class="bd-c ${need ? 'is-open' : 'is-none'}${edge}${lit}${picked}" aria-label="${escapeHtml(`${r.label} at ${part}: ${need ? 'open' : 'not used'}`)}">${need ? `<b>Open${esHtml('Open spot')}</b>` : ''}</button>`;
   const run = !over && r.names.map(n => long[svLo(n)]).find(s => s && s.run.some(p => p.i === d.i && p.r === r)), m = bdMark(d, r, run, over);
-  return `<button ${attrs} class="bd-c${over ? ' is-over' : ''}${wash}${m.cls}${lit}${picked}" aria-label="${escapeHtml(`${r.label} at ${part}: ${r.names.join(', then ')}`)}"><b>${escapeHtml(r.names.map(suDisplayName).join(' / '))}</b>${m.html}</button>`;
+  return `<button ${attrs} class="bd-c${over ? ' is-over' : ''}${edge}${m.cls}${lit}${picked}" aria-label="${escapeHtml(`${r.label} at ${part}: ${r.names.join(', then ')}`)}"><b>${escapeHtml(r.names.map(suDisplayName).join(' / '))}</b>${m.html}</button>`;
 }
-function bdHeadHtml(d, from){
+// The spots as they would be with a check's button pressed: {'i|slot': {name, icon}}.
+function bdAsFixed(section, date, c){
+  if(!c) return {};
+  const {kind, i, slot, to, name, from, then} = c.act, at = (s, n, icon) => n ? {[`${i}|${s}`]: {name: n, icon}} : {};
+  if(kind === 'put') return at(slot, name, SV_ADD);
+  if(kind === 'chain') return {...at(slot, name, BD_SWAP), ...at(from, then, SV_ADD)};
+  if(kind !== 'trade') return {};
+  const on = s => (r => r ? r.who : '')(svDay(section, date, i).rows.find(r => r.slot === s));
+  return {...at(slot, on(to), BD_SWAP), ...at(to, on(slot), BD_SWAP)};
+}
+function bdHeadHtml(d, from, fix){
   const {section, date, i} = d, over = i < from, last = i === suDaypartsFor(section).length - 1, now = d.running;
-  const mark = over ? '' : d.left && d.on.length ? `<span class="sv-cnt" aria-label="${d.left} to place">${d.left}</span>` : d.any ? `<span class="sv-ok" role="img" aria-label="Everyone is placed">${SV_TICK}</span>` : '';
+  const mark = !over && d.left && d.on.length ? `<span class="sv-cnt" aria-label="${d.left} to place">${d.left}</span>` : '';
   const lead = section === 'foh' ? dlLeadOf(date, d.dp.name) : '', sales = typeof getNumbersForDaypart === 'function' ? suNumbersParts(date, d.dp).sales : '';
-  const sub = section === 'foh' ? (lead ? `${escapeHtml(suDisplayName(lead))} leads` : over || !d.on.length ? 'No lead' : '<i class="is-bad">Nobody leads</i>') : `${bdClock(d.from)} to ${last ? 'close' : bdClock(d.to)}`;
-  const inner = `<span class="bd-hn"><span>${escapeHtml(bdPart(d.dp.name))}${esSpan(esDaypart(d.dp.name), true)}</span>${now ? '<i class="dl-now">NOW</i>' : mark}</span><small>${sub}${now ? mark : ''}</small>${sales ? `<small class="bd-sales">${escapeHtml(sales)} ${section === 'foh' ? 'projected' : `sales${esHtml('sales')}`}</small>` : ''}`;
-  const cls = `bd-h${now ? ' is-now' : ''}${over ? ' is-over' : ''}`;
-  return section === 'foh' && date >= today && suCanChooseLead() ? `<button type="button" class="${cls}" data-dl-open="${dlBlockOf(d.dp.name).id}" data-dl-date="${date}">${inner}</button>` : `<div class="${cls}">${inner}</div>`;
+  const start = now ? `<i class="is-now">Now${section === 'boh' ? esHtml('Now') : ''}</i>` : bdClock(d.from), who = lead ? escapeHtml(suDisplayName(lead)) : over || !d.on.length ? '' : '<i class="is-bad">no lead</i>';
+  const sub = section === 'foh' ? `${start}${who ? `, ${who}` : ''}` : `${start} to ${last ? 'close' : now ? bdShort(d.to) : bdClock(d.to)}`;
+  const inner = `<span class="bd-hn"><span>${escapeHtml(bdPart(d.dp.name))}${esSpan(esDaypart(d.dp.name), true)}</span>${mark}</span><small>${sub}</small>${sales ? `<small class="bd-sales">${escapeHtml(sales)}${over ? '' : section === 'foh' ? ' projected' : ` sales${esHtml('sales')}`}</small>` : ''}`;
+  const cls = `bd-h${now ? ' is-now' : ''}${over ? ' is-over' : ''}${fix && fix.act.i === i ? ' is-look' : ''}`;
+  return section === 'foh' && date >= today && suCanChooseLead() ? `<button type="button" class="${cls}" data-dl-open="${dlBlockOf(d.dp.name).id}" data-dl-date="${date}"${lead ? ` aria-label="${escapeHtml(`${suShortDaypart(d.dp.name)}, ${suDisplayName(lead)} leads`)}"` : ''}>${inner}</button>` : `<div class="${cls}">${inner}</div>`;
 }
 function bdGridHtml(section, date, checks){
   const days = bdDays(section, date), from = bdFrom(section, date), rows = bdRows(section, date), long = bdLong(section, date);
-  const shown = rows.filter(r => r.used || bdAll), spare = rows.length - rows.filter(r => r.used).length, side = section === 'foh' ? 'boh' : 'foh';
-  const at = !bdPick && checks[bdAt] ? checks[bdAt] : null, x = {from, long, look: new Set(at ? at.cells.map(([i, s]) => `${i}|${s}`) : []), pick: bdPick ? {...bdPick, who: bdWho()} : null};
   // A spot only used earlier today is off a phone, where that part of the day has scrolled by.
-  const was = r => date === today && r.used && !r.now && !bdAll ? ' is-was' : '';
-  const label = r => `<span class="bd-l su-z-${r.zone}${bdOut(section, r) ? ' is-out' : ''}${was(r)}"><i aria-hidden="true"></i><span>${escapeHtml(r.label)}${esSpan(esPlace(r.label), true)}</span></span>`;
+  const was = r => date === today && !r.now && bdAlone(), shown = rows.filter(r => bdAll || (r.used && !was(r))), more = shown.length < rows.length, side = section === 'foh' ? 'boh' : 'foh';
+  const at = bdCheck(checks), look = {};
+  if(at){ (at.keep || []).forEach(([i, s]) => look[`${i}|${s}`] = 'is-keep'); at.cells.forEach(([i, s]) => look[`${i}|${s}`] = 'is-look'); }
+  const x = {from, long, look, fix: bdAsFixed(section, date, at), pick: bdPick ? {...bdPick, who: bdWho()} : null};
+  // Each zone is a block of its own: its first and last rows round it off.
+  const edge = r => { const k = shown.indexOf(r), end = x => !x || x.zone !== r.zone; return `${end(shown[k - 1]) ? ' is-first' : ''}${end(shown[k + 1]) ? ' is-last' : ''}`; };
+  const label = r => `<span class="bd-l su-z-${r.zone}${edge(r)}"><span>${escapeHtml(r.label)}${esSpan(esPlace(r.label), true)}</span></span>`;
   const loose = days.map((d, i) => i >= from && d.any ? [...d.free, ...d.floats] : []);
   const free = loose.some(l => l.length) ? `<span class="bd-l is-free"><span>No spot${esLine('No spot yet')}</span></span>${days.map((d, i) => `<span class="bd-c is-free">${loose[i].map(n => `<button type="button" class="${bdPick && bdPick.i === i && svLo(bdPick.name) === svLo(n) ? 'is-me' : d.floats.includes(n) ? 'is-quiet' : ''}" data-bd-free="${i}" data-name="${escapeHtml(n)}">${escapeHtml(suDisplayName(n))}</button>`).join('')}</span>`).join('')}` : '';
-  return `<div class="bd-grid" data-key="${section}|${date}" tabindex="-1"><div class="bd-gd" style="--bd-n:${days.length}">
-      <button type="button" class="bd-h bd-side" data-sv-side="${side}" aria-label="${svSideName(section)}. Show the ${svSideName(side)}"><span>${svSideName(section)}${esLine(svSideName(section))}</span>${BD_SWAP}</button>${days.map(d => bdHeadHtml(d, from)).join('')}
-      ${shown.map(r => label(r) + days.map((d, i) => bdCellHtml(d, r.cells[i], {...x, out: bdOut(section, r), was: was(r)})).join('')).join('')}
+  // On a computer the parts already over take less of the width.
+  const cols = days.map((d, i) => `minmax(0,${i < from && from < days.length ? '.74' : '1'}fr)`).join(' ');
+  return `<div class="bd-grid${at && !bdPick ? ' is-fix' : ''}" data-key="${section}|${date}" tabindex="-1"><div class="bd-gd" style="--bd-n:${days.length};--bd-m:${shown.length};--bd-cols:${cols}">
+      <button type="button" class="bd-h bd-side" data-sv-side="${side}" aria-label="${svSideName(section)}. Show the ${svSideName(side)}"><span>${svSideName(section)}${esLine(svSideName(section))}</span>${BD_SWAP}</button>${days.map(d => bdHeadHtml(d, from, at)).join('')}
+      ${shown.map(r => label(r) + days.map((d, i) => bdCellHtml(d, r.cells[i], {...x, edge: edge(r) + (i === days.length - 1 ? ' is-end' : '')})).join('')).join('')}
       ${free}
-    </div>${bdFootHtml(date, spare, shown.some(was))}</div>`;
+    </div>${bdFootHtml(date, more)}</div>`;
 }
-function bdOut(section, r){ return section === 'foh' && SU_OUTSIDE_ZONES.includes(r.zone); }
-function bdFootHtml(date, spare, was){
+function bdFootHtml(date, more){
   const stamp = suUpdatedStamp(lastUpdated[date]);
-  return `<div class="bd-foot">${spare || was || bdAll ? `<button type="button" class="bd-link${spare || bdAll ? '' : ' is-was'}" data-bd-all="1">${bdAll ? `Fewer spots${esHtml('Fewer spots')}` : `More spots${esHtml('More spots')}`}</button>` : ''}${typeof dlOwner === 'function' && dlOwner() && currentPosSection === 'foh' ? `<button type="button" class="bd-link" data-dl-week="${date}">Who leads this week</button>` : ''}${typeof posEditChipHtml === 'function' ? posEditChipHtml() : ''}
+  return `<div class="bd-foot">${more || bdAll ? `<button type="button" class="bd-link" data-bd-all="1">${bdAll ? `Fewer spots${esHtml('Fewer spots')}` : `More spots${esHtml('More spots')}`}</button>` : ''}${typeof dlOwner === 'function' && dlOwner() && currentPosSection === 'foh' ? `<button type="button" class="bd-link" data-dl-week="${date}">Who leads this week</button>` : ''}${typeof posEditChipHtml === 'function' ? posEditChipHtml() : ''}
     <span role="status">${suRefresh.busy ? `Checking${esHtml('Checking')}` : stamp ? `Updated ${escapeHtml(stamp)}${esHtml('Updated')}` : ''}</span><button type="button" class="su-status-refresh su-refresh-btn ${suRefresh.busy ? 'is-busy' : ''}" data-su-refresh="1" aria-label="Refresh the set up"${suRefresh.busy ? ' disabled' : ''}>${SU_ICON_REFRESH}</button></div>`;
 }
 
-// ----- the checks, one at a time or as a list -----
-function bdTag(group){ const [en, cls] = BD_TAGS[group]; return `<span class="bd-tag ${cls}">${en}${esLine(en)}</span>`; }
-function bdSay(c){ return `<p><b>${escapeHtml(c.title)}${esSpan(c.es, true)}</b>${escapeHtml(c.say)}${esSpan(c.sayEs, true)}</p>`; }
-function bdBtn(c, k, go){ return `<button type="button" class="bd-btn${go ? ' is-go' : ''}" data-bd-do="${k}">${escapeHtml(c.btn)}${esSpan(c.btnEs, true)}</button>`; }
-function bdGroupsHtml(checks, any){
-  if(!any) return `<p class="bd-done is-none">No schedule for this day yet.${esLine('No schedule for this day yet.')}</p>`;
-  if(!checks.length) return `<p class="bd-done">${SV_TICK}<span>Nothing left to fix${esLine('Nothing left to fix')}</span></p>`;
-  return Object.keys(BD_TAGS).map(g => {
-    const list = checks.map((c, k) => [c, k]).filter(([c]) => c.group === g);
-    return list.length ? `<h3 class="bd-gh"><em class="${BD_TAGS[g][1]}">${list.length}</em><span>${BD_TAGS[g][0]}${esHtml(BD_TAGS[g][0])}</span></h3><ul class="bd-ul">${list.map(([c, k]) => `<li data-bd-ck="${k}">${bdSay(c)}${bdBtn(c, k)}</li>`).join('')}</ul>` : '';
-  }).join('');
+// ----- the checks: how many of each, one at a time, the rest -----
+function bdAlone(){ return !!(window.matchMedia && window.matchMedia(BD_ALONE).matches); }
+function bdIn(checks){ return bdGroup ? checks.filter(c => c.group === bdGroup) : checks; }
+// The check being looked at, or null: a phone starts on its counts.
+function bdCheck(checks){ return bdPick || (bdAlone() && !bdGroup) ? null : bdIn(checks)[bdAt] || null; }
+function bdDoneHtml(date, any){
+  if(any) return `<p class="bd-done">${SV_TICK}<span>Nothing left to fix${esLine('Nothing left to fix')}</span></p>`;
+  return `<p class="bd-done is-none">${date < today ? 'This day is over. Tap a name to put it right.' : `No schedule for this day yet.${esLine('No schedule for this day yet.')}`}</p>`;
+}
+function bdFixHtml(c, checks){
+  const list = bdIn(checks), [en, cls] = BD_TAGS[c.group];
+  return `<div class="bd-fix ${cls}"><p class="bd-kind"><i aria-hidden="true"></i><b>${en}${esHtml(en)}</b><span>${bdAt + 1} of ${list.length}</span></p>
+      <h3>${escapeHtml(c.title)}${esSpan(c.es, true)}</h3><p>${escapeHtml(c.say)}${esSpan(c.sayEs, true)}</p>
+      <div class="bd-do"><button type="button" class="bd-btn is-go" data-bd-do="${checks.indexOf(c)}"><span>${escapeHtml(c.btn)}${esSpan(c.btnEs, true)}</span></button><button type="button" class="bd-btn is-quiet" data-bd-leave="1"><span>Leave it${esLine('Leave it')}</span></button></div></div>`;
+}
+// Beside the grid on a computer: the one to do next, then the rest. A tap brings one up.
+function bdSideHtml(date, checks, any){
+  const c = checks[bdAt];
+  if(!c) return bdDoneHtml(date, any && date >= today);
+  const rest = checks.map((x, k) => x === c ? '' : `<li><button type="button" data-bd-see="${k}"><i class="${BD_TAGS[x.group][1]}" aria-label="${BD_TAGS[x.group][0]}" role="img"></i><span><b>${escapeHtml(x.title)}${esSpan(x.es, true)}</b><small>${escapeHtml(x.say)}</small></span></button></li>`).join('');
+  return `${bdFixHtml(c, checks)}${rest ? `<ul class="bd-rest">${rest}</ul>` : ''}`;
 }
 // Who the tapped spot or name is, as it stands now.
 function bdWho(){
@@ -354,36 +386,32 @@ function bdPickHtml(section, date){
   return `<div class="bd-dock is-pick"><div class="bd-d1"><p><b>${escapeHtml(suDisplayName(who))}${time ? `, ${time}` : ''}</b></p>${bdPick.slot ? `<button type="button" class="bd-btn" data-bd-more="1">More${esLine('More')}</button>` : ''}${cancel}</div>
     <p class="bd-d2">${day ? `${escapeHtml(day)}. ` : ''}<strong>${bdPick.slot ? `Tap who to trade with at ${escapeHtml(part)}.${esLine('Tap who to trade with at PART', partEs)}` : `Tap where they go at ${escapeHtml(part)}.${esLine('Tap where they go at PART', partEs)}`}</strong></p></div>`;
 }
+// The foot of a phone: who is picked, the check it is on, or how many there are of each kind.
 function bdDockHtml(section, date, checks){
   if(bdPick) return bdPickHtml(section, date);
-  const c = checks[bdAt];
-  if(!c){
-    const any = date >= today && bdDays(section, date).some(d => d.on.length);
-    return `<div class="bd-dock is-check${any ? ' is-ok' : ''}"><p class="bd-done">${any ? `${SV_TICK}<span>Nothing left to fix${esLine('Nothing left to fix')}</span>` : date < today ? '<span>This day is over. Tap a name to put it right.</span>' : `<span>No schedule for this day yet.${esLine('No schedule for this day yet.')}</span>`}</p></div>`;
-  }
-  return `<div class="bd-dock is-check"><div class="bd-d1">${bdTag(c.group)}<button type="button" class="bd-n" data-bd-list="1">${bdAt + 1} of ${checks.length}${SV_DOWN}</button>${checks.length > 1 ? `<button type="button" class="bd-next" data-bd-next="1" aria-label="Next check">${SV_CHEV}</button>` : ''}</div>
-    <div class="bd-d3">${bdSay(c)}${bdBtn(c, bdAt, true)}</div></div>`;
-}
-function bdSheetHtml(section, date){
-  const day = new Date(date + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long'});
-  return suSheetFrame('Checks', `<div class="bd-lists">${bdGroupsHtml(bdList, true)}</div>`, svHead(`Checks${esHtml('Checks')}`, `${day}, ${date === today ? 'from now to close' : 'open to close'}`));
+  const c = bdCheck(checks), any = date >= today && bdDays(section, date).some(d => d.on.length);
+  if(!bdAlone()) return '';
+  if(c) return `<div class="bd-dock is-check">${bdFixHtml(c, checks)}</div>`;
+  if(!checks.length) return `<div class="bd-dock is-check${any ? ' is-ok' : ''}">${bdDoneHtml(date, any)}</div>`;
+  return `<div class="bd-dock is-count">${Object.keys(BD_TAGS).map(g => { const n = checks.filter(x => x.group === g).length, [, cls, en] = BD_TAGS[g]; return `<button type="button" class="${n ? cls : 'is-none'}" data-bd-group="${g}"${n ? '' : ' disabled'}><b>${n}</b><span>${en}${esLine(en)}</span></button>`; }).join('')}</div>`;
 }
 
 // ----- the page -----
 function bdBoardHtml(section, date){
   svMemo = {};
   suCurrentDaypart(section, date);       // a new day starts fresh
-  if(bdOf !== `${section}|${date}`){ bdOf = `${section}|${date}`; bdPick = null; bdAt = 0; bdAll = false; }
+  if(bdOf !== `${section}|${date}`){ bdOf = `${section}|${date}`; bdPick = null; bdGroup = ''; bdAt = 0; bdAll = false; }
   if(bdPick){                            // changed under the pick: let go of it
     const d = svDay(section, date, bdPick.i), r = bdPick.slot && d.rows.find(x => x.slot === bdPick.slot);
     if(bdPick.slot ? !r || (r.names.length ? r.who : '') !== bdPick.was : !d.free.includes(bdPick.name) && !d.floats.includes(bdPick.name)) bdPick = null;
   }
   const checks = bdList = bdChecks(section, date);
-  bdAt = checks.length ? Math.min(bdAt, checks.length - 1) : 0;
+  if(bdGroup && (!bdAlone() || !bdIn(checks).length)) bdGroup = '';          // the last of its kind is done: back to the counts
+  bdAt = Math.max(0, Math.min(bdAt, bdIn(checks).length - 1));
   const {dp, dpIndex} = suCurrentDaypart(section, date);
   return `<div class="su-board bd is-${section}">
       <div class="bd-main">${bdGridHtml(section, date, checks)}${bdDockHtml(section, date, checks)}</div>
-      <aside class="bd-side-list" aria-label="Checks">${date >= today ? bdGroupsHtml(checks, bdDays(section, date).some(d => d.on.length)) : ''}</aside>
+      ${bdAlone() ? '' : `<aside class="bd-side-list" aria-label="Checks">${bdSideHtml(date, checks, bdDays(section, date).some(d => d.on.length))}</aside>`}
       ${suSheet ? suSheetHtml(section, date, dp, dpIndex, null) : ''}
     </div>`;
 }
@@ -499,8 +527,9 @@ document.getElementById('positionsView').addEventListener('click', e => {
     svEdit(date, `${r.label} is empty`, () => { delete posAssignments[k]; delete posVacancyFlags[k]; if(typeof nhEndPairing === 'function') nhEndPairing(section, date, d.dp.name, r.names); });
   }
   else if(on('cancel')){ bdPick = null; bdDraw(); }
-  else if(on('next')){ bdAt = (bdAt + 1) % bdList.length; bdDraw(true); }
-  else if(on('list')){ suSheet = {kind: 'bdChecks'}; bdDraw(); }
+  else if((b = on('group'))){ bdGroup = b.dataset.bdGroup; bdAt = 0; bdDraw(true); }
+  else if((b = on('see'))){ bdAt = +b.dataset.bdSee; bdDraw(true); }
+  else if(on('leave')){ if(++bdAt >= bdIn(bdList).length){ bdAt = 0; bdGroup = ''; } bdDraw(true); }      // past the last: a phone is back to its counts
   else if(on('all')){ bdAll = !bdAll; bdDraw(); }
   else if(on('fill')) bdFill(section, date);
   else return;
@@ -508,8 +537,9 @@ document.getElementById('positionsView').addEventListener('click', e => {
 }, true);
 // A computer: pointing at a check outlines the spots it is about.
 document.getElementById('positionsView').addEventListener('pointerover', e => {
-  const li = e.pointerType === 'mouse' && e.target.closest('.bd-side-list') ? e.target.closest('[data-bd-ck]') : null, c = li && bdList[+li.dataset.bdCk];
+  const li = e.pointerType === 'mouse' && e.target.closest('.bd-side-list') ? e.target.closest('[data-bd-see]') : null, c = li && bdList[+li.dataset.bdSee];
   document.querySelectorAll('.bd-c.is-hint').forEach(x => x.classList.remove('is-hint'));
   if(c) document.querySelectorAll('.bd-c[data-bd-cell]').forEach(x => { if(c.cells.some(([i, s]) => i === +x.dataset.bdCell && s === x.dataset.suTile)) x.classList.add('is-hint'); });
 });
+if(window.matchMedia && window.matchMedia(BD_ALONE).addEventListener) window.matchMedia(BD_ALONE).addEventListener('change', () => { if(bdOf && bdShown() && document.getElementById('positionsView').classList.contains('active')) bdDraw(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && bdPick && !suSheet && bdShown() && document.getElementById('positionsView').classList.contains('active')){ bdPick = null; bdDraw(); } });

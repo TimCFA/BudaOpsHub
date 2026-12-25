@@ -330,6 +330,7 @@ html[data-theme="dark"]{--cfa-white:#1D1D1D;--cfa-bg:#24262A;--cfa-light:#212426
 :where(html[data-theme="dark"]) .va-on .va-btn[data-va-back="true"]{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .va-sheet-back{color:var(--ink-navy);}
 html[data-theme="dark"]{--zone-drinks:#5EF3F3;--zone-primary:#FF305E;--zone-secondary:#EC7E38;}
+html[data-theme="dark"]{--zone-ipos-soft:#223342;--zone-ipos-ink:#76ADE0;--zone-omd-soft:#26422F;--zone-omd-ink:#8DD3AC;--zone-bagging-soft:#423122;--zone-bagging-ink:#E7A36C;--zone-drinks-ink:#81E6E8;--zone-host-soft:#2D223E;--zone-host-ink:#9173CA;--zone-primary-ink:#DC7C6E;--zone-secondary-ink:#F5B667;--zone-raw-soft:#29323C;--zone-raw-ink:#97A9BD;--zone-extra-soft:#2C2E33;--zone-extra-ink:#97A1B1;}
 :where(html[data-theme="dark"]) .pf-ini{color:var(--ink-navy);}
 :where(html[data-theme="dark"]) .pf-ini.is-big{background:rgba(29,29,29,0.16);}
 :where(html[data-theme="dark"]) .pf-pill.is-quiet{color:var(--ink-navy);}

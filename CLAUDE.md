@@ -786,18 +786,42 @@ had between a team lead view and a trainer view and a team member view"; he
 picked "Yes, build it" on the mock-ups; project files, `setups-elite/`).
 `static/js/setups-view.js` (prefix `sv`, loads after setup-rules.js),
 `static/css/setups-view.css`. It answers "Where am I assigned?" and "Who needs
-help?". One daypart a screen as zone cards in the same place for everyone, a
-number and a name a row, in three depths (`svRole`):
+help?". One daypart a screen, its zones in the same place for everyone, in
+three depths (`svRole`).
 
-- A Team Member: a navy card (their spot now, what is next, when they go home,
-  who is with them, a new hire's trainer, the last note on their spot), their
-  own zone ringed and their row in ink, the clean floor. No scores, nothing
-  red, nothing to tap but a note.
-- A Trainer: their trainee on the card, what is next under each name
-  (`svLine`), the change coming up and who could cover a spot. To read only.
-- Team Leads and up: the three lead names (daypart-leads.js), what is still to
-  place in red on each part of the day, and the fix beside it: Place, Cover,
-  Trade, Hand off, Someone else (the picker as it was), Note, Off the roster.
+The look (Tim, Dec 25 2026: "View looks almost too simplified. My fear is
+losing details that currently exist"; strong zone colors were "Don't love the
+colors", and of four palettes he picked C, "Soft"; project files,
+`setups-elite/round-4/`): each zone keeps its own color turned down to a pastel
+with a dark ink of the same hue (`--zone-<z>-soft`, `-ink`, `-tick` in
+theme-cfa.css and dark.css, read through the zone's class as `--zs`, `--zi`,
+`--zt`). Only a zone wears one; red and amber stay for what needs someone and
+who isn't in yet. The parts of the day are their names in the slab, the open
+one in ink. A leader's row (`svRowHtml`) is the spot on its zone's color, the
+person's PEA dot and name, how they stand (`svStands`: in at 11:00, the row
+amber until they are; leaves 1:30; a hand-off with its time; on a break and
+back when; off today; not scheduled; left at 12:00, red), then what stands with
+them (their trainee and Day N, Pair, Plan, Lead, a note, a break to come), and
+where they go at the next change (`svGoes`: the next spot with its zone's tick,
+No spot in red, Home, Stays). The marks are in the order they matter and one
+that doesn't fit is left to the sheet, never cut. A detail Set Ups already
+says is never dropped from a row for tidiness. On a phone the line over the
+floor says who leads and how long is left (a tap opens the lead's sheet; the
+three names wait for a bigger screen), and sixteen rows share the height
+between it and the bar (`--sv-h`), so they are under 44px there.
+
+
+- A Team Member: a card in their zone's color (their spot now, what is next,
+  when they go home, who is with them, a new hire's trainer, the last note on
+  their spot), their own zone ringed and their tile in ink, the clean floor: a
+  band a zone, a name a tile (who isn't in yet, on a break or left said
+  quietly). No scores, nothing red, nothing to tap but a note.
+- A Trainer: their trainee on the card, the leaders' rows, the change coming up
+  and who could cover a spot. To read only, nothing in red.
+- Team Leads and up: who leads (daypart-leads.js), what is still to place in
+  red on each part of the day, who could take an open spot on its own row, and
+  the fix on the sheet: Place, Cover, Trade, Hand off, Someone else (the picker
+  as it was), Note, Off the roster.
 - A device nobody signed in on: the leads and the clean floor.
 
 "1:00 change" at the foot (`svChange`) is who moves, comes on, goes home and
@@ -805,7 +829,7 @@ still has no spot, each with one button (`svFixes`). Who could cover
 (`svCovers`): someone with no spot first, then people on spots that matter less
 (the positions' own order), by score there; never a new hire with a trainer,
 their trainer, or anyone on break or gone. Someone whose shift ended reads
-"left at 12:00", red for leaders. Every change is one step with Undo on the
+"Left at 12:00", red for leaders. Every change is one step with Undo on the
 strip for eight seconds (`svEdit`, `svTakeBack`), which leaves alone what
 another phone changed since. A spot's short name (`svLabel`: "Bag 1", "Primary
 3") is on the screen only; the saved names never change.
@@ -819,15 +843,20 @@ day's cards' and Coach's place (`SU_BUILD_CARDS` true brings them back; their
 code stays in setups-board.js). A spot a row, a part of the day a column: a
 phone has the screen to itself (no header, no bar), three columns at a time and
 16 rows, a swipe for the rest; a computer has the whole day with the checks
-beside it. iPOS and OMD are washed blue (outside). Amber with its hours is one
-position too long, red is open. A name tapped, then another in the same column,
+beside it, the parts already over narrower. A zone is one block down the side
+in its own soft color; who leads each part is under its name. Amber with its
+hours is one position too long, red is open. A name tapped, then another in the same column,
 trades them; drag and drop does the same; a tap on a part's name opens who
 leads it. Done goes back to the view. A phone or an iPad always opens on the
 view; a computer opens on Build for leaders and keeps the last pick
 (`cfaBudaSetupsOpen`). The week strip opens from the date on a phone.
 
-The checks (`bdChecks`, from now to close; one at a time at the foot of a
-phone, the list a tap away), each with the one button that fixes it and Undo:
+The checks (`bdChecks`, from now to close): a phone and an iPad have three
+counts at the foot (To place, Too long, PEA ideas) and a tap goes through that
+kind one at a time; a computer has the next one's card beside the day and the
+rest listed under it. The change is shown in its place in ink before anyone
+says yes (`bdAsFixed`), Leave it goes to the next, and each has the one button
+that fixes it and Undo:
 Needs someone (red; `svFixes`: a captain's spot is kept for a leader, moving
 one over and someone with no spot into theirs when that works), Too long in one
 position (amber; over three hours in one position, over three and a half
