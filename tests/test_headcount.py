@@ -75,8 +75,8 @@ TEAM = [{'name': 'Jordan Testcase', 'pin': '123456', 'role': 'Team Member'},
 class HeadcountTest(unittest.TestCase):
     def setUp(self):
         appmod.db.reference = lambda path: FakeRef(path)
-        appmod._login_failures.clear()
-        appmod._all_login_failures.clear()
+        appmod._guard.reset()
+        appmod._tries.clear()
         store.clear()
         store['secure/managerPinHash'] = generate_password_hash('1111')
         store['secure/directorPinHash'] = generate_password_hash('2222')

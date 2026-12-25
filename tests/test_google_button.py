@@ -49,7 +49,9 @@ class InThePage(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_sign_in_sheet_not_initials_and_no_one_tap(self):
         js = read('static', 'js', 'accounts.js')
-        self.assertIn("if(!siIdentity.name && !siIdentity.device && !getInitials() && typeof siAskToday === 'function' && siAskToday()) siOpen();", js)
+        # Since Dec 19 2026 the log in page (log-in.js) while sign-in is required.
+        self.assertIn("if(!siIdentity.name && !siIdentity.device && !getInitials()){", js)
+        self.assertIn("else if(typeof siAskToday === 'function' && siAskToday()) siOpen();", js)
         self.assertNotIn('editInitialsBox();', js)
         # No one tap (Tim, Nov 11 2026): Google's script never loads as the page does.
         for gone in ('acOneTap', 'google-hd', 'acGoogleHd', 'accounts.id.prompt'):
@@ -62,7 +64,7 @@ class Wiring(unittest.TestCase):
         self.assertIn("""let acGoogleClientId = (document.querySelector('meta[name="google-client-id"]') || {}).content || '';""", js)
         self.assertIn("acGoogleClientId = (d && d.googleClientId) || acGoogleClientId;", js)
         self.assertTrue(js.rstrip().endswith('acRenderGate();'))
-        self.assertIn("const AC_GOOGLE_HOSTS = ['acGoogleBtn', 'siGoogleBtn'];", js)
+        self.assertIn("const AC_GOOGLE_HOSTS = ['acGoogleBtn', 'siGoogleBtn', 'lgGoogleBtn'];", js)
         self.assertIn('data-ac-google-retry', js)
 
     def test_the_status_check_asks_again(self):

@@ -51,7 +51,12 @@ function acApplyStatus(d){
   // their way out), on a phone with no initials yet, once a day. Google's
   // one tap is gone (Tim, Nov 11 2026): fewer than one sign-in in a hundred
   // is Google's, and its script loaded on every signed-out phone.
-  if(!siIdentity.name && !siIdentity.device && !getInitials() && typeof siAskToday === 'function' && siAskToday()) siOpen();
+  // Since Dec 19 2026 that is the log in page (log-in.js): on every load
+  // while sign-in is required, else once a day as before.
+  if(!siIdentity.name && !siIdentity.device && !getInitials()){
+    if(typeof hubLockedOut === 'function' && hubLockedOut() && typeof lgOpen === 'function') lgOpen();
+    else if(typeof siAskToday === 'function' && siAskToday()) siOpen();
+  }
   if(typeof renderRightNow === 'function') renderRightNow();   // the card is the signed-in person's
   // The Schedule page drawn before the sign-in was known showed "Find your
   // shifts" to someone signed in (Dec 13 2026): draw it again as them.
@@ -154,7 +159,7 @@ function acLoadGsi(onload, onerror){
 // again" asks for it once more, no reload needed. The button takes any
 // director's Google account (the owner can list ones outside the store's
 // domain).
-const AC_GOOGLE_HOSTS = ['acGoogleBtn', 'siGoogleBtn'];
+const AC_GOOGLE_HOSTS = ['acGoogleBtn', 'siGoogleBtn', 'lgGoogleBtn'];   // lg: the log in page (log-in.js)
 function acMountGoogle(){
   if(!acGoogleClientId) return;
   const hosts = AC_GOOGLE_HOSTS.map(id => document.getElementById(id)).filter(h => h && h.offsetParent !== null && !h.childElementCount);
@@ -182,19 +187,22 @@ document.addEventListener('click', e => {
 async function acGoogleCallback(resp){
   // From the sign-in sheet: stay on the page they were using.
   const sheet = document.getElementById('siSheet');
-  const fromSheet = !!(sheet && sheet.classList.contains('active'));
+  const fromLogIn = typeof lgShown === 'function' && lgShown();
+  const fromSheet = !!(sheet && sheet.classList.contains('active')) || fromLogIn;
   AC_GOOGLE_HOSTS.forEach(id => { const h = document.getElementById(id); if(h) h.innerHTML = '<p class="ac-hint">Checking with Google…</p>'; });
   try{
     const res = await fetch(`${API_BASE}/api/auth/google`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({credential: resp && resp.credential})});
     const d = await res.json().catch(() => ({}));
     if(!res.ok || !d.success) throw new Error(d.error || 'Google sign-in didn’t work.');
     await acSignedIn(Object.assign({via: 'google'}, d), fromSheet);
-    if(fromSheet && typeof siClose === 'function') siClose();
+    if(fromLogIn) lgClose();
+    else if(fromSheet && typeof siClose === 'function') siClose();
     if(d.manager) showToast(`Signed in as ${d.name || 'Director'}`);   // a team sign-in says so itself (acSignedIn)
   }catch(err){
     showToast(err.message);
     acRenderGate();
-    if(fromSheet && typeof siDraw === 'function') siDraw();
+    if(fromLogIn) lgDraw();
+    else if(fromSheet && typeof siDraw === 'function') siDraw();
   }
 }
 

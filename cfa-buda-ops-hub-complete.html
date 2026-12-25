@@ -68,6 +68,8 @@
 <link rel="stylesheet" href="/static/css/setups-view.css">
 <link rel="stylesheet" href="/static/css/setups-build.css">
 <link rel="stylesheet" href="/static/css/certification.css">
+<link rel="stylesheet" href="/static/css/log-in.css">
+<link rel="stylesheet" href="/static/css/phone-locks.css">
 <link rel="stylesheet" href="/static/css/dark-pages.gen.css">
 <!-- Dark mode, per device (theme.js): set before the page paints so it never flashes light. -->
 <script>try{if(localStorage.getItem('cfaBudaTheme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name="theme-color"]').content='#142238';}}catch(e){}</script>
@@ -81,6 +83,11 @@
     <div class="si-head"><h3 id="siTitle">Who’s signed in</h3><button type="button" class="dir-x" data-si-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="siBody"></div>
   </div>
+</div>
+<!-- The log in page (log-in.js; Tim, Dec 19 2026): a device with nobody signed in lands here. lgSide is the computer's quote panel. -->
+<div class="lg-page" id="lgPage" role="dialog" aria-modal="true" aria-labelledby="lgTitle" aria-hidden="true">
+  <aside class="lg-side" id="lgSide" aria-hidden="true"></aside>
+  <div class="lg-main"><div class="lg-body" id="lgBody"></div></div>
 </div>
 <div class="app">
 
@@ -1332,6 +1339,8 @@
 <script src="/static/js/bottom-nav.js" defer></script>
 <!-- Page links (page-links.js): each page has its own address, so back, reload and shared links land on it. -->
 <script src="/static/js/page-links.js" defer></script>
+<!-- The log in page (log-in.js): a device with nobody signed in lands on it once the sign-in is known. -->
+<script src="/static/js/log-in.js" defer></script>
 <!-- The rest: the other tabs, then the managers' and directors' tools. -->
 <script src="/static/js/know-numbers.js" defer></script>
 <script src="/static/js/training-guides.js" defer></script>
@@ -1430,6 +1439,7 @@
 <script src="/static/js/growth.js" defer></script>
 <script src="/static/js/calendar-tabs.js" defer></script>
 <script src="/static/js/cert-watch.js" defer></script>
+<script src="/static/js/phone-locks.js" defer></script>
 <script src="/static/js/needs-you.js" defer></script>
 <script src="/static/js/confirm-sheet.js" defer></script>
 <script src="/static/js/device-home.js" defer></script>

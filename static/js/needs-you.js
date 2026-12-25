@@ -110,6 +110,8 @@ function nyItems(){
   if(typeof cwNeedsYou === 'function') cwNeedsYou().forEach(add);
   // Directors: a Team Lead swapped who leads, or a part of a day has nobody (daypart-leads.js).
   if(typeof dlNeedsYou === 'function') dlNeedsYou().forEach(add);
+  // A phone locked out after wrong PINs, and someone who keeps guessing (phone-locks.js).
+  if(typeof lkNeedsYou === 'function') lkNeedsYou().forEach(add);
   // The Admin Team's Forms inbox.
   if(v.role === 'admin' && typeof hlFormsWaiting === 'function'){
     const n = hlFormsWaiting();
@@ -157,6 +159,7 @@ function nyIconFor(go){
   if(g === 'sqrequests') return 'builder';
   if(/^trial/.test(g)) return 'trials';
   if(/^(growth|cert:)/.test(g)) return 'talent';
+  if(/^signin/.test(g)) return 'alert';
   if(/^admin:/.test(g)) return g.slice(6);
   const k = g.split(':')[0];
   return k === 'week' ? 'calendar' : k === 'tickets' || k === 'ticket' ? 'tasks' : k;
