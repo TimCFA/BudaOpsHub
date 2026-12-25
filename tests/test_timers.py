@@ -506,18 +506,20 @@ class TapAndHold(unittest.TestCase):
         js = open(os.path.join(root, 'static', 'js', 'timers.js'), encoding='utf-8').read()
         self.assertIn("if(press && press.id === d.tmTimer && (press.fired || press.moved)) return;", js)
         self.assertIn('tapTimer(d.tmTimer);', js)
-        self.assertIn('const HOLD_MS = 550, DOUBLE_MS = 320;', js)
+        self.assertIn('const HOLD_MS = 550, DOUBLE_MS = 320, SETTLE_MS = 700;', js)
         self.assertIn("if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); if(tapWait.op) takeBack(tapWait.op); tapWait = null; quickReset(id); return; }", js)   # the second tap resets
         self.assertIn("go: () => resumeTimer(id, op)", js)
         self.assertIn("go: () => pauseTimer(id, 'rest', op)", js)
         self.assertIn("resetTimer(id, S.me && S.me.name ? S.me.name : '');", js)
         self.assertIn("S.root.addEventListener('contextmenu'", js)
-        self.assertIn('Tap to pause, tap again to resume. Double tap when it’s done. Press and hold to say who did it or hand it off.', js)
+        self.assertIn('Tap to pause, tap again to resume. Over time, one tap resets it. Done early? Double tap. Press and hold to say who did it or hand it off.', js)
         css = open(os.path.join(root, 'static', 'css', 'timers.css'), encoding='utf-8').read()
         self.assertIn('-webkit-touch-callout:none', css)
 
 
 TAPS = r"""
+// Always about noon here, so a cycle 50 minutes old never started yesterday.
+{ const o = 12 - new Date().getUTCHours(); process.env.TZ = 'Etc/GMT' + (o > 0 ? '-' : '+') + Math.abs(o); }
 const vm = require('vm'), fs = require('fs');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cls = () => ({contains: () => true, toggle(){}, add(){}, remove(){}});
@@ -559,6 +561,18 @@ const tap = id => { const el = {dataset: {tmTimer: id}}; root.on.click({target: 
   posts.length = 0;
   tap('lot'); tap('lot'); out.doubled = Math.round(now('lot').left / 60000);
   await wait(400); out.doublePosts = [...posts];
+  answer.shift()(true); await wait(20);
+  // Over time: 35 minutes in is overdue, 50 is a miss. One tap resets either.
+  for(const [k, m] of [['late', 35], ['missed', 50]]){
+    P.S.ops = []; P.S.pauses = {}; P.S.last = {restroom: Date.now() - m * 60000, lot: Date.now()}; posts.length = 0;
+    out[k] = [now('restroom').cls];
+    tap('restroom'); out[k].push(now('restroom').cls); await wait(5); out[k].push(posts.length);
+    tap('restroom'); out[k].push(now('restroom').cls);                                  // a double tap out of habit
+    await wait(800); out[k].push([...posts]);
+    tap('restroom'); out[k].push(now('restroom').cls); tap('restroom');                 // later, a tap pauses again
+    while(answer.length) { answer.shift()(true); await wait(20); }
+    await wait(750);
+  }
   process.stdout.write(JSON.stringify(out)); process.exit(0);
 })();
 """
@@ -581,6 +595,9 @@ class TapsShowAtOnce(unittest.TestCase):
         self.assertEqual(out['stillPaused'], 'paused')
         self.assertEqual((out['refused'], out['said'], out['left']), ('ok', 'No.', 0))
         self.assertEqual((out['doubled'], out['doublePosts']), (30, ['reset lot']))      # the first tap's pause is never sent
+        # Tim, Dec 25 2026: "One tap should pause it or reset it if it's over time."
+        for was in ('late', 'missed'):
+            self.assertEqual(out[was], [was, 'ok', 1, 'ok', ['reset restroom'], 'paused'])
 
 
 class Look(unittest.TestCase):

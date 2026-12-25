@@ -307,7 +307,11 @@ html:not(.bnav-has-es) .launch-subnav[aria-label="Lists"] .launch-pill{justify-c
 .su-break-complete em{font-style:normal;font-weight:600;color:var(--good-ink);opacity:0.7;}
 .su-break-complete.is-past{cursor:default;}   /* a past day's break: shown, not changed */
 .su-break-complete:hover{background:#D4E9DB;}
-.su-break-live{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k done" "clock done" "back done";column-gap:14px;align-items:center;background:var(--cfa-navy);color:#F4F7FA;border-radius:16px;padding:12px 14px 12px 16px;}
+.su-break-live{display:grid;position:relative;isolation:isolate;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ring k done" "ring clock done" "ring back done";column-gap:14px;align-items:center;color:#F4F7FA;border-radius:16px;padding:12px 14px 12px 16px;}
+/* The navy on its own layer, so it can open out of the button (breakMotionPlay)
+   without stretching the words; the ring is the share of the break left. */
+.su-break-live::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--cfa-navy);transform-origin:0 0;}
+.hub-ring.su-break-ring{grid-area:ring;--sz:56px;--w:7px;}
 .su-break-k{grid-area:k;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:rgba(244,247,250,0.78);}
 .su-break-clock{grid-area:clock;font-family:var(--font-display);font-weight:700;font-size:36px;line-height:1.05;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;margin:2px 0;}
 .su-break-back{grid-area:back;font-size:12.5px;color:rgba(244,247,250,0.78);}

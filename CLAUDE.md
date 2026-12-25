@@ -1360,7 +1360,10 @@ came due: the Lead Captain of the FOH daypart on the floor, or whoever they
 handed the timer to (a handoff holds until a different Lead Captain takes
 the floor, or it's taken back). Timers rest outside store hours and on closed
 days; a timer nobody has ever reset hasn't started. One tap pauses (a tap on a
-paused timer resumes it), a quick double tap resets, press and hold opens the
+paused timer resumes it), a quick double tap resets, one that is over its
+time (overdue or a miss) resets on one tap (Tim, Dec 25 2026: "One tap should
+pause it or reset it if it's over time"; a second tap within `SETTLE_MS` is let
+go), press and hold opens the
 sheet (who did it, handoff, a pause for 15 / 30 / 60 min); Tim's call, Oct 28
 2026. A tap pause lasts until it's tapped again or the store closes. Paused
 time moves the cycle later by as much, and a cycle that's already a miss
@@ -1369,7 +1372,11 @@ timers_api.py and timers.js; tests/test_timers.py runs both). A tap shows at
 once (Tim, Dec 24 2026: timers and breaks "both lag quite a bit"): steps are
 laid over the server's last answer (`S.ops`, `standing`) and sent one at a
 time in order; one the server refuses goes back. Breaks on the Set Ups
-roster do the same (`breakSave`): draw first, the save runs behind. Events live under
+roster do the same (`breakSave`): draw first, the save runs behind, with a
+quick motion on the tap alone (Tim, Dec 25 2026: "now basically
+instantaneous"; he combined two mock-ups, Grow and Ring; `breakMotionPlay`):
+the button opens into the timer as a `.hub-ring` of the break left sweeps
+full, Done closes it into the green pill, the rows below slide. Events live under
 `timers/events/<id>` in Firebase, one record each, never a saved-state
 section, so it never touches `/api/state/sync`. Who opens it (Tim, Dec 14
 2026: "restrict team members access to timers ... iPads that are
