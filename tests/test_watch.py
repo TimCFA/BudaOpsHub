@@ -25,6 +25,7 @@ TZ = ZoneInfo('America/Chicago')
 DAY = '2026-12-22'                      # a Tuesday
 MIN = 60_000
 store = {}
+READ_SECTIONS = appmod._read_sections       # test_timers.py leaves its own in place
 
 
 def ms(clock, day=DAY):
@@ -147,6 +148,7 @@ class Route(unittest.TestCase):
     def setUp(self):
         appmod.app.config['SESSION_COOKIE_SECURE'] = False
         appmod.db.reference = lambda path: FakeRef(path)
+        appmod._read_sections = READ_SECTIONS
         appmod._cache.clear()
         appmod._deltas.clear()
         appmod._cache_ready = False
