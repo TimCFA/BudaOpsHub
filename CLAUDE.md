@@ -2494,7 +2494,14 @@ sentence case), the six pillars LX's (`lxPillars`; three first, a tap shows a
 pillar's focus and initiatives), Wave Theory Guest Obsession's four, and Your
 next role the growth track's (`eoiRoles`, `growthTrack`), opening on the role
 after your own. The Expression of Interest form stays on TX, for directors.
-English only. Tests: `tests/test_scoreboard_week.py`.
+Its look (Tim, Dec 25 2026: "a little bland and one note color wise. Some
+more inclusion of other on brand colors"; of three mock-ups he picked C,
+"White with color"; project files, `uniform-look/our-why/`): white cards, the
+vision a poster in big red type over a pale heart, a pale blue mission, a
+red, a gold and a navy mark for the values, Wave Theory's four in navy and
+red words. Color there is the brand speaking, never a status. The same
+night he turned down that poster look for the Schedule and Celebrate: they
+stay as they are. English only. Tests: `tests/test_scoreboard_week.py`.
 
 ## Trials
 

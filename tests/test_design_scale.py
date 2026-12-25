@@ -32,7 +32,7 @@ BASELINE = {
     'leaderboards.css': (6, 4),
     'main.css': (97, 117),
     'my-points.css': (2, 2),
-    'our-why.css': (6, 5),
+    'our-why.css': (0, 0),
     'pass.css': (18, 35),
     'pea-board.css': (23, 13),
     'points.css': (6, 12),
