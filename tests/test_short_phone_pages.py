@@ -2,8 +2,10 @@
 always have to do on the phone"; he picked Waste A, Food Safety B and Prep
 Board B): three waste tiles across, an answered check on one line, a prep item
 on one row. Phones only."""
+import json
 import os
 import re
+import subprocess
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
@@ -50,6 +52,49 @@ class ShortPhonePages(unittest.TestCase):
         self.assertIn('.pb-made-btn{min-width:44px', self.phone)
         self.assertRegex(self.phone, r'\.fs-fold\{[^}]*min-height:44px')
         self.assertRegex(self.phone, r'\.wt-minus::after\{[^}]*inset:-6px -6px -10px -10px')
+
+
+class PillsStayPut(unittest.TestCase):
+    """Tim, Dec 25 2026, My PEAs: a pick redrew the row scrolled back to the
+    left, "so you have to scroll back every single time"."""
+
+    def left_after(self, was, now):
+        """A row 300 wide of 100 wide pills, drawn again: where it is left."""
+        src = read('static', 'js', 'launch-mode.js')
+        code = src[src.index('function hubPillInView'):src.index("document.addEventListener('click'", src.index('function hubPillInView'))]
+        js = code + """
+        function row(o){
+          const r = {scrollLeft: o.left || 0, clientWidth: 300, scrollWidth: o.pills.length * 100,
+            getBoundingClientRect: () => ({left: 0, right: 300, width: 300})};
+          r.children = o.pills.map((t, i) => ({textContent: t, getBoundingClientRect: () => ({left: i * 100 - r.scrollLeft, right: i * 100 + 100 - r.scrollLeft, width: 100})}));
+          r.querySelector = () => r.children[o.pills.indexOf(o.on)] || null;
+          return r;
+        }
+        const [was, now] = %s;
+        const root = {rows: was ? [row(was)] : [], querySelectorAll(){ return this.rows; }};
+        const keep = hubKeepPills(root, '.x');
+        root.rows = [row(now)];
+        keep();
+        process.stdout.write(String(root.rows[0].scrollLeft));""" % json.dumps([was, now])
+        return float(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
+
+    def test_a_redraw_keeps_the_row_where_it_was(self):
+        pills = list('ABCDEFGH')
+        # the pill tapped is in sight: the row doesn't move
+        self.assertEqual(self.left_after({'pills': pills, 'on': 'D', 'left': 350}, {'pills': pills, 'on': 'F'}), 350)
+        # it was cut by the edge: brought whole into the middle
+        self.assertEqual(self.left_after({'pills': pills, 'on': 'D', 'left': 350}, {'pills': pills, 'on': 'G'}), 500)
+        # saved data coming in never pulls a scrolled row back to the pick
+        self.assertEqual(self.left_after({'pills': pills, 'on': 'A', 'left': 350}, {'pills': pills, 'on': 'A'}), 350)
+        # a new row, or someone else's: its own pick is in sight
+        self.assertEqual(self.left_after(None, {'pills': pills, 'on': 'F'}), 400)
+        self.assertEqual(self.left_after({'pills': list('XYZWVU'), 'on': 'U', 'left': 300}, {'pills': pills, 'on': 'A'}), 0)
+
+    def test_every_page_that_redraws_a_pill_row_keeps_it(self):
+        for name, sel in (('profiles', '.ph-chips'), ('our-why', '.ow-ladder'), ('team-schedule', '.ts-chips'), ('pea-board', '.psi-tabs')):
+            src = read('static', 'js', name + '.js')
+            self.assertIn(f"'{sel}')", src)
+            self.assertIn('keepPills();', src[src.index(f"'{sel}')"):])
 
 
 if __name__ == '__main__':

@@ -115,6 +115,21 @@ function hubPillInView(row){
   const r = row.getBoundingClientRect(), a = on.getBoundingClientRect();
   if(a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
 }
+// A page that draws itself again puts new pill rows in, scrolled back to the
+// left (Tim, Dec 25 2026, My PEAs: "you have to scroll back every single
+// time"). Call this before the redraw and what it returns after: a row with
+// the same pills stays where it was, and only a newly picked pill (or a row
+// that wasn't there) is brought into view, so a redraw by itself never moves it.
+function hubKeepPills(root, sel){
+  const pills = row => [...row.children].map(p => p.textContent).join('|');
+  const picked = row => { const on = row.querySelector('.active, .is-on, [aria-selected="true"]'); return on ? on.textContent : ''; };
+  const was = [...root.querySelectorAll(sel)].map(row => ({pills: pills(row), picked: picked(row), left: row.scrollLeft}));
+  return () => root.querySelectorAll(sel).forEach(row => {
+    const old = was.find(w => w.pills === pills(row));
+    if(old) row.scrollLeft = old.left;
+    if(!old || old.picked !== picked(row)) hubPillInView(row);
+  });
+}
 document.addEventListener('click', e=>{
   if(e.target.closest('[data-launch-signin]')){
     launchShowTab('manage');

@@ -919,7 +919,8 @@ ink everywhere, segmented tabs, day strips and chips included (never navy,
 red or a white tile); the toast is one ink strip above the bar, in sentence
 case with no tick; figures line up (`"lnum" 1` on everything, the slab's
 old-style numbers are off); a pill row on a phone scrolls its open pill into
-view (`hubPillInView`); marks are drawn icons, never a typed cross, tick or
+view (`hubPillInView`) and stays where it was when its page redraws
+(`hubKeepPills`, Tim, Dec 25 2026); marks are drawn icons, never a typed cross, tick or
 warning sign; people read "Team Lead", never "Team Leader" or "TL" alone,
 and American spelling. A page's own stylesheet needs no dark twin: its dark
 values are generated into `static/css/dark-pages.gen.css` by

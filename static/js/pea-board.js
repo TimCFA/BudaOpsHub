@@ -589,9 +589,11 @@ function pscRender(){
     const board = pscBoardOn() ? psbHtml() : '';
     if(board && typeof psbSheetOn === 'function' && psbSheetOn()){ main.innerHTML = board; return; }
     const top = d ? pscInsightsHtml(d) : body;
+    const keepPills = typeof hubKeepPills === 'function' ? hubKeepPills(main, '.psi-tabs') : () => {};
     main.innerHTML = `${board}${d && (d.levelsetUrl || board) ? '<div class="psc-ours">Insights: the story our PEAs tell</div>' : ''}
       <div class="psi">${top}</div>
       ${foot ? `<p class="psc-foot">${foot.replace(' · latest 4 ratings per position', ' · a score is the latest 4 ratings on a position')}</p>` : ''}`;
+    keepPills();
     return;
   }
   main.innerHTML = `${d && d.levelsetUrl ? `<div class="psc-ours">In the hub, by side and position${pscL('In the hub, by side and position')}</div>` : ''}

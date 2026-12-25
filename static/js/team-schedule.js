@@ -397,7 +397,9 @@ function renderTeamSchedule(){
   // Signed in with no shifts this week (Tim, Dec 16 2026: "Why don't I see my
   // schedule here?"; he picked "Team's week first"): they came for the team's
   // week, so it comes before their requests and time off.
+  const keepPills = typeof hubKeepPills === 'function' ? hubKeepPills(root, '.ts-chips') : () => {};
   root.innerHTML = signedIn && !mineKey ? head + mine + find + who + asks + foot : head + mine + asks + find + who + foot;
+  keepPills();
 }
 
 document.addEventListener('click', e => {
