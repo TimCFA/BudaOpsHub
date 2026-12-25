@@ -276,6 +276,28 @@ process.stdout.write(JSON.stringify(out));
         self.assertEqual(got['plain'], {'head': 'Just a line', 'body': 'and more'})
         self.assertEqual(got['values'], [{'name': 'Hospitality', 'line': 'Serving with warmth, care.'}, {'name': 'Hustle', 'line': 'Working with urgency.'}])
 
+    def test_our_why_in_more_color(self):
+        # Tim, Dec 25 2026: "C. White with color"
+        runner = r'''
+const fs = require('fs'), vm = require('vm');
+const ctx = {document: {addEventListener(){}}, console};
+vm.createContext(ctx);
+vm.runInContext("var homeData = {vision: '***Most caring***\\n\\nBy <caring>', mission: '', values: '• ***Hustle*** — Fast.\\n• ***Grit*** — Stay.'};", ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const full = ctx.owVmvHtml();
+vm.runInContext('homeData = {};', ctx);
+process.stdout.write(JSON.stringify({full, none: ctx.owVmvHtml()}));
+'''
+        got = json.loads(subprocess.run(['node', '-e', runner, os.path.join(ROOT, 'static', 'js', 'our-why.js')],
+                                        capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got['none'], '')
+        self.assertIn('Our vision', got['full'])
+        self.assertIn('By &lt;caring&gt;', got['full'])
+        self.assertNotIn('Our mission', got['full'])       # nothing written, no empty card
+        self.assertEqual(got['full'].count('class="ow-ic"'), 2)   # a value the store adds still gets a mark
+        css = read('static', 'css', 'our-why.css')
+        self.assertIn('html[data-theme="dark"] .ow-mission{background:', css)   # its words turn light there
+
 
 if __name__ == '__main__':
     unittest.main()

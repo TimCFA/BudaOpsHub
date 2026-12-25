@@ -86,7 +86,12 @@
 :where(html[data-theme="dark"]) .mpt-add{color:var(--ink-navy,var(--ink-navy));}
 :where(html[data-theme="dark"]) .mpt-ladder b{color:var(--ink-navy);}
 /* our-why.css */
-:where(html[data-theme="dark"]) .ow-value b{color:var(--ink-red);}
+:where(html[data-theme="dark"]) .ow-label{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .ow-big{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .ow-vision .ow-big{color:var(--ink-red);}
+:where(html[data-theme="dark"]) .ow-n{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .ow-wave span{color:var(--ink-navy);}
+:where(html[data-theme="dark"]) .ow-wave span:nth-child(4n+2),:where(html[data-theme="dark"]) .ow-wave span:nth-child(4n+3){color:var(--ink-red);}
 :where(html[data-theme="dark"]) .ow-ladder button.is-on{color:var(--cfa-bg);}
 /* schedule-builder.css */
 :where(html[data-theme="dark"]) .sd-way-i{color:var(--ink-navy);}

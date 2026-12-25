@@ -14,8 +14,10 @@
 //     Interest form stays on TX, for directors.
 //
 // Nothing is typed here and nothing is saved: a change is made where the
-// words are kept. The look is the Trials page's (tr- pieces) with our-why.css.
-// English only.
+// words are kept. English only. The look is a poster (Tim, Dec 25 2026: the
+// page read "a little bland and one note color wise"; of three mock-ups he
+// picked C, "White with color"; project files, uniform-look/our-why/): white
+// cards with the brand's colors in the words, the mission and the icons.
 
 let owOpen = null;            // the pillar opened, by id
 let owAllPillars = false;
@@ -59,16 +61,26 @@ function owNextRole(){
 
 const OW_CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
+// A heart for our mission's "winning hearts", behind the vision.
+const OW_HEART = '<svg class="ow-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.4 2 12 2 7.9 2 4.9 4.3 3 6.9 3 9 3 10.9 4.1 12 6c1.1-1.9 3-3 5.1-3C19.7 3 22 4.9 22 7.9 22 12 19 15.4 12 21z"/></svg>';
+// Each value's own mark; one the store adds later gets the heart.
+const OW_VALUE_ICONS = {
+  hospitality: '<path d="M20.5 5.500a5 5 0 0 0-7.1 0L12 6.900l-1.4-1.400a5 5 0 0 0-7.1 7.100L12 21l8.5-8.400a5 5 0 0 0 0-7.100z"/>',
+  hustle: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  humility: '<path d="M12 21v-9M12 12C12 8 9 6 4 6c0 5 3 7 8 6zM12 14c0-4 3-7 8-7 0 5-3 8-8 7z"/>'
+};
+const owIcon = name => `<span class="ow-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OW_VALUE_ICONS[String(name).toLowerCase()] || OW_VALUE_ICONS.hospitality}</svg></span>`;
+
 function owVmvHtml(){
   const h = typeof homeData !== 'undefined' && homeData ? homeData : {};
   const vision = owSplit(h.vision), mission = owSplit(h.mission), values = owValues(h.values);
-  if(!vision.head && !mission.head && !values.length) return '';
-  return `<section class="tr-card ow-vmv">
-    ${vision.head ? `<div class="ow-block"><h3 class="tr-eyebrow">Vision</h3><p class="ow-big">${owEsc(vision.head)}</p>${vision.body ? `<p class="ow-body">${owEsc(vision.body)}</p>` : ''}</div>` : ''}
-    ${mission.head ? `<div class="ow-block"><h3 class="tr-eyebrow">Mission</h3><p class="ow-big">${owEsc(mission.head)}</p>${mission.body ? `<p class="ow-body">${owEsc(mission.body)}</p>` : ''}</div>` : ''}
-    ${values.length ? `<div class="ow-block"><h3 class="tr-eyebrow">Values</h3><div class="ow-values">${values.map(v => `<div class="ow-value"><b>${owEsc(v.name)}</b><span>${owEsc(v.line)}</span></div>`).join('')}</div></div>` : ''}
-  </section>`;
+  const poster = (cls, label, x, mark) => x.head ? `<section class="ow-poster ${cls}">${mark}<h2 class="ow-label">${label}</h2><p class="ow-big">${owEsc(x.head)}</p>${x.body ? `<p class="ow-body">${owEsc(x.body)}</p>` : ''}</section>` : '';
+  const top = poster('ow-vision', 'Our vision', vision, OW_HEART) + poster('ow-mission', 'Our mission', mission, '');
+  return (top ? `<div class="ow-top">${top}</div>` : '')
+    + (values.length ? `<h2 class="sr-only">Our values</h2><div class="ow-values">${values.map(v => `<div class="ow-value">${owIcon(v.name)}<div><b>${owEsc(v.name)}</b><span>${owEsc(v.line)}</span></div></div>`).join('')}</div>` : '');
 }
+
+const owHead = (title, note) => `<div class="ow-head"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</div>`;
 
 function owPillarsHtml(){
   const all = owPillars();
@@ -84,15 +96,15 @@ function owPillarsHtml(){
     </button>`;
   }).join('');
   const toggle = all.length > 3 ? `<button type="button" class="tr-link ow-toggle" data-ow-all>${owAllPillars ? 'Show the first three' : `${all.length - 3} more`}</button>` : '';
-  return `<section class="tr-card"><h3 class="tr-eyebrow">How we build momentum <span class="tr-count">${all.length} pillars</span></h3>${rows}${toggle}</section>`;
+  return `<section>${owHead('How we build momentum', `${all.length} pillars`)}<div class="ow-card">${rows}${toggle}</div></section>`;
 }
 
 function owWaveHtml(){
   const wave = ['Commit to iPOS', 'Rule of Four', 'Positional Excellence', 'Pass the Pressure'];
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Wave Theory</h3>
-    <p class="ow-pad ow-body">A mindset of extreme hustle that changes how we spend our <b>time</b>, <b>energy</b> and <b>focus</b>.</p>
+  return `<section>${owHead('Wave Theory')}
+    <p class="ow-body ow-lead">A mindset of extreme hustle that changes how we spend our <b>time</b>, <b>energy</b> and <b>focus</b>.</p>
     <div class="ow-wave">${wave.map(w => `<span>${owEsc(w)}</span>`).join('')}</div>
-    <div class="ow-pad ow-inout"><p><b>In a wave:</b> every second matters, every detail counts.</p><p><b>Out of a wave:</b> reset and recover.</p></div>
+    <div class="ow-inout"><p><b>In a wave:</b> every second matters, every detail counts.</p><p><b>Out of a wave:</b> reset and recover.</p></div>
   </section>`;
 }
 
@@ -102,23 +114,23 @@ function owRoleHtml(){
   const pick = roles.includes(owRole) ? owRole : (roles.includes(owNextRole()) ? owNextRole() : roles[0]);
   const info = eoiRoles[pick], track = (typeof growthTrack !== 'undefined' ? growthTrack : []).find(g => g.role === pick);
   const mgr = typeof launchManager !== 'undefined' && launchManager;
-  return `<section class="tr-card"><h3 class="tr-eyebrow">Your next role <span class="tr-count">tap to see what it takes</span></h3>
+  return `<section>${owHead('Your next role', 'Tap to see what it takes')}<div class="ow-card">
     <div class="ow-ladder" role="tablist">${roles.map(r => `<button type="button" role="tab" aria-selected="${r === pick}" class="${r === pick ? 'is-on' : ''}" data-ow-role="${owEsc(r)}">${owEsc(r)}</button>`).join('')}</div>
-    <div class="ow-pad ow-role">
+    <div class="ow-role">
       ${track ? `<p class="ow-body">${owEsc(track.desc)}</p>` : ''}
       <p class="ow-req-h">What it takes: ${owEsc(info.from)} → ${owEsc(pick)}</p>
       <ul class="ow-req">${info.requirements.map(r => `<li>${owEsc(r)}</li>`).join('')}</ul>
       <p class="ow-body ow-ask">Ready to grow? Tell your director, or bring it to your next sit-down.</p>
       ${mgr ? `<button type="button" class="tr-link" data-launch-go="tx">Expressions of interest are on TX</button>` : ''}
     </div>
-  </section>`;
+  </div></section>`;
 }
 
 function owRender(){
   const root = document.getElementById('ourWhyRoot');
   if(!root) return;
-  root.innerHTML = `<div class="tr-head"><h1 class="tr-h1">Our Why</h1><span class="tr-sub">Who we are and how we win</span></div>`
-    + owVmvHtml() + owPillarsHtml() + owWaveHtml() + owRoleHtml();
+  root.innerHTML = `<div class="tr-head"><h1 class="tr-h1">Our Why</h1></div>`
+    + owVmvHtml() + `<div class="ow-two">${owPillarsHtml()}${owWaveHtml()}</div>` + owRoleHtml();
 }
 
 function owActivate(){ owRender(); }
