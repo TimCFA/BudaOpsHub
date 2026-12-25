@@ -6,6 +6,7 @@ Run: python3 -m unittest discover tests   (needs Node.js; skipped without it)
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import unittest
@@ -71,6 +72,44 @@ class BreaksTest(unittest.TestCase):
         self.assertEqual(self.data['skewed'], 91000)
         # A reply without the server's time leaves the offset alone.
         self.assertEqual(self.data['kept'], 91000)
+
+    def test_a_tap_shows_before_the_save_answers(self):
+        """Tim, Dec 24 2026: "they both lag quite a bit"."""
+        with open(os.path.join(ROOT, 'static', 'js', 'daypicker-and-positions.js'), encoding='utf-8') as f:
+            page = f.read()
+        script = page[page.index('const breakData = '):page.index('// KNOW THE NUMBERS')] + r"""
+          (async () => {
+            const out = {};
+            toggleBreak('Ana'); out.start = [...log]; log.length = 0;
+            answer(); await 0; await 0; await 0; out.quiet = [...log];
+            completeBreakNow('Ana'); out.done = [...log]; log.length = 0;
+            posAssignments = {other: 'Bo'}; answer(); await 0; await 0; await 0; out.news = [...log];
+            process.stdout.write(JSON.stringify(out));
+          })();"""
+        setup = r"""
+          const window = globalThis, log = []; let answer;
+          let breakCountdowns = {}, completedBreaks = {}, posAssignments = {}, fohRoster = {}, bohRoster = {};
+          const BREAK_LEN = 30, serverNow = () => 0, breakKeyFor = n => n;
+          const saveState = () => { log.push('save'); return new Promise(r => { answer = r; }); };
+          const renderRoster = () => log.push('draw'), showToast = m => log.push(m), breakMotionFrom = n => n, breakMotionPlay = n => log.push('move ' + n), stateRerender = () => log.push('redraw');
+        """
+        out = json.loads(subprocess.run([NODE, '-e', setup + script], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {'start': ['save', 'draw', 'move Ana'], 'quiet': [], 'done': ['save', 'draw', 'move Ana', 'Break marked done'], 'news': ['redraw']})
+
+    def test_the_motion_is_quick_and_only_where_wanted(self):
+        """Tim, Dec 25 2026: "some kind of motion effect on break running"."""
+        with open(os.path.join(ROOT, 'static', 'js', 'daypicker-and-positions.js'), encoding='utf-8') as f:
+            page = f.read()
+        body = page[page.index('function breakMotionFrom('):page.index('const breakData = ')]
+        self.assertIn("matchMedia('(prefers-reduced-motion:no-preference)').matches", body)
+        for ms in re.findall(r'\], (\d+)[,)]', body):
+            self.assertLessEqual(int(ms), 500)
+        # A redraw (a sync, the timer running out) never plays it.
+        self.assertEqual(page.count('breakMotionPlay('), 2)
+        self.assertIn("breakSave('Break time is up')", page)
+        # The ring is the hub's own, and empties as the timer runs.
+        self.assertIn('hub-ring is-on-navy su-break-ring', page)
+        self.assertIn("ring.style.setProperty('--p', breakPct(", page)
 
 
 if __name__ == '__main__':

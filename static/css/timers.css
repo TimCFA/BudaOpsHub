@@ -212,7 +212,7 @@ body.tm-full .tm-grid-c{margin-top:18px;}
 body.tm-full .tm-head{margin-bottom:16px;}
 body.tm-full .tm-full-btn{background:var(--tm-navy);border-color:var(--tm-navy);color:#fff;}
 
-/* Tap to pause, double tap to reset, press and hold for the sheet (Tim,
+/* Tap to pause (or reset, once over time), double tap to reset, press and hold for the sheet (Tim,
    Oct 28 2026): no text selection or callout on a long press, a squeeze
    while it's held and a flash when a tap landed. */
 .tm-tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;}

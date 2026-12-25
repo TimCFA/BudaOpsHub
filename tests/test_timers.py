@@ -6,7 +6,10 @@ store hours, and who may do what.
 Run: python3 -m unittest discover tests
 Firebase is a dict of paths (FakeRef); the clock is set by each test.
 """
+import json
 import os
+import shutil
+import subprocess
 import re
 import sys
 import unittest
@@ -503,15 +506,98 @@ class TapAndHold(unittest.TestCase):
         js = open(os.path.join(root, 'static', 'js', 'timers.js'), encoding='utf-8').read()
         self.assertIn("if(press && press.id === d.tmTimer && (press.fired || press.moved)) return;", js)
         self.assertIn('tapTimer(d.tmTimer);', js)
-        self.assertIn('const HOLD_MS = 550, DOUBLE_MS = 320;', js)
-        self.assertIn("if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); tapWait = null; quickReset(id); return; }", js)   # the second tap resets
-        self.assertIn("if(st.cls === 'paused') resumeTimer(id);", js)
-        self.assertIn("else if(['ok', 'soon', 'late'].includes(st.cls)) pauseTimer(id, 'rest');", js)
+        self.assertIn('const HOLD_MS = 550, DOUBLE_MS = 320, SETTLE_MS = 700;', js)
+        self.assertIn("if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); if(tapWait.op) takeBack(tapWait.op); tapWait = null; quickReset(id); return; }", js)   # the second tap resets
+        self.assertIn("go: () => resumeTimer(id, op)", js)
+        self.assertIn("go: () => pauseTimer(id, 'rest', op)", js)
         self.assertIn("resetTimer(id, S.me && S.me.name ? S.me.name : '');", js)
         self.assertIn("S.root.addEventListener('contextmenu'", js)
-        self.assertIn('Tap to pause, tap again to resume. Double tap when it’s done. Press and hold to say who did it or hand it off.', js)
+        self.assertIn('Tap to pause, tap again to resume. Over time, one tap resets it. Done early? Double tap. Press and hold to say who did it or hand it off.', js)
         css = open(os.path.join(root, 'static', 'css', 'timers.css'), encoding='utf-8').read()
         self.assertIn('-webkit-touch-callout:none', css)
+
+
+TAPS = r"""
+// Always about noon here, so a cycle 50 minutes old never started yesterday.
+{ const o = 12 - new Date().getUTCHours(); process.env.TZ = 'Etc/GMT' + (o > 0 ? '-' : '+') + Math.abs(o); }
+const vm = require('vm'), fs = require('fs');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const cls = () => ({contains: () => true, toggle(){}, add(){}, remove(){}});
+const node = () => ({addEventListener(t, f){ (this.on = this.on || {})[t] = f; }, classList: cls(), style: {}, dataset: {}, innerHTML: '', hidden: false,
+  querySelector: () => null, contains: () => false, appendChild(){}});
+const root = node(), view = node(), body = node(), toasts = [], posts = [];
+let answer = [], serverLast = Date.now() - 600000, pauses = {};
+const cfg = {timers: [{id: 'restroom', name: 'Restrooms', interval: 30, grace: 10}, {id: 'lot', name: 'Lot', interval: 30, grace: 10}], counters: [],
+  hours: {open: '00:00', close: '23:59', closeLate: '23:59', lateDays: [], closedDays: []}};
+const json = (ok, d) => ({ok, json: async () => d});
+const ctx = {console, Date, Math, JSON, CSS: {escape: s => s}, setTimeout, clearTimeout, setInterval: () => 0, clearInterval, AbortController,
+  localStorage: {getItem: () => null, setItem(){}}, showToast: m => toasts.push(m),
+  document: {getElementById: id => id === 'timersRoot' ? root : id === 'timersView' ? view : null, querySelector: () => null, addEventListener(){}, createElement: node, body, documentElement: body},
+  fetch: (url, o) => {
+    if(o.method !== 'POST') return Promise.resolve(json(true, {serverTime: Date.now(), full: true, cursor: 'a:1', config: cfg, counts: {}, last: {restroom: serverLast, lot: serverLast}, pauses, events: [], lead: 'Ana Ruiz', daypart: 'Lunch', me: null}));
+    const b = JSON.parse(o.body); posts.push(b.type + ' ' + b.data.timerId);
+    return new Promise(r => answer.push(ok => {
+      if(!ok) return r(json(false, {error: 'No.'}));
+      const at = Date.now(), until = at + 3600000;
+      if(b.type === 'pause') pauses = {...pauses, [b.data.timerId]: [[at, until]]};
+      r(json(true, {event: {id: 'e' + at, at, type: b.type, by: '', data: {timerId: b.data.timerId, timerName: 'T', status: 'ontime', rest: true, until}}}));
+    }));
+  }};
+ctx.window = ctx; ctx.window.addEventListener = () => {}; ctx.window.scrollTo = () => {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const P = ctx.TimersPage, now = id => P.cycle(cfg.timers.find(t => t.id === id));
+const tap = id => { const el = {dataset: {tmTimer: id}}; root.on.click({target: {closest: () => el}}); };
+(async () => {
+  const out = {};
+  ctx.tmActivate(); await wait(20);
+  out.before = now('restroom').cls;
+  tap('restroom'); out.atOnce = now('restroom').cls; out.notSentYet = posts.length;     // before any answer
+  tap('lot'); out.lotAtOnce = now('lot').cls;
+  await wait(400); out.oneAtATime = [...posts];                                         // the second waits its turn
+  answer.shift()(true); await wait(20); out.thenTheNext = [...posts];
+  out.stillPaused = now('restroom').cls;
+  answer.shift()(false); await wait(20); out.refused = now('lot').cls; out.said = toasts[toasts.length - 1]; out.left = P.S.ops.length;
+  posts.length = 0;
+  tap('lot'); tap('lot'); out.doubled = Math.round(now('lot').left / 60000);
+  await wait(400); out.doublePosts = [...posts];
+  answer.shift()(true); await wait(20);
+  // Over time: 35 minutes in is overdue, 50 is a miss. One tap resets either.
+  for(const [k, m] of [['late', 35], ['missed', 50]]){
+    P.S.ops = []; P.S.pauses = {}; P.S.last = {restroom: Date.now() - m * 60000, lot: Date.now()}; posts.length = 0;
+    out[k] = [now('restroom').cls];
+    tap('restroom'); out[k].push(now('restroom').cls); await wait(5); out[k].push(posts.length);
+    tap('restroom'); out[k].push(now('restroom').cls);                                  // a double tap out of habit
+    await wait(800); out[k].push([...posts]);
+    tap('restroom'); out[k].push(now('restroom').cls); tap('restroom');                 // later, a tap pauses again
+    while(answer.length) { answer.shift()(true); await wait(20); }
+    await wait(750);
+  }
+  process.stdout.write(JSON.stringify(out)); process.exit(0);
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'Node.js not installed')
+class TapsShowAtOnce(unittest.TestCase):
+    """Tim, Dec 24 2026 ("they both lag quite a bit"): a tap shows before the
+    server answers, none is dropped while another is on its way, and one the
+    server refuses goes back."""
+
+    def test_taps(self):
+        js = os.path.join(ROOT, 'static', 'js', 'timers.js')
+        done = subprocess.run(['node', '-e', TAPS, js], capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = json.loads(done.stdout)
+        self.assertEqual((out['before'], out['atOnce'], out['notSentYet'], out['lotAtOnce']), ('ok', 'paused', 0, 'paused'))
+        self.assertEqual(out['oneAtATime'], ['pause restroom'])
+        self.assertEqual(out['thenTheNext'], ['pause restroom', 'pause lot'])
+        self.assertEqual(out['stillPaused'], 'paused')
+        self.assertEqual((out['refused'], out['said'], out['left']), ('ok', 'No.', 0))
+        self.assertEqual((out['doubled'], out['doublePosts']), (30, ['reset lot']))      # the first tap's pause is never sent
+        # Tim, Dec 25 2026: "One tap should pause it or reset it if it's over time."
+        for was in ('late', 'missed'):
+            self.assertEqual(out[was], [was, 'ok', 1, 'ok', ['reset restroom'], 'paused'])
 
 
 class Look(unittest.TestCase):

@@ -852,6 +852,7 @@ function renderRoster(){
           <span class="su-break-complete is-past">${SU_ICON_CHECK}<span>Break done${esLine('Break done')}</span></span>` : '')
       : onBreak ? `
           <div class="su-break-live" role="timer" aria-live="off">
+            ${breakRingHtml(breakCountdowns[key])}
             <span class="su-break-k">On break${esLine('On break')}</span>
             <b class="su-break-clock" data-break-timer="${name}">${breakClockText(remaining)}</b>
             <span class="su-break-back">back at ${escapeHtml(breakBackAt(breakCountdowns[key]))}${esSpan(`${esText('back at')} ${breakBackAt(breakCountdowns[key])}`, true)}</span>
@@ -862,7 +863,7 @@ function renderRoster(){
       : `
           <button type="button" class="su-break-start" data-break-start="${name}">${SU_ICON_CUP}<span>Start break${esLine('Start break')}</span></button>`;
     return `
-      <div class="su-roster-row ${onBreak ? 'is-break' : ''} ${isCompleted ? 'is-done' : ''}">
+      <div class="su-roster-row ${onBreak ? 'is-break' : ''} ${isCompleted ? 'is-done' : ''}" data-break-row="${name}">
         <div class="su-roster-main">
           <div class="su-roster-name">${name}${tags}</div>
           <div class="su-roster-time">${escapeHtml(rosterTimeText(person).replace(/ - /g, '–'))}${planNote}</div>
@@ -911,14 +912,13 @@ async function breakTick(){
       return;
     }
     el.textContent = breakClockText(remaining);
+    const ring = el.parentElement.querySelector('.su-break-ring');
+    if(ring) ring.style.setProperty('--p', breakPct(breakCountdowns[key]));
   });
-  if(expired){
-    await saveState();
-    renderRoster();
-    showToast('Break time is up');
-  }
+  if(expired) await breakSave('Break time is up');
 }
 
+let breakTapped = {name: '', at: 0};
 document.getElementById('rosterPanel').addEventListener('click', e=>{
   const view = e.target.closest('[data-roster-view]');
   if(view){
@@ -926,6 +926,14 @@ document.getElementById('rosterPanel').addEventListener('click', e=>{
     try{ localStorage.setItem(ROSTER_VIEW_KEY, rosterView); }catch(err){}
     renderRoster();
     return;
+  }
+  // The next button now lands under the finger at once, so the second tap of
+  // a quick double doesn't press it (Start, then Done).
+  const tapped = e.target.closest('[data-break-start],[data-break-done],[data-break-undo]');
+  if(tapped){
+    const name = tapped.dataset.breakStart || tapped.dataset.breakDone || tapped.dataset.breakUndo;
+    if(name === breakTapped.name && Date.now() - breakTapped.at < 600) return;
+    breakTapped = {name, at: Date.now()};
   }
   const start = e.target.closest('[data-break-start]');
   if(start) return toggleBreak(start.dataset.breakStart);
@@ -1160,28 +1168,93 @@ document.getElementById('btnConfirmAddTM').addEventListener('click', async ()=>{
   showToast(`${name} added to ${formatVerboseDate(dayName)}'s roster`);
 });
 
-window.toggleBreak = async function(name){
+// A break's tap shows at once and saves behind it (Tim, Dec 24 2026: "they
+// both lag quite a bit"; it waited for the server's answer before drawing). A
+// save that fails keeps the change and tries again (saveState). If the answer
+// brought someone else's change, the page is drawn again with it.
+// A tap's motion (Tim, Dec 25 2026: "some kind of motion effect on break
+// running since it's now basically instantaneous"; of the mock-ups, Grow and
+// Ring together). The new draw is already there and works at once: the button
+// opens into the timer as its ring sweeps full, Done closes the timer into the
+// green pill as the check draws itself, and the people below slide to their
+// new place. Only for the tap itself, never on a redraw.
+const breakPct = until => Math.round(Math.max(0, Math.min(1, (until - serverNow()) / (BREAK_LEN * 60000))) * 100);
+function breakRingHtml(until){
+  return `<span class="hub-ring is-on-navy su-break-ring" style="--p:${breakPct(until)}" aria-hidden="true"></span>`;
+}
+function breakRows(){
+  const rows = new Map();
+  document.querySelectorAll('#rosterPanel [data-break-row]').forEach(row => {
+    const control = row.querySelector('.su-roster-break > *');
+    rows.set(row.dataset.breakRow,
+      {row, control, top: row.getBoundingClientRect().top, box: control && control.getBoundingClientRect()});
+  });
+  return rows;
+}
+// Where the rows stand before the draw; null when nothing should move.
+function breakMotionFrom(name){
+  if(!name || !Element.prototype.animate || !matchMedia('(prefers-reduced-motion:no-preference)').matches) return null;
+  return {name, rows: breakRows()};
+}
+function breakMotionPlay(from){
+  if(!from) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  const play = (el, frames, duration, more) => el && el.animate(frames, {duration, easing: ease, fill: 'backwards', ...more});
+  const was = from.rows.get(from.name), rows = breakRows(), now = rows.get(from.name);
+  if(!was) return;
+  rows.forEach((r, name) => {
+    const old = from.rows.get(name);
+    if(!old || old.top <= was.top || Math.abs(old.top - r.top) < 1) return;
+    if(Math.min(old.top, r.top) > innerHeight) return;      // out of sight
+    play(r.row, [{transform: `translateY(${old.top - r.top}px)`}, {transform: 'none'}], 240);
+  });
+  if(!now || !now.control || !was.box || !now.box.width) return;
+  const el = now.control, wide = was.box.width / now.box.width, tall = was.box.height / now.box.height;
+  if(el.classList.contains('su-break-live')){
+    play(el, [{transform: `scale(${wide},${tall})`}, {transform: 'none'}], 240, {pseudoElement: '::before'});
+    [...el.children].forEach(part => play(part, [{opacity: 0}, {opacity: 1}], 140, {delay: 90}));
+    play(el.querySelector('.su-break-ring'), [{'--p': 0}, {'--p': Number(el.querySelector('.su-break-ring').style.getPropertyValue('--p'))}], 500, {delay: 90});
+  } else if(el.classList.contains('su-break-complete')){
+    play(el, [{opacity: 0.3, transformOrigin: '0 0', transform: `scale(${Math.min(1.5, wide)},${Math.min(1.5, tall)})`}, {opacity: 1, transformOrigin: '0 0', transform: 'none'}], 240);
+    const tick = el.querySelector('svg path');
+    if(tick){
+      const len = tick.getTotalLength();      // the path runs right to left: a minus draws it the way a hand would
+      play(tick, [{strokeDasharray: `${len} ${len}`, strokeDashoffset: -len}, {strokeDasharray: `${len} ${len}`, strokeDashoffset: 0}], 260, {delay: 120});
+    }
+  } else {
+    play(el, [{opacity: 0}, {opacity: 1}], 140);
+  }
+}
+
+const breakData = () => JSON.stringify([breakCountdowns, completedBreaks, posAssignments, fohRoster, bohRoster]);
+async function breakSave(said, name){      // name: whose button was tapped, for the motion
+  const saving = saveState();      // first: a change this sign-in can't make is put back before the draw
+  const from = breakMotionFrom(name);
+  renderRoster();
+  breakMotionPlay(from);
+  if(said) showToast(said);
+  const drawn = breakData();
+  await saving;
+  if(breakData() !== drawn) stateRerender();
+}
+
+window.toggleBreak = function(name){
   const key = breakKeyFor(name);
   if(breakCountdowns[key]) delete breakCountdowns[key];
   else breakCountdowns[key] = serverNow() + BREAK_LEN * 60 * 1000;
-  await saveState();
-  renderRoster();
+  return breakSave('', name);
 };
 
-window.completeBreakNow = async function(name){
+window.completeBreakNow = function(name){
   const key = breakKeyFor(name);
   delete breakCountdowns[key];
   completedBreaks[key] = true;
-  await saveState();
-  renderRoster();
-  showToast('Break marked done');
+  return breakSave('Break marked done', name);
 };
 
-window.undoBreakComplete = async function(name){
+window.undoBreakComplete = function(name){
   delete completedBreaks[breakKeyFor(name)];
-  await saveState();
-  renderRoster();
-  showToast('Break status reset');
+  return breakSave('Break status reset', name);
 };
 
 // KNOW THE NUMBERS
