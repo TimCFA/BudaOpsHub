@@ -326,7 +326,7 @@
       ${full ? `<div class="tm-grid" id="tmGrid" style="--tm-cols:${cols}" data-ids="${h(c.timers.map(t => t.id).join())}">${timers}${counters}</div>` : `
       <div class="tm-grid" id="tmGrid" style="--tm-cols:${cols}" data-ids="${h(c.timers.map(t => t.id).join())}">${timers}</div>
       ${c.counters.length ? `<h3 class="tm-h">Counters</h3><div class="tm-grid tm-grid-c">${counters}</div>` : ''}
-      <p class="tm-hint">Tap to pause, tap again to resume. Double tap when it’s done. Press and hold to say who did it or hand it off.</p>`}</div>`;
+      <p class="tm-hint">Tap to pause, tap again to resume. Over time, one tap resets it. Done early? Double tap. Press and hold to say who did it or hand it off.</p>`}</div>`;
   }
   // Full screen (Tim, Nov 4 2026: the iPad's bottom third sat empty): try
   // every number of columns for the timers and counters together and keep the
@@ -495,15 +495,18 @@
     resetTimer(id, name);
   }
   // Tim, Oct 28 2026: one tap pauses (and a tap on a paused timer resumes
-  // it), a quick double tap resets it when it's done, and press and hold
-  // opens the sheet: who did it, the handoff, a pause for a set time. A tap
-  // pause lasts until it's tapped again or the store closes. A timer that
-  // hasn't started starts on a tap; one that's already a miss only resets.
+  // it), a quick double tap resets it when it's done early, and press and
+  // hold opens the sheet: who did it, the handoff, a pause for a set time. A
+  // tap pause lasts until it's tapped again or the store closes. A timer that
+  // hasn't started starts on a tap. One that's over its time, overdue or
+  // already a miss, resets on one tap (Tim, Dec 25 2026: "One tap should
+  // pause it or reset it if it's over time"), sent at once; a second tap out
+  // of habit is let go, or it would pause the cycle that just started.
   // Whoever is signed in is named, otherwise nobody is. The tile answers the
   // first tap at once (Dec 24 2026); only sending it waits to see whether a
   // second tap makes it a reset, which takes the first one's step back.
-  const HOLD_MS = 550, DOUBLE_MS = 320;
-  let hold = null, tapWait = null;
+  const HOLD_MS = 550, DOUBLE_MS = 320, SETTLE_MS = 700;
+  let hold = null, tapWait = null, justReset = null;
   function flash(id){
     const el = document.querySelector(`#tmGrid [data-tm-timer="${CSS.escape(id)}"]`);
     if(el){ el.classList.remove('is-tapped'); void el.offsetWidth; el.classList.add('is-tapped'); setTimeout(() => el.classList.remove('is-tapped'), 600); }
@@ -513,13 +516,16 @@
     const t = S.config.timers.find(x => x.id === id);
     const st = t ? cycle(t) : {cls: 'off'};
     if(st.cls === 'paused'){ const op = show('resume', {timerId: id, name: sheetName()}); return {op, go: () => resumeTimer(id, op)}; }
-    if(['ok', 'soon', 'late'].includes(st.cls)){ const op = show('pause', pauseData(id, 'rest'), pauseEnds('rest')); return {op, go: () => pauseTimer(id, 'rest', op)}; }
+    if(['ok', 'soon'].includes(st.cls)){ const op = show('pause', pauseData(id, 'rest'), pauseEnds('rest')); return {op, go: () => pauseTimer(id, 'rest', op)}; }
     if(st.cls === 'new'){ const op = show('reset', {timerId: id, name: S.me && S.me.name ? S.me.name : ''}); return {op, go: () => resetTimer(id, '', op)}; }
-    return {op: null, go: () => toast(st.cls === 'missed' ? `${t.name} is already a miss. Double tap it when it’s done.` : 'The store is closed. Double tap to restart it.')};
+    return {op: null, go: () => toast('The store is closed. Double tap to restart it.')};
   }
+  function overTime(id){ const t = S.config.timers.find(x => x.id === id); return !!t && ['late', 'missed'].includes(cycle(t).cls); }
   function tapTimer(id){
     if(tapWait && tapWait.id === id){ clearTimeout(tapWait.timer); if(tapWait.op) takeBack(tapWait.op); tapWait = null; quickReset(id); return; }
     if(tapWait){ clearTimeout(tapWait.timer); const other = tapWait; tapWait = null; other.go(); }
+    if(justReset && justReset.id === id && Date.now() - justReset.at < SETTLE_MS) return;
+    if(overTime(id)){ justReset = {id, at: Date.now()}; quickReset(id); return; }
     const {op, go} = singleTap(id);
     flash(id);
     tapWait = {id, op, go, timer: setTimeout(() => { tapWait = null; go(); }, DOUBLE_MS)};
