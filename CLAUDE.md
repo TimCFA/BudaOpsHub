@@ -810,17 +810,43 @@ strip for eight seconds (`svEdit`, `svTakeBack`), which leaves alone what
 another phone changed since. A spot's short name (`svLabel`: "Bag 1", "Primary
 3") is on the screen only; the saved names never change.
 
-Build (Team Leads and up) opens the day's cards as they were (setups-board.js),
-where Fill, Coach, drag and drop and the rest still are; Done goes back. A
-phone or an iPad always opens on the view; a computer opens on Build for
-leaders and keeps the last pick (`cfaBudaSetupsOpen`). The week strip opens
-from the date on a phone. The builder he asked for with it (several dayparts
-side by side with checks, in Coach's place) is its own change.
+Build (Team Leads and up) is the other half (Tim, the same day: "a really
+useful and easy to use setup build function", several parts of the day at once,
+"more flags warning about things like a team member being in the same position
+for longer than 3 hours, or P suggestions"). `static/js/setups-build.js`
+(prefix `bd`, after setups-view.js), `static/css/setups-build.css`. It took the
+day's cards' and Coach's place (`SU_BUILD_CARDS` true brings them back; their
+code stays in setups-board.js). A spot a row, a part of the day a column: a
+phone has the screen to itself (no header, no bar), three columns at a time and
+16 rows, a swipe for the rest; a computer has the whole day with the checks
+beside it. iPOS and OMD are washed blue (outside). Amber with its hours is one
+position too long, red is open. A name tapped, then another in the same column,
+trades them; drag and drop does the same; a tap on a part's name opens who
+leads it. Done goes back to the view. A phone or an iPad always opens on the
+view; a computer opens on Build for leaders and keeps the last pick
+(`cfaBudaSetupsOpen`). The week strip opens from the date on a phone.
+
+The checks (`bdChecks`, from now to close; one at a time at the foot of a
+phone, the list a tap away), each with the one button that fixes it and Undo:
+Needs someone (red; `svFixes`: a captain's spot is kept for a leader, moving
+one over and someone with no spot into theirs when that works), Too long in one
+position (amber; over three hours in one position, over three and a half
+outside; in the kitchen, where Lunch alone is three and a half hours, only from
+two parts of the day in a row; never a new hire on the position they are
+learning, nor whoever leads the part, who works a spot they step away from),
+and PEA suggestions (blue; someone half a point stronger on another's spot, or
+a last PEA there over 30 days ago, which "Got it" puts away for the day on that
+device). Fill (Team Leads too) fills every open spot from now to close, keeps
+people under three hours in one position where it can, trades among the people
+it placed itself when it can't (`bdSmooth`), and never moves anyone a leader
+placed. The three hours, the kitchen's rule and what counts as stronger are the
+build's picks until Tim changes them.
 
 Trainers read `/api/setups/pea` and `/api/setups/newhires` for this (scores
 they already see on PEAs; names and day numbers, never a plan). The kitchen's
-side carries Spanish. Tests: `tests/test_setups_view.py` (the page's own
-scripts in node, `tests/setups_view_runner.js`).
+side carries Spanish. Tests: `tests/test_setups_view.py`,
+`tests/test_setups_build.py` (the page's own scripts in node,
+`tests/setups_view_runner.js`).
 
 ## Who leads each part of the day
 

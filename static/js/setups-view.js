@@ -16,8 +16,8 @@
 //   and director  place in red, and the fix beside it: Place, Cover, Trade.
 //
 // A device nobody is signed in on has the Team Member's floor, no card.
-// Build (Team Leads and up) opens the day's cards (setups-board.js), where
-// every other tool lives; on a computer a leader starts there.
+// Build (Team Leads and up) opens the day side by side (setups-build.js), where
+// it is made; on a computer a leader starts there.
 //
 // It reads and writes the same posAssignments as the cards. Whoever changes
 // something can take it back from the strip that says so (svUndo). Prefix sv.
@@ -64,7 +64,8 @@ function svSetBuild(on){
 }
 // Set Ups opened (not redrawn): a phone or an iPad starts on the view.
 function svArrive(){ if(svTouch()) svBuilding = null; svDaysOpen = false; }
-function svMayFix(date, i){ return svRole() === 'lead' && !svIsOver(currentPosSection, date, i); }
+// The view leaves the parts already over alone; Build can put them right.
+function svMayFix(date, i){ return svRole() === 'lead' && (!svOn() || !svIsOver(currentPosSection, date, i)); }
 
 // ----- one daypart, read once a draw -----
 const svLo = n => String(n || '').trim().toLowerCase();
@@ -170,7 +171,7 @@ function svLine(section, date, i, r){
   const d = svDay(section, date, i), over = svIsOver(section, date, i), lead = svRole() === 'lead', who = r.who;
   if(!r.names.length){
     // Someone with no spot who could take it, a different one for each open spot.
-    const fix = lead && !over ? (d.fixes || (d.fixes = svFixes(section, date, i))).find(f => f.slot === r.slot && f.kind === 'put') : null;
+    const fix = lead && !over ? (d.fixes || (d.fixes = svFixes(section, date, i))).find(f => f.slot === r.slot && f.kind === 'put' && !f.spare) : null;
     return fix && d.open.includes(r) ? {en: `${suDisplayName(fix.name)} is free`, es: esText('NAME is free', suDisplayName(fix.name)), cls: 'is-bad'} : null;
   }
   if(typeof rosterIsOff === 'function' && rosterIsOff(date, section, who)) return {en: 'off today', es: esText('Off today').toLowerCase(), cls: 'is-bad'};
@@ -350,9 +351,10 @@ function svBarHtml(d){
 // ----- scores, who could cover, what to fix -----
 // Someone's latest score on a spot's position (Levelset), or null.
 function svScore(section, slot, name){
+  const known = svMemo.scores || (svMemo.scores = {}), id = `${section}|${slot}|${name}`;
+  if(id in known) return known[id];
   const s = svStrength(), names = Object.keys(s), who = names.length ? peaMatchName(name, names) : null;
-  if(!who) return null;
-  return peaPositionsForSlot(section, slot).map(pos => s[who].positions[pos] && {...s[who].positions[pos], pos}).filter(Boolean).sort((a, b) => b.avg - a.avg)[0] || null;
+  return known[id] = !who ? null : peaPositionsForSlot(section, slot).map(pos => s[who].positions[pos] && {...s[who].positions[pos], pos}).filter(Boolean).sort((a, b) => b.avg - a.avg)[0] || null;
 }
 function svScoreHtml(section, slot, name){
   if(!peaPositionsForSlot(section, slot).length || !Object.keys(svStrength()).length) return '';
@@ -370,8 +372,12 @@ function svHere(d, name){
 }
 // Who could take a spot now, best first: nobody with a spot of their own
 // first, then people on spots that matter less, by their score there.
-function svCovers(d, r){
-  const {section, date, i} = d, paired = n => (typeof nhNewHireOn === 'function' && nhNewHireOn(section, date, n) && nhTrainerFor(section, date, i, n)) || (typeof nhTraineesOf === 'function' && nhTraineesOf(section, date, i, n).length);
+function svPaired(d, name){
+  const {section, date, i} = d;
+  return !!((typeof nhNewHireOn === 'function' && nhNewHireOn(section, date, name) && nhTrainerFor(section, date, i, name)) || (typeof nhTraineesOf === 'function' && nhTraineesOf(section, date, i, name).length));
+}
+function svCovers(d, r, most){
+  const {section} = d, paired = n => svPaired(d, n);
   const same = x => peaPositionsForSlot(section, x.slot).join() === peaPositionsForSlot(section, r.slot).join() && peaPositionsForSlot(section, r.slot).length > 0;
   const pts = n => { const c = svScore(section, r.slot, n); return c ? c.avg : 1.6; };
   const list = [...d.free, ...d.floats].filter(n => svHere(d, n) && !paired(n)).map(name => ({name, row: null, n: pts(name) + 1.2}));
@@ -379,29 +385,72 @@ function svCovers(d, r){
     if(x === r || !x.held || x.rank <= r.rank || !svHere(d, x.who) || paired(x.who)) return;
     list.push({name: x.who, row: x, n: pts(x.who) + x.rank * 0.05 + (same(x) ? 0.25 : 0)});
   });
-  return list.sort((a, b) => b.n - a.n).slice(0, SV_COVERS).map(c => ({...c, same: !!c.row && same(c.row), wait: !!c.row && c.row.rank > Math.max(1, d.head) * 0.75}));
+  return list.sort((a, b) => b.n - a.n).slice(0, most || SV_COVERS).map(c => ({...c, same: !!c.row && same(c.row), wait: !!c.row && c.row.rank > Math.max(1, d.head) * 0.75}));
 }
-// What is still to place in a daypart, each with its fix.
-function svFixes(section, date, i){
+// A captain's spot takes a leader, whoever leads the part of the day works one
+// of their own spots (setup-rules.js), and nobody goes where they are Not Yet.
+function svMayHold(d, slot, name){
+  if(d.section === 'foh' && svLo(dlLeadOf(d.date, d.dp.name) || '') === svLo(name) && !SU_LEAD_HOME_SLOTS.some(re => re.test(slot))) return false;
+  if(SU_CAPTAIN_RE.test(slot) && !suLeaderRole(d.section, d.date, name, svStrength())) return false;
+  const c = svScore(d.section, slot, name);
+  return !c || c.tier.key !== 'notyet';
+}
+// Who could leave their spot for this one.
+function svMovers(d, r, used){ return svCovers(d, r, 99).filter(c => c.row && c.row.names.length === 1 && !used.has(c.name) && svMayHold(d, r.slot, c.name)); }
+// Someone on a spot past what today's people reach, for one that is needed.
+function svSpare(d, r, used){ return svMovers(d, r, used).find(c => c.row.rank > d.head) || null; }
+// A leader off a spot that takes anyone, and someone with no spot into it: {name, row, then}.
+function svShuffle(d, r, used, free){
+  for(const c of svMovers(d, r, used)){
+    if(SU_CAPTAIN_RE.test(c.row.slot)) continue;
+    const then = svBest(d.section, d.date, d.i, c.row.slot, free.filter(n => svMayHold(d, c.row.slot, n)));
+    if(then) return {...c, then: then.name};
+  }
+  return null;
+}
+// What is still to place in a daypart, each with its fix. `when` names the
+// part of the day in the title (Build lists several at once).
+function svFixes(section, date, i, when){
   const d = svDay(section, date, i), used = new Set(), out = [];
+  const at = when ? ` at ${suShortDaypart(d.dp.name)}` : '', en = when ? ` en ${esDaypart(d.dp.name)}` : '', place = l => esPlace(l) || l;
+  const noSpot = name => ({title: `${suDisplayName(name)} has no spot${at}`, es: esText('NAME has no spot', suDisplayName(name)) + en});
   // Someone who takes over a spot when its person leaves.
   d.timing.pairs.forEach(p => {
     const r = d.rows.find(x => x.names.length === 1 && svLo(x.who) === svLo(p.out));
     const name = d.free.find(n => svLo(n) === svLo(p.in));
     if(!r || !name) return;
     used.add(name);
-    out.push({kind: 'hand', slot: r.slot, name, title: `${suDisplayName(name)} has no spot yet`, say: `${r.label} is free when ${suDisplayName(r.who)} leaves at ${suClock(p.at)}.`, btn: 'Hand off'});
+    out.push({kind: 'hand', slot: r.slot, name, ...noSpot(name), say: `${r.label} is free when ${suDisplayName(r.who)} leaves at ${suClock(p.at)}.`, sayEs: esText('SPOT is free when NAME leaves at TIME', place(r.label), suDisplayName(r.who), suClock(p.at)), btn: 'Hand off', btnEs: esText('Hand off')});
   });
   const free = () => d.free.filter(n => !used.has(n));
   d.open.forEach(r => {
-    const best = svBest(section, date, i, r.slot, free()), who = r.names.length ? `${suDisplayName(r.who)} is on ${r.label} and ${r.off ? 'is off today' : 'isn’t on the schedule'}` : `${r.label} is open`;
+    // Build keeps a captain's spot for a leader while there is one to be had.
+    const cap = !!when && SU_CAPTAIN_RE.test(r.slot), who = r.names.length ? suDisplayName(r.who) : '', title = who ? `${who} is on ${r.label}${at} and ${r.off ? 'is off today' : 'isn’t on the schedule'}` : `${r.label} is open${at}`;
+    const es = who ? esText(r.off ? 'NAME is on SPOT, off today' : 'NAME is on SPOT, not on the schedule', who, place(r.label) + en) : esText('SPOT is open', place(r.label)) + en;
+    let best = svBest(section, date, i, r.slot, cap ? free().filter(n => svMayHold(d, r.slot, n)) : free());
+    const chain = cap && !best ? svShuffle(d, r, used, free()) : null;
+    if(chain){
+      const a = suDisplayName(chain.name), b = suDisplayName(chain.then), l = chain.row.label;
+      used.add(chain.name); used.add(chain.then);
+      out.push({kind: 'chain', slot: r.slot, name: chain.name, from: chain.row.slot, then: chain.then, title, es, say: `${a} can lead it, and ${b} takes ${l}.`, sayEs: esText('NAME can lead it, NAME takes SPOT', a, b, place(l)), btn: 'Move both', btnEs: esText('Move both')});
+      return;
+    }
+    const spare = best ? null : svSpare(d, r, used), sn = spare ? suDisplayName(spare.name) : '', low = cap && !best && !spare;
+    if(low) best = svBest(section, date, i, r.slot, free());
+    const n = best ? suDisplayName(best.name) : '', score = best && best.cell ? best.cell.avg.toFixed(1) : '';
     if(best) used.add(best.name);
-    out.push({kind: best ? 'put' : 'pick', slot: r.slot, name: best ? best.name : '', title: who, say: best ? `${suDisplayName(best.name)} has no spot${best.cell ? ` and is a ${best.cell.avg.toFixed(1)} there` : ''}.` : 'Everyone on shift has a spot.', btn: best ? `Place ${suDisplayName(best.name)}` : 'Choose'});
+    if(spare) used.add(spare.name);
+    out.push({kind: best || spare ? 'put' : 'pick', slot: r.slot, name: best ? best.name : spare ? spare.name : '', spare: !!spare, title, es,
+      say: (low ? 'No leader is free. ' : '') + (best ? `${n} has no spot${score ? ` and is a ${score} there` : ''}.` : spare ? `${sn} is on ${spare.row.label}, which can wait.` : 'Everyone on shift has a spot.'),
+      sayEs: (low ? `${esText('No leader is free')}. ` : '') + (best ? esText('NAME has no spot, SCORE there', n, score) : spare ? esText('NAME is on SPOT, which can wait', sn, place(spare.row.label)) : esText('Everyone on shift has a spot.')),
+      btn: best ? `Place ${n}` : spare ? `Move ${sn}` : 'Choose', btnEs: best ? esText('Place NAME', n) : spare ? esText('Move NAME', sn) : esText('Choose')});
   });
   const spare = d.rows.filter(r => !r.names.length && !d.open.includes(r));
   free().forEach(name => {
-    const r = spare.shift(), end = svShiftEnd(section, date, name, d);
-    out.push({kind: r ? 'put' : 'who', slot: r ? r.slot : '', name, title: `${suDisplayName(name)} has no spot`, say: `${end !== null ? `Here until ${suClock(end)}. ` : ''}${r ? `${r.label} isn’t used then.` : 'Every other spot is taken.'}`, btn: r ? `Add ${r.label}` : 'Choose'});
+    const r = spare.shift(), end = svShiftEnd(section, date, name, d), t = end !== null ? suClock(end) : '';
+    out.push({kind: r ? 'put' : 'who', slot: r ? r.slot : '', name, ...noSpot(name),
+      say: `${t ? `Here until ${t}. ` : ''}${r ? `${r.label} isn’t used then.` : 'Every other spot is taken.'}`, sayEs: `${t ? `${esText('Here until TIME', t)}. ` : ''}${r ? esText('SPOT isn’t used then.', place(r.label)) : esText('Every other spot is taken.')}`,
+      btn: r ? `Add ${r.label}` : 'Choose', btnEs: r ? esText('Add SPOT', place(r.label)) : esText('Choose')});
   });
   return out;
 }
@@ -421,7 +470,7 @@ function svChangeSheet(section, date, i){
   const spot = p => !p ? 'no spot' : p.leads ? 'Leading' : `${escapeHtml(p.label)}${esSpan(esPlace(p.label), true)}`;
   const dd = (en, es, v) => v ? `<dt>${en}${esSpan(es, true)}</dt><dd>${v}</dd>` : '';
   const body = `${fixes.length ? `${svSec(fix ? 'To place' : 'Still being placed', fix ? esText('To place') : esText('Still being placed'), `<em class="sv-cnt${fix ? '' : ' is-quiet'}">${x.left}</em>`)}
-      <ul class="sv-list">${fixes.map(f => `<li class="sv-fix"><p><b>${escapeHtml(f.title)}</b>${fix ? `<span>${escapeHtml(f.say)}</span>` : ''}</p>${fix ? svDo(f.kind, i + 1, f.slot, f.name, escapeHtml(f.btn)) : ''}</li>`).join('')}</ul>` : ''}
+      <ul class="sv-list">${fixes.map(f => `<li class="sv-fix"><p><b>${escapeHtml(f.title)}${esSpan(f.es, true)}</b>${fix ? `<span>${escapeHtml(f.say)}${esSpan(f.sayEs, true)}</span>` : ''}</p>${fix ? svDo(f.kind, i + 1, f.slot, f.name, `${escapeHtml(f.btn)}${esSpan(f.btnEs, true)}`) : ''}</li>`).join('')}</ul>` : ''}
     ${x.move.length ? `${svSec('Who moves', esText('Who moves'))}<ul class="sv-list is-moves">${x.move.map(m => `<li class="sv-mv${svIsMe(m.name) ? ' is-you' : ''}"><b>${escapeHtml(suDisplayName(m.name))}</b><span>${spot(m.a)}</span>${SV_CHEV}<strong class="${m.b && m.b.zone ? `su-z-${m.b.zone}` : ''}">${m.side ? `${svSideName(m.side)}${esHtml(svSideName(m.side))}` : spot(m.b)}</strong></li>`).join('')}</ul>` : ''}
     <dl class="sv-dl">${dd('Coming on', esText('Coming on'), x.on.map(o => `${escapeHtml(suDisplayName(o.name))} to ${escapeHtml(o.b.label)}`).join(', '))}${dd('Going home', esText('Going home'), names(x.home))}${dd('Staying put', esText('Staying put'), names(x.stay))}</dl>`;
   const a = suShortDaypart(x.d.dp.name), b = suShortDaypart(x.n.dp.name);
@@ -460,7 +509,7 @@ function svSpotSheet(section, date, i, slot){
   const pair = r.gone ? '' : may && typeof nhPairSheetHtml === 'function' ? (nhPairSheetHtml(section, date, i, who, slot) || nhTrainerSheetHtml(section, date, i, who)) : r.with ? `<p class="sv-with">With ${escapeHtml(r.with)}${esHtml('with NAME', suDisplayName(r.with))}</p>` : '';
   const need = r.held && !r.gone ? `If ${first} has to step away` : 'Who can take it';
   const body = `${over ? '' : `${svSec(need, r.held && !r.gone ? esText('If NAME has to step away', suDisplayName(who)) : esText('Who can take it'))}${svCoverRows(d, r, may)}`}
-    ${may ? `<div class="sp-acts sv-acts">${r.gone ? '' : act('data-sv-trade="1"', 'handoff', 'Trade spots', 'Two people swap')}${act(`data-sv-pick="${s}"`, 'change', 'Someone else', 'Everyone on shift')}${act(`data-su-note="${s}"`, 'note', 'Note', 'For the next person')}${r.off || r.gone ? '' : act(`data-sv-off="${escapeHtml(who)}"`, 'clear', 'Off the roster', 'Called in or went home').replace('class="sp-act"', 'class="sp-act is-bad"')}</div>` : ''}
+    ${may ? `<div class="sp-acts sv-acts">${r.gone ? '' : act('data-sv-trade="1"', 'handoff', 'Trade spots', 'Two people swap')}${act(`data-sv-pick="${s}"`, 'change', 'Someone else', 'Everyone on shift')}${svOn() || r.gone ? '' : act(`data-su-handoff="${s}"`, 'handoff', 'Hand off', 'Split it mid-shift')}${act(`data-su-note="${s}"`, 'note', 'Note', 'For the next person')}${svOn() ? '' : act(`data-bd-clear="${s}"`, 'clear', 'Clear', 'Empty this spot')}${r.off || r.gone ? '' : act(`data-sv-off="${escapeHtml(who)}"`, 'clear', 'Off the roster', 'Called in or went home').replace('class="sp-act"', 'class="sp-act is-bad"')}</div>` : ''}
     ${svNotesHtml(d, r)}${pair}`;
   return suSheetFrame(who, body, svHead(`${escapeHtml(who)}${tags}`, sub));
 }
@@ -483,7 +532,7 @@ function svSheetHtml(section, date, dpIndex){
 
 // ----- changing something -----
 // One change: `fn` edits the saved maps, the strip says it with Undo.
-function svEdit(date, text, fn){
+function svEdit(date, text, fn, ms){
   if(typeof siMayChange === 'function' && !siMayChange('posAssignments')){ siOpen(siWhy(['posAssignments'])); return false; }
   const maps = {posAssignments, posVacancyFlags, trainPairs}, was = Object.fromEntries(Object.entries(maps).map(([k, m]) => [k, {...m}]));
   fn();
@@ -493,7 +542,7 @@ function svEdit(date, text, fn){
   svUndo = {date, changes};
   touchLastUpdated(date);
   renderAllDayparts();
-  svToast(text, true);
+  svToast(typeof text === 'function' ? text() : text, true, ms);
   saveState();
   return true;
 }
@@ -513,7 +562,7 @@ function svTakeBack(){
   svToast(kept ? 'Put back, except what changed since' : 'Put back');
   saveState();
 }
-function svToast(text, undo){
+function svToast(text, undo, ms){
   showToast(text);
   const t = document.querySelector('.toast');
   if(!t || !undo) return;
@@ -523,7 +572,7 @@ function svToast(text, undo){
   b.addEventListener('click', svTakeBack);
   t.appendChild(b);
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => t.classList.remove('show'), 8000);
+  showToast.timer = setTimeout(() => t.classList.remove('show'), ms || 8000);
 }
 // `name` takes `slot`: off any other spot in that daypart, which opens.
 function svPut(section, date, i, slot, name){
@@ -600,8 +649,9 @@ function svStatusHtml(date){
 function svBefore(){
   const row = document.querySelector('#allDayparts .sv-dps'), sheet = document.querySelector('#allDayparts .su-sheet'), on = row && row.querySelector('.is-on');
   const view = document.getElementById('positionsView');
-  if(view){ view.classList.toggle('is-sv', svOn()); view.classList.toggle('sv-days', svOn() && svDaysOpen); }
-  return {x: row ? row.scrollLeft : null, on: on ? on.dataset.suDaypart : '', y: sheet ? sheet.scrollTop : 0, sheet: sheet ? sheet.getAttribute('aria-label') : ''};
+  const build = !svOn(), own = !build || bdShown(), grid = document.querySelector('#allDayparts .bd-grid');
+  if(view){ view.classList.toggle('is-sv', own); view.classList.toggle('is-bd', build && own); view.classList.toggle('sv-days', own && svDaysOpen); }
+  return {grid: grid ? {x: grid.scrollLeft, y: grid.scrollTop, of: grid.dataset.of} : null, x: row ? row.scrollLeft : null, on: on ? on.dataset.suDaypart : '', y: sheet ? sheet.scrollTop : 0, sheet: sheet ? sheet.getAttribute('aria-label') : ''};
 }
 function svAfter(was){
   const row = document.querySelector('#allDayparts .sv-dps'), sheet = document.querySelector('#allDayparts .su-sheet'), on = row && row.querySelector('.is-on');
@@ -614,6 +664,7 @@ function svAfter(was){
   }
   if(on && was.x !== null && on.dataset.suDaypart !== was.on && typeof hubPillInView === 'function') hubPillInView(row);
   if(sheet && sheet.getAttribute('aria-label') === was.sheet) sheet.scrollTop = was.y;
+  if(bdShown()) bdAfter(was.grid);
 }
 // "in 40 min" counts down without a redraw (setups-sheet.js, every half minute).
 function svTick(){ document.querySelectorAll('#allDayparts .sv-in').forEach(el => { const m = +el.dataset.svAt - svNow(); if(m >= 0) el.textContent = `, ${svIn(m)}`; }); }

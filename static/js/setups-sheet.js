@@ -37,6 +37,7 @@ function suUpdatedStamp(ts){
 
 function suStatusHtml(dateISO){
   if(svOn()) return svStatusHtml(dateISO);     // the view for each role (setups-view.js)
+  if(bdShown()) return bdStatusHtml(dateISO);  // Build (setups-build.js)
   const btn = (mode, label) => `<button type="button" class="su-mode-btn ${suMode === mode ? 'active' : ''}" aria-pressed="${suMode === mode}" data-su-mode="${mode}">${label}${esLine(label)}</button>`;
   const stamp = suUpdatedStamp(lastUpdated[dateISO]);
   const note = suRefresh.busy ? `Checking${esHtml('Checking')}`

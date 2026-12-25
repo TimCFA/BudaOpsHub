@@ -189,7 +189,7 @@ class TheChange(unittest.TestCase):
     def test_each_one_still_to_place_has_its_fix(self):
         fixes = go(f"svFixes('foh', '{DAY}', {TRANSITION}).map(f => [f.kind, svLabel(f.slot), f.name, f.btn])")
         self.assertEqual(len(fixes), go(self.CHANGE)['left'])
-        self.assertEqual(sorted(f[2] for f in fixes if f[2]), ['Ben Cole', 'Hal Jung'])
+        self.assertEqual(sorted(f[2] for f in fixes if f[2]), ['Ana Ruiz', 'Ben Cole', 'Hal Jung'])     # Ana is past what that part of the day needs
         # One person never fixes two spots.
         self.assertEqual(len({f[2] for f in fixes if f[2]}), len([f for f in fixes if f[2]]))
 

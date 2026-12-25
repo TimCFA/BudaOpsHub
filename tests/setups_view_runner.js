@@ -1,5 +1,6 @@
-// Runs Set Ups' view for each role (static/js/setups-view.js) with the hub's
-// own scripts beside it, for tests/test_setups_view.py: reads {now, who, state,
+// Runs Set Ups' view for each role and its builder (static/js/setups-view.js,
+// setups-build.js) with the hub's own scripts beside them, for
+// tests/test_setups_view.py and tests/test_setups_build.py: reads {now, who, state,
 // run: [expression, ...]} on stdin, writes back one answer an expression. The
 // page's boxes are stand-ins that take anything; what is checked is what the
 // view works out and the HTML it writes.
@@ -34,13 +35,14 @@ ctx.document = {getElementById: () => box(), querySelector: () => null, querySel
 vm.createContext(ctx);
 // The page's own order (tests/test_first_load.py keeps it).
 const first = ['state-and-utils', 'waste-catalog', 'setup-history', 'pea-ratings', 'setup-evaluate', 'setup-develop', 'setup-planb', 'spanish', 'setups-board', 'setups-sheet', 'new-hires', 'setup-leaders', 'daypart-leads',
-  'setup-rules', 'setups-view', 'break-planner', 'setup-fill', 'zone-reset', 'events', 'shift-time', 'daypicker-and-positions', 'roster-changes', 'accounts', 'sign-in', 'right-now'];
+  'setup-rules', 'setups-view', 'setups-build', 'break-planner', 'setup-fill', 'zone-reset', 'events', 'shift-time', 'daypicker-and-positions', 'roster-changes', 'accounts', 'sign-in', 'right-now'];
 first.forEach(f => vm.runInContext(fs.readFileSync(path.join(JS, f + '.js'), 'utf8'), ctx, {filename: f + '.js'}));
 
 const state = input.state || {}, who = input.who || {};
 vm.runInContext(`
   var saves = 0, said = [];
   saveState = () => { saves++; }; showToast = t => { said.push(t); }; renderAllDayparts = () => { svMemo = {}; }; serverNow = () => Date.now();
+  peaTrend = () => null; siOpen = () => {}; siWhy = () => '';      // from scripts that load later, or that open a sheet
   // Changed in place: some of these are const on the page.
   var fill = (map, v) => { Object.keys(map).forEach(k => { delete map[k]; }); Object.assign(map, v || {}); };
   fill(fohRoster, ${JSON.stringify(state.foh || {})}); fill(bohRoster, ${JSON.stringify(state.boh || {})});
@@ -49,8 +51,8 @@ vm.runInContext(`
   siIdentity = {...siIdentity, known: true, name: ${JSON.stringify(who.name || '')}, role: ${JSON.stringify(who.role || '')}};
   launchManager = ${JSON.stringify(who.role === 'director')};
   siMayChange = () => ${JSON.stringify(input.may !== false)};
-  // Scores: {name: {position: average}}, as Levelset's would come out.
-  peaStrengthByPerson = () => Object.fromEntries(Object.entries(${JSON.stringify(state.scores || {})}).map(([n, p]) => [n, {positions: Object.fromEntries(Object.entries(p).map(([k, avg]) => [k, {avg, tier: {key: avg >= 2.75 ? 'crushing' : avg >= 1.75 ? 'rise' : 'notyet'}}]))}]));
+  // Scores: {name: {position: average, or [average, the last PEA's day]}}, as Levelset's would come out.
+  peaStrengthByPerson = () => Object.fromEntries(Object.entries(${JSON.stringify(state.scores || {})}).map(([n, p]) => [n, {positions: Object.fromEntries(Object.entries(p).map(([k, x]) => [k, [].concat(x)]).map(([k, [avg, last]]) => [k, {avg, last: last || null, tier: {key: avg >= 2.75 ? 'crushing' : avg >= 1.75 ? 'rise' : 'notyet'}}]))}]));
   currentPosSection = ${JSON.stringify(state.side || 'foh')};
 `, ctx);
 process.stdout.write(JSON.stringify(input.run.map(x => { const r = vm.runInContext(x, ctx); return r === undefined ? null : r; })));

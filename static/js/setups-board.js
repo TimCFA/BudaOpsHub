@@ -678,6 +678,7 @@ function suPersonSheetHtml(section, date, dp, dpIndex, m, slot){
 function suSheetHtml(section, date, dp, dpIndex, m){
   if(!suSheet) return '';
   if(/^sv/.test(suSheet.kind)) return svSheetHtml(section, date, dpIndex);   // setups-view.js
+  if(/^bd/.test(suSheet.kind)) return bdSheetHtml(section, date);            // setups-build.js
   if(suSheet.kind === 'person') return suPersonSheetHtml(section, date, dp, dpIndex, m, suSheet.slot);
   if(suSheet.kind === 'row') return suRowSheetHtml(section, date, dp, m, suSheet.slot);
   if(suSheet.kind === 'note') return suNoteSheetHtml(section, date, dp, m, suSheet.slot);
@@ -695,7 +696,8 @@ function renderSetupsBoard(date){
   const section = currentPosSection;
   suNameMap = null;   // rebuilt from the current rosters on first use
   breakPlanReset();
-  if(svOn()) return svBoardHtml(section, date);   // the view for each role (setups-view.js); Build opens the cards below
+  if(svOn()) return svBoardHtml(section, date);   // the view for each role (setups-view.js)
+  if(bdShown()) return bdBoardHtml(section, date);   // Build (setups-build.js); the cards below are what it was before
   const {dp, dpIndex} = suCurrentDaypart(section, date);
   const m = suDaypartModel(section, date, dp, dpIndex);
   // Set up and Coach draw the same daypart cards and rows; Coach adds the
@@ -983,11 +985,15 @@ const suFirstNames = v => suSplitNames(v).map(n => n.split(/\s+/)[0]).join('/');
 function suDragTileAt(x, y){
   const el = document.elementFromPoint(x, y);
   const tile = el && el.closest('#allDayparts [data-su-tile]');
-  if(!tile) return null;
-  if(tile.dataset.suTile === suDrag.slot) return 'source';
-  const card = tile.closest('[data-su-card]');
-  return !suDrag.card || (card && card.dataset.suCard === suDrag.card) ? tile : null;
+  if(!tile || !suDragSameCard(tile)) return null;
+  return tile.dataset.suTile === suDrag.slot ? 'source' : tile;
 }
+function suDragSameCard(tile){
+  const card = tile.closest('[data-su-card]');
+  return !suDrag.card || !!(card && card.dataset.suCard === suDrag.card);
+}
+// The tile the name came from: several parts of the day show the same spots.
+function suDragSource(){ return [...document.querySelectorAll('#allDayparts [data-su-tile]')].find(t => t.dataset.suTile === suDrag.slot && suDragSameCard(t)); }
 // Where the name would land: the spot on the fingertip's row. The floating
 // name rides beside the fingertip on that same row, so what it shows and
 // where it drops never disagree (Tim, Nov 11 2026: the name landed a row
@@ -1018,7 +1024,7 @@ function suDragStart(){
   document.body.appendChild(ghost);
   d.ghost = ghost;
   d.ghostW = ghost.offsetWidth; d.ghostH = ghost.offsetHeight;
-  const from = [...document.querySelectorAll('#allDayparts [data-su-tile]')].find(t => t.dataset.suTile === d.slot);
+  const from = suDragSource();
   if(from && from.closest('.su-sheet-list')){ const r = from.getBoundingClientRect(); d.midX = r.left + r.width / 2; }   // a list of rows; the board's tiles aim with the fingertip
   document.getElementById('allDayparts').classList.add('su-dragging');
   suDragMove();
@@ -1035,7 +1041,7 @@ function suDragMove(){
   const gy = d.mouse ? d.y - 18 - SU_DRAG_LIFT : d.y - d.ghostH / 2;
   d.ghost.style.transform = `translate(${Math.round(gx)}px, ${Math.round(gy)}px)`;
   // Marked afresh each move: a sync can redraw the list mid-drag.
-  const source = [...document.querySelectorAll('#allDayparts [data-su-tile]')].find(t => t.dataset.suTile === d.slot);
+  const source = suDragSource();
   if(source) source.classList.add('is-drag-source');
   const over = suDragTarget();
   if(over === d.over) return;
@@ -1047,6 +1053,8 @@ function suDragMove(){
 // Near the top or bottom of the screen the page scrolls, so a spot further
 // down the list can be reached in one drag. (The page scrolls inside body.)
 function suScrollParent(){
+  const grid = document.querySelector('#allDayparts .bd-grid');      // Build scrolls inside its own grid
+  if(grid && grid.scrollHeight > grid.clientHeight) return grid;
   for(let el = document.getElementById('allDayparts'); el; el = el.parentElement){
     if(/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight) return el;
   }
@@ -1089,14 +1097,10 @@ function suMoveSpot(from, to){
 }
 
 function suDragDrop(fromSlot, toSlot){
-  const moved = suMoveSpot(suDragKey(fromSlot), suDragKey(toSlot));
-  if(!moved) return;
-  const {moving, there} = moved;
-  touchLastUpdated(document.getElementById('daySelect').value);
+  const from = suDragKey(fromSlot), to = suDragKey(toSlot), moving = posAssignments[from], there = posAssignments[to];
+  if(!moving || from === to) return;
   suSheet = null;
-  renderAllDayparts();
-  showToast(there ? `${suFirstNames(moving)} → ${toSlot} · ${suFirstNames(there)} → ${fromSlot}` : `${suFirstNames(moving)} → ${toSlot}`);
-  saveState();
+  svEdit(document.getElementById('daySelect').value, there ? `${suFirstNames(moving)} and ${suFirstNames(there)} traded` : `${suFirstNames(moving)} is on ${svLabel(toSlot)}`, () => suMoveSpot(from, to));
 }
 
 document.getElementById('allDayparts').addEventListener('pointerdown', e=>{
