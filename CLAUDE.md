@@ -1372,7 +1372,11 @@ timers_api.py and timers.js; tests/test_timers.py runs both). A tap shows at
 once (Tim, Dec 24 2026: timers and breaks "both lag quite a bit"): steps are
 laid over the server's last answer (`S.ops`, `standing`) and sent one at a
 time in order; one the server refuses goes back. Breaks on the Set Ups
-roster do the same (`breakSave`): draw first, the save runs behind. Events live under
+roster do the same (`breakSave`): draw first, the save runs behind, with a
+quick motion on the tap alone (Tim, Dec 25 2026: "now basically
+instantaneous"; he combined two mock-ups, Grow and Ring; `breakMotionPlay`):
+the button opens into the timer as a `.hub-ring` of the break left sweeps
+full, Done closes it into the green pill, the rows below slide. Events live under
 `timers/events/<id>` in Firebase, one record each, never a saved-state
 section, so it never touches `/api/state/sync`. Who opens it (Tim, Dec 14
 2026: "restrict team members access to timers ... iPads that are
