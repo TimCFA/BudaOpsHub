@@ -18,6 +18,12 @@ html.lg-open,html.lg-open body{overflow:hidden;}
 .lg-page .es-line{display:block;font-size:var(--fs-meta);font-style:italic;color:var(--text-tertiary);}
 .lg-reason{margin:var(--sp-md) 0 0;padding:var(--sp-sm) var(--sp-md);border-radius:10px;background:var(--bad-fill);color:var(--bad-ink);font-size:var(--fs-body);font-weight:600;text-align:center;}
 
+/* Locked out after wrong PINs: until when, and this phone's code. */
+.lg-lock{display:grid;justify-items:center;gap:var(--sp-md);width:100%;margin-top:var(--sp-xl);padding:var(--sp-xl) var(--sp-lg);box-sizing:border-box;border-radius:14px;background:var(--cfa-white);box-shadow:var(--card-shadow);text-align:center;}
+.lg-lock p{margin:0;font-size:var(--fs-body);color:var(--text-secondary);}
+.lg-lock .lg-lock-h{font-family:var(--font-display);font-size:var(--fs-h3);font-weight:700;color:var(--bad-ink);}
+.lg-lock .lg-code{font-family:var(--font-display);font-size:var(--fs-hero-xl);font-weight:700;line-height:1;letter-spacing:.12em;color:var(--cfa-navy);}
+
 /* The dots: one a digit, navy once typed; more for a longer PIN. */
 .lg-dots{display:flex;gap:var(--sp-md);margin:var(--sp-lg) 0;min-height:16px;}
 .lg-dot{width:14px;height:14px;border-radius:999px;border:2px solid var(--cfa-navy);}

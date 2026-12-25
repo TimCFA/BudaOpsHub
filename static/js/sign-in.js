@@ -299,7 +299,7 @@ function siRenderSettings(){
   const devIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
   // The look (Tim, Dec 8 2026): the switch as a switch with what it means
   // now, the store devices as rows, Remove said in words.
-  root.innerHTML = `
+  root.innerHTML = `${typeof lkHtml === 'function' ? lkHtml() : ''}
     <label class="si-switch${on ? ' is-on' : ''}">
       <span class="si-switch-text"><span class="si-switch-h">Require sign-in <i class="si-state">${on ? 'On' : 'Off'}</i></span>
         <span class="si-switch-p">${on ? 'Only the team sees the hub. Every change needs a sign-in (a clock-in PIN, Google, or a shared store device), and a phone nobody signed in on sees only the log in page, Our Why and Training Guides: no Set Ups, schedules, sales, Lists or calendar.' : 'Anyone with the link can see Set Ups, the schedule, sales and the calendar, and a phone nobody signed in on can log waste and zone checks. Turn it on once the store devices below are set up. Set Ups is Team Leads and up either way.'}</span></span>

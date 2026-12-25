@@ -31,6 +31,14 @@ const LG_NO_ANSWER = 'Couldn’t reach the hub. Wait a moment, then try again.';
 let lgPin = '';
 let lgBusy = false;
 let lgReason = '';
+// Too many wrong PINs: {at, until, code} (sign_in_guard.py; Dec 24 2026), kept
+// through a reload so the code stays in sight while someone finds a director.
+const LG_LOCK_KEY = 'cfaBudaLoginLock';
+let lgLock = (() => { try{ const l = JSON.parse(sessionStorage.getItem(LG_LOCK_KEY)); return l && l.code && l.until * 1000 > Date.now() ? l : null; }catch(e){ return null; } })();
+function lgSetLock(l){
+  lgLock = l;
+  try{ if(l) sessionStorage.setItem(LG_LOCK_KEY, JSON.stringify(l)); else sessionStorage.removeItem(LG_LOCK_KEY); }catch(e){ /* private mode */ }
+}
 let lgBox = false;            // the box in place of the pad (Keyboard, or a computer)
 let lgGoogle = false;         // "Director? Sign in with Google" tapped on a phone
 let lgShake = 0;
@@ -76,7 +84,18 @@ function lgClose(){
 const LG_ICON_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9l-5 6M12 9l5 6"/></svg>';
 const LG_ICON_KEYS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>';
 
-function lgEs(en){ return typeof esText === 'function' ? esSpan(esText(en), true) : ''; }
+function lgEs(en, ...args){ return typeof esText === 'function' ? esSpan(esText(en, ...args), true) : ''; }
+// Locked out for more than a minute: until when, and the code a director or
+// the Admin Team finds this phone by (Manage → Team and sign-in).
+function lgLockHtml(){
+  return `<div class="lg-lock" role="alert">
+      <p class="lg-lock-h">Too many wrong PINs</p>
+      <p>Try again ${escapeHtml(lgLock.at)}.${lgEs('Too many wrong PINs. Try again', lgLock.at)}</p>
+      <p class="lg-code">${escapeHtml(lgLock.code)}</p>
+      <p>To get in sooner, show a director or the Admin Team this code.${lgEs('To get in sooner, show a director or the Admin Team this code.')}</p>
+      <button type="button" class="btn btn-primary lg-go" data-lg-retry>Try again</button>
+    </div>`;
+}
 
 function lgDotsHtml(){
   const n = Math.max(LG_PIN_LEN, lgPin.length);
@@ -124,13 +143,13 @@ function lgDraw(){
     <div class="lg-head">
       <img class="lg-mark" src="/static/icons/icon-192.png" alt="" width="64" height="64">
       <h2 id="lgTitle">Welcome to Ops Hub</h2>
-      <p class="lg-sub">Type your clock-in PIN${lgEs('Type your clock-in PIN')}</p>
+      ${lgLock ? '' : `<p class="lg-sub">Type your clock-in PIN${lgEs('Type your clock-in PIN')}</p>`}
     </div>
     ${lgReason ? `<p class="lg-reason" role="alert">${escapeHtml(lgReason)}</p>` : ''}
-    ${lgBox ? lgBoxHtml() : `${lgDotsHtml()}${lgPadHtml()}`}
+    ${lgLock ? lgLockHtml() : lgBox ? lgBoxHtml() : `${lgDotsHtml()}${lgPadHtml()}`}
     <div class="lg-foot">
       ${lgGoogleHtml()}
-      <p class="lg-help">Not working? Ask a director or the Admin Team.${lgEs('Not working? Ask a director or the Admin Team.')}</p>
+      ${lgLock ? '' : `<p class="lg-help">Not working? Ask a director or the Admin Team.${lgEs('Not working? Ask a director or the Admin Team.')}</p>`}
       <nav class="lg-open" aria-label="Open to everyone"><button type="button" class="ld-link" data-lg-go="ourwhy">Our Why</button><span aria-hidden="true">·</span><button type="button" class="ld-link" data-lg-go="guides">Training Guides</button></nav>
       ${lgMayClose() ? '<button type="button" class="ld-link lg-later" data-lg-close>Not now</button>' : ''}
     </div>`;
@@ -163,7 +182,8 @@ async function lgSignIn(pin){
     if(!res.ok){
       // Only a 401 is a wrong PIN: a server restarting (a deploy) isn't one,
       // and telling someone it is sends them off for a new PIN.
-      lgReason = res.status === 429 ? (data.error || 'Too many tries. Wait a minute, then try again.')
+      if(res.status === 429 && data.code) lgSetLock({at: data.at, until: data.until, code: data.code});
+      else lgReason = data.paused || res.status === 429 ? (data.error || 'Too many tries. Wait a minute, then try again.')
         : res.status === 401 ? 'That PIN didn’t work. Try again.' : LG_NO_ANSWER;
     }else{
       // Stay on the page their address opened (acSignedIn's `stay`).
@@ -188,7 +208,7 @@ async function lgSignIn(pin){
 }
 
 function lgType(d){
-  if(lgBusy || lgPin.length >= LG_MAX) return;
+  if(lgBusy || lgLock || lgPin.length >= LG_MAX) return;
   lgPin += d;
   if(lgReason){ lgReason = ''; lgDraw(); } else lgDrawDots();
   if(lgPin.length === LG_PIN_LEN) lgSignIn(lgPin);
@@ -201,6 +221,7 @@ document.addEventListener('click', e => {
   if(e.target.closest('[data-lg-back]')){ if(!lgBusy){ lgPin = lgPin.slice(0, -1); lgDrawDots(); } return; }
   if(e.target.closest('[data-lg-keyboard]')){ lgBox = true; lgPin = ''; lgDraw(); const b = document.getElementById('lgPinBox'); if(b) b.focus(); return; }
   if(e.target.closest('[data-lg-pad]')){ lgBox = false; lgDraw(); return; }
+  if(e.target.closest('[data-lg-retry]')){ lgSetLock(null); lgDraw(); return; }
   if(e.target.closest('[data-lg-google]')){ lgGoogle = true; lgDraw(); return; }
   if(e.target.closest('[data-lg-close]')){ lgClose(); return; }
   const go = e.target.closest('[data-lg-go]');
@@ -219,7 +240,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => {
   if(!lgShown() || e.metaKey || e.ctrlKey || e.altKey) return;
   if(e.key === 'Escape' && lgMayClose()){ lgClose(); return; }
-  if(lgBox) return;
+  if(lgBox || lgLock) return;
   if(/^[0-9]$/.test(e.key)){ e.preventDefault(); lgType(e.key); }
   else if(e.key === 'Backspace' && !lgBusy){ e.preventDefault(); lgPin = lgPin.slice(0, -1); lgDrawDots(); }
 });

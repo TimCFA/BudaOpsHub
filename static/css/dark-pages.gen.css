@@ -105,6 +105,9 @@
   :where(html[data-theme="dark"]) .snav-va:hover{color:var(--ink-navy);}
 }
 /* log-in.css */
+:where(html[data-theme="dark"]) .lg-lock .lg-code{color:var(--ink-navy);}
 @media (min-width:900px){
   :where(html[data-theme="dark"]) .lg-quote blockquote::before{color:var(--ink-red);}
 }
+/* phone-locks.css */
+:where(html[data-theme="dark"]) .lk-code{color:var(--ink-navy);}

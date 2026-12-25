@@ -88,7 +88,7 @@ class SetupFeedRouteTest(unittest.TestCase):
             self.assertEqual(r.status_code, 404)
         self.assertEqual(self.get('?token=' + TOKEN + '&date=' + DAY).status_code, 429)
         # The PIN sign-in throttle is separate.
-        self.assertEqual(appmod._login_failures.get('127.0.0.1', []), [])
+        self.assertEqual(appmod._guard.buckets, {})
 
     def test_the_set_up_in_set_ups_order(self):
         r = self.get('?token=' + TOKEN + '&date=' + DAY)

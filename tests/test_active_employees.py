@@ -37,9 +37,8 @@ def read(rel):
 class ActiveEmployeesOnly(unittest.TestCase):
     def setUp(self):
         appmod.db.reference = lambda path: FakeRef(path)
-        appmod._login_failures.clear()
-        appmod._all_login_failures.clear()
-        getattr(appmod, "_login_ok", {}).clear()
+        appmod._guard.reset()
+        appmod._tries.clear()
         appmod._cache.clear()
         appmod._etags.clear()
         appmod._cache_ready = False
@@ -120,6 +119,15 @@ class ActiveEmployeesOnly(unittest.TestCase):
         text = json.dumps(reply)
         for secret in ('Blake Test', '12345', 'Spirit night'):
             self.assertNotIn(secret, text)
+
+    def test_a_sync_before_the_data_is_ready_still_says_locked(self):
+        # Dec 24 2026: without it the log in page loaded itself again every half minute.
+        self.require()
+        real, appmod._ensure_cache = appmod._ensure_cache, lambda *a, **k: False
+        try:
+            self.assertTrue(appmod.app.test_client().post('/api/state/sync', json={'versions': {}}).get_json()['locked'])
+        finally:
+            appmod._ensure_cache = real
 
     def test_its_sync_is_quiet_until_something_changes_and_never_operational(self):
         self.require()

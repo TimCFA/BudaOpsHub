@@ -65,9 +65,8 @@ appmod.app.config['SESSION_COOKIE_SECURE'] = False
 
 def reset():
     appmod.db.reference = lambda path: FakeRef(path)
-    appmod._login_failures.clear()
-    appmod._all_login_failures.clear()
-    getattr(appmod, "_login_ok", {}).clear()
+    appmod._guard.reset()
+    appmod._tries.clear()
     store.clear()
     store['secure/managerPinHash'] = generate_password_hash('1111')
     store['secure/directorPinHash'] = generate_password_hash('2222')
@@ -164,7 +163,7 @@ class GoogleSignInTest(unittest.TestCase):
         self.assertEqual(self.c.post('/api/auth/google', json={'credential': 'bad'}).status_code, 401)
         self.assertEqual(self.google(email='director@cfabuda.com', email_verified=False).status_code, 401)
         self.assertEqual(self.c.post('/api/auth/google', json={}).status_code, 400)
-        self.assertEqual(len(appmod._all_login_failures), 2)        # each counts as a failed login
+        self.assertEqual(sum(len(v) for v in appmod._tries.values()), 2)        # each counts against Google's own limit
         appmod.GOOGLE_CLIENT_ID = ''
         self.assertEqual(self.google(email='director@cfabuda.com').status_code, 400)
         self.assertNotIn('googleClientId', self.status())
@@ -366,7 +365,7 @@ class TeamPinTest(unittest.TestCase):
         self.assertEqual((r.get_json()['role'], r.get_json()['director']), ('director', True))
         c, r = self.login('000000')
         self.assertEqual(r.status_code, 401)
-        self.assertEqual(sum(len(v) for v in appmod._login_failures.values()), 1)
+        self.assertEqual(sum(len(b['t']) for k, b in appmod._guard.buckets.items() if k.startswith('c:')), 1)
 
     def test_a_full_list_saves_fast_and_still_refuses_the_manage_pins(self):
         """Tim, Oct 20 2026: saving the PINs did nothing. Two slow password

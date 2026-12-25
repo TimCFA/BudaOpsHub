@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from werkzeug.security import generate_password_hash  # noqa: E402
 
 import app as appmod  # noqa: E402
+import sign_in_guard  # noqa: E402
 
 store = {}
 
@@ -40,9 +41,8 @@ class ProxySecurityTest(unittest.TestCase):
         store.clear()
         store['secure/managerPinHash'] = PIN_HASH
         store['appState'] = json.dumps({'entries': [1], 'products': [{'id': 'p1'}]})
-        appmod._login_failures.clear()
-        getattr(appmod, '_all_login_failures', []).clear()
-        getattr(appmod, "_login_ok", {}).clear()
+        appmod._guard.reset()
+        appmod._tries.clear()
         self.c = appmod.app.test_client()
 
     def post(self, url, body, **kw):
@@ -131,48 +131,23 @@ class ProxySecurityTest(unittest.TestCase):
         self.assertEqual(self.post('/api/manager/login', {'pin': '4821'}).status_code, 200)
         self.assertTrue(self.c.get('/api/manager/status').get_json()['isManager'])
 
-    def test_forged_forwarded_for_does_not_dodge_throttle(self):
-        codes = []
-        for i in range(appmod.LOGIN_MAX_ATTEMPTS + 1):
-            r = self.post('/api/manager/login', {'pin': '0000'}, headers={'X-Forwarded-For': f'10.0.0.{i}, 203.0.113.5'})
-            codes.append(r.status_code)
+    def test_forged_forwarded_for_does_not_dodge_the_limit(self):
+        codes = [appmod.app.test_client().post('/api/manager/login', json={'pin': '0000'}, headers={'X-Forwarded-For': f'10.0.0.{i}, 203.0.113.5'}).status_code
+                 for i in range(sign_in_guard.CONNECTION['step'] + 1)]
         self.assertEqual(codes[-1], 429)
 
-    def test_global_throttle_across_addresses(self):
-        codes = []
-        for i in range(appmod.LOGIN_GLOBAL_MAX_ATTEMPTS + 1):
-            r = self.post('/api/manager/login', {'pin': '0000'}, headers={'X-Forwarded-For': f'198.51.100.{i}'})
-            codes.append(r.status_code)
+    def test_limit_across_every_new_phone(self):
+        codes = [appmod.app.test_client().post('/api/manager/login', json={'pin': '0000'}, headers={'X-Forwarded-For': f'198.51.100.{i}'}).status_code
+                 for i in range(sign_in_guard.EVERYONE_IN_WINDOW + 1)]
         self.assertEqual(codes[-1], 429)
-        self.assertEqual(codes.count(401), appmod.LOGIN_GLOBAL_MAX_ATTEMPTS)
+        self.assertEqual(codes.count(401), sign_in_guard.EVERYONE_IN_WINDOW)
+        # The store's wifi, where people sign in, still answers for itself.
+        appmod._guard.good[self.conn('203.0.113.50')] = __import__('time').time()
+        self.assertEqual(appmod.app.test_client().post('/api/manager/login', json={'pin': '4821'}, headers={'X-Forwarded-For': '203.0.113.50'}).status_code, 200)
 
-    def test_an_address_someone_signed_in_from_keeps_its_own_limit_only(self):
-        # Dec 24 2026: wrong PINs on the store's wifi, where people sign in
-        # every day, no longer lock every other phone out for ten minutes.
-        store_wifi = {'X-Forwarded-For': '203.0.113.9'}
-        self.assertEqual(self.post('/api/manager/login', {'pin': '4821'}, headers=store_wifi).status_code, 200)
-        for i in range(appmod.LOGIN_GLOBAL_MAX_ATTEMPTS + 5):
-            appmod._login_failures.clear()          # past its own one-minute limit each time
-            self.post('/api/manager/login', {'pin': '0000'}, headers=store_wifi)
-        self.assertEqual(len(appmod._all_login_failures), 0)
-        r = self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '198.51.100.7'})
-        self.assertEqual(r.status_code, 200)
-        # Its own limit still stands.
-        for i in range(appmod.LOGIN_MAX_ATTEMPTS):
-            self.post('/api/manager/login', {'pin': '0000'}, headers=store_wifi)
-        r = self.post('/api/manager/login', {'pin': '4821'}, headers=store_wifi)
-        self.assertEqual(r.status_code, 429)
-        self.assertIn('Wait a minute', r.get_json()['error'])
-
-    def test_the_hub_wide_limit_says_how_long(self):
-        for i in range(appmod.LOGIN_GLOBAL_MAX_ATTEMPTS):
-            self.post('/api/manager/login', {'pin': '0000'}, headers={'X-Forwarded-For': f'198.51.100.{i}'})
-        r = self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '198.51.100.200'})
-        self.assertEqual(r.status_code, 429)
-        self.assertIn('few minutes', r.get_json()['error'])
-        # Someone who signed in from their address earlier today still can.
-        appmod._login_ok['203.0.113.50'] = __import__('time').time()
-        self.assertEqual(self.post('/api/manager/login', {'pin': '4821'}, headers={'X-Forwarded-For': '203.0.113.50'}).status_code, 200)
+    def conn(self, ip):
+        with appmod.app.test_request_context(headers={'X-Forwarded-For': ip}):
+            return appmod._connection_key()
 
 
 if __name__ == '__main__':
