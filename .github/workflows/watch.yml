@@ -30,8 +30,8 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list devices available
-          for size in 46mm 42mm; do
-            id=$(xcrun simctl list devices available | grep "Apple Watch Series" | grep "($size)" | tail -1 | grep -oE '[0-9A-F-]{36}')
+          for size in 46mm 42mm 40mm; do
+            id=$(xcrun simctl list devices available | grep "Apple Watch" | grep "($size)" | tail -1 | grep -oE '[0-9A-F-]{36}')
             echo "WATCH_$size=$id" >> "$GITHUB_ENV"
           done
       - name: Build
@@ -44,7 +44,7 @@ jobs:
           died=""
           sudo systemsetup -settimezone America/Chicago || true      # the watch's clock says the store's time
           app=build/Build/Products/Debug-watchsimulator/OpsHub.app
-          for size in 46mm 42mm; do
+          for size in 46mm 42mm 40mm; do
             id_var="WATCH_$size"; id="${!id_var}"
             xcrun simctl bootstatus "$id" -b
             xcrun simctl install "$id" "$app"

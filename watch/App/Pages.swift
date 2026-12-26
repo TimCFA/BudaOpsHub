@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 /// Layout A, "One thing at a time" (Tim, Dec 25 2026): it opens on what needs
 /// you most; the crown turns to Timers, Breaks and Floor.
@@ -75,9 +76,9 @@ struct NowPage: View {
     var body: some View {
         let what = hub.rightNow(at: now), r = Reading(what, at: now)
         VStack(spacing: 4) {
-            Ring(part: r.part, color: r.color, width: 11) { middle(what, r) }
-                .frame(minHeight: 60, maxHeight: 112)
-                .aspectRatio(1, contentMode: .fit)
+            let side = self.side(what)
+            Ring(part: r.part, color: r.color, width: side * 0.115) { middle(what, r, side) }
+                .frame(width: side, height: side)
             Text(r.title).font(Look.slab(20)).lineLimit(1).minimumScaleFactor(0.7)
             switch what {
             case .timer(let t):
@@ -99,23 +100,33 @@ struct NowPage: View {
         .ignoresSafeArea(edges: .bottom)        // the ring gets the room under the button
     }
 
-    @ViewBuilder private func middle(_ what: RightNow, _ r: Reading) -> some View {
+    /// The ring's size, from the screen's own height: what is left once the
+    /// title, the name and the button have theirs. 96 on the big watch.
+    private func side(_ what: RightNow) -> CGFloat {
+        let left = WKInterfaceDevice.current().screenBounds.height - 146 - (store.offline ? 18 : 0)
+        switch what {
+        case .timer, .openSpots: return min(96, max(56, left))
+        case .covered, .closed: return min(108, max(56, left + 22))
+        }
+    }
+
+    @ViewBuilder private func middle(_ what: RightNow, _ r: Reading, _ side: CGFloat) -> some View {
         switch what {
         case .timer(let t):
             switch t.standing(at: now) {
-            case .over(let m) where m > 0: number(m, "min over", r.color)
-            case .soon(let m): number(m, "min left", r.color)
-            default: Text("Due\nnow").font(Look.words(17, bold: true)).multilineTextAlignment(.center)
+            case .over(let m) where m > 0: number(m, "min over", r.color, side)
+            case .soon(let m): number(m, "min left", r.color, side)
+            default: Text("Due\nnow").font(Look.words(side * 0.18, bold: true)).multilineTextAlignment(.center)
             }
-        case .openSpots(let n, _): number(n, "open", r.color)
+        case .openSpots(let n, _): number(n, "open", r.color, side)
         case .covered, .closed: Image(systemName: r.symbol).font(.system(size: 34, weight: .semibold)).foregroundStyle(r.color)
         }
     }
 
-    private func number(_ n: Int, _ unit: String, _ color: Color) -> some View {
+    private func number(_ n: Int, _ unit: String, _ color: Color, _ side: CGFloat) -> some View {
         VStack(spacing: -5) {
-            Text("\(n)").font(Look.words(36, .largeTitle, bold: true))
-            Text(unit).font(Look.words(13, .footnote)).foregroundStyle(color)
+            Text("\(n)").font(Look.words(side * 0.38, .largeTitle, bold: true))
+            Text(unit).font(Look.words(side * 0.135, .footnote)).foregroundStyle(color)
         }
         .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 9)
     }
