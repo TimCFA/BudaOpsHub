@@ -1,0 +1,75 @@
+# The Apple Watch app (Tim, Dec 25 2026). XcodeGen makes the Xcode project
+# from this file, so the project itself is never committed:
+#   brew install xcodegen && cd watch && xcodegen
+name: OpsHubWatch
+options:
+  bundleIdPrefix: com.budaopshub
+  deploymentTarget:
+    watchOS: "10.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+targets:
+  OpsHub:
+    type: application
+    platform: watchOS
+    sources: [App, Shared]
+    dependencies:
+      - target: OpsHubFace
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Ops Hub
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKWatchOnly: true
+        WKBackgroundModes: []
+        HubURL: https://budaopshub-sxp9.onrender.com
+        UIAppFonts: &fonts [Figtree-Medium.ttf, Figtree-Bold.ttf, ZillaSlab-Bold.ttf]
+    entitlements:
+      path: App/OpsHub.entitlements
+      properties: &group
+        com.apple.security.application-groups: [group.com.budaopshub.watch]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.budaopshub.watch
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  OpsHubFace:
+    type: app-extension
+    platform: watchOS
+    sources: [Widget, Shared]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Ops Hub
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        HubURL: https://budaopshub-sxp9.onrender.com
+        UIAppFonts: *fonts
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/OpsHubFace.entitlements
+      properties: *group
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.budaopshub.watch.face
+  OpsHubTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources: [Tests, Shared/Hub.swift]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: com.budaopshub.watch.tests
+schemes:
+  OpsHub:
+    build:
+      targets:
+        OpsHub: all
+        OpsHubTests: [test]
+    test:
+      targets: [OpsHubTests]

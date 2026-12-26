@@ -1348,6 +1348,38 @@ worked out again while its sources are held (`daily_plan`: the waste log's
 written. Read once and kept in memory (`Daily`). Tests: Completion in
 `tests/test_systems.py`.
 
+## Apple Watch
+
+A native watch app (Tim, Dec 25 2026: "let's go ahead and start working on
+that"; of three mock-ups he picked A, "One thing at a time", though "I really
+love all three"; project files, `apple-watch/`). It answers "What needs
+attention?" from the wrist. `watch/` is the app (SwiftUI, watchOS 10 and up;
+XcodeGen makes the project from `project.yml`, never committed), `watch_api.py`
+the hub's side. It opens on Right now: the timer longest over with Reset, else
+spots nobody is on, else a timer about to be due, else All covered with what
+comes next (`rightNow` in Shared/Hub.swift). The crown turns to Timers (one
+over its time resets on one tap, any other asks), Breaks (who is out, then
+Front and Kitchen, longest on the floor first; Start and Done) and Floor. The
+watch face says the same one thing. Colors are the hub's dark ones, by the
+same meanings (`Look.swift`).
+
+`GET /api/watch` is the one read, about 1 KB, every 30 seconds while on screen
+and about every 15 minutes in the background (Render bandwidth); a timer
+resets through `/api/timers/events`; `/api/watch/break` writes a break the way
+a phone's save does (`_change_setups` in app.py). Nothing new is kept. Team
+Leads and up (`_lead_or_up`), signed in with the clock-in PIN: the build's
+pick until Tim says whole team. The floor's counts are Set Ups' rules in
+Python: `tests/test_watch.py` runs both on random days, so a change to
+`suDaypartTiming`, `needed` or the pairing count goes in both. A break's
+planned time isn't shown, since Set Ups doesn't show it either yet.
+
+It can't be built in a cloud session: `.github/workflows/watch.yml` builds it
+on GitHub's Mac when `watch/` changes, runs `watch/Tests` and keeps pictures
+of every page (`App/Demo.swift`, made-up names). Buzzes are set on the watch
+from the last answer, only for what is due within 20 minutes; Apple push waits
+for Tim's Apple Developer account, as do signing and TestFlight. The icon is
+the app's own, never the Chick-fil-A logo. English only.
+
 ## Timers
 
 The Timers page under Lists (OE on the full site) is the counter tablet's
