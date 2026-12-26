@@ -46,8 +46,8 @@ struct Ring<Middle: View>: View {
             Circle().trim(from: 0, to: part)
                 .stroke(color, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            middle
         }
+        .overlay { middle }        // laid over it, so what it says never sets its size
         .padding(width / 2)
     }
 }

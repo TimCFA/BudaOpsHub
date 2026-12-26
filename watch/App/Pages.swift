@@ -117,7 +117,7 @@ struct NowPage: View {
             Text("\(n)").font(Look.words(36, .largeTitle, bold: true))
             Text(unit).font(Look.words(13, .footnote)).foregroundStyle(color)
         }
-        .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 12)
+        .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 9)
     }
 }
 
