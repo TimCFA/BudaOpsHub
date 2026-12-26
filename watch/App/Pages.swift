@@ -19,9 +19,11 @@ struct Pages: View {
 
     var body: some View {
         @Bindable var store = store
-        TabView(selection: $page) {
-            ForEach(Page.allCases, id: \.self) { p in
-                NavigationStack {
+        // One stack round the pages, never one in each: watchOS closes the app
+        // when pages bring navigation bars of their own.
+        NavigationStack {
+            TabView(selection: $page) {
+                ForEach(Page.allCases, id: \.self) { p in
                     TimelineView(.periodic(from: .now, by: 10)) { tick in
                         if let hub = store.hub {
                             content(p, hub, tick.date)
@@ -32,11 +34,11 @@ struct Pages: View {
                         }
                     }
                     .navigationTitle { Text(p.rawValue).foregroundStyle(Look.blue) }
+                    .tag(p)
                 }
-                .tag(p)
             }
+            .tabViewStyle(.verticalPage)
         }
-        .tabViewStyle(.verticalPage)
         .alert(store.problem ?? "", isPresented: .init(get: { store.problem != nil }, set: { if !$0 { store.problem = nil } })) {
             Button("OK") { store.problem = nil }
         }

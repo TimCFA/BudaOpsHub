@@ -41,6 +41,7 @@ jobs:
       - name: Pictures of every page
         run: |
           mkdir -p build/pictures
+          died=""
           app=build/Build/Products/Debug-watchsimulator/OpsHub.app
           for size in 46mm 42mm; do
             id_var="WATCH_$size"; id="${!id_var}"
@@ -51,8 +52,16 @@ jobs:
               xcrun simctl launch "$id" com.budaopshub.watch -demo "$page"
               sleep 6
               xcrun simctl io "$id" screenshot "build/pictures/$size-$page.png"
+              # A page that closed the app leaves a picture of the clock.
+              xcrun simctl spawn "$id" launchctl list | grep -q com.budaopshub.watch || died="$died $size-$page"
             done
           done
+          if [ -n "$died" ]; then
+            echo "::error::The app closed by itself on:$died"
+            sleep 10
+            for f in $(ls -t ~/Library/Logs/DiagnosticReports/OpsHub*.ips 2>/dev/null | head -2); do cp "$f" build/pictures/; head -c 9000 "$f"; done
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
