@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The hub's dark colors, one meaning each: red needs someone, amber is close,
 /// green is covered, blue is a plain reading (static/css/dark.css).
@@ -18,7 +19,11 @@ enum Look {
         .custom(bold ? "Figtree-Bold" : "Figtree-Medium", size: size, relativeTo: style)
     }
     static func slab(_ size: CGFloat, _ style: Font.TextStyle = .headline) -> Font {
-        .custom("ZillaSlab-Bold", size: size, relativeTo: style)
+        // Figures all one height (CoreText's 21, 1), as the hub's "lnum": the
+        // slab's own are old-style and dip under the line.
+        let lining: [UIFontDescriptor.FeatureKey: Int] = [.type: 21, .selector: 1]
+        let font = UIFont(descriptor: UIFontDescriptor(fontAttributes: [.name: "ZillaSlab-Bold", .featureSettings: [lining]]), size: size)
+        return Font(UIFontMetrics(forTextStyle: style == .largeTitle ? .largeTitle : .headline).scaledFont(for: font))
     }
 }
 

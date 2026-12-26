@@ -76,7 +76,7 @@ struct NowPage: View {
         let what = hub.rightNow(at: now), r = Reading(what, at: now)
         VStack(spacing: 4) {
             Ring(part: r.part, color: r.color, width: 11) { middle(what, r) }
-                .frame(minHeight: 60, maxHeight: 108)
+                .frame(minHeight: 60, maxHeight: 112)
                 .aspectRatio(1, contentMode: .fit)
             Text(r.title).font(Look.slab(20)).lineLimit(1).minimumScaleFactor(0.7)
             switch what {
@@ -94,7 +94,9 @@ struct NowPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 14)
+        .ignoresSafeArea(edges: .bottom)        // the ring gets the room under the button
     }
 
     @ViewBuilder private func middle(_ what: RightNow, _ r: Reading) -> some View {
@@ -111,11 +113,11 @@ struct NowPage: View {
     }
 
     private func number(_ n: Int, _ unit: String, _ color: Color) -> some View {
-        VStack(spacing: -4) {
-            Text("\(n)").font(Look.words(38, .largeTitle, bold: true))
+        VStack(spacing: -5) {
+            Text("\(n)").font(Look.words(36, .largeTitle, bold: true))
             Text(unit).font(Look.words(13, .footnote)).foregroundStyle(color)
         }
-        .lineLimit(1).minimumScaleFactor(0.5).padding(12)
+        .lineLimit(1).minimumScaleFactor(0.5).padding(.horizontal, 12)
     }
 }
 
@@ -130,24 +132,25 @@ struct HubRow<Mark: View>: View {
     @ViewBuilder var mark: Mark
 
     var body: some View {
-        HStack(spacing: 7) {
-            mark.frame(width: 32, height: 32)
+        HStack(spacing: 6) {
+            mark.frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(Look.words(15, bold: true)).minimumScaleFactor(0.75)
                 Text(detail).font(Look.words(13, .footnote)).foregroundStyle(tone).minimumScaleFactor(0.8)
             }
             .lineLimit(1)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let action {
                 Button(action, action: tap)
                     .font(Look.words(13, .footnote, bold: true))
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 10).frame(minHeight: 36)
+                    .padding(.horizontal, 9).frame(minHeight: 36)
                     .background(color, in: Capsule())
                     .fixedSize()
             }
         }
         .padding(.vertical, 4)
+        .listRowInsets(EdgeInsets(top: 4, leading: 7, bottom: 4, trailing: 7))
     }
 }
 
@@ -208,6 +211,7 @@ struct BreaksPage: View {
                 coming("Front", front)
                 coming("Kitchen", kitchen)
             }
+            .listSectionSpacing(4)
         }
     }
 
@@ -216,7 +220,7 @@ struct BreaksPage: View {
             Section {
                 ForEach(people) { b in
                     HubRow(title: b.short, detail: b.since.map { "on since \(HubClock.short($0))" } ?? "", action: "Start", tap: { Task { await store.start(b) } }) {
-                        Text(b.initials).font(Look.words(13, .footnote, bold: true)).frame(width: 32, height: 32).background(Look.button, in: Circle())
+                        Text(b.initials).font(Look.words(13, .footnote, bold: true)).frame(width: 30, height: 30).background(Look.button, in: Circle())
                     }
                     .listRowBackground(RoundedRectangle(cornerRadius: 14).fill(Look.card))
                 }
